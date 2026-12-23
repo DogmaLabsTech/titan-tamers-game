@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "titan": "bubbo",
+ "knobs": [
+  {
+   "name": "belly_fullness",
+   "label": "Belly fullness",
+   "part": "Belly",
+   "min": 0.95,
+   "max": 1.15,
+   "default": 1.0,
+   "unit": "x"
+  },
+  {
+   "name": "side_fin_size",
+   "label": "Side fin size",
+   "part": "Side fins",
+   "min": 0.19,
+   "max": 0.31,
+   "default": 0.25,
+   "unit": "m"
+  },
+  {
+   "name": "tail_fin_size",
+   "label": "Tail fin size",
+   "part": "Tail fin",
+   "min": 0.12,
+   "max": 0.23,
+   "default": 0.17,
+   "unit": "m"
+  },
+  {
+   "name": "eye_size",
+   "label": "Eye size",
+   "part": "Eyes",
+   "min": 0.85,
+   "max": 1.15,
+   "default": 1.0,
+   "unit": "x"
+  },
+  {
+   "name": "head_bump_size",
+   "label": "Head bump size",
+   "part": "Head bumps",
+   "min": 0.6,
+   "max": 1.5,
+   "default": 1.0,
+   "unit": "x"
+  }
+ ]
+}

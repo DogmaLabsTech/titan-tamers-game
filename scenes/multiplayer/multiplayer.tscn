@@ -1,0 +1,574 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/multiplayer/multiplayer.gd" id="1_4wsfi"]
+
+[sub_resource type="Gradient" id="Gradient_r81c8"]
+colors = PackedColorArray(0.49, 0.835, 0.5875, 1, 0.20799999, 0.50699997, 0.2925, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_bxxjo"]
+gradient = SubResource("Gradient_r81c8")
+width = 8
+height = 256
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[node name="Multiplayer" type="Control" unique_id=1101249294]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_4wsfi")
+section = "multiplayer"
+
+[node name="Backdrop" type="TextureRect" parent="." unique_id=1646545555]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_bxxjo")
+expand_mode = 1
+
+[node name="Title" type="Label" parent="." unique_id=473861769]
+layout_mode = 0
+anchor_right = 1.0
+offset_top = 40.0
+offset_bottom = 160.0
+theme_type_variation = &"HeadingLabel"
+text = "Multiplayer"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StartView" type="VBoxContainer" parent="." unique_id=1832053807]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 172.0
+offset_right = -40.0
+offset_bottom = -24.0
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="NameRow" type="HBoxContainer" parent="StartView" unique_id=1920380346]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="NameLabel" type="Label" parent="StartView/NameRow" unique_id=1530141376]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Your name"
+horizontal_alignment = 1
+
+[node name="NameField" type="LineEdit" parent="StartView/NameRow" unique_id=979819958]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 84)
+layout_mode = 2
+placeholder_text = "Your name"
+max_length = 16
+
+[node name="Message" type="Label" parent="StartView" unique_id=1937998112]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(1120, 0)
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Cards" type="HBoxContainer" parent="StartView" unique_id=1245862562]
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="HostCard" type="PanelContainer" parent="StartView/Cards" unique_id=321576665]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="StartView/Cards/HostCard" unique_id=801523772]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="HostHeading" type="Label" parent="StartView/Cards/HostCard/Box" unique_id=40047413]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 0
+text = "Host a game"
+horizontal_alignment = 1
+
+[node name="HostHint" type="Label" parent="StartView/Cards/HostCard/Box" unique_id=845478660]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 0
+text = "You get a number. Friends type it in to join you."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HostButton" type="Button" parent="StartView/Cards/HostCard/Box" unique_id=1596562349]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+text = "Host"
+
+[node name="JoinCard" type="PanelContainer" parent="StartView/Cards" unique_id=55927581]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="StartView/Cards/JoinCard" unique_id=905759115]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="JoinHeading" type="Label" parent="StartView/Cards/JoinCard/Box" unique_id=582571077]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 0
+text = "Join a game"
+horizontal_alignment = 1
+
+[node name="CodeField" type="LineEdit" parent="StartView/Cards/JoinCard/Box" unique_id=1894727704]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+placeholder_text = "The host's number"
+alignment = 1
+max_length = 9
+virtual_keyboard_type = 2
+
+[node name="Keypad" type="GridContainer" parent="StartView/Cards/JoinCard/Box" unique_id=471013579]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 3
+
+[node name="Key1" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1808677254]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "1"
+
+[node name="Key2" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1123768232]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "2"
+
+[node name="Key3" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1520097164]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "3"
+
+[node name="Key4" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=196795431]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "4"
+
+[node name="Key5" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=506010919]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "5"
+
+[node name="Key6" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=2131678836]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "6"
+
+[node name="Key7" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1278648182]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "7"
+
+[node name="Key8" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1614833733]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "8"
+
+[node name="Key9" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=2140980883]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "9"
+
+[node name="KeyDelete" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=652573272]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "Del"
+
+[node name="Key0" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=769751682]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "0"
+
+[node name="JoinButton" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1823049208]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 68)
+layout_mode = 2
+text = "Join"
+
+[node name="LobbyView" type="VBoxContainer" parent="." unique_id=1595902890]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 172.0
+offset_right = -40.0
+offset_bottom = -24.0
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="CodeLabel" type="Label" parent="LobbyView" unique_id=1096350525]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+horizontal_alignment = 1
+
+[node name="CodeHint" type="Label" parent="LobbyView" unique_id=1645606780]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PlayerList" type="GridContainer" parent="LobbyView" unique_id=1813646796]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1120, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 2
+
+[node name="LobbyButtons" type="HBoxContainer" parent="LobbyView" unique_id=404299368]
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="SayHiButton" type="Button" parent="LobbyView/LobbyButtons" unique_id=116326064]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 120)
+layout_mode = 2
+text = "Say hi"
+
+[node name="LeaveButton" type="Button" parent="LobbyView/LobbyButtons" unique_id=65794397]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 120)
+layout_mode = 2
+text = "Leave"
+
+[node name="SaidLog" type="Label" parent="LobbyView" unique_id=1052539641]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DealNote" type="Label" parent="LobbyView" unique_id=1635894704]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(1120, 0)
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="AskView" type="VBoxContainer" parent="." unique_id=1376835995]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 172.0
+offset_right = -40.0
+offset_bottom = -24.0
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="AskCard" type="PanelContainer" parent="AskView" unique_id=1171521239]
+custom_minimum_size = Vector2(1120, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Box" type="VBoxContainer" parent="AskView/AskCard" unique_id=981796148]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="AskText" type="Label" parent="AskView/AskCard/Box" unique_id=1816345086]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 0
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="AskButtons" type="HBoxContainer" parent="AskView/AskCard/Box" unique_id=1360228018]
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="YesButton" type="Button" parent="AskView/AskCard/Box/AskButtons" unique_id=1605032660]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 120)
+layout_mode = 2
+text = "Yes!"
+
+[node name="NoButton" type="Button" parent="AskView/AskCard/Box/AskButtons" unique_id=102335970]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 120)
+layout_mode = 2
+text = "No, thanks"
+
+[node name="TradeView" type="VBoxContainer" parent="." unique_id=897742801]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 172.0
+offset_right = -40.0
+offset_bottom = -24.0
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="TradeHeading" type="Label" parent="TradeView" unique_id=310539773]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "Trade"
+horizontal_alignment = 1
+
+[node name="GiveLabel" type="Label" parent="TradeView" unique_id=1999191035]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Pick a titan to give"
+horizontal_alignment = 1
+
+[node name="GiveScroll" type="ScrollContainer" parent="TradeView" unique_id=1679496728]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1180, 360)
+layout_mode = 2
+size_flags_horizontal = 4
+horizontal_scroll_mode = 0
+
+[node name="GiveList" type="GridContainer" parent="TradeView/GiveScroll" unique_id=857351921]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 3
+
+[node name="GetCard" type="PanelContainer" parent="TradeView" unique_id=1848025251]
+custom_minimum_size = Vector2(1120, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Box" type="VBoxContainer" parent="TradeView/GetCard" unique_id=1366788352]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="GetText" type="Label" parent="TradeView/GetCard/Box" unique_id=1919095050]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 0
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="TradeStatus" type="Label" parent="TradeView" unique_id=682792001]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1120, 0)
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="TradeButtons" type="HBoxContainer" parent="TradeView" unique_id=1110030527]
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="ConfirmButton" type="Button" parent="TradeView/TradeButtons" unique_id=1527496871]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 120)
+layout_mode = 2
+text = "Confirm"
+
+[node name="StopTradeButton" type="Button" parent="TradeView/TradeButtons" unique_id=695287951]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 120)
+layout_mode = 2
+text = "Stop"
+
+[node name="FightView" type="VBoxContainer" parent="." unique_id=1565862571]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 172.0
+offset_right = -40.0
+offset_bottom = -24.0
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="FightHeading" type="Label" parent="FightView" unique_id=577958705]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+text = "Friendly fight"
+horizontal_alignment = 1
+
+[node name="FightStatus" type="Label" parent="FightView" unique_id=1812303602]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1120, 0)
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LeadScroll" type="ScrollContainer" parent="FightView" unique_id=907492339]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1180, 360)
+layout_mode = 2
+size_flags_horizontal = 4
+horizontal_scroll_mode = 0
+
+[node name="LeadList" type="GridContainer" parent="FightView/LeadScroll" unique_id=663400425]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 3
+
+[node name="FightCards" type="HBoxContainer" parent="FightView" unique_id=1076030429]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="MineCard" type="PanelContainer" parent="FightView/FightCards" unique_id=1640499180]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="FightView/FightCards/MineCard" unique_id=2016248809]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="MineName" type="Label" parent="FightView/FightCards/MineCard/Box" unique_id=680907938]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 0
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="MineHealth" type="ProgressBar" parent="FightView/FightCards/MineCard/Box" unique_id=403304925]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="MineHp" type="Label" parent="FightView/FightCards/MineCard/Box" unique_id=1438035883]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 0
+horizontal_alignment = 1
+
+[node name="TheirsCard" type="PanelContainer" parent="FightView/FightCards" unique_id=1764632528]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="FightView/FightCards/TheirsCard" unique_id=341425142]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="TheirsName" type="Label" parent="FightView/FightCards/TheirsCard/Box" unique_id=1463455330]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 0
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="TheirsHealth" type="ProgressBar" parent="FightView/FightCards/TheirsCard/Box" unique_id=647940459]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="TheirsHp" type="Label" parent="FightView/FightCards/TheirsCard/Box" unique_id=404219230]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 0
+horizontal_alignment = 1
+
+[node name="MoveList" type="GridContainer" parent="FightView" unique_id=49595156]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 16
+columns = 3
+
+[node name="FightLog" type="Label" parent="FightView" unique_id=1486247584]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(1120, 0)
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="FightButtons" type="HBoxContainer" parent="FightView" unique_id=2103264467]
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="GiveUpButton" type="Button" parent="FightView/FightButtons" unique_id=1140843629]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 120)
+layout_mode = 2
+text = "Give up"
+
+[node name="FightDoneButton" type="Button" parent="FightView/FightButtons" unique_id=1555165832]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 120)
+layout_mode = 2
+text = "Back to the lobby"
+
+[node name="BackButton" type="Button" parent="." unique_id=2102686183]
+custom_minimum_size = Vector2(260, 120)
+layout_mode = 0
+offset_left = 40.0
+offset_top = 40.0
+offset_right = 40.0
+offset_bottom = 40.0
+text = "Back"

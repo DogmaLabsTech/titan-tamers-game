@@ -1,0 +1,196 @@
+{
+	"chapter": 5,
+	"title": "The Five Crests",
+	"people": {
+		"lumi": {
+			"name": "Stargazer Lumi", "area": "starfall-summit", "where": "town", "at": [3.5, -11.0], "face": 90, "model": "healer", "tint": "#d0c8ff",
+			"lines": [
+				{"if": ["game_complete"], "say": ["Two great titans walk the Summit Trail now.", "Obsidraan and Crownadon! Can you find them?"]},
+				{"if": ["got_star"], "say": ["The fifth crest is ready. Now stop Hackerlord!"]},
+				{"say": ["Long ago a star fell here and broke into five crests.", "Tonight the stars look... fuzzy. Static!"]}
+			]
+		},
+		"comet": {
+			"name": "Comet", "area": "starfall-summit", "where": "town", "at": [-4.0, -3.0], "face": 270, "model": "tamer", "tint": "#ffe9a8",
+			"lines": [
+				{"if": ["game_complete"], "say": ["The Island Champion! Can I shake your hand?"]},
+				{"say": ["Cosmic titans live up here. They sparkle!", "Sol's gym is the last one. The very last!"]}
+			]
+		},
+		"nova": {
+			"name": "Nova", "area": "starfall-summit", "where": "town", "at": [4.5, 9.0], "face": 90, "model": "tamer", "tint": "#a8e6ff",
+			"lines": [
+				{"if": ["juno_team"], "say": ["You and Juno are a great team!"]},
+				{"say": ["A girl with orange hair went up the trail.", "She said she wants to fight you one more time!"]}
+			]
+		},
+		"orbit": {
+			"name": "Old Orbit", "area": "starfall-summit", "where": "town", "at": [-4.5, 10.0], "face": 270, "model": "healer", "tint": "#c0c0c0",
+			"lines": [
+				{"if": ["game_complete"], "say": ["The stars are clear again. What a view!"]},
+				{"say": ["Welcome to the top of the island!", "Rest at the inn. The trail is steep."]}
+			]
+		},
+		"sol": {
+			"name": "Sol", "area": "starfall-summit", "where": "counter:gym", "tint": "#ffd86b",
+			"lines": [
+				{"if": ["game_complete"], "say": ["Champion! The stars said you would come back.", "One more shining fight?"]},
+				{"if": ["badge:star"], "say": ["Back for more? The stars never sleep!"]},
+				{"say": ["I'm Sol. I look after the fifth crest.", "Win, and all five crests can shine together!"]}
+			]
+		}
+	},
+	"trainers": {
+		"astra": {
+			"name": "Astra", "area": "starfall-summit", "where": "wild", "at": [-3.0, -31.0], "face": 270, "spot": 4.5, "model": "tamer", "tint": "#e0c3fc",
+			"team": [["rockcor", 19], ["diamondhead", 20], ["rockceen", 20]], "prize": 110,
+			"before": ["I count the stars every night. Let's fight first!"],
+			"won": ["Wow. You shine brighter than my titans!"],
+			"chat": ["I counted 1,000 stars. Then I fell asleep."]
+		},
+		"vega": {
+			"name": "Vega", "area": "starfall-summit", "where": "wild", "at": [6.0, -46.0], "face": 90, "spot": 5.0, "model": "tamer", "tint": "#9bf6ff",
+			"team": [["gnashor", 20], ["skarn", 21], ["cristallord", 21]], "prize": 130,
+			"before": ["Only strong tamers climb this high. Show me!"],
+			"won": ["You are ready for anything now."],
+			"chat": ["The view from up here is the best, right?"]
+		},
+		"juno_5": {
+			"name": "Juno", "where": "called", "model": "tamer", "tint": "#ffb86b",
+			"team": [["vinelet", 21], ["frostfang", 21], ["blazehound", 22], ["galeforce", 22]], "prize": 120,
+			"before": ["You made it! Before we stop Hackerlord...", "One more fight. Just you and me. Ready?"],
+			"won": ["You win again! OK, OK. You are the best."],
+			"lost": ["Yes! I win! Now heal up and try again."],
+			"chat": ["Let's go and stop Hackerlord together!"]
+		},
+		"hackerlord_5": {
+			"name": "Hackerlord", "where": "called", "model": "titan:hackerlord",
+			"team": [["drageen", 25], ["diamondhead", 26], ["hackerlord", 28]], "prize": 250,
+			"before": ["You again! I will fill the last crest with static!", "Then every titan will be grumpy forever!"],
+			"won": ["No, no, NO! My static is all gone!", "Master... I need help!"],
+			"lost": ["Ha! The summit is mine!", "Come back when you are stronger."],
+			"chat": ["Hmph!"]
+		},
+		"darklord": {
+			"name": "Darklord", "where": "called", "model": "titan:darklord",
+			"team": [["hackeen", 26], ["cristallord", 27], ["drageen", 27], ["darklord", 30]], "prize": 400,
+			"before": ["So. You beat my helpers.", "I am Darklord. I want every titan to obey me!", "Let's see you beat ME!"],
+			"won": ["What?! My titans... they don't want to obey me.", "Oh. Maybe being mean was a silly plan."],
+			"lost": ["Ha ha! Darklord wins!", "Heal your titans, if you want to try again."],
+			"chat": ["I'm trying to be good now. It's hard!"]
+		}
+	},
+	"steps": [
+		{"until": ["ch5_arrived", "badge:star"], "goal": "Take the signpost road to Starfall Summit"},
+		{"until": ["beat_juno_5", "badge:star"], "goal": "Juno is waiting on the Summit Trail"},
+		{"until": "badge:star", "goal": "Beat Sol at the summit gym for the Star Badge"},
+		{"until": "beat_hackerlord_5", "goal": "Stop Hackerlord on the Summit Trail"},
+		{"until": "beat_darklord", "goal": "Beat Darklord, who is behind it all!"},
+		{"until": ["crests_shone", "game_complete"], "goal": "Watch the five crests shine"},
+		{"until": "game_complete", "goal": "Go home to Grandpa Rowan"}
+	],
+	"done_goal": "Finish your Titan-dex!",
+	"triggers": [
+		{"on": "open", "if": ["badge:star", "!got_star"], "do": "welcome_back_5"},
+		{"on": "arrive:starfall-summit", "if": ["!ch5_arrived"], "do": "ch5_arrive"},
+		{"on": "open", "if": ["place:starfall-summit", "!ch5_arrived"], "do": "ch5_arrive"},
+		{"on": "area:wild", "if": ["place:starfall-summit", "ch5_arrived", "!beat_juno_5", "!badge:star"], "do": "juno_5_comes"},
+		{"on": "wild_walk", "meters": 12, "if": ["place:starfall-summit", "ch5_arrived", "!beat_juno_5", "!badge:star"], "do": "juno_5_comes"},
+		{"on": "flag:beat_juno_5", "if": ["!juno_team"], "do": "juno_teams_up"},
+		{"on": "fight:badge:star", "if": ["!got_star"], "do": "sol_won"},
+		{"on": "area:wild", "if": ["place:starfall-summit", "badge:star", "!beat_hackerlord_5"], "do": "hackerlord_5_comes"},
+		{"on": "wild_walk", "meters": 12, "if": ["place:starfall-summit", "badge:star", "!beat_hackerlord_5"], "do": "hackerlord_5_comes"},
+		{"on": "flag:beat_hackerlord_5", "if": ["!beat_darklord"], "do": "darklord_comes"},
+		{"on": "area:wild", "if": ["place:starfall-summit", "beat_hackerlord_5", "!beat_darklord"], "do": "darklord_comes"},
+		{"on": "wild_walk", "meters": 12, "if": ["place:starfall-summit", "beat_hackerlord_5", "!beat_darklord"], "do": "darklord_comes"},
+		{"on": "flag:beat_darklord", "if": ["!crests_shone"], "do": "crests_shine"},
+		{"on": "open", "if": ["beat_darklord", "!crests_shone"], "do": "crests_shine"},
+		{"on": "flag:crests_shone", "if": ["!got_diamondknite"], "do": "diamondknite_joins"},
+		{"on": "open", "if": ["crests_shone", "!got_diamondknite"], "do": "diamondknite_joins"},
+		{"on": "flag:got_diamondknite", "if": ["!game_complete"], "do": "go_home"},
+		{"on": "open", "if": ["got_diamondknite", "!game_complete"], "do": "go_home"},
+		{"on": "flag:game_complete", "do": "roll_credits"},
+		{"on": "fight:badge:first", "if": ["game_complete", "!rematch_first_1"], "do": "rematch_hazel"},
+		{"on": "fight:badge:tide", "if": ["game_complete", "!rematch_tide_1"], "do": "rematch_marlo"},
+		{"on": "fight:badge:ember", "if": ["game_complete", "!rematch_ember_1"], "do": "rematch_bram"},
+		{"on": "fight:badge:gale", "if": ["game_complete", "!rematch_gale_1"], "do": "rematch_wren"},
+		{"on": "fight:badge:star", "if": ["game_complete", "!rematch_star_1"], "do": "rematch_sol"}
+	],
+	"events": {
+		"welcome_back_5": {
+			"come": "rowan", "from": [3.0, 2.0], "leave": true,
+			"say": ["Welcome back, {hero}! All five badges!", "But Hackerlord still hides on the Summit Trail. Go and stop him!"],
+			"set": ["met_rowan", "first_catch", "beat_juno", "got_sprout", "ch1_done", "road_shellport",
+				"ch2_arrived", "beat_hackeen_1", "got_tide", "ch2_done", "road_cinder-hollow",
+				"ch3_arrived", "beat_hackeen_2", "beat_juno_3", "got_ember", "ch3_done", "road_galecrest",
+				"ch4_arrived", "beat_hackerlord_4", "got_gale", "ch4_done", "road_starfall-summit",
+				"ch5_arrived", "beat_juno_5", "juno_team", "got_star"]
+		},
+		"ch5_arrive": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "Starfall Summit! The top of the whole island!",
+				"Sol keeps the last crest. Hackerlord is near. Be brave!"],
+			"set": ["ch5_arrived"]
+		},
+		"juno_5_comes": {"come": "juno_5", "from": [3.0, 4.0], "fight": "juno_5"},
+		"juno_teams_up": {
+			"who": "juno_5",
+			"say": ["Hey, wait! Hackerlord is up here somewhere.", "Let's stop him together. A team!",
+				"Take these Big Potions. I'll keep watch on the trail!"],
+			"give": {"big-potion": 3}, "set": ["juno_team"]
+		},
+		"sol_won": {
+			"who": "sol",
+			"say": ["You shine like a star! Here is the Star Badge.", "Now all five crests are ready.",
+				"But Hackerlord waits on the Summit Trail. Go!"],
+			"set": ["got_star"]
+		},
+		"hackerlord_5_comes": {"come": "hackerlord_5", "from": [-4.0, 4.0], "music": "villain", "fight": "hackerlord_5"},
+		"darklord_comes": {
+			"come": "darklord", "from": [4.0, -4.0], "music": "villain",
+			"say": [{"who": "juno_5", "text": "Look out! Something big is coming!"}],
+			"fight": "darklord"
+		},
+		"crests_shine": {
+			"come": "juno_5", "from": [3.0, 3.0], "music": "ending", "leave": true,
+			"say": ["You did it! You beat Darklord!", "Look! Look up at the sky!"],
+			"show": "crests",
+			"then": "crests_after"
+		},
+		"crests_after": {
+			"music": "ending",
+			"say": ["The five crests shine together!", "The static is gone. Every titan feels calm again.",
+				{"who": "darklord", "text": "My titans are free... Fine. I promise to behave. Bye!"}],
+			"set": ["crests_shone"]
+		},
+		"diamondknite_joins": {
+			"music": "ending",
+			"say": ["A shining titan floats down from the stars.", "It is Diamondknite, the guardian of the crests!",
+				"Diamondknite wants to join your team!"],
+			"titans": [["diamondknite", 30]],
+			"set": ["got_diamondknite"]
+		},
+		"go_home": {"music": "ending", "travel": "hearthfield", "then": "champion"},
+		"champion": {
+			"come": "rowan", "from": [3.0, 2.0], "music": "ending", "leave": true,
+			"say": ["Welcome home! Everyone is here to see you!",
+				{"who": "juno_5", "text": "We did it! Well, YOU did it. I helped!"},
+				{"who": "hazel", "text": "You grew so strong, like an oak tree."},
+				{"who": "marlo", "text": "The harbour lamp shines for you!"},
+				{"who": "bram", "text": "And the hot springs are toasty!"},
+				{"who": "wren", "text": "The windmills spin your name!"},
+				{"who": "sol", "text": "And the stars are clear again."},
+				"From today, you are the Island Champion!", "Hooray for our champion!"],
+			"set": ["game_complete"]
+		},
+		"roll_credits": {"music": "ending", "credits": true},
+		"rematch_hazel": {"who": "hazel", "say": ["What a rematch! You really are the champion.", "Here, a champion's prize!"], "give": {"coins": 200}, "set": ["rematch_first_1"]},
+		"rematch_marlo": {"who": "marlo", "say": ["Splash! You are still the best!", "Here, a champion's prize!"], "give": {"coins": 250}, "set": ["rematch_tide_1"]},
+		"rematch_bram": {"who": "bram", "say": ["Ha! Too hot for me again!", "Here, a champion's prize!"], "give": {"coins": 300}, "set": ["rematch_ember_1"]},
+		"rematch_wren": {"who": "wren", "say": ["You still fly faster than the wind!", "Here, a champion's prize!"], "give": {"coins": 350}, "set": ["rematch_gale_1"]},
+		"rematch_sol": {"who": "sol", "say": ["The brightest star on the island! Well done.", "Here, a champion's prize!"], "give": {"coins": 400}, "set": ["rematch_star_1"]}
+	},
+	"tips": [
+		{"id": "after_game", "on": "flag:game_complete", "text": "Rare titans live on the Summit Trail now. Leaders want rematches too!"}
+	]
+}

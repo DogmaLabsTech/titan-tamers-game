@@ -1,0 +1,117 @@
+{
+	"chapter": 4,
+	"title": "The Gale Badge",
+	"people": {
+		"dot": {
+			"name": "Miller Dot", "area": "galecrest", "where": "town", "at": [-3.5, -11.0], "face": 270, "model": "healer", "tint": "#f0e0b0",
+			"lines": [
+				{"if": ["got_gale"], "say": ["The windmills spin the right way again. Whirr!"]},
+				{"if": ["beat_hackerlord_4"], "say": ["The wind feels nicer already. Thank you!"]},
+				{"say": ["My windmill spins backwards! Who ever saw that?", "There is a crackle in the wind from Windy Pass."]}
+			]
+		},
+		"breeze": {
+			"name": "Breeze", "area": "galecrest", "where": "town", "at": [4.0, -4.5], "face": 90, "model": "tamer", "tint": "#bde0fe",
+			"lines": [
+				{"if": ["got_gale"], "say": ["Wren gave you the Gale Badge? Wheee!"]},
+				{"say": ["Storm titans love the wind up here.", "Nature titans are good against them!"]}
+			]
+		},
+		"tuck": {
+			"name": "Tuck", "area": "galecrest", "where": "town", "at": [-4.5, 9.0], "face": 270, "model": "tamer", "tint": "#caffbf",
+			"lines": [
+				{"if": ["got_gale"], "say": ["Starfall Summit is the top of the island!", "You can almost touch the stars there."]},
+				{"say": ["I'm flying my kite. Well... I was.", "The wind keeps going the wrong way!"]}
+			]
+		},
+		"kite": {
+			"name": "Kite", "area": "galecrest", "where": "town", "at": [4.5, 9.5], "face": 90, "model": "tamer", "tint": "#ffc6ff",
+			"lines": [
+				{"if": ["beat_hackerlord_4"], "say": ["You beat Hackerlord? You are a hero!"]},
+				{"say": ["Hello! The Medical Center is just here.", "Heal up before you go to Windy Pass!"]}
+			]
+		},
+		"wren": {
+			"name": "Wren", "area": "galecrest", "where": "counter:gym", "tint": "#b8a6ff",
+			"lines": [
+				{"if": ["game_complete"], "say": ["The champion! The wind told me you would come.", "Let's make a storm together!"]},
+				{"if": ["badge:gale"], "say": ["Back for more? The wind is always ready!"]},
+				{"say": ["I'm Wren. My titans dance in the storm!", "Can your team keep up with the wind?"]}
+			]
+		}
+	},
+	"trainers": {
+		"skye": {
+			"name": "Skye", "area": "galecrest", "where": "wild", "at": [3.0, -24.0], "face": 90, "spot": 4.5, "model": "tamer", "tint": "#a2d2ff",
+			"team": [["gustling", 15], ["zaplet", 16]], "prize": 90,
+			"before": ["Whoosh! The wind says we should fight!"],
+			"won": ["You blew me away! Good fight!"],
+			"chat": ["Did you see the flowers dance in the wind?"]
+		},
+		"gusty": {
+			"name": "Gusty", "area": "galecrest", "where": "wild", "at": [-5.0, -46.0], "face": 270, "spot": 5.0, "model": "tamer", "tint": "#cdb4db",
+			"team": [["sparkit", 16], ["galeforce", 16], ["voltjaw", 17]], "prize": 110,
+			"before": ["Zap! My titans are full of sparks. Ready?"],
+			"won": ["My sparks went pop. You are strong!"],
+			"chat": ["Wren is the best storm tamer. Good luck!"]
+		},
+		"hackerlord_4": {
+			"name": "Hackerlord", "where": "called", "model": "titan:hackerlord",
+			"team": [["drageen", 18], ["cristallord", 19], ["hackerlord", 20]], "prize": 200,
+			"before": ["So YOU are the one who beat Hackeen. Twice!", "I am Hackerlord. I made the windmills spin backwards.",
+				"Soon all the crests will be full of my static!"],
+			"won": ["Grr! This is not over, little tamer!", "Meet me at Starfall Summit... if you dare!"],
+			"lost": ["Ha! Static is stronger than you!", "Go home and have a snack."],
+			"chat": ["Hmph!"]
+		}
+	},
+	"steps": [
+		{"until": ["ch4_arrived", "badge:gale"], "goal": "Take the signpost road to Galecrest"},
+		{"until": ["beat_hackerlord_4", "badge:gale"], "goal": "Find who turns the windmills backwards, on Windy Pass"},
+		{"until": "badge:gale", "goal": "Beat Wren at the Galecrest gym for the Gale Badge"},
+		{"until": "ch4_done", "goal": "Read Grandpa Rowan's message"}
+	],
+	"triggers": [
+		{"on": "open", "if": ["badge:gale", "!badge:star", "!got_gale"], "do": "welcome_back_4"},
+		{"on": "arrive:galecrest", "if": ["!ch4_arrived"], "do": "ch4_arrive"},
+		{"on": "open", "if": ["place:galecrest", "!ch4_arrived"], "do": "ch4_arrive"},
+		{"on": "area:wild", "if": ["place:galecrest", "ch4_arrived", "!beat_hackerlord_4", "!badge:gale"], "do": "hackerlord_4_comes"},
+		{"on": "wild_walk", "meters": 12, "if": ["place:galecrest", "ch4_arrived", "!beat_hackerlord_4", "!badge:gale"], "do": "hackerlord_4_comes"},
+		{"on": "flag:beat_hackerlord_4", "if": ["!badge:gale"], "do": "hackerlord_4_gone"},
+		{"on": "fight:badge:gale", "if": ["!got_gale"], "do": "wren_won"},
+		{"on": "open", "if": ["got_gale", "!ch4_done"], "do": "ch4_closing"}
+	],
+	"events": {
+		"welcome_back_4": {
+			"come": "rowan", "from": [3.0, 2.0], "leave": true,
+			"say": ["Welcome back, {hero}! Four badges! Wow!", "The road to Starfall Summit is open for you."],
+			"set": ["met_rowan", "first_catch", "beat_juno", "got_sprout", "ch1_done", "road_shellport",
+				"ch2_arrived", "beat_hackeen_1", "got_tide", "ch2_done", "road_cinder-hollow",
+				"ch3_arrived", "beat_hackeen_2", "beat_juno_3", "got_ember", "ch3_done", "road_galecrest",
+				"ch4_arrived", "beat_hackerlord_4", "got_gale", "ch4_done", "road_starfall-summit"]
+		},
+		"ch4_arrive": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "Galecrest! It is windy up there, isn't it?",
+				"Wren runs the gym. Be careful on Windy Pass!"],
+			"set": ["ch4_arrived"]
+		},
+		"hackerlord_4_comes": {"come": "hackerlord_4", "from": [-4.0, 4.0], "music": "villain", "fight": "hackerlord_4"},
+		"hackerlord_4_gone": {
+			"who": "juno_msg",
+			"say": [{"who": "", "text": "Ding! A message from Juno."}, "Did you just beat HACKERLORD? No way!",
+				"I'm going to Starfall Summit. See you at the top!"]
+		},
+		"wren_won": {
+			"who": "wren",
+			"say": ["Whoosh! You flew right past me!", "Here is the Gale Badge. Hold it tight!", "Look! The windmills spin the right way again!"],
+			"set": ["got_gale"], "then": "ch4_closing"
+		},
+		"ch4_closing": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "Four badges! Only one crest is left.",
+				"Hackerlord went to Starfall Summit, the top of the island.", "The road is open. Be brave, and be kind!"],
+			"set": ["ch4_done", "road_starfall-summit"]
+		}
+	}
+}

@@ -1,0 +1,341 @@
+extends GameTest
+## What the battle effects are made of (FxKit) and how a hit behaves (FightFx): every type has its own
+## paint, cards and Blender pieces; each type's move flies, lands once and leaves nothing behind; a
+## hit holds the picture for a moment; no more lights than an iPad can take; the light on a titan
+## comes off again; an evolution swaps the shapes inside the light and gives the camera back; the camera
+## leans in on a hit and comes back; a flash is gentle, and words are not cut off by the screen.
+
+const TYPES: Array[String] = ["fire", "water", "nature", "storm", "cosmic", ""]
+const PIECES: Array[String] = ["leaf", "petal", "rock_a", "rock_b", "rock_c", "star", "crown", "droplet", "shard", "vine_leafpair"]
+
+var fx: FightFx
+
+
+func run() -> void:
+	the_kit_has_everything()
+	a_colour_finds_its_paint()
+	await each_move_lands_once_and_clears_up()
+	await a_hit_holds_the_picture()
+	await the_lights_stay_few()
+	await the_shine_comes_off()
+	await a_worn_out_titan_goes_from_its_own_place()
+	await a_ball_moment_finds_its_titan()
+	await an_evolution_gives_everything_back()
+	await the_camera_leans_in_and_comes_back()
+	await one_lean_goes_on_from_another()
+	await a_dodge_stays_in_the_picture()
+	await a_flash_is_gentle_and_words_stay_on_the_screen()
+
+
+func same(got: Variant, want: Variant, what: String) -> void:
+	check(got == want, "%s (%s, not %s)" % [what, got, want])
+
+
+func stage() -> void:
+	fx = FightFx.new()
+	root.add_child(fx)
+	fx.advance(1.0)
+	await process_frame
+
+
+func the_kit_has_everything() -> void:
+	for piece: String in PIECES:
+		var mesh: Mesh = FxKit.shape(piece)
+		check(mesh != null and mesh.get_faces().size() > 0, "the Blender piece %s is there" % piece)
+	for look: String in ["fx_card", "fx_flow", "fx_ground", "fx_shape", "fx_vine", "fx_shine", "fx_bolt", "fx_rays"]:
+		check(FxKit.shader(look) != null, "the shader %s loads" % look)
+	for type: String in TYPES:
+		check(FxKit.PAINT.has(type) and FxKit.paint(type).size() == 3, "'%s' has three paints" % type)
+
+
+func a_colour_finds_its_paint() -> void:
+	for type: String in FightScreenFx.TYPE_COLOURS:
+		same(FxKit.kind_of(FightScreenFx.TYPE_COLOURS[type]), type, "a type's own colour finds its paint")
+	same(FxKit.kind_of(Color("e0401a")), "fire", "a red finds fire's paint")
+	same(FxKit.kind_of(Color("8a4af0")), "cosmic", "a purple finds the night's paint")
+
+
+func each_move_lands_once_and_clears_up() -> void:
+	for type: String in TYPES:
+		await stage()
+		var landed: Array[int] = [0]
+		fx.move(type, Vector3(-2.0, 0.8, 0.0), Vector3(2.0, 0.8, 0.0), FightFx.MOVE_TIME, func() -> void:
+			landed[0] += 1
+			fx.impact(Vector3(2.0, 0.8, 0.0), FightScreenFx.TYPE_COLOURS.get(type, Color.WHITE), type == "fire"))
+		check(fx.shot_flying(), "'%s' is on its way" % type)
+		for i: int in 100:
+			fx.advance(1.0 / 30.0)
+		same(landed[0], 1, "'%s' lands once" % type)
+		check(not fx.shot_flying(), "'%s' is no longer flying" % type)
+		check(not fx.busy(), "'%s' is over by itself within three seconds" % type)
+		await process_frame
+		for node: Node in fx.get_children():
+			if not node.is_queued_for_deletion():
+				check(node.name in ["Backdrop", "Warm"], "'%s' leaves nothing behind (%s)" % [type, node.name])
+		fx.queue_free()
+		await process_frame
+
+
+func a_hit_holds_the_picture() -> void:
+	await stage()
+	fx.impact(Vector3(0.0, 0.8, 0.0), Color.WHITE)
+	var before: float = fx._clock
+	fx.advance(0.05)
+	check(fx._clock - before < 0.01, "the picture holds as the hit lands")
+	for i: int in 10:
+		fx.advance(0.05)
+	check(fx._clock - before > 0.3, "and then goes on")
+	fx.queue_free()
+
+
+func the_lights_stay_few() -> void:
+	await stage()
+	for i: int in 6:
+		fx.impact(Vector3(i * 0.3, 0.8, 0.0), Color.WHITE, true)
+	await process_frame
+	var burning: int = 0
+	for node: Node in fx.get_children():
+		if node is OmniLight3D:
+			burning += 1
+	check(burning <= FightFx.LIGHTS, "at most %d lights burn at once (%d)" % [FightFx.LIGHTS, burning])
+	fx.queue_free()
+
+
+func the_shine_comes_off() -> void:
+	var place := Node3D.new()
+	root.add_child(place)
+	var titans: GameTitans = GameTitans.of(root)
+	var figure: TitanFigure = TitanFigure.make(titans.get_titan("cinderpup"), 1.2)
+	place.add_child(figure)
+	fx = FightFx.new()
+	place.add_child(fx)
+	fx.advance(1.0)
+	fx.flinch(figure, Vector3.RIGHT)
+	fx.advance(0.05)
+	check(figure.has_meta(FxKit.SHINE), "a hit titan lights up")
+	fx.finish_all()
+	check(not figure.has_meta(FxKit.SHINE), "and its own colours come back")
+	place.queue_free()
+	await process_frame
+
+
+## Our hit wears it out: the stars and the sit-down are where it stands, not where the hit threw it,
+## and it is gone before a leader's next titan steps in.
+func a_worn_out_titan_goes_from_its_own_place() -> void:
+	var place := Node3D.new()
+	root.add_child(place)
+	var figure: TitanFigure = TitanFigure.make(GameTitans.of(root).get_titan("cinderpup"), 1.2)
+	place.add_child(figure)
+	var stands := Vector3(2.0, 0.06, 0.0)
+	figure.position = stands
+	fx = FightFx.new()
+	place.add_child(fx)
+	fx.flinch(figure, Vector3.RIGHT)
+	for i: int in 6:
+		fx.advance(1.0 / 60.0)
+	check(figure.position.distance_to(stands) > 0.2, "the hit throws it back")
+	fx.dizzy(figure, true)
+	fx.advance(1.0)
+	var stars: Node3D = fx.get_node("DizzyStars")
+	check(Vector2(stars.position.x - stands.x, stars.position.z - stands.z).length() < 0.01, "the stars go round its head once it is back")
+	fx.flinch(figure, Vector3.RIGHT)
+	fx.advance(0.1)
+	fx.faint(figure)
+	fx.advance(0.05)
+	check(figure.position.distance_to(stands) > 0.2, "its last hit still throws it back as it faints")
+	fx.advance(FightFx.FAINT_TIME * 0.6)
+	check(figure.position.distance_to(stands) < 0.05, "it sits down in its own place")
+	fx.advance(1.0)
+	check(not figure.visible and figure.position.is_equal_approx(stands), "and is gone, its place kept")
+	check(not figure.has_meta(&"fx_rest"), "nothing holds its place any more")
+	check(FightFx.MOVE_TIME + FightFx.HIT_HOLD / FightFx.HOLD_SPEED * 0.2 + FightFx.FAINT_TIME < BattleScreen.NEXT_WAIT + 0.1, "it is gone before the next one comes")
+	place.queue_free()
+	await process_frame
+
+
+## The ball beside the effects: the titan it takes in lights up, and again as it breaks out.
+func a_ball_moment_finds_its_titan() -> void:
+	var place := Node3D.new()
+	root.add_child(place)
+	var figure: TitanFigure = TitanFigure.make(GameTitans.of(root).get_titan("cinderpup"), 1.2)
+	place.add_child(figure)
+	var ball := BallThrow.new()
+	ball.name = "BallThrow"
+	place.add_child(ball)
+	fx = FightFx.new()
+	place.add_child(fx)
+	ball.stage = "taking in"
+	fx.advance(0.05)
+	check(figure.has_meta(FxKit.SHINE), "a titan going into the ball turns to light")
+	fx.finish_all()
+	figure.visible = false
+	ball.stage = "breaking out"
+	fx.advance(0.05)
+	fx.advance(BallThrow.OUTCOME_TIME * 0.3 + 0.05)
+	fx.advance(0.05)
+	check(figure.has_meta(FxKit.SHINE), "and comes out of it as light")
+	fx.finish_all()
+	var parts: int = 0
+	for part: Node in figure.find_children("*", "Node3D", true, false):
+		if part.has_meta(&"fx_scale"):
+			parts += 1
+			check((part as Node3D).scale.is_equal_approx(part.get_meta(&"fx_scale")), "and stands there at its own size")
+	check(parts > 0, "it was stretched on the way out")
+	place.queue_free()
+	await process_frame
+
+
+func an_evolution_gives_everything_back() -> void:
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.fov = FightCamera.WIDE_FOV
+	camera.position = Vector3(0.0, 2.0, 6.0)
+	var home: Transform3D = camera.transform
+	var titans: GameTitans = GameTitans.of(root)
+	var growth: Dictionary = {"fighter": Fighter.make(titans, "cinderpup", 5), "from": "cinderpup", "to": "blazehound", "from_level": 4, "level": 5}
+	var show: GrowthScene = GrowthScene.make(growth, titans, Vector3.ZERO, camera)
+	root.add_child(show)
+	var old_one: TitanFigure = show.old_figure
+	show.pose(GrowthScene.FLASH_AT - 0.1)
+	check(old_one.visible != show.new_figure.visible, "one shape at a time inside the light")
+	show.pose(GrowthScene.FLASH_AT + 0.05)
+	check(show.new_figure.visible and not old_one.visible, "the new titan stands there after the flash")
+	for after: float in [0.32, 0.4, 0.5, 1.2]:
+		show.pose(GrowthScene.FLASH_AT + after)
+		for words: String in ["Blazehound!", "Grovecolossus!"]:
+			show._label.text = words
+			for aspect: float in [4.0 / 3.0, 16.0 / 9.0]:
+				var fit: Vector2 = show.fit_words(Vector3(0.0, 1.1, 0.0), 2.1, 1.7 if after < 0.45 else 1.0, aspect)
+				var half: float = show._label.font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, show._label.font_size).x * 0.5 * show._label.pixel_size * fit.y
+				var seen: Vector3 = camera.transform.affine_inverse() * (Vector3(0.0, 1.1, 0.0) + camera.basis.x * fit.x)
+				check((seen.x + half) / (tan(deg_to_rad(camera.fov) / 2.0) * -seen.z * aspect) < 1.0, "%s fits a %.2f picture" % [words, aspect])
+				check(fit.x > 0.5 and fit.y > 0.5, "beside it, and large (%.2f m, %.2f)" % [fit.x, fit.y])
+	show.pose(show.length())
+	var model: TitanModel = show.new_figure.model
+	check(model.scale.is_equal_approx(model.get_meta(&"fx_scale")), "it stands at its own size")
+	show.end()
+	check(camera.transform.is_equal_approx(home), "the camera is back where it was")
+	check(not show.new_figure.has_meta(FxKit.SHINE), "no light left on it")
+	show.queue_free()
+	camera.queue_free()
+	await process_frame
+
+
+func the_camera_leans_in_and_comes_back() -> void:
+	var camera := FightCamera.new()
+	root.add_child(camera)
+	camera.set_up(BattleScreen.MINE_AT, BattleScreen.FOE_AT)
+	camera.advance(0.016)
+	var home: Transform3D = camera.transform
+	var lens: float = camera.fov
+	camera.lean(BattleScreen.FOE_AT, 6.0, 0.7)
+	for i: int in 12:
+		camera.advance(0.016)
+	check(camera.fov < lens - 3.0, "a lean brings the hit closer (%.1f of %.1f)" % [camera.fov, lens])
+	check(not camera.moving(), "the buttons do not wait for a lean")
+	for i: int in 40:
+		camera.advance(0.016)
+	check(camera.transform.is_equal_approx(home) and is_equal_approx(camera.fov, lens), "after a lean the view is as it was")
+	for way: String in ["cut", "home", "glide"]:
+		camera.lean(BattleScreen.FOE_AT, 6.0, 5.0)
+		for i: int in 12:
+			camera.advance(0.016)
+		match way:
+			"cut": camera.cut("wide")
+			"home": camera.home()
+			"glide": camera.glide("wide", 0.05)
+		for i: int in 6:
+			camera.advance(0.016)
+		check(camera.transform.is_equal_approx(home) and is_equal_approx(camera.fov, lens), "%s ends a lean" % way)
+	camera.queue_free()
+	await process_frame
+
+
+func one_lean_goes_on_from_another() -> void:
+	var camera := FightCamera.new()
+	root.add_child(camera)
+	camera.set_up(BattleScreen.MINE_AT, BattleScreen.FOE_AT)
+	camera.lean(BattleScreen.FOE_AT, 19.0, 5.0, 0.1, 0.82)
+	for i: int in 30:
+		camera.advance(0.016)
+	var lens: float = camera.fov
+	var most: float = 0.0
+	var turned: float = 0.0
+	camera.lean(BattleScreen.FOE_AT, 8.0, 1.5, 0.45, 0.35, 0.6)
+	for i: int in 130:
+		var before: Basis = camera.basis
+		var lens_before: float = camera.fov
+		camera.advance(0.016)
+		most = maxf(most, absf(camera.fov - lens_before))
+		turned = maxf(turned, rad_to_deg(before.get_rotation_quaternion().angle_to(camera.basis.get_rotation_quaternion())))
+	check(lens < 24.0 and most < 1.6 and turned < 1.6, "a new lean goes on from the old one (%.1f lens, %.1f turned in one frame)" % [most, turned])
+	check(is_equal_approx(camera.fov, FightCamera.WIDE_FOV), "and ends at the wide view")
+	camera.queue_free()
+	await process_frame
+
+
+func a_dodge_stays_in_the_picture() -> void:
+	var camera := FightCamera.new()
+	var place := Node3D.new()
+	root.add_child(place)
+	place.add_child(camera)
+	await stage()
+	for tall: float in [1.35, 1.75, 2.2]:
+		var id: String = "cinderpup" if tall < 1.5 else "blazehound"
+		var figure: TitanFigure = TitanFigure.make(GameTitans.of(root).get_titan(id), tall)
+		place.add_child(figure)
+		figure.position = BattleScreen.MINE_AT
+		camera.set_up(BattleScreen.MINE_AT, BattleScreen.FOE_AT, tall)
+		camera.make_current()
+		camera.cut("mine_hit")
+		fx.hop(figure, Vector3(0.0, 0.0, 1.0))
+		var furthest: float = 0.0
+		var highest: float = -1.0
+		for i: int in ceili(FightFx.HOP_TIME / 0.016):
+			fx.advance(0.016)
+			camera.advance(0.016)
+			var seen: Vector3 = camera.transform.affine_inverse() * (figure.position + Vector3(0.0, tall * 0.5, 0.0))
+			# How far to the side of a 4:3 picture its middle is (1: the edge).
+			furthest = maxf(furthest, absf(seen.x / -seen.z) / (tan(deg_to_rad(camera.fov) / 2.0) * 4.0 / 3.0))
+			var head: Vector3 = camera.transform.affine_inverse() * (figure.position + Vector3(0.0, tall, 0.0))
+			highest = maxf(highest, head.y / -head.z / tan(deg_to_rad(camera.fov) / 2.0))
+		check(furthest < 0.62, "a %.2f m titan's dodge stays in an iPad's picture (%.2f)" % [tall, furthest])
+		check(highest < 0.95, "and its head stays under the top edge (%.2f)" % highest)
+		fx.finish_all()
+		# The fight glides home before the lean is over: from the picture as it is, with no jump.
+		camera.cut("mine_hit")
+		fx.hop(figure, Vector3(0.0, 0.0, 1.0))
+		for i: int in int(FightFx.HOP_TIME / 0.016):
+			camera.advance(0.016)
+		var facing: Vector3 = camera.basis.z  # where it points; its hand-held roll ends with the close view
+		var lens: float = camera.fov
+		camera.glide("wide", 0.35)
+		camera.advance(0.00005)  # so short that the glide itself has hardly moved: only a jump would show
+		var jump: float = rad_to_deg(facing.angle_to(camera.basis.z))
+		check(lens > 40.5 and absf(camera.fov - lens) < 0.1 and jump < 0.1, "and the way home starts there (%.2f lens, %.2f turned)" % [camera.fov - lens, jump])
+		fx.finish_all()
+		figure.free()
+	place.queue_free()
+	fx.queue_free()
+	await process_frame
+
+
+func a_flash_is_gentle_and_words_stay_on_the_screen() -> void:
+	var screen := FightScreenFx.new()
+	root.add_child(screen)
+	await process_frame
+	for strength: float in [0.85, 1.0]:
+		screen.flash(Color.WHITE, 0.5, strength)
+		var most: float = 0.0
+		for i: int in 60:
+			screen.advance(0.016)
+			if screen.flash_rect.visible:
+				most = maxf(most, screen.flash_rect.color.a)
+		check(most > 0.1 and most <= 0.405, "a flash of %.2f is seen but never blinds (%.2f)" % [strength, most])
+		check(not screen.flash_rect.visible, "and it is gone within a second")
+	var wide: float = screen.screen_size().x
+	for x: float in [0.0, wide]:
+		var word: Label = screen.slam("SUPER!", Color.GOLD, Vector2(x, 300.0), 80)
+		check(word.position.x >= 0.0 and word.position.x + word.size.x <= wide, "a word at %d is not cut off" % int(x))
+	screen.queue_free()
+	await process_frame

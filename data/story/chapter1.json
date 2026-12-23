@@ -1,0 +1,141 @@
+{
+	"chapter": 1,
+	"title": "The Sprout Badge",
+	"people": {
+		"rowan": {
+			"name": "Grandpa Rowan", "where": "room:home", "model": "healer", "tint": "#b89a7a",
+			"lines": [
+				{"if": ["game_complete"], "say": ["My Island Champion! Come and visit any time.", "Have you found every titan for your Titan-dex?"]},
+				{"if": ["ch2_done"], "say": ["Every badge makes me prouder. Keep going!", "And take a nap now and then. Tamers need sleep too."]},
+				{"if": ["ch1_done"], "say": ["The road to Shellport is long. Take care, and come home when you like!"]},
+				{"if": ["badge:first"], "say": ["Is that... the Sprout Badge?"], "then": "closing"},
+				{"say": ["The north gate leads to Whisper Meadow.", "Tire a titan out, then throw a Tamer Ball!"]}
+			]
+		},
+		"bramble": {
+			"name": "Bramble", "where": "town", "at": [-6.0, 0.9], "face": 0, "model": "tamer", "tint": "#2b3a67",
+			"lines": [
+				{"if": ["badge:first"], "say": ["You beat Hazel? Wow!", "My cat will be so happy for you."]},
+				{"say": ["Hello! Lovely day for a walk.", "Grandpa Rowan has been waiting for this day!"]}
+			]
+		},
+		"tinker": {
+			"name": "Tinker", "where": "town", "at": [4.3, 0.9], "face": 0, "model": "tamer", "tint": "#4a6fa5",
+			"lines": [
+				{"if": ["badge:first"], "say": ["A badge! Now buy a Big Potion. Trust me."]},
+				{"say": ["Win fights to get coins.", "Then spend them in Benny's shop. Balls, potions, packs!"]}
+			]
+		},
+		"wisp": {
+			"name": "Wisp", "where": "town", "at": [-2.4, -14.6], "face": 270, "model": "tamer", "tint": "#24458f",
+			"lines": [
+				{"if": ["badge:first"], "say": ["The meadow feels calm again. Thank you!"]},
+				{"say": ["Past this gate is Whisper Meadow.", "Titans hide in the tall grass. Walk in slowly!"]}
+			]
+		},
+		"thistle": {
+			"name": "Old Thistle", "where": "town", "at": [12.6, 8.6], "face": 90, "model": "healer", "tint": "#a58bc4",
+			"lines": [
+				{"if": ["badge:first"], "say": ["Shellport's harbour lamp keeps flickering.", "Strange static. I don't like it."]},
+				{"say": ["Wild titans are grumpy lately.", "Some say it is static from the crests. Hmm."]}
+			]
+		},
+		"hazel": {
+			"name": "Hazel", "where": "counter:gym",
+			"lines": [
+				{"if": ["game_complete"], "say": ["The Island Champion wants a rematch? My titans grew too!", "Let's see who grew the most!"]},
+				{"if": ["badge:first"], "say": ["Back for more? I like that!"]},
+				{"if": ["!first_catch"], "say": ["I'm Hazel, the gym leader.", "Catching a titan in the meadow first helps.", "But if you are brave, let's go!"]},
+				{"say": ["I'm Hazel, and my titans grow strong like oak trees.", "Show me how you and your titans work together!"]}
+			]
+		}
+	},
+	"trainers": {
+		"juno": {
+			"name": "Juno", "where": "called", "model": "tamer", "tint": "#ffb86b",
+			"team": [["vinelet", 3]], "prize": 25,
+			"before": ["Hey! There you are!", "You got a titan too? Let's see who is better!"],
+			"won": ["Aw, you won! Fine, fine.", "I'll beat you next time. See you at the gym!"],
+			"lost": ["Ha! I win this time.", "Heal your titans and try again!"],
+			"chat": ["Next time I'll win!"]
+		},
+		"puddle": {
+			"name": "Puddle", "where": "wild", "at": [3.4, -25.5], "face": 90, "spot": 4.5, "model": "tamer", "tint": "#1fa6a0",
+			"team": [["bubbo", 3]], "prize": 30,
+			"before": ["Stop right there! Trainers fight when they see each other!"],
+			"won": ["Oh no, my Bubbo! You are good."],
+			"chat": ["I'll train my Bubbo in the pond."]
+		},
+		"clover": {
+			"name": "Clover", "where": "wild", "at": [-6.0, -43.0], "face": 270, "spot": 5.0, "model": "tamer", "tint": "#6b7a3a",
+			"team": [["mossling", 4], ["vinelet", 4]], "prize": 40,
+			"before": ["The meadow is my home. Let's fight!"],
+			"won": ["You and your titans are a real team."],
+			"chat": ["Did you see the bridge? I love the river sound."]
+		},
+		"gravel": {
+			"name": "Gravel", "where": "wild", "at": [15.0, -44.2], "face": 90, "spot": 5.0, "model": "tamer", "tint": "#b89f6a",
+			"team": [["pebblump", 5], ["zaplet", 4]], "prize": 50,
+			"before": ["My rock titan is the toughest! Ready?"],
+			"won": ["Wow. Hazel will like you."],
+			"chat": ["Hazel's gym is in town, by the north hedge."]
+		}
+	},
+	"steps": [
+		{"until": "met_rowan", "goal": "Talk to Grandpa Rowan"},
+		{"until": "first_catch", "goal": "Go through the north gate and catch a titan"},
+		{"until": ["beat_juno", "badge:first"], "goal": "Your friend Juno wants a fight in Whisper Meadow"},
+		{"until": "badge:first", "goal": "Beat Hazel at the gym for the Sprout Badge"},
+		{"until": "ch1_done", "goal": "Show Grandpa Rowan your badge at home"}
+	],
+	"triggers": [
+		{"on": "open", "if": ["!met_rowan", "!badge:first", "!team:2"], "do": "welcome"},
+		{"on": "open", "if": ["!met_rowan", "!badge:first", "team:2"], "do": "welcome_tamer"},
+		{"on": "open", "if": ["badge:first", "!badge:tide", "!met_rowan"], "do": "welcome_back"},
+		{"on": "fight:caught", "if": ["!first_catch"], "do": "first_catch"},
+		{"on": "flag:first_catch", "if": ["met_rowan", "!beat_juno", "!badge:first"], "do": "juno_comes"},
+		{"on": "wild_walk", "meters": 30, "if": ["met_rowan", "!beat_juno", "!badge:first"], "do": "juno_comes"},
+		{"on": "fight:badge:first", "if": ["!got_sprout"], "do": "hazel_won"}
+	],
+	"events": {
+		"welcome": {
+			"come": "rowan", "from": [3.0, 2.0], "leave": true,
+			"say": ["Good morning, sleepyhead! Today is the big day.", "{hero}, you are a titan tamer now!",
+				"Here are 5 Tamer Balls and 2 Potions.", "Go through the north gate to Whisper Meadow and catch your first titan!"],
+			"give": {"balls": 5, "potion": 2}, "set": ["met_rowan"]
+		},
+		"welcome_tamer": {
+			"come": "rowan", "from": [3.0, 2.0], "leave": true,
+			"say": ["Good morning! Look at all your titans.", "Now go and win the Sprout Badge at Hazel's gym!"],
+			"set": ["met_rowan", "first_catch"]
+		},
+		"welcome_back": {
+			"come": "rowan", "from": [3.0, 2.0], "leave": true,
+			"say": ["Welcome back! You already have the Sprout Badge.", "The road to Shellport is waiting for you."],
+			"set": ["met_rowan", "first_catch", "beat_juno", "got_sprout", "ch1_done", "road_shellport"]
+		},
+		"first_catch": {"set": ["first_catch"]},
+		"juno_comes": {"come": "juno", "from": [-3.0, 3.0], "fight": "juno"},
+		"hazel_won": {
+			"who": "hazel",
+			"say": ["What a fight! You earned this.", "Here is the Sprout Badge!", "Go and show Grandpa Rowan. He will be so proud."],
+			"set": ["got_sprout"]
+		},
+		"closing": {
+			"who": "rowan",
+			"say": ["It is! Oh, I am so proud of you.", "Now listen. The crests keep our titans calm.",
+				"Someone is filling them with static.", "The next crest is in Shellport, by the sea.",
+				"The road is open now. Go and help them!"],
+			"set": ["ch1_done", "road_shellport"]
+		}
+	},
+	"tips": [
+		{"id": "move", "on": "flag:met_rowan", "if": ["!badge:first"], "text": "Move with the stick or the arrow keys. Push all the way to run."},
+		{"id": "bike", "on": "walk", "meters": 25, "text": "Press the bike button (B, or Y on a controller) to ride your bike!"},
+		{"id": "catch", "on": "area:wild", "text": "Tire a wild titan out. Then throw a Tamer Ball to catch it!"},
+		{"id": "grass", "on": "near_grass", "text": "Titans hide in tall grass. Walk in to find one!"},
+		{"id": "heal", "on": "fight:any", "text": "Tired titans? The Medical Center heals them for free."},
+		{"id": "bag", "on": "enter:medical", "text": "Your Bag has Potions. In a fight, press Bag to use one."},
+		{"id": "shop", "on": "enter:shop", "text": "Benny sells balls, potions and card packs. Stand at the counter."}
+	]
+}

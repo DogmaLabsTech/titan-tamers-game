@@ -1,0 +1,1513 @@
+{
+  "version": 1,
+  "starter": "cinderpup",
+  "titans": [
+    {
+      "id": "cinderpup",
+      "name": "Cinderpup",
+      "type": "fire",
+      "stage": 1,
+      "rarity": "rare",
+      "stats": {
+        "hp": 40,
+        "atk": 14,
+        "def": 10,
+        "spd": 12
+      },
+      "moves": [
+        "flame-breath",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "blazehound",
+      "evolves_at_level": 5,
+      "art": {
+        "card": "res://assets/cards/cinderpup.png",
+        "card_back": "res://assets/cards/cinderpup-back.png",
+        "cutout": "res://assets/cards/cut/cinderpup.webp",
+        "cutout_back": "res://assets/cards/cut/cinderpup-back.webp"
+      },
+      "icon": "🐶",
+      "flavor": "A bouncy ember puppy whose tail never stops wagging — or smoking.",
+      "lore": "Cinderpup loves naps by the campfire and chasing sparks. When it gets excited, little flames pop off its ears!",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "blazehound",
+      "name": "Blazehound",
+      "type": "fire",
+      "stage": 2,
+      "rarity": "epic",
+      "stats": {
+        "hp": 64,
+        "atk": 21,
+        "def": 15,
+        "spd": 16
+      },
+      "moves": [
+        "flame-breath",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "emberclaw",
+      "evolves_at_level": 10,
+      "art": {
+        "card": "res://assets/cards/blazehound.png",
+        "card_back": "res://assets/cards/blazehound-back.png",
+        "cutout": "res://assets/cards/cut/blazehound.webp",
+        "cutout_back": "res://assets/cards/cut/blazehound-back.webp"
+      },
+      "icon": "🐺",
+      "flavor": "Runs so fast its paw prints catch fire.",
+      "lore": "Blazehound can run all the way around a volcano before lunch. Its glowing mane keeps its friends warm on cold nights.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "emberclaw",
+      "name": "Emberclaw",
+      "type": "fire",
+      "stage": 3,
+      "rarity": "legendary",
+      "stats": {
+        "hp": 105,
+        "atk": 30,
+        "def": 22,
+        "spd": 18
+      },
+      "moves": [
+        "flame-breath",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/emberclaw.png",
+        "card_back": "res://assets/cards/emberclaw-back.png",
+        "cutout": "res://assets/cards/cut/emberclaw.webp",
+        "cutout_back": "res://assets/cards/cut/emberclaw-back.webp"
+      },
+      "icon": "🐲",
+      "flavor": "A volcano learned to walk — and it is very happy to see you.",
+      "lore": "Emberclaw is as tall as a mountain and as gentle as a giant. Its mighty roar sounds a lot like a happy laugh.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "magmite",
+      "name": "Magmite",
+      "type": "fire",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 34,
+        "atk": 12,
+        "def": 11,
+        "spd": 7
+      },
+      "moves": [
+        "flame-breath",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "magmaw",
+      "evolves_at_level": 5,
+      "art": {
+        "card": "res://assets/cards/magmite.png",
+        "card_back": "res://assets/cards/magmite-back.png",
+        "cutout": "res://assets/cards/cut/magmite.webp",
+        "cutout_back": "res://assets/cards/cut/magmite-back.webp"
+      },
+      "icon": "🫠",
+      "flavor": "A warm little lava blob that loves hugs. Careful — toasty!",
+      "lore": "Magmite wobbles wherever it goes and leaves warm puddles behind. It hums a bubbly little tune when it is happy.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "magmaw",
+      "name": "Magmaw",
+      "type": "fire",
+      "stage": 2,
+      "rarity": "rare",
+      "stats": {
+        "hp": 60,
+        "atk": 19,
+        "def": 16,
+        "spd": 9
+      },
+      "moves": [
+        "flame-breath",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/magmaw.png",
+        "card_back": "res://assets/cards/magmaw-back.png",
+        "cutout": "res://assets/cards/cut/magmaw.webp",
+        "cutout_back": "res://assets/cards/cut/magmaw-back.webp"
+      },
+      "icon": "🌋",
+      "flavor": "Its yawn can melt a snowman from across the field.",
+      "lore": "Magmaw loves to show off its big molten grin. It naps inside warm caves and snores tiny smoke rings.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "coalcub",
+      "name": "Coalcub",
+      "type": "fire",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 36,
+        "atk": 12,
+        "def": 10,
+        "spd": 9
+      },
+      "moves": [
+        "flame-breath",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/coalcub.png",
+        "card_back": "res://assets/cards/coalcub-back.png",
+        "cutout": "res://assets/cards/cut/coalcub.webp",
+        "cutout_back": "res://assets/cards/cut/coalcub-back.webp"
+      },
+      "icon": "🐻",
+      "flavor": "A snuggly cub that sleeps inside campfires.",
+      "lore": "Coalcub curls into a cozy ball when it sleeps and glows like a night-light. Its ember spots twinkle when it dreams.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "driplet",
+      "name": "Driplet",
+      "type": "water",
+      "stage": 1,
+      "rarity": "rare",
+      "stats": {
+        "hp": 42,
+        "atk": 12,
+        "def": 12,
+        "spd": 10
+      },
+      "moves": [
+        "aqua-jet",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "splashfin",
+      "evolves_at_level": 5,
+      "art": {
+        "card": "res://assets/cards/driplet.png",
+        "card_back": "res://assets/cards/driplet-back.png",
+        "cutout": "res://assets/cards/cut/driplet.webp",
+        "cutout_back": "res://assets/cards/cut/driplet-back.webp"
+      },
+      "icon": "💧",
+      "flavor": "A single raindrop that decided to be somebody.",
+      "lore": "Driplet bounces along puddles and makes the cheeriest splashing sounds. It always shares its umbrella, even when it is the rain.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "splashfin",
+      "name": "Splashfin",
+      "type": "water",
+      "stage": 2,
+      "rarity": "epic",
+      "stats": {
+        "hp": 66,
+        "atk": 19,
+        "def": 17,
+        "spd": 14
+      },
+      "moves": [
+        "aqua-jet",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "tsunamaw",
+      "evolves_at_level": 10,
+      "art": {
+        "card": "res://assets/cards/splashfin.png",
+        "card_back": "res://assets/cards/splashfin-back.png",
+        "cutout": "res://assets/cards/cut/splashfin.webp",
+        "cutout_back": "res://assets/cards/cut/splashfin-back.webp"
+      },
+      "icon": "🐬",
+      "flavor": "Brings its own wave to every battle.",
+      "lore": "Splashfin surfs on a wave it makes all by itself. It loves doing flips and splashing its friends on hot days.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "tsunamaw",
+      "name": "Tsunamaw",
+      "type": "water",
+      "stage": 3,
+      "rarity": "legendary",
+      "stats": {
+        "hp": 115,
+        "atk": 27,
+        "def": 25,
+        "spd": 14
+      },
+      "moves": [
+        "aqua-jet",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/tsunamaw.png",
+        "card_back": "res://assets/cards/tsunamaw-back.png",
+        "cutout": "res://assets/cards/cut/tsunamaw.webp",
+        "cutout_back": "res://assets/cards/cut/tsunamaw-back.webp"
+      },
+      "icon": "🐳",
+      "flavor": "When Tsunamaw yawns, the tide goes out to hide.",
+      "lore": "Tsunamaw is as big as an island and rides the biggest waves in the sea. Sailors say its gentle song guides lost boats home.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "frostnip",
+      "name": "Frostnip",
+      "type": "water",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 32,
+        "atk": 11,
+        "def": 11,
+        "spd": 10
+      },
+      "moves": [
+        "aqua-jet",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "frostfang",
+      "evolves_at_level": 5,
+      "art": {
+        "card": "res://assets/cards/frostnip.png",
+        "card_back": "res://assets/cards/frostnip-back.png",
+        "cutout": "res://assets/cards/cut/frostnip.webp",
+        "cutout_back": "res://assets/cards/cut/frostnip-back.webp"
+      },
+      "icon": "❄️",
+      "flavor": "Nibbles your nose on cold mornings. It means well.",
+      "lore": "Frostnip is made of dancing snowflakes and loves catching them on its tongue. It leaves frosty little footprints wherever it skips.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "frostfang",
+      "name": "Frostfang",
+      "type": "water",
+      "stage": 2,
+      "rarity": "rare",
+      "stats": {
+        "hp": 58,
+        "atk": 18,
+        "def": 15,
+        "spd": 14
+      },
+      "moves": [
+        "aqua-jet",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/frostfang.png",
+        "card_back": "res://assets/cards/frostfang-back.png",
+        "cutout": "res://assets/cards/cut/frostfang.webp",
+        "cutout_back": "res://assets/cards/cut/frostfang-back.webp"
+      },
+      "icon": "🧊",
+      "flavor": "Its bite is worse than its brrrr.",
+      "lore": "Frostfang races across frozen lakes without ever slipping. Its breath sparkles like glitter in the cold winter air.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "bubbo",
+      "name": "Bubbo",
+      "type": "water",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 38,
+        "atk": 10,
+        "def": 13,
+        "spd": 6
+      },
+      "moves": [
+        "aqua-jet",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/bubbo.png",
+        "card_back": "res://assets/cards/bubbo-back.png",
+        "cutout": "res://assets/cards/cut/bubbo.webp",
+        "cutout_back": "res://assets/cards/cut/bubbo-back.webp"
+      },
+      "icon": "🐡",
+      "flavor": "Puffs up when scared. Is always a little scared.",
+      "lore": "Bubbo puffs into a round balloon and bobs along the water. Once it floats away, it giggles the whole way down.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "mossling",
+      "name": "Mossling",
+      "type": "nature",
+      "stage": 1,
+      "rarity": "rare",
+      "stats": {
+        "hp": 44,
+        "atk": 12,
+        "def": 13,
+        "spd": 8
+      },
+      "moves": [
+        "vine-lash",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "thornbeast",
+      "evolves_at_level": 5,
+      "art": {
+        "card": "res://assets/cards/mossling.png",
+        "card_back": "res://assets/cards/mossling-back.png",
+        "cutout": "res://assets/cards/cut/mossling.webp",
+        "cutout_back": "res://assets/cards/cut/mossling-back.webp"
+      },
+      "icon": "🌱",
+      "flavor": "A pocket-sized forest that follows you home.",
+      "lore": "Mossling grows tiny flowers wherever it sits for a while. It keeps its favorite acorns safe in its little backpack.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "thornbeast",
+      "name": "Thornbeast",
+      "type": "nature",
+      "stage": 2,
+      "rarity": "epic",
+      "stats": {
+        "hp": 70,
+        "atk": 19,
+        "def": 18,
+        "spd": 11
+      },
+      "moves": [
+        "vine-lash",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "grovecolossus",
+      "evolves_at_level": 10,
+      "art": {
+        "card": "res://assets/cards/thornbeast.png",
+        "card_back": "res://assets/cards/thornbeast-back.png",
+        "cutout": "res://assets/cards/cut/thornbeast.webp",
+        "cutout_back": "res://assets/cards/cut/thornbeast-back.webp"
+      },
+      "icon": "🦔",
+      "flavor": "Hug at your own risk.",
+      "lore": "Thornbeast looks spiky but it is a softie at heart. Its flowers bloom brightest when its friends are near.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "grovecolossus",
+      "name": "Grovecolossus",
+      "type": "nature",
+      "stage": 3,
+      "rarity": "legendary",
+      "stats": {
+        "hp": 125,
+        "atk": 26,
+        "def": 28,
+        "spd": 10
+      },
+      "moves": [
+        "vine-lash",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/grovecolossus.png",
+        "card_back": "res://assets/cards/grovecolossus-back.png",
+        "cutout": "res://assets/cards/cut/grovecolossus.webp",
+        "cutout_back": "res://assets/cards/cut/grovecolossus-back.webp"
+      },
+      "icon": "🌳",
+      "flavor": "Birds nest in its beard. It does not mind.",
+      "lore": "Grovecolossus is a walking forest that whole villages of birds call home. It moves slowly so it never bumps a single nest.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "pebblump",
+      "name": "Pebblump",
+      "type": "nature",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 36,
+        "atk": 10,
+        "def": 14,
+        "spd": 5
+      },
+      "moves": [
+        "vine-lash",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "boulderback",
+      "evolves_at_level": 5,
+      "art": {
+        "card": "res://assets/cards/pebblump.png",
+        "card_back": "res://assets/cards/pebblump-back.png",
+        "cutout": "res://assets/cards/cut/pebblump.webp",
+        "cutout_back": "res://assets/cards/cut/pebblump-back.webp"
+      },
+      "icon": "🪨",
+      "flavor": "Mostly a rock. Partly a friend. Fully reliable.",
+      "lore": "Pebblump loves to sit very still and pretend to be an ordinary rock. It is the best at hide-and-seek, and the best at hugs.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "boulderback",
+      "name": "Boulderback",
+      "type": "nature",
+      "stage": 2,
+      "rarity": "rare",
+      "stats": {
+        "hp": 64,
+        "atk": 16,
+        "def": 20,
+        "spd": 7
+      },
+      "moves": [
+        "vine-lash",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/boulderback.png",
+        "card_back": "res://assets/cards/boulderback-back.png",
+        "cutout": "res://assets/cards/cut/boulderback.webp",
+        "cutout_back": "res://assets/cards/cut/boulderback-back.webp"
+      },
+      "icon": "🐢",
+      "flavor": "Slow to anger. Slow to everything, really.",
+      "lore": "Boulderback carries a mossy boulder shell that little critters love to climb. It never rushes, but it never gives up either.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "vinelet",
+      "name": "Vinelet",
+      "type": "nature",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 32,
+        "atk": 11,
+        "def": 10,
+        "spd": 11
+      },
+      "moves": [
+        "vine-lash",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/vinelet.png",
+        "card_back": "res://assets/cards/vinelet-back.png",
+        "cutout": "res://assets/cards/cut/vinelet.webp",
+        "cutout_back": "res://assets/cards/cut/vinelet-back.webp"
+      },
+      "icon": "🌿",
+      "flavor": "Swings into battle yelling its own name.",
+      "lore": "Vinelet swings from branch to branch like a tiny acrobat. It uses its curly tail to grab snacks from the very top of trees.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "sparkit",
+      "name": "Sparkit",
+      "type": "storm",
+      "stage": 1,
+      "rarity": "rare",
+      "stats": {
+        "hp": 38,
+        "atk": 14,
+        "def": 9,
+        "spd": 14
+      },
+      "moves": [
+        "thunder-zap",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "voltjaw",
+      "evolves_at_level": 5,
+      "art": {
+        "card": "res://assets/cards/sparkit.png",
+        "card_back": "res://assets/cards/sparkit-back.png",
+        "cutout": "res://assets/cards/cut/sparkit.webp",
+        "cutout_back": "res://assets/cards/cut/sparkit-back.webp"
+      },
+      "icon": "🐱",
+      "flavor": "Pet it and your hair stands up for a week.",
+      "lore": "Sparkit zips around leaving little crackles of static everywhere. It loves to nap on warm gadgets and recharge.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "voltjaw",
+      "name": "Voltjaw",
+      "type": "storm",
+      "stage": 2,
+      "rarity": "epic",
+      "stats": {
+        "hp": 60,
+        "atk": 22,
+        "def": 13,
+        "spd": 18
+      },
+      "moves": [
+        "thunder-zap",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "stormzilla",
+      "evolves_at_level": 10,
+      "art": {
+        "card": "res://assets/cards/voltjaw.png",
+        "card_back": "res://assets/cards/voltjaw-back.png",
+        "cutout": "res://assets/cards/cut/voltjaw.webp",
+        "cutout_back": "res://assets/cards/cut/voltjaw-back.webp"
+      },
+      "icon": "🐯",
+      "flavor": "Its growl shorts out streetlights.",
+      "lore": "Voltjaw prowls through thunderstorms like they are a fun playground. Its glowing jaw lights the way for friends in the dark.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "stormzilla",
+      "name": "Stormzilla",
+      "type": "storm",
+      "stage": 3,
+      "rarity": "legendary",
+      "stats": {
+        "hp": 100,
+        "atk": 31,
+        "def": 20,
+        "spd": 22
+      },
+      "moves": [
+        "thunder-zap",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/stormzilla.png",
+        "card_back": "res://assets/cards/stormzilla-back.png",
+        "cutout": "res://assets/cards/cut/stormzilla.webp",
+        "cutout_back": "res://assets/cards/cut/stormzilla-back.webp"
+      },
+      "icon": "🐉",
+      "flavor": "Thunder is just Stormzilla clearing its throat.",
+      "lore": "Stormzilla wears a crown of storm clouds and lightning dances along its spines. When it stretches, the whole sky puts on a show.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "gustling",
+      "name": "Gustling",
+      "type": "storm",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 28,
+        "atk": 12,
+        "def": 8,
+        "spd": 14
+      },
+      "moves": [
+        "thunder-zap",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "galeforce",
+      "evolves_at_level": 5,
+      "art": {
+        "card": "res://assets/cards/gustling.png",
+        "card_back": "res://assets/cards/gustling-back.png",
+        "cutout": "res://assets/cards/cut/gustling.webp",
+        "cutout_back": "res://assets/cards/cut/gustling-back.webp"
+      },
+      "icon": "☁️",
+      "flavor": "A baby breeze practicing to be a storm.",
+      "lore": "Gustling loves to twirl leaves into little dancing whirlwinds. It practices puffing big gusts, but mostly it just tickles.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "galeforce",
+      "name": "Galeforce",
+      "type": "storm",
+      "stage": 2,
+      "rarity": "rare",
+      "stats": {
+        "hp": 54,
+        "atk": 19,
+        "def": 12,
+        "spd": 19
+      },
+      "moves": [
+        "thunder-zap",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/galeforce.png",
+        "card_back": "res://assets/cards/galeforce-back.png",
+        "cutout": "res://assets/cards/cut/galeforce.webp",
+        "cutout_back": "res://assets/cards/cut/galeforce-back.webp"
+      },
+      "icon": "🌪️",
+      "flavor": "Never loses at musical chairs.",
+      "lore": "Galeforce spins so fast it can zoom across a field in a blink. It loves swirling autumn leaves into colorful tornadoes.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "zaplet",
+      "name": "Zaplet",
+      "type": "storm",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 26,
+        "atk": 13,
+        "def": 7,
+        "spd": 15
+      },
+      "moves": [
+        "thunder-zap",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/zaplet.png",
+        "card_back": "res://assets/cards/zaplet-back.png",
+        "cutout": "res://assets/cards/cut/zaplet.webp",
+        "cutout_back": "res://assets/cards/cut/zaplet-back.webp"
+      },
+      "icon": "✨",
+      "flavor": "The static zap on the slide? That was Zaplet.",
+      "lore": "Zaplet is a tiny spark that loves playground pranks. Follow the trail of giggles and crackles and you will find it.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "rooktan",
+      "name": "Rooktan",
+      "type": "nature",
+      "stage": 3,
+      "rarity": "epic",
+      "stats": {
+        "hp": 70,
+        "atk": 16,
+        "def": 14,
+        "spd": 8
+      },
+      "moves": [
+        "vine-lash",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/rooktan.png",
+        "card_back": "res://assets/cards/rooktan-back.png",
+        "cutout": "res://assets/cards/cut/rooktan.webp",
+        "cutout_back": "res://assets/cards/cut/rooktan-back.webp"
+      },
+      "icon": "🗿",
+      "flavor": "The first wall every tamer learns to climb.",
+      "lore": "Rooktan stands as still as a cliff and guards the path to the ladder. It is a gentle giant that loves a brave challenger.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "gnashor",
+      "name": "Gnashor",
+      "type": "water",
+      "stage": 3,
+      "rarity": "epic",
+      "stats": {
+        "hp": 90,
+        "atk": 20,
+        "def": 16,
+        "spd": 12
+      },
+      "moves": [
+        "aqua-jet",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/gnashor.png",
+        "card_back": "res://assets/cards/gnashor-back.png",
+        "cutout": "res://assets/cards/cut/gnashor.webp",
+        "cutout_back": "res://assets/cards/cut/gnashor-back.webp"
+      },
+      "icon": "🐊",
+      "flavor": "Smiles a lot. That is the problem.",
+      "lore": "Gnashor surges through rivers with a toothy grin and an armored tail. It guards the second rung and loves a splashy battle.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "skarn",
+      "name": "Skarn",
+      "type": "storm",
+      "stage": 3,
+      "rarity": "epic",
+      "stats": {
+        "hp": 100,
+        "atk": 24,
+        "def": 14,
+        "spd": 20
+      },
+      "moves": [
+        "thunder-zap",
+        "smash",
+        "mend"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/skarn.png",
+        "card_back": "res://assets/cards/skarn-back.png",
+        "cutout": "res://assets/cards/cut/skarn.webp",
+        "cutout_back": "res://assets/cards/cut/skarn-back.webp"
+      },
+      "icon": "🦅",
+      "flavor": "Faster than the thunder it throws.",
+      "lore": "Skarn soars on storm-cloud wings and leaves lightning trailing behind. This speedy thunderbird guards the third rung of the ladder.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "abyssa",
+      "name": "Abyssa",
+      "type": "water",
+      "stage": 3,
+      "rarity": "epic",
+      "stats": {
+        "hp": 120,
+        "atk": 26,
+        "def": 22,
+        "spd": 14
+      },
+      "moves": [
+        "aqua-jet",
+        "smash",
+        "guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/abyssa.png",
+        "card_back": "res://assets/cards/abyssa-back.png",
+        "cutout": "res://assets/cards/cut/abyssa.webp",
+        "cutout_back": "res://assets/cards/cut/abyssa-back.webp"
+      },
+      "icon": "🐙",
+      "flavor": "The deep end of the deep end.",
+      "lore": "Abyssa rises from the deepest dark of the ocean, glowing with strange light. Beating this kraken means you are almost a Champion.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "obsidraan",
+      "name": "Obsidraan",
+      "type": "cosmic",
+      "stage": 3,
+      "rarity": "legendary",
+      "stats": {
+        "hp": 140,
+        "atk": 30,
+        "def": 26,
+        "spd": 18
+      },
+      "moves": [
+        "smash",
+        "guard",
+        "atomic-roar"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/obsidraan.png",
+        "card_back": "res://assets/cards/obsidraan-back.png",
+        "cutout": "res://assets/cards/cut/obsidraan.webp",
+        "cutout_back": "res://assets/cards/cut/obsidraan-back.webp"
+      },
+      "icon": "🦖",
+      "flavor": "The Champion. Every tamer’s greatest test.",
+      "lore": "Obsidraan is the mighty Champion, carved from volcanic glass with molten light inside. Only the bravest tamers ever stand before it.",
+      "from_drawing": false,
+      "in_packs": true
+    },
+    {
+      "id": "crownadon",
+      "name": "Crownadon",
+      "type": "cosmic",
+      "stage": 3,
+      "rarity": "legendary",
+      "stats": {
+        "hp": 130,
+        "atk": 32,
+        "def": 24,
+        "spd": 20
+      },
+      "moves": [
+        "smash",
+        "mend",
+        "titan-beam"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/crownadon.png",
+        "card_back": "res://assets/cards/crownadon-back.png",
+        "cutout": "res://assets/cards/cut/crownadon.webp",
+        "cutout_back": "res://assets/cards/cut/crownadon-back.webp"
+      },
+      "icon": "👑",
+      "flavor": "The Apex Titan. It answers to one tamer only.",
+      "lore": "Crownadon is the golden Apex Titan with starlit wings and a shining crown. It appears only for the tamer who beats the Champion.",
+      "from_drawing": false,
+      "in_packs": false
+    },
+    {
+      "id": "rockcor",
+      "name": "Rockcor",
+      "type": "nature",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 36,
+        "atk": 10,
+        "def": 14,
+        "spd": 5
+      },
+      "moves": [
+        "rock-core",
+        "rock-smash",
+        "rock-hit"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/rockcor.png",
+        "card_back": "res://assets/cards/rockcor-back.png",
+        "cutout": "res://assets/cards/cut/rockcor.webp",
+        "cutout_back": "res://assets/cards/cut/rockcor-back.webp"
+      },
+      "icon": "🪨",
+      "flavor": "Rockcor brings three little buddies everywhere. They all agree it is snack time.",
+      "lore": "Rockcor rolls slowly through the garden with three tiny face-buddies, stopping whenever anyone needs a helping hand.",
+      "from_drawing": true,
+      "in_packs": false
+    },
+    {
+      "id": "diamondhead",
+      "name": "Diamond Head",
+      "type": "cosmic",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 31,
+        "atk": 12,
+        "def": 10,
+        "spd": 12
+      },
+      "moves": [
+        "rush",
+        "gem-guard",
+        "teal-mend"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/diamondhead.png",
+        "card_back": "res://assets/cards/diamondhead-back.png",
+        "cutout": "res://assets/cards/cut/diamondhead.webp",
+        "cutout_back": "res://assets/cards/cut/diamondhead-back.webp"
+      },
+      "icon": "💎",
+      "flavor": "Diamond Head rushes in, then wonders where the snacks went.",
+      "lore": "Diamond Head shines like a tiny star and loves racing friends to the picnic blanket.",
+      "from_drawing": true,
+      "in_packs": false
+    },
+    {
+      "id": "diamondknite",
+      "name": "Diamondknite",
+      "type": "cosmic",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 34,
+        "atk": 12,
+        "def": 12,
+        "spd": 8
+      },
+      "moves": [
+        "diamondknite-rush",
+        "diamondknite-deflect",
+        "diamondknite-beam"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/diamondknite.png",
+        "card_back": "res://assets/cards/diamondknite-back.png",
+        "cutout": "res://assets/cards/cut/diamondknite.webp",
+        "cutout_back": "res://assets/cards/cut/diamondknite-back.webp"
+      },
+      "icon": "💎",
+      "flavor": "Diamondknite polishes its crystal sword and its swirly shield before every battle.",
+      "lore": "Diamondknite is a brave gem knight. Its glowing visor guides friends home, and its round shield guards every picnic.",
+      "from_drawing": true,
+      "in_packs": false
+    },
+    {
+      "id": "rockceen",
+      "name": "Rock Ceen",
+      "type": "nature",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 35,
+        "atk": 11,
+        "def": 13,
+        "spd": 6
+      },
+      "moves": [
+        "moss-bump",
+        "flower-flick",
+        "pebble-guard"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/rockceen.png",
+        "card_back": "res://assets/cards/rockceen-back.png",
+        "cutout": "res://assets/cards/cut/rockceen.webp",
+        "cutout_back": "res://assets/cards/cut/rockceen-back.webp"
+      },
+      "icon": "🪨",
+      "flavor": "Rock Ceen grows a flower wherever it stops for a snack.",
+      "lore": "Rock Ceen carries a little garden on its rocky shoulders and shares bright flowers with every friend it meets.",
+      "from_drawing": true,
+      "in_packs": false
+    },
+    {
+      "id": "cristallord",
+      "name": "Cristal Lord",
+      "type": "cosmic",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 34,
+        "atk": 11,
+        "def": 8,
+        "spd": 6
+      },
+      "moves": [
+        "wisp-whirl",
+        "crystal-guard",
+        "cosmic-mend"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/cristallord.png",
+        "card_back": "res://assets/cards/cristallord-back.png",
+        "cutout": "res://assets/cards/cut/cristallord.webp",
+        "cutout_back": "res://assets/cards/cut/cristallord-back.webp"
+      },
+      "icon": "💎",
+      "flavor": "Cristal Lord floats in circles when it is thinking hard.",
+      "lore": "Cristal Lord glows softly in the night and uses its long wisps to give friends the gentlest floating hugs.",
+      "from_drawing": true,
+      "in_packs": false
+    },
+    {
+      "id": "darklord",
+      "name": "Dark Lord",
+      "type": "cosmic",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 35,
+        "atk": 12,
+        "def": 10,
+        "spd": 8
+      },
+      "moves": [
+        "darklord-dark-hand",
+        "darklord-deflect",
+        "darklord-vedum"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/darklord.png",
+        "card_back": "res://assets/cards/darklord-back.png",
+        "cutout": "res://assets/cards/cut/darklord.webp",
+        "cutout_back": "res://assets/cards/cut/darklord-back.webp"
+      },
+      "icon": "🌑",
+      "flavor": "Dark Lord has no eyes and no mouth, yet it always finds the snack bag first.",
+      "lore": "Dark Lord glides through the night with a quiet pink glow, and its Dark Hand points lost friends the way home.",
+      "from_drawing": true,
+      "in_packs": false
+    },
+    {
+      "id": "hackerlord",
+      "name": "Hacker Lord",
+      "type": "cosmic",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 33,
+        "atk": 12,
+        "def": 9,
+        "spd": 11
+      },
+      "moves": [
+        "hacker-flame",
+        "hacker-hack",
+        "hacker-elements"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/hackerlord.png",
+        "card_back": "res://assets/cards/hackerlord-back.png",
+        "cutout": "res://assets/cards/cut/hackerlord.webp",
+        "cutout_back": "res://assets/cards/cut/hackerlord-back.webp"
+      },
+      "icon": "👁️",
+      "flavor": "Hacker Lord loops its tail around snacks, then forgets where it put them.",
+      "lore": "Hacker Lord draws silly loops in the air with its tail and shares green sparks with every friend it meets.",
+      "from_drawing": true,
+      "in_packs": false
+    },
+    {
+      "id": "drageen",
+      "name": "Drageen",
+      "type": "cosmic",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 33,
+        "atk": 12,
+        "def": 9,
+        "spd": 12
+      },
+      "moves": [
+        "drageen-flames",
+        "drageen-deflect",
+        "drageen-slash"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/drageen.png",
+        "card_back": "res://assets/cards/drageen-back.png",
+        "cutout": "res://assets/cards/cut/drageen.webp",
+        "cutout_back": "res://assets/cards/cut/drageen-back.webp"
+      },
+      "icon": "🐉",
+      "flavor": "Drageen flaps so hard that its tail flame gets a little dizzy!",
+      "lore": "Drageen loves sunny flights and paints the clouds with happy loops before landing for a snack.",
+      "from_drawing": true,
+      "in_packs": false
+    },
+    {
+      "id": "hackeen",
+      "name": "Hackeen",
+      "type": "cosmic",
+      "stage": 1,
+      "rarity": "common",
+      "stats": {
+        "hp": 32,
+        "atk": 12,
+        "def": 9,
+        "spd": 13
+      },
+      "moves": [
+        "brake-game",
+        "hackeen-hack",
+        "hackeen-clones"
+      ],
+      "evolves_to": "",
+      "evolves_at_level": 0,
+      "art": {
+        "card": "res://assets/cards/hackeen.png",
+        "card_back": "res://assets/cards/hackeen-back.png",
+        "cutout": "res://assets/cards/cut/hackeen.webp",
+        "cutout_back": "res://assets/cards/cut/hackeen-back.webp"
+      },
+      "icon": "👁️",
+      "flavor": "Hackeen copies a friend, then asks which one gets the first snack.",
+      "lore": "Hackeen zips through the sky with a bright green crest and saves a friendly copy to help carry extra snacks.",
+      "from_drawing": true,
+      "in_packs": false
+    }
+  ],
+  "moves": [
+    {
+      "id": "flame-breath",
+      "name": "Flame Breath",
+      "icon": "🔥",
+      "kind": "attack",
+      "type": "fire",
+      "power": 6
+    },
+    {
+      "id": "aqua-jet",
+      "name": "Aqua Jet",
+      "icon": "🌊",
+      "kind": "attack",
+      "type": "water",
+      "power": 6
+    },
+    {
+      "id": "vine-lash",
+      "name": "Vine Lash",
+      "icon": "🌿",
+      "kind": "attack",
+      "type": "nature",
+      "power": 6
+    },
+    {
+      "id": "thunder-zap",
+      "name": "Thunder Zap",
+      "icon": "⚡",
+      "kind": "attack",
+      "type": "storm",
+      "power": 6
+    },
+    {
+      "id": "smash",
+      "name": "Smash",
+      "icon": "💥",
+      "kind": "attack",
+      "type": "",
+      "power": 5
+    },
+    {
+      "id": "guard",
+      "name": "Guard",
+      "icon": "🛡️",
+      "kind": "guard",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "mend",
+      "name": "Mend",
+      "icon": "💚",
+      "kind": "heal",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "star-beam",
+      "name": "Star Beam",
+      "icon": "✨",
+      "kind": "attack",
+      "type": "cosmic",
+      "power": 5
+    },
+    {
+      "id": "atomic-roar",
+      "name": "Atomic Roar",
+      "icon": "☄️",
+      "kind": "special",
+      "type": "cosmic",
+      "power": 9
+    },
+    {
+      "id": "titan-beam",
+      "name": "Titan Beam",
+      "icon": "🌟",
+      "kind": "special",
+      "type": "cosmic",
+      "power": 9
+    },
+    {
+      "id": "rock-core",
+      "name": "Rock Core",
+      "icon": "🛡️",
+      "kind": "guard",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "rock-smash",
+      "name": "Rock Smash",
+      "icon": "🪨",
+      "kind": "attack",
+      "type": "",
+      "power": 5
+    },
+    {
+      "id": "rock-hit",
+      "name": "Rock Hit",
+      "icon": "🌿",
+      "kind": "attack",
+      "type": "nature",
+      "power": 6
+    },
+    {
+      "id": "rush",
+      "name": "Rush",
+      "icon": "💨",
+      "kind": "attack",
+      "type": "",
+      "power": 5
+    },
+    {
+      "id": "gem-guard",
+      "name": "Gem Guard",
+      "icon": "🛡️",
+      "kind": "guard",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "teal-mend",
+      "name": "Teal Mend",
+      "icon": "💚",
+      "kind": "heal",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "diamondknite-rush",
+      "name": "Diamond Rush",
+      "icon": "💎",
+      "kind": "attack",
+      "type": "",
+      "power": 5
+    },
+    {
+      "id": "diamondknite-deflect",
+      "name": "Deflect",
+      "icon": "🛡️",
+      "kind": "guard",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "diamondknite-beam",
+      "name": "Diamond Beam",
+      "icon": "✨",
+      "kind": "attack",
+      "type": "cosmic",
+      "power": 5
+    },
+    {
+      "id": "moss-bump",
+      "name": "Moss Bump",
+      "icon": "🌿",
+      "kind": "attack",
+      "type": "nature",
+      "power": 6
+    },
+    {
+      "id": "flower-flick",
+      "name": "Flower Flick",
+      "icon": "🌼",
+      "kind": "attack",
+      "type": "",
+      "power": 5
+    },
+    {
+      "id": "pebble-guard",
+      "name": "Pebble Guard",
+      "icon": "🛡️",
+      "kind": "guard",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "wisp-whirl",
+      "name": "Wisp Whirl",
+      "icon": "🌀",
+      "kind": "attack",
+      "type": "",
+      "power": 5
+    },
+    {
+      "id": "crystal-guard",
+      "name": "Crystal Guard",
+      "icon": "🛡️",
+      "kind": "guard",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "cosmic-mend",
+      "name": "Cosmic Mend",
+      "icon": "💚",
+      "kind": "heal",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "darklord-dark-hand",
+      "name": "Dark Hand",
+      "icon": "✋",
+      "kind": "attack",
+      "type": "",
+      "power": 5
+    },
+    {
+      "id": "darklord-deflect",
+      "name": "Deflect",
+      "icon": "🛡️",
+      "kind": "guard",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "darklord-vedum",
+      "name": "Vedum",
+      "icon": "💜",
+      "kind": "heal",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "hacker-flame",
+      "name": "Flame",
+      "icon": "🔥",
+      "kind": "attack",
+      "type": "",
+      "power": 5
+    },
+    {
+      "id": "hacker-hack",
+      "name": "Hack",
+      "icon": "🛡️",
+      "kind": "guard",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "hacker-elements",
+      "name": "Elements",
+      "icon": "✨",
+      "kind": "heal",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "drageen-flames",
+      "name": "Flames",
+      "icon": "🔥",
+      "kind": "attack",
+      "type": "",
+      "power": 5
+    },
+    {
+      "id": "drageen-deflect",
+      "name": "Deflect",
+      "icon": "🛡️",
+      "kind": "guard",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "drageen-slash",
+      "name": "Slash",
+      "icon": "✨",
+      "kind": "heal",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "brake-game",
+      "name": "Brake Game",
+      "icon": "💥",
+      "kind": "attack",
+      "type": "",
+      "power": 5
+    },
+    {
+      "id": "hackeen-hack",
+      "name": "Hack",
+      "icon": "🛡️",
+      "kind": "guard",
+      "type": "",
+      "power": 0
+    },
+    {
+      "id": "hackeen-clones",
+      "name": "Clones",
+      "icon": "💚",
+      "kind": "heal",
+      "type": "",
+      "power": 0
+    }
+  ]
+}

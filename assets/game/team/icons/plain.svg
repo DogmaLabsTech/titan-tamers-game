@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<defs><linearGradient id="g" x1="0.25" y1="0" x2="0.6" y2="1"><stop offset="0.1" stop-color="#f1e2c4"/><stop offset="0.95" stop-color="#b08a63"/></linearGradient>
+<clipPath id="c"><path d="M55.1 7.6 L63.0 24.4 L81.6 24.5 L75.3 41.9 L88.4 55.1 L71.6 63.0 L71.5 81.6 L54.1 75.3 L40.9 88.4 L33.0 71.6 L14.4 71.5 L20.7 54.1 L7.6 40.9 L24.4 33.0 L24.5 14.4 L41.9 20.7Z"/></clipPath></defs>
+<path d="M55.1 7.6 L63.0 24.4 L81.6 24.5 L75.3 41.9 L88.4 55.1 L71.6 63.0 L71.5 81.6 L54.1 75.3 L40.9 88.4 L33.0 71.6 L14.4 71.5 L20.7 54.1 L7.6 40.9 L24.4 33.0 L24.5 14.4 L41.9 20.7Z" fill="#21264a" stroke="#21264a" stroke-width="12" stroke-linejoin="round"/>
+<path d="M55.1 7.6 L63.0 24.4 L81.6 24.5 L75.3 41.9 L88.4 55.1 L71.6 63.0 L71.5 81.6 L54.1 75.3 L40.9 88.4 L33.0 71.6 L14.4 71.5 L20.7 54.1 L7.6 40.9 L24.4 33.0 L24.5 14.4 L41.9 20.7Z" fill="url(#g)" stroke="url(#g)" stroke-width="2" stroke-linejoin="round"/>
+<g clip-path="url(#c)"><path d="M55.1 7.6 L63.0 24.4 L81.6 24.5 L75.3 41.9 L88.4 55.1 L71.6 63.0 L71.5 81.6 L54.1 75.3 L40.9 88.4 L33.0 71.6 L14.4 71.5 L20.7 54.1 L7.6 40.9 L24.4 33.0 L24.5 14.4 L41.9 20.7Z" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="7" transform="translate(3.5 4)"/></g>
+
+</svg>

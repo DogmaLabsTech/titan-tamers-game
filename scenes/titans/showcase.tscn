@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/titans/showcase.gd" id="1_ie3ry"]
+[ext_resource type="PackedScene" path="res://assets/titans/compare/diamondknite-old.glb" id="2_t7bf0"]
+[ext_resource type="Script" path="res://scripts/titans/titan_model.gd" id="3_uglol"]
+
+[sub_resource type="Environment" id="Environment_mbqp3"]
+background_mode = 1
+background_color = Color(0.13, 0.15, 0.22, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.68, 0.85, 1)
+ambient_light_energy = 0.4
+tonemap_mode = 4
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+glow_hdr_threshold = 1.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kjw0v"]
+albedo_color = Color(0.34, 0.37, 0.45, 1)
+roughness = 0.75
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_xk1qe"]
+material = SubResource("StandardMaterial3D_kjw0v")
+top_radius = 0.95
+bottom_radius = 1.0
+height = 0.12
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ohg22"]
+albedo_color = Color(0.34, 0.37, 0.45, 1)
+roughness = 0.75
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ounfc"]
+material = SubResource("StandardMaterial3D_ohg22")
+top_radius = 0.95
+bottom_radius = 1.0
+height = 0.12
+
+[node name="Showcase" type="Node3D" unique_id=346478090]
+script = ExtResource("1_ie3ry")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1034459315]
+environment = SubResource("Environment_mbqp3")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="." unique_id=943778136]
+transform = Transform3D(0.8480481, 0.32625088, -0.4175821, 0, 0.7880108, 0.6156615, 0.52991927, -0.5221106, 0.668271, 0, 0, 0)
+light_color = Color(1, 0.96, 0.9, 1)
+light_energy = 1.6
+light_angular_distance = 1.5
+shadow_enabled = true
+shadow_blur = 2.0
+directional_shadow_max_distance = 20.0
+
+[node name="FillLight" type="DirectionalLight3D" parent="." unique_id=652242544]
+transform = Transform3D(0.57357645, -0.21201216, 0.7912401, 0, 0.9659258, 0.25881904, -0.81915206, -0.1484525, 0.5540323, 0, 0, 0)
+light_color = Color(0.8, 0.86, 1, 1)
+light_energy = 0.45
+
+[node name="RimLight" type="DirectionalLight3D" parent="." unique_id=794553100]
+transform = Transform3D(-0.9848077, -0.08682415, 0.15038383, 0, 0.8660254, 0.5, -0.1736483, 0.49240386, -0.8528685, 0, 0, 0)
+light_color = Color(0.7, 0.85, 1, 1)
+light_energy = 1.4
+
+[node name="OldStand" type="MeshInstance3D" parent="." unique_id=981359877]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, -0.06, 0)
+mesh = SubResource("CylinderMesh_xk1qe")
+
+[node name="OldPivot" type="Node3D" parent="." unique_id=339722795]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 0, 0)
+
+[node name="OldTitan" type="Node3D" parent="OldPivot" unique_id=287445825 instance=ExtResource("2_t7bf0")]
+
+[node name="OldLabel" type="Label3D" parent="." unique_id=663320607]
+transform = Transform3D(1, 0, 0, 0, 0.49999997, 0.86602545, 0, -0.86602545, 0.49999997, -1.25, 0.02, 1.1)
+pixel_size = 0.003
+modulate = Color(0.92, 0.94, 1, 1)
+text = "Block-out"
+font_size = 64
+outline_size = 0
+
+[node name="NewStand" type="MeshInstance3D" parent="." unique_id=2115416075]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, -0.06, 0)
+mesh = SubResource("CylinderMesh_ounfc")
+
+[node name="NewPivot" type="Node3D" parent="." unique_id=2058251703]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 0, 0)
+
+[node name="Titan" type="Node3D" parent="NewPivot" unique_id=1716437504]
+script = ExtResource("3_uglol")
+titan_id = "diamondknite"
+
+[node name="NewLabel" type="Label3D" parent="." unique_id=205165791]
+transform = Transform3D(1, 0, 0, 0, 0.49999997, 0.86602545, 0, -0.86602545, 0.49999997, 1.25, 0.02, 1.1)
+pixel_size = 0.003
+modulate = Color(0.92, 0.94, 1, 1)
+text = "Finished"
+font_size = 64
+outline_size = 0
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1431535884]
+transform = Transform3D(1, 0, 0, 0, 0.9961947, 0.08715574, 0, -0.08715574, 0.9961947, 0, 1.35, 7.2)
+current = true
+fov = 30.0

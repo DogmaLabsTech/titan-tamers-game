@@ -1,0 +1,666 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/dex/dex.gd" id="1_y5h20"]
+[ext_resource type="Texture2D" path="res://assets/dex/plate.png" id="2_y8rla"]
+[ext_resource type="Script" path="res://scripts/dex/dex_grid.gd" id="3_qx5j6"]
+[ext_resource type="Script" path="res://scripts/dex/dex_detail.gd" id="4_oue0q"]
+[ext_resource type="Script" path="res://scripts/dex/dex_model_view.gd" id="5_2fitb"]
+[ext_resource type="Script" path="res://scripts/dex/dex_ground.gd" id="6_vpm56"]
+[ext_resource type="Script" path="res://scripts/titans/titan_model.gd" id="7_cf5va"]
+[ext_resource type="Script" path="res://scripts/dex/dex_trail.gd" id="8_hrmlp"]
+[ext_resource type="FontFile" path="res://assets/ui/fonts/inter-variable.ttf" id="9_ql7w2"]
+[ext_resource type="Texture2D" path="res://assets/game/menu/painted/swash.png" id="10_l8s06"]
+[ext_resource type="Texture2D" path="res://assets/battle/icons/heal.svg" id="11_b3f4p"]
+[ext_resource type="Texture2D" path="res://assets/battle/icons/strike.svg" id="12_aiy7r"]
+[ext_resource type="Texture2D" path="res://assets/battle/icons/guard.svg" id="13_jkhld"]
+[ext_resource type="Texture2D" path="res://assets/battle/icons/next.svg" id="14_hg0gk"]
+[ext_resource type="Script" path="res://scripts/dex/dex_blank.gd" id="15_f6ofo"]
+[ext_resource type="Script" path="res://scripts/dex/dex_stamp.gd" id="16_fxyp3"]
+[ext_resource type="Script" path="res://scripts/dex/dex_leaf.gd" id="17_mxeq5"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_vm7ec"]
+content_margin_left = 22.0
+content_margin_top = 9.0
+content_margin_right = 22.0
+content_margin_bottom = 9.0
+texture = ExtResource("2_y8rla")
+texture_margin_left = 32.0
+texture_margin_top = 32.0
+texture_margin_right = 32.0
+texture_margin_bottom = 32.0
+expand_margin_left = 10.0
+expand_margin_top = 10.0
+expand_margin_right = 10.0
+expand_margin_bottom = 10.0
+axis_stretch_horizontal = 2
+axis_stretch_vertical = 2
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_c0pic"]
+content_margin_left = 22.0
+content_margin_top = 9.0
+content_margin_right = 22.0
+content_margin_bottom = 9.0
+texture = ExtResource("2_y8rla")
+texture_margin_left = 32.0
+texture_margin_top = 32.0
+texture_margin_right = 32.0
+texture_margin_bottom = 32.0
+expand_margin_left = 10.0
+expand_margin_top = 10.0
+expand_margin_right = 10.0
+expand_margin_bottom = 10.0
+axis_stretch_horizontal = 2
+axis_stretch_vertical = 2
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_fqhe8"]
+content_margin_left = 30.0
+content_margin_top = 28.0
+content_margin_right = 30.0
+content_margin_bottom = 30.0
+
+[sub_resource type="Environment" id="Environment_5cg8s"]
+background_mode = 1
+ambient_light_source = 2
+ambient_light_color = Color(0.82, 0.84, 0.92, 1)
+ambient_light_energy = 0.75
+
+[sub_resource type="FontVariation" id="FontVariation_w6ki3"]
+base_font = ExtResource("9_ql7w2")
+variation_opentype = {
+2003265652: 800
+}
+spacing_glyph = 2
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_f7415"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 142.88
+content_margin_bottom = 9.0
+texture = ExtResource("10_l8s06")
+expand_margin_left = 8.0
+modulate_color = Color(0.22, 0.5984, 0.616, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_o0mc4"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 107.36
+content_margin_bottom = 9.0
+texture = ExtResource("10_l8s06")
+expand_margin_left = 8.0
+modulate_color = Color(0.22, 0.5984, 0.616, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_63oq4"]
+content_margin_left = 18.0
+content_margin_top = 6.0
+content_margin_right = 121.44
+content_margin_bottom = 9.0
+texture = ExtResource("10_l8s06")
+expand_margin_left = 8.0
+modulate_color = Color(0.22, 0.5984, 0.616, 1)
+
+[node name="Dex" type="Control" unique_id=975102195]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_y5h20")
+section = "dex"
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1631362306]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="." unique_id=1032637969]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 238.0
+offset_top = 30.0
+offset_right = -420.0
+offset_bottom = 114.0
+theme_type_variation = &"HeadingLabel"
+text = "Titan-dex"
+vertical_alignment = 1
+
+[node name="CountPlate" type="PanelContainer" parent="." unique_id=37551089]
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -346.0
+offset_top = 30.0
+offset_right = -40.0
+offset_bottom = 114.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_vm7ec")
+
+[node name="Column" type="VBoxContainer" parent="CountPlate" unique_id=1428178437]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="Count" type="Label" parent="CountPlate/Column" unique_id=2039137144]
+layout_mode = 2
+theme_override_font_sizes/font_size = 29
+theme_override_colors/font_color = Color(1, 0.985, 0.93, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.11, 0.23, 0.55)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+
+[node name="Page" type="ColorRect" parent="." unique_id=1319796334]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 104.0
+offset_right = -12.0
+offset_bottom = -38.0
+mouse_filter = 2
+
+[node name="Scroll" type="ScrollContainer" parent="." unique_id=2067817747]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 50.0
+offset_top = 142.0
+offset_right = -50.0
+offset_bottom = -76.0
+horizontal_scroll_mode = 3
+
+[node name="Margin" type="MarginContainer" parent="Scroll" unique_id=1624737719]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 0
+theme_override_constants/margin_left = 44
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="Grid" type="Container" parent="Scroll/Margin" unique_id=764494009]
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 0
+script = ExtResource("3_qx5j6")
+
+[node name="BackButton" type="Button" parent="." unique_id=5935030]
+custom_minimum_size = Vector2(176, 120)
+layout_mode = 0
+offset_left = 40.0
+offset_top = 12.0
+offset_right = 216.0
+offset_bottom = 132.0
+theme_override_font_sizes/font_size = 32
+text = "Back"
+
+[node name="Detail" type="Control" parent="." unique_id=593840655]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("4_oue0q")
+
+[node name="Dim" type="ColorRect" parent="Detail" unique_id=676456516]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Title" type="Label" parent="Detail" unique_id=584142944]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 238.0
+offset_top = 30.0
+offset_right = -420.0
+offset_bottom = 114.0
+theme_type_variation = &"HeadingLabel"
+text = "Titan-dex"
+vertical_alignment = 1
+
+[node name="Pager" type="HBoxContainer" parent="Detail" unique_id=1711959330]
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -410.0
+offset_top = 30.0
+offset_right = -40.0
+offset_bottom = 114.0
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 2
+
+[node name="Before" type="Button" parent="Detail/Pager" unique_id=1706244386]
+custom_minimum_size = Vector2(92, 84)
+layout_mode = 2
+
+[node name="WherePlate" type="PanelContainer" parent="Detail/Pager" unique_id=944047023]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_c0pic")
+
+[node name="Where" type="Label" parent="Detail/Pager/WherePlate" unique_id=135840105]
+custom_minimum_size = Vector2(106, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 29
+theme_override_colors/font_color = Color(1, 0.985, 0.93, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.11, 0.23, 0.55)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+
+[node name="After" type="Button" parent="Detail/Pager" unique_id=1551320182]
+custom_minimum_size = Vector2(92, 84)
+layout_mode = 2
+
+[node name="CloseButton" type="Button" parent="Detail" unique_id=1531250420]
+custom_minimum_size = Vector2(176, 120)
+layout_mode = 0
+offset_left = 40.0
+offset_top = 12.0
+offset_right = 216.0
+offset_bottom = 132.0
+theme_override_font_sizes/font_size = 32
+text = "Back"
+
+[node name="Book" type="ColorRect" parent="Detail" unique_id=2014121777]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 104.0
+offset_right = -12.0
+offset_bottom = -38.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Detail" unique_id=1706796461]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 132.0
+offset_right = -40.0
+offset_bottom = -66.0
+theme_override_styles/panel = SubResource("StyleBoxEmpty_fqhe8")
+
+[node name="Row" type="HBoxContainer" parent="Detail/Panel" unique_id=1283702064]
+layout_mode = 2
+theme_override_constants/separation = 60
+
+[node name="PicturePage" type="VBoxContainer" parent="Detail/Panel/Row" unique_id=148703721]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Photo" type="PanelContainer" parent="Detail/Panel/Row/PicturePage" unique_id=769298147]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="CardFrame" type="Control" parent="Detail/Panel/Row/PicturePage/Photo" unique_id=541379062]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Card" type="TextureRect" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame" unique_id=1006114073]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = 26.0
+offset_right = -26.0
+offset_bottom = -26.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Model" type="Control" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame" unique_id=339431872]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("5_2fitb")
+
+[node name="View" type="SubViewportContainer" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model" unique_id=530194348]
+texture_filter = 2
+layout_mode = 0
+mouse_filter = 2
+
+[node name="Viewport" type="SubViewport" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View" unique_id=320917063]
+own_world_3d = true
+transparent_bg = true
+
+[node name="Stage" type="Node3D" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View/Viewport" unique_id=2147272966]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View/Viewport/Stage" unique_id=1749141817]
+environment = SubResource("Environment_5cg8s")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View/Viewport/Stage" unique_id=522561226]
+transform = Transform3D(0.8290376, 0.3741731, -0.4155613, 0, 0.7431448, 0.6691306, 0.5591929, -0.55473447, 0.616095, 0, 0, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 1.45
+
+[node name="FillLight" type="DirectionalLight3D" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View/Viewport/Stage" unique_id=1207716822]
+transform = Transform3D(0.95105654, 0.12568854, 0.28230107, 0, 0.9135454, -0.40673664, -0.309017, 0.38682956, 0.86883336, 0, 0, 0)
+light_color = Color(1, 0.93, 0.84, 1)
+light_energy = 0.48
+light_specular = 0.0
+
+[node name="RimLight" type="DirectionalLight3D" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View/Viewport/Stage" unique_id=990345143]
+transform = Transform3D(-0.88294756, -0.16056873, 0.44115898, 0, 0.9396926, 0.34202012, -0.46947157, 0.30198583, -0.8296993, 0, 0, 0)
+light_color = Color(0.78, 0.87, 1, 1)
+light_energy = 0.95
+
+[node name="Ground" type="MeshInstance3D" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View/Viewport/Stage" unique_id=1365403530]
+script = ExtResource("6_vpm56")
+
+[node name="Camera" type="Camera3D" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View/Viewport/Stage" unique_id=1149943951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 6)
+current = true
+fov = 26.0
+
+[node name="Pivot" type="Node3D" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View/Viewport/Stage" unique_id=2027569944]
+
+[node name="Titan" type="Node3D" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View/Viewport/Stage/Pivot" unique_id=1322876753]
+script = ExtResource("7_cf5va")
+
+[node name="Hint" type="Label" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame/Model" unique_id=852643241]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -46.0
+offset_right = -180.0
+offset_bottom = -14.0
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(1, 0.985, 0.93, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.11, 0.23, 0.55)
+theme_override_constants/outline_size = 6
+text = "Drag to spin"
+
+[node name="Hello" type="Button" parent="Detail/Panel/Row/PicturePage/Photo/CardFrame" unique_id=402375556]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -170.0
+offset_top = -84.0
+offset_right = -12.0
+offset_bottom = -10.0
+theme_type_variation = &"SunButton"
+theme_override_font_sizes/font_size = 28
+text = "Say hi!"
+
+[node name="Said" type="VBoxContainer" parent="Detail/Panel/Row/PicturePage" unique_id=546782757]
+custom_minimum_size = Vector2(0, 186)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Flavor" type="Label" parent="Detail/Panel/Row/PicturePage/Said" unique_id=347088595]
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 27
+autowrap_mode = 3
+
+[node name="Lore" type="Label" parent="Detail/Panel/Row/PicturePage/Said" unique_id=34846711]
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.33, 0.33, 0.45, 1)
+autowrap_mode = 3
+
+[node name="Wonder" type="Label" parent="Detail/Panel/Row/PicturePage/Said" unique_id=1146224383]
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 27
+
+[node name="Trail" type="Control" parent="Detail/Panel/Row/PicturePage/Said" unique_id=177061332]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("8_hrmlp")
+
+[node name="Info" type="VBoxContainer" parent="Detail/Panel/Row" unique_id=2119402030]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 13
+
+[node name="Number" type="Label" parent="Detail/Panel/Row/Info" unique_id=1176288244]
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.33, 0.33, 0.45, 1)
+
+[node name="Name" type="Label" parent="Detail/Panel/Row/Info" unique_id=1995458368]
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_fonts/font = SubResource("FontVariation_w6ki3")
+theme_override_font_sizes/font_size = 54
+theme_override_colors/font_outline_color = Color(0.13, 0.15, 0.29, 1)
+theme_override_constants/outline_size = 6
+text_overrun_behavior = 3
+
+[node name="Tags" type="HBoxContainer" parent="Detail/Panel/Row/Info" unique_id=1084805501]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Locked" type="Label" parent="Detail/Panel/Row/Info" unique_id=1328068825]
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.33, 0.33, 0.45, 1)
+text = "Not caught yet! Find this titan to see it here."
+autowrap_mode = 3
+
+[node name="ClueHeading" type="PanelContainer" parent="Detail/Panel/Row/Info" unique_id=1558126345]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_f7415")
+
+[node name="Words" type="Label" parent="Detail/Panel/Row/Info/ClueHeading" unique_id=830845448]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_w6ki3")
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1, 0.985, 0.93, 1)
+theme_override_colors/font_shadow_color = Color(1, 1, 1, 0)
+theme_override_colors/font_outline_color = Color(1, 0.985, 0.93, 1)
+theme_override_constants/outline_size = 3
+theme_override_constants/shadow_outline_size = 13
+text = "Where to look"
+
+[node name="Clue" type="Label" parent="Detail/Panel/Row/Info" unique_id=1929430445]
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 28
+autowrap_mode = 3
+
+[node name="Stats" type="GridContainer" parent="Detail/Panel/Row/Info" unique_id=122479798]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 13
+columns = 4
+
+[node name="StatIcon_hp" type="TextureRect" parent="Detail/Panel/Row/Info/Stats" unique_id=165253960]
+texture_filter = 4
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("11_b3f4p")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StatName_hp" type="Label" parent="Detail/Panel/Row/Info/Stats" unique_id=84078900]
+custom_minimum_size = Vector2(122, 0)
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 26
+text = "Health"
+
+[node name="StatSlot_hp" type="MarginContainer" parent="Detail/Panel/Row/Info/Stats" unique_id=1641014368]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="StatValue_hp" type="Label" parent="Detail/Panel/Row/Info/Stats" unique_id=169653593]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 2
+
+[node name="StatIcon_atk" type="TextureRect" parent="Detail/Panel/Row/Info/Stats" unique_id=41688991]
+texture_filter = 4
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("12_aiy7r")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StatName_atk" type="Label" parent="Detail/Panel/Row/Info/Stats" unique_id=1539288224]
+custom_minimum_size = Vector2(122, 0)
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 26
+text = "Attack"
+
+[node name="StatSlot_atk" type="MarginContainer" parent="Detail/Panel/Row/Info/Stats" unique_id=1602114942]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="StatValue_atk" type="Label" parent="Detail/Panel/Row/Info/Stats" unique_id=314802864]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 2
+
+[node name="StatIcon_def" type="TextureRect" parent="Detail/Panel/Row/Info/Stats" unique_id=27021382]
+texture_filter = 4
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("13_jkhld")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StatName_def" type="Label" parent="Detail/Panel/Row/Info/Stats" unique_id=2005324125]
+custom_minimum_size = Vector2(122, 0)
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 26
+text = "Defense"
+
+[node name="StatSlot_def" type="MarginContainer" parent="Detail/Panel/Row/Info/Stats" unique_id=1612030448]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="StatValue_def" type="Label" parent="Detail/Panel/Row/Info/Stats" unique_id=186387445]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 2
+
+[node name="StatIcon_spd" type="TextureRect" parent="Detail/Panel/Row/Info/Stats" unique_id=1859838227]
+self_modulate = Color(0.93, 0.62, 0.16, 1)
+texture_filter = 4
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("14_hg0gk")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StatName_spd" type="Label" parent="Detail/Panel/Row/Info/Stats" unique_id=1149289359]
+custom_minimum_size = Vector2(122, 0)
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 26
+text = "Speed"
+
+[node name="StatSlot_spd" type="MarginContainer" parent="Detail/Panel/Row/Info/Stats" unique_id=1309582040]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="StatValue_spd" type="Label" parent="Detail/Panel/Row/Info/Stats" unique_id=871041681]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+theme_type_variation = &"InkLabel"
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 2
+
+[node name="Air1" type="Control" parent="Detail/Panel/Row/Info" unique_id=2127813134]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="MovesHeading" type="PanelContainer" parent="Detail/Panel/Row/Info" unique_id=2133100250]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_o0mc4")
+
+[node name="Words" type="Label" parent="Detail/Panel/Row/Info/MovesHeading" unique_id=1756993853]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_w6ki3")
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1, 0.985, 0.93, 1)
+theme_override_colors/font_shadow_color = Color(1, 1, 1, 0)
+theme_override_colors/font_outline_color = Color(1, 0.985, 0.93, 1)
+theme_override_constants/outline_size = 3
+theme_override_constants/shadow_outline_size = 13
+text = "Moves"
+
+[node name="Moves" type="HFlowContainer" parent="Detail/Panel/Row/Info" unique_id=1886106180]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+
+[node name="Air2" type="Control" parent="Detail/Panel/Row/Info" unique_id=1083149320]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="EvolutionHeading" type="PanelContainer" parent="Detail/Panel/Row/Info" unique_id=935812709]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_63oq4")
+
+[node name="Words" type="Label" parent="Detail/Panel/Row/Info/EvolutionHeading" unique_id=602238479]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_w6ki3")
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1, 0.985, 0.93, 1)
+theme_override_colors/font_shadow_color = Color(1, 1, 1, 0)
+theme_override_colors/font_outline_color = Color(1, 0.985, 0.93, 1)
+theme_override_constants/outline_size = 3
+theme_override_constants/shadow_outline_size = 13
+text = "Evolution"
+
+[node name="Evolution" type="HBoxContainer" parent="Detail/Panel/Row/Info" unique_id=2058010212]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Blank" type="Control" parent="Detail/Panel/Row/Info" unique_id=1549541909]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("15_f6ofo")
+
+[node name="Stamp" type="Control" parent="Detail/Panel/Row/Info/Blank" unique_id=1307123669]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("16_fxyp3")
+
+[node name="Leaf" type="ColorRect" parent="Detail" unique_id=1572627152]
+layout_mode = 0
+script = ExtResource("17_mxeq5")

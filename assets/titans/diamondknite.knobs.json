@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "titan": "diamondknite",
+ "knobs": [
+  {
+   "name": "belly_size",
+   "label": "Belly size",
+   "part": "Belly",
+   "min": 0.9,
+   "max": 1.12,
+   "default": 1.0,
+   "unit": "x"
+  },
+  {
+   "name": "tail_length",
+   "label": "Tail length",
+   "part": "Tail",
+   "min": 0.8,
+   "max": 1.2,
+   "default": 1.0,
+   "unit": "x"
+  },
+  {
+   "name": "back_spike_length",
+   "label": "Back spike length",
+   "part": "Back spikes",
+   "min": 0.6,
+   "max": 1.4,
+   "default": 1.0,
+   "unit": "x"
+  },
+  {
+   "name": "helmet_spike_length",
+   "label": "Helmet spike length",
+   "part": "Helmet spikes",
+   "min": 0.08,
+   "max": 0.22,
+   "default": 0.15,
+   "unit": "m"
+  },
+  {
+   "name": "crest_height",
+   "label": "Crest height",
+   "part": "Crest",
+   "min": 0.1,
+   "max": 0.24,
+   "default": 0.16,
+   "unit": "m"
+  },
+  {
+   "name": "sword_length",
+   "label": "Sword length",
+   "part": "Sword",
+   "min": 0.65,
+   "max": 1.1,
+   "default": 0.9,
+   "unit": "m"
+  }
+ ]
+}

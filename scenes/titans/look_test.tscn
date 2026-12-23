@@ -1,0 +1,99 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/titans/look_test.gd" id="1_mc0em"]
+[ext_resource type="Shader" path="res://assets/titans/look/look_sky.gdshader" id="2_05jrr"]
+[ext_resource type="Texture2D" path="res://assets/titans/look/land_noise.png" id="3_nk2lw"]
+[ext_resource type="PackedScene" path="res://assets/story/tamer/tamer.glb" id="4_jee5p"]
+[ext_resource type="Script" path="res://scripts/titans/titan_model.gd" id="5_p3uo1"]
+
+[sub_resource type="Gradient" id="Gradient_t8rnt"]
+offsets = PackedFloat32Array(0, 0.09090909, 0.18181819, 0.27272728, 0.36363637, 0.45454547, 0.54545456, 0.6363636, 0.72727275, 0.8181818, 0.90909094, 1)
+colors = PackedColorArray(0.035, 0.055, 0.1, 1, 0.118226975, 0.13338265, 0.16623291, 1, 0.20259015, 0.21355075, 0.23571211, 1, 0.28801987, 0.29539484, 0.30823857, 1, 0.3744433, 0.37880048, 0.3836042, 1, 0.46178383, 0.4636473, 0.46159014, 1, 0.5499603, 0.5498078, 0.54196453, 1, 0.638886, 0.6371455, 0.6244794, 1, 0.72846663, 0.72551244, 0.70886564, 1, 0.81859785, 0.81474465, 0.794825, 1, 0.90915954, 0.9046533, 0.8820143, 1, 1, 0.995, 0.97, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_x0jpr"]
+gradient = SubResource("Gradient_t8rnt")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hu5jn"]
+shader = ExtResource("2_05jrr")
+shader_parameter/top_colour = null
+shader_parameter/middle_colour = null
+shader_parameter/horizon_colour = null
+shader_parameter/haze_colour = Color(0.72, 0.86, 0.9, 1)
+shader_parameter/glow_colour = null
+shader_parameter/cloud_lit = null
+shader_parameter/cloud_bright = null
+shader_parameter/cloud_shade = null
+shader_parameter/cover = null
+shader_parameter/turned = null
+shader_parameter/land_noise_map = ExtResource("3_nk2lw")
+
+[sub_resource type="Sky" id="Sky_eylqa"]
+sky_material = SubResource("ShaderMaterial_hu5jn")
+process_mode = 1
+radiance_size = 2
+
+[sub_resource type="Environment" id="Environment_g7rw3"]
+background_mode = 2
+sky = SubResource("Sky_eylqa")
+ambient_light_source = 3
+ambient_light_energy = 0.8
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.16
+tonemap_agx_white = 4.0
+tonemap_agx_contrast = 1.22
+glow_enabled = true
+glow_intensity = 0.4
+glow_bloom = 0.03
+glow_hdr_threshold = 1.1
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.72, 0.86, 0.9, 1)
+fog_density = 0.8
+fog_aerial_perspective = 0.5
+fog_sky_affect = 0.0
+fog_depth_begin = 20.0
+fog_depth_end = 240.0
+adjustment_enabled = true
+adjustment_saturation = 1.16
+adjustment_color_correction = SubResource("GradientTexture1D_x0jpr")
+
+[node name="LookTest" type="Node3D" unique_id=341566283]
+script = ExtResource("1_mc0em")
+
+[node name="LookEnvironment" type="WorldEnvironment" parent="." unique_id=498883997]
+environment = SubResource("Environment_g7rw3")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=7540673]
+transform = Transform3D(0.81915206, 0.3686878, -0.43938506, 0, 0.76604444, 0.6427876, 0.57357645, -0.52654076, 0.62750685, 0, 0, 0)
+light_color = Color(1, 0.92, 0.77, 1)
+light_energy = 1.7
+light_angular_distance = 1.5
+shadow_enabled = true
+shadow_opacity = 0.86
+shadow_blur = 2.4
+directional_shadow_mode = 1
+directional_shadow_split_1 = 0.5
+directional_shadow_max_distance = 20.0
+
+[node name="RimLight" type="DirectionalLight3D" parent="." unique_id=676681598]
+transform = Transform3D(-0.9396926, -0.10569006, 0.32528055, 0, 0.95105654, 0.309017, -0.3420202, 0.29038098, -0.89370084, 0, 0, 0)
+light_color = Color(0.74, 0.84, 1, 1)
+light_energy = 0.7
+light_specular = 0.12
+sky_mode = 1
+
+[node name="Tamer" type="Node3D" parent="." unique_id=190757957 instance=ExtResource("4_jee5p")]
+transform = Transform3D(-0.9396926, 0, 0.3420202, 0, 1, 0, -0.3420202, 0, -0.9396926, -0.8, 0, 0.15)
+
+[node name="Titan" type="Node3D" parent="." unique_id=790602025]
+transform = Transform3D(0.95105654, 0, -0.309017, 0, 1, 0, 0.309017, 0, 0.95105654, 0.85, 0, 0)
+script = ExtResource("5_p3uo1")
+titan_id = "diamondknite"
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=940593141]
+
+[node name="Camera" type="Camera3D" parent="CameraPivot" unique_id=1392781044]
+transform = Transform3D(1, 0, 0, 0, 0.99654573, 0.08304546, 0, -0.08304546, 0.99654573, 0, 1.3, 5.4)
+current = true
+fov = 34.0

@@ -1,0 +1,644 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/menu/menu.gd" id="1_55a8x"]
+[ext_resource type="Texture2D" path="res://assets/menu/sky.webp" id="2_rrod7"]
+[ext_resource type="Texture2D" path="res://assets/menu/cloud.webp" id="3_faisu"]
+[ext_resource type="Shader" path="res://scenes/menu/twinkle.gdshader" id="4_t2e6u"]
+[ext_resource type="Texture2D" path="res://assets/menu/city.webp" id="5_fb4qf"]
+[ext_resource type="Shader" path="res://scenes/menu/sway.gdshader" id="6_riv3r"]
+[ext_resource type="Texture2D" path="res://assets/menu/hill.webp" id="7_ns7vx"]
+[ext_resource type="Texture2D" path="res://assets/menu/heroes.webp" id="8_a0fu0"]
+[ext_resource type="Texture2D" path="res://assets/menu/leaves-top.webp" id="9_pafgo"]
+[ext_resource type="Texture2D" path="res://assets/menu/leaves-bottom.webp" id="10_uryge"]
+[ext_resource type="AudioStream" path="res://assets/audio/flip.mp3" id="11_b18gb"]
+[ext_resource type="AudioStream" path="res://assets/audio/charge.mp3" id="12_50dkp"]
+[ext_resource type="Shader" path="res://scenes/menu/card_grey.gdshader" id="13_qp2xe"]
+[ext_resource type="Texture2D" path="res://assets/menu/mode-story.webp" id="14_02wpe"]
+[ext_resource type="Texture2D" path="res://assets/menu/mode-dex.webp" id="15_t7gsn"]
+[ext_resource type="Texture2D" path="res://assets/menu/mode-pack.webp" id="16_4xbh2"]
+[ext_resource type="Texture2D" path="res://assets/menu/mode-multiplayer.webp" id="17_gxxro"]
+[ext_resource type="Texture2D" path="res://assets/menu/mode-upload.webp" id="18_2rjk0"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fqr1d"]
+shader = ExtResource("4_t2e6u")
+shader_parameter/cells = null
+shader_parameter/strength = null
+shader_parameter/speed = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fstgh"]
+shader = ExtResource("6_riv3r")
+shader_parameter/amount = 0.0012
+shader_parameter/speed = 1.1
+shader_parameter/waves = 24.0
+shader_parameter/held_at_top = false
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_wshxo"]
+blend_mode = 1
+
+[sub_resource type="Gradient" id="Gradient_ojs8s"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.8, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_l53yv"]
+gradient = SubResource("Gradient_ojs8s")
+width = 16
+height = 16
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_wy1p8"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(1, 0.92, 0.6, 0, 1, 0.92, 0.6, 1, 1, 0.92, 0.6, 1, 1, 0.92, 0.6, 0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5jtk7"]
+shader = ExtResource("6_riv3r")
+shader_parameter/amount = 0.006
+shader_parameter/speed = 0.8
+shader_parameter/waves = 5.0
+shader_parameter/held_at_top = true
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rhal1"]
+shader = ExtResource("6_riv3r")
+shader_parameter/amount = 0.008
+shader_parameter/speed = 0.95
+shader_parameter/waves = 4.0
+shader_parameter/held_at_top = false
+
+[sub_resource type="Gradient" id="Gradient_pjaa3"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(1, 1, 0.9, 0, 1, 1, 0.9, 0.85, 1, 1, 0.9, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_n7cc5"]
+gradient = SubResource("Gradient_pjaa3")
+height = 4
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7e7pp"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vu0bd"]
+shader = ExtResource("13_qp2xe")
+shader_parameter/grey = null
+shader_parameter/dim = null
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2j2ur"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(1, 0.55, 0.25, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_right = 32
+corner_radius_bottom_left = 32
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 10
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_tatpe"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dsh75"]
+shader = ExtResource("13_qp2xe")
+shader_parameter/grey = null
+shader_parameter/dim = null
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_874ao"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.3, 0.62, 1, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_right = 32
+corner_radius_bottom_left = 32
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 10
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_5fstc"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1m55m"]
+shader = ExtResource("13_qp2xe")
+shader_parameter/grey = null
+shader_parameter/dim = null
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6c2bo"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.95, 0.35, 0.6, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_right = 32
+corner_radius_bottom_left = 32
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 10
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_cnt6c"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jrnmg"]
+shader = ExtResource("13_qp2xe")
+shader_parameter/grey = null
+shader_parameter/dim = null
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_o1rbw"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.32, 0.78, 0.45, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_right = 32
+corner_radius_bottom_left = 32
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 10
+shadow_offset = Vector2(0, 6)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_h4wt8"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_njbmb"]
+shader = ExtResource("13_qp2xe")
+shader_parameter/grey = null
+shader_parameter/dim = null
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_27fuh"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.62, 0.44, 0.95, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_right = 32
+corner_radius_bottom_left = 32
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 10
+shadow_offset = Vector2(0, 6)
+
+[node name="Menu" type="Control" unique_id=1350517004]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_55a8x")
+
+[node name="Scene" type="Control" parent="." unique_id=1188763527]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Sky" type="TextureRect" parent="Scene" unique_id=1661882400]
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("2_rrod7")
+expand_mode = 1
+metadata/art_rect = Rect2(0, 0, 1, 1)
+metadata/depth = 0.1
+metadata/lift = 0.0
+
+[node name="Clouds" type="Control" parent="Scene" unique_id=676365469]
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Cloud0" type="TextureRect" parent="Scene/Clouds" unique_id=727239841]
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("3_faisu")
+expand_mode = 1
+metadata/art_rect = Rect2(0.1, 0.19, 0.2, 0.06331811)
+metadata/depth = 0.15
+metadata/lift = 0.05
+metadata/along = 0.1
+metadata/speed = 1.0
+
+[node name="Cloud1" type="TextureRect" parent="Scene/Clouds" unique_id=1507731549]
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("3_faisu")
+expand_mode = 1
+flip_h = true
+metadata/art_rect = Rect2(0.62, 0.26, 0.16, 0.05065449)
+metadata/depth = 0.15
+metadata/lift = 0.05
+metadata/along = 0.62
+metadata/speed = 0.7
+
+[node name="Cloud2" type="TextureRect" parent="Scene/Clouds" unique_id=775739981]
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("3_faisu")
+expand_mode = 1
+metadata/art_rect = Rect2(-0.2, 0.33, 0.12, 0.037990868)
+metadata/depth = 0.15
+metadata/lift = 0.05
+metadata/along = -0.2
+metadata/speed = 0.5
+
+[node name="City" type="TextureRect" parent="Scene" unique_id=686826623]
+material = SubResource("ShaderMaterial_fqr1d")
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("5_fb4qf")
+expand_mode = 1
+metadata/art_rect = Rect2(0, 0.3833, 1, 0.7167)
+metadata/depth = 0.3
+metadata/lift = 0.35
+
+[node name="Birds" type="Node2D" parent="Scene" unique_id=2109332275]
+visible = false
+
+[node name="Bird0" type="Line2D" parent="Scene/Birds" unique_id=520462958]
+points = PackedVector2Array(-9, -4, 0, 2, 9, -4)
+width = 2.6
+default_color = Color(0.22, 0.12, 0.3, 0.85)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Bird1" type="Line2D" parent="Scene/Birds" unique_id=1069878701]
+position = Vector2(-26, 12)
+points = PackedVector2Array(-9, -4, 0, 2, 9, -4)
+width = 2.6
+default_color = Color(0.22, 0.12, 0.3, 0.85)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Bird2" type="Line2D" parent="Scene/Birds" unique_id=2039919560]
+position = Vector2(-48, -6)
+points = PackedVector2Array(-9, -4, 0, 2, 9, -4)
+width = 2.6
+default_color = Color(0.22, 0.12, 0.3, 0.85)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Hill" type="TextureRect" parent="Scene" unique_id=220771038]
+material = SubResource("ShaderMaterial_fstgh")
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("7_ns7vx")
+expand_mode = 1
+metadata/art_rect = Rect2(0, 0.5296, 1, 0.5704)
+metadata/depth = 0.7
+metadata/lift = 0.8
+
+[node name="Heroes" type="TextureRect" parent="Scene" unique_id=352163432]
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("8_a0fu0")
+expand_mode = 1
+metadata/art_rect = Rect2(0.4219, 0.2269, 0.326, 0.4296)
+metadata/depth = 0.7
+metadata/lift = 0.8
+
+[node name="Sparkles" type="CPUParticles2D" parent="Scene/Heroes" unique_id=1675121176]
+material = SubResource("CanvasItemMaterial_wshxo")
+amount = 10
+texture = SubResource("GradientTexture2D_l53yv")
+lifetime = 4.0
+preprocess = 4.0
+local_coords = true
+emission_shape = 3
+emission_rect_extents = Vector2(220, 140)
+direction = Vector2(0, -1)
+spread = 30.0
+gravity = Vector2(0, -6)
+initial_velocity_min = 8.0
+initial_velocity_max = 22.0
+scale_amount_min = 0.35
+scale_amount_max = 0.8
+color_ramp = SubResource("Gradient_wy1p8")
+
+[node name="LeavesTop" type="TextureRect" parent="Scene" unique_id=1023857553]
+material = SubResource("ShaderMaterial_5jtk7")
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("9_pafgo")
+expand_mode = 1
+metadata/art_rect = Rect2(0.8708, 0, 0.1292, 0.3889)
+metadata/depth = 1.2
+metadata/lift = 0.0
+
+[node name="LeavesBottom" type="TextureRect" parent="Scene" unique_id=1948421151]
+material = SubResource("ShaderMaterial_rhal1")
+layout_mode = 0
+mouse_filter = 2
+texture = ExtResource("10_uryge")
+expand_mode = 1
+metadata/art_rect = Rect2(0, 0.8176, 0.2641, 0.2824)
+metadata/depth = 1.2
+metadata/lift = 1.0
+
+[node name="HoverSound" type="AudioStreamPlayer" parent="." unique_id=655078007]
+stream = ExtResource("11_b18gb")
+volume_db = -12.0
+pitch_scale = 1.3
+max_polyphony = 2
+
+[node name="PressSound" type="AudioStreamPlayer" parent="." unique_id=712931664]
+stream = ExtResource("12_50dkp")
+volume_db = -6.0
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=1114273167]
+
+[node name="Layout" type="Control" parent="UI" unique_id=1523259410]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="UI/Layout" unique_id=1396747475]
+clip_children = 2
+layout_mode = 0
+offset_left = 56.0
+offset_top = 40.0
+offset_right = 56.0
+offset_bottom = 40.0
+theme_type_variation = &"TitleLabel"
+text = "Titan Tamers"
+
+[node name="Shine" type="TextureRect" parent="UI/Layout/Title" unique_id=27689212]
+layout_mode = 0
+anchor_bottom = 1.0
+offset_left = -150.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_n7cc5")
+expand_mode = 1
+
+[node name="Carousel" type="Control" parent="UI/Layout" unique_id=1335368454]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="StoryCard" type="Button" parent="UI/Layout/Carousel" unique_id=1209292157]
+layout_mode = 0
+offset_right = 360.0
+offset_bottom = 300.0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_7e7pp")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_7e7pp")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_7e7pp")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_7e7pp")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_7e7pp")
+metadata/section = "story"
+
+[node name="Face" type="Panel" parent="UI/Layout/Carousel/StoryCard" unique_id=157082769]
+material = SubResource("ShaderMaterial_vu0bd")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_2j2ur")
+
+[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/StoryCard/Face" unique_id=228857611]
+texture_filter = 4
+use_parent_material = true
+clip_contents = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -62.0
+mouse_filter = 2
+texture = ExtResource("14_02wpe")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Name" type="Label" parent="UI/Layout/Carousel/StoryCard/Face" unique_id=2035331824]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -62.0
+offset_bottom = -6.0
+theme_override_font_sizes/font_size = 36
+text = "Story Mode"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DexCard" type="Button" parent="UI/Layout/Carousel" unique_id=1996582669]
+layout_mode = 0
+offset_right = 360.0
+offset_bottom = 300.0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_tatpe")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_tatpe")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_tatpe")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_tatpe")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_tatpe")
+metadata/section = "dex"
+
+[node name="Face" type="Panel" parent="UI/Layout/Carousel/DexCard" unique_id=188235523]
+material = SubResource("ShaderMaterial_dsh75")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_874ao")
+
+[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/DexCard/Face" unique_id=2079449676]
+texture_filter = 4
+use_parent_material = true
+clip_contents = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -62.0
+mouse_filter = 2
+texture = ExtResource("15_t7gsn")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Name" type="Label" parent="UI/Layout/Carousel/DexCard/Face" unique_id=475114585]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -62.0
+offset_bottom = -6.0
+theme_override_font_sizes/font_size = 36
+text = "Titan-dex"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PackCard" type="Button" parent="UI/Layout/Carousel" unique_id=814773859]
+layout_mode = 0
+offset_right = 360.0
+offset_bottom = 300.0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_5fstc")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_5fstc")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_5fstc")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_5fstc")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_5fstc")
+metadata/section = "pack"
+
+[node name="Face" type="Panel" parent="UI/Layout/Carousel/PackCard" unique_id=1917744409]
+material = SubResource("ShaderMaterial_1m55m")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_6c2bo")
+
+[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/PackCard/Face" unique_id=1318254109]
+texture_filter = 4
+use_parent_material = true
+clip_contents = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -62.0
+mouse_filter = 2
+texture = ExtResource("16_4xbh2")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Name" type="Label" parent="UI/Layout/Carousel/PackCard/Face" unique_id=1538028797]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -62.0
+offset_bottom = -6.0
+theme_override_font_sizes/font_size = 36
+text = "Rip a Pack"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MultiplayerCard" type="Button" parent="UI/Layout/Carousel" unique_id=789729031]
+layout_mode = 0
+offset_right = 360.0
+offset_bottom = 300.0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_cnt6c")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_cnt6c")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_cnt6c")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_cnt6c")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_cnt6c")
+metadata/section = "multiplayer"
+
+[node name="Face" type="Panel" parent="UI/Layout/Carousel/MultiplayerCard" unique_id=1796572803]
+material = SubResource("ShaderMaterial_jrnmg")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_o1rbw")
+
+[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/MultiplayerCard/Face" unique_id=1714682804]
+texture_filter = 4
+use_parent_material = true
+clip_contents = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -62.0
+mouse_filter = 2
+texture = ExtResource("17_gxxro")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Name" type="Label" parent="UI/Layout/Carousel/MultiplayerCard/Face" unique_id=1885969590]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -62.0
+offset_bottom = -6.0
+theme_override_font_sizes/font_size = 36
+text = "Multiplayer"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="UploadCard" type="Button" parent="UI/Layout/Carousel" unique_id=1037957614]
+layout_mode = 0
+offset_right = 360.0
+offset_bottom = 300.0
+theme_override_styles/normal = SubResource("StyleBoxEmpty_h4wt8")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_h4wt8")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_h4wt8")
+theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_h4wt8")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_h4wt8")
+metadata/section = "upload"
+
+[node name="Face" type="Panel" parent="UI/Layout/Carousel/UploadCard" unique_id=1795238747]
+material = SubResource("ShaderMaterial_njbmb")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_27fuh")
+
+[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/UploadCard/Face" unique_id=1643653075]
+texture_filter = 4
+use_parent_material = true
+clip_contents = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -62.0
+mouse_filter = 2
+texture = ExtResource("18_2rjk0")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Name" type="Label" parent="UI/Layout/Carousel/UploadCard/Face" unique_id=1600574864]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -62.0
+offset_bottom = -6.0
+theme_override_font_sizes/font_size = 36
+text = "Upload a Titan"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IntroCatcher" type="Control" parent="UI/Layout" unique_id=1912582409]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0

@@ -1,0 +1,158 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Draws the card back and the Silver Crest pack, for render.py, with the type gems of blender/build_gems.py.
+     Open with #back or #pack. -->
+<style>
+@font-face { font-family: tt; src: url("../../../assets/ui/fonts/inter-variable.ttf"); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: transparent; }
+#art { position: relative; overflow: hidden; }
+.foil { position: absolute; inset: 0; background: #16203f;
+  clip-path: polygon(0 1.6%, 5% 0, 10% 1.6%, 15% 0, 20% 1.6%, 25% 0, 30% 1.6%, 35% 0, 40% 1.6%, 45% 0, 50% 1.6%, 55% 0, 60% 1.6%, 65% 0, 70% 1.6%, 75% 0, 80% 1.6%, 85% 0, 90% 1.6%, 95% 0, 100% 1.6%,
+    100% 98.4%, 95% 100%, 90% 98.4%, 85% 100%, 80% 98.4%, 75% 100%, 70% 98.4%, 65% 100%, 60% 98.4%, 55% 100%, 50% 98.4%, 45% 100%, 40% 98.4%, 35% 100%, 30% 98.4%, 25% 100%, 20% 98.4%, 15% 100%, 10% 98.4%, 5% 100%, 0 98.4%); }
+.foil > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.foil .pouch { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(90deg, #000a 0, #0000 9%, #fff5 13%, #0000 20%, #0000 76%, #fff3 84%, #0000 90%, #000a 100%),
+  linear-gradient(177deg, #0000 8%, #fff4 9%, #0005 11%, #0000 14%, #0000 87%, #0005 89%, #fff4 90%, #0000 93%); }
+.back { background: #14183a; border-radius: 1.65em; }
+.back > svg, .back .slice { position: absolute; inset: 0; width: 100%; height: 100%; }
+.back .slice img { width: 100%; height: 100%; object-fit: cover; }
+#art.back { border-radius: 38px; }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <linearGradient id="au" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#8a5f12"/><stop offset=".25" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#c9962c"/>
+    <stop offset=".72" stop-color="#fff3c4"/><stop offset="1" stop-color="#96690f"/></linearGradient>
+  <radialGradient id="vignette" cx=".5" cy=".5" r=".72"><stop offset=".45" stop-color="#070919" stop-opacity="0"/><stop offset="1" stop-color="#070919" stop-opacity=".85"/></radialGradient>
+  <radialGradient id="halo"><stop offset=".55" stop-color="#ffe9a3" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a3" stop-opacity="0"/></radialGradient>
+  <radialGradient id="night"><stop offset="0" stop-color="#34439a"/><stop offset=".65" stop-color="#171d49"/><stop offset="1" stop-color="#0a0d24"/></radialGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070919" stop-opacity="0"/><stop offset=".75" stop-color="#070919" stop-opacity=".9"/></linearGradient>
+  <linearGradient id="brushed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b6b8c"/><stop offset=".22" stop-color="#eef4ff"/><stop offset=".4" stop-color="#8797bd"/><stop offset=".62" stop-color="#ffffff"/><stop offset=".8" stop-color="#9aaad0"/><stop offset="1" stop-color="#4f5f85"/></linearGradient>
+  <g id="clips"></g>
+  <symbol id="fire" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1c2 5 8 7 8 14a8 8 0 0 1-16 0c0-3 1-5 3-7 0 2 1 4 3 4-1-4 0-8 2-11Z"/></symbol>
+  <symbol id="water" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1c4 7 8 10 8 14a8 8 0 0 1-16 0c0-4 4-7 8-14Z"/></symbol>
+  <symbol id="nature" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3C10 3 4 8 4 15c0 2 .6 3.5 1 4l-3 3 2 1 3-3c9 3 15-4 14-17Z"/></symbol>
+  <symbol id="storm" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1 4 14h6l-2 9 12-14h-7Z"/></symbol>
+  <symbol id="cosmic" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/></symbol>
+</svg>
+<div id="art"></div>
+<script>
+const WORLDS = Object.fromEntries(["fire", "water", "nature", "storm", "cosmic"].map(t => [t, `../../../assets/backdrops/battle-${t}.webp`]));
+const img = src => `<img src="${src}" alt="">`;
+const TYPES = [["fire", "#ff6a35"], ["water", "#2f97ff"], ["nature", "#4fbf52"], ["storm", "#e3a90d"], ["cosmic", "#9d62ff"]];
+const spot = (deg, r, cx = 250, cy = 349) => [cx + r * Math.cos(deg * Math.PI / 180), cy + r * Math.sin(deg * Math.PI / 180)].map(n => +n.toFixed(1));
+const rays = (n, inner, long, short) => Array.from({ length: n }, (_, i) =>
+  `<path d="M${spot(i * 360 / n - 3.5, inner)}L${spot(i * 360 / n, i % 2 ? short : long)}L${spot(i * 360 / n + 3.5, inner)}Z"/>`).join("");
+const glint = (x, y, r) => `<path fill="#fff" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z"/>`;
+// letters with depth: a shadow, stacked dark copies for the side, a navy edge, then the lit face
+const solid = d => `
+  <path d="${d}" transform="translate(0 22)" fill="#000" opacity=".5"/>
+  ${[15, 12, 9, 6, 3].map(y => `<path d="${d}" transform="translate(0 ${y})" fill="#6b470a" stroke="#0a0d24" stroke-width="10" stroke-linejoin="round"/>`).join("")}
+  <path d="${d}" fill="url(#au)" stroke="#0a0d24" stroke-width="8" stroke-linejoin="round" paint-order="stroke"/>
+  <path d="${d}" fill="none" stroke="#fff8dc" stroke-width="3" stroke-linejoin="round" opacity=".9"/>`;
+
+// two Ts whose top bars sweep up into a titan's horns and whose stems end in fangs
+const logo = () => {
+  const t = "M-5-52H-62C-92-52-112-70-116-108C-142-70-140-8-90 0H-52V66L-28 118L-5 66Z";
+  const ridge = "M-106-78C-112-44-100-28-70-26H-30V62L-28 82";
+  const half = `${solid(t)}<path d="${ridge}" fill="none" stroke="#fff8dc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>
+    <path d="${ridge}" transform="translate(3 4)" fill="none" stroke="#7a520e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>`;
+  return `<g transform="translate(250 345) scale(.97)"><g transform="translate(-11 0)">${half}</g><g transform="scale(-1 1) translate(-11 0)">${half}</g>
+    ${glint(-106, -34, 19)}${glint(62, -44, 12)}${glint(17, 96, 9)}</g>`;
+};
+
+// the frame: a gold edge, a navy band set with studs, a fine inner line, and horned corner plates
+const rim = (inset, radius, width, paint, extra = "") => `<rect x="${inset}" y="${inset}" width="${500 - inset * 2}" height="${698 - inset * 2}" rx="${radius}" fill="none" stroke="${paint}" stroke-width="${width}" ${extra}/>`;
+const corner = (x, y, a, b) => `<g transform="translate(${x} ${y}) scale(${a} ${b})">
+  <path d="M0 0H104C80 5 64 10 52 22C44 30 42 40 34 42C28 46 26 54 22 58C10 68 5 84 0 108Z" fill="url(#au)" stroke="#0a0d24" stroke-width="3"/>
+  <path d="M9 9H62C48 14 40 22 34 30C26 34 20 40 15 50C11 55 10 60 9 66Z" fill="#141a44"/>
+  <path d="M12 40C14 24 24 14 40 12C28 20 30 30 38 32C28 40 18 36 12 40Z" fill="url(#au)"/>
+  <circle cx="21" cy="21" r="6" fill="#fff3c4"/></g>`;
+const crest = (x, y, turn) => `<path transform="translate(${x} ${y}) rotate(${turn})" d="M-44 0C-22 0-14 6 0 22C14 6 22 0 44 0L44-6H-44Z" fill="url(#au)" stroke="#0a0d24" stroke-width="2.5"/>`;
+const frame = () => `${rim(3, 34, 7, "#0a0d24")}${rim(8, 30, 16, "url(#au)")}${rim(24, 20, 16, "#111640")}${rim(24, 20, 5, "#e8b84a", 'stroke-linecap="round" stroke-dasharray=".1 15"')}
+  ${rim(33, 14, 3.5, "url(#au)")}${corner(30, 30, 1, 1)}${corner(470, 30, -1, 1)}${corner(30, 668, 1, -1)}${corner(470, 668, -1, -1)}
+  ${crest(250, 36, 0)}${crest(250, 662, 180)}${crest(36, 349, -90)}${crest(464, 349, 90)}`;
+
+const edge = i => -126 + i * 72;
+const wedge = i => [0, 1, 2, 3, 4].map(k => spot(edge(i) + k * 18, 620));
+// a tapered gold blade between two worlds
+const blade = deg => `<path d="M${spot(deg - 4, 140)}L${spot(deg - .25, 560)}L${spot(deg + .25, 560)}L${spot(deg + 4, 140)}Z" fill="url(#au)" stroke="#0a0d24" stroke-width="2.5"/>`;
+
+const drawBack = () => TYPES.map(([type], i) =>
+  `<span class="slice" style="clip-path:polygon(50% 50%,${wedge(i).map(([x, y]) => `${(x / 5).toFixed(1)}% ${(y / 6.98).toFixed(1)}%`)})">${img(WORLDS[type], "")}</span>`).join("")
+  + `<svg viewBox="0 0 500 698" aria-hidden="true">
+  ${TYPES.map(([, color], i) => `<path d="M250 349L${wedge(i).join("L")}Z" fill="${color}" opacity="${color === "#e3a90d" ? .55 : .34}"/>`).join("")}
+  <rect width="500" height="698" fill="url(#vignette)"/>
+  <circle cx="250" cy="349" r="232" fill="url(#halo)"/>
+  ${TYPES.map((_, i) => blade(edge(i))).join("")}
+  <circle cx="250" cy="349" r="190" fill="none" stroke="#0a0d24" stroke-width="9"/>
+  <circle cx="250" cy="349" r="190" fill="none" stroke="url(#au)" stroke-width="5"/>
+  <g fill="url(#au)" stroke="#0a0d24" stroke-width="1.5">${rays(36, 140, 180, 163)}</g>
+  <circle cx="250" cy="349" r="152" fill="#0a0d24"/>
+  <circle cx="250" cy="349" r="143" fill="url(#night)" stroke="url(#au)" stroke-width="14"/>
+  <circle cx="250" cy="349" r="128" fill="none" stroke="#e8b84a" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 16.1"/>
+  <circle cx="250" cy="349" r="118" fill="none" stroke="url(#au)" stroke-width="2"/>
+  ${logo()}
+  ${TYPES.map(([type, color], i) => { const [x, y] = spot(-90 + i * 72, 190); return gem(type, x, y, 38); }).join("")}
+  ${frame()}</svg>`;
+const PALETTES = {
+  silver: { name: "Silver and ice", metal: ["#5b6b8c", "#f4f8ff", "#9fb0d4", "#ffffff", "#62739a"], line: "#cfe0ff", hi: "#ffffff", side: "#38466a", band: "#101a33", halo: "#d5e8ff" },
+};
+document.querySelector("svg defs, svg").insertAdjacentHTML("beforeend", Object.entries(PALETTES).map(([k, c]) =>
+  `<linearGradient id="au-${k}" x1="0" y1="0" x2="1" y2="1">${[0, .25, .5, .72, 1].map((o, i) => `<stop offset="${o}" stop-color="${c.metal[i]}"/>`).join("")}</linearGradient>
+   <radialGradient id="halo-${k}"><stop offset=".55" stop-color="${c.halo}" stop-opacity=".75"/><stop offset="1" stop-color="${c.halo}" stop-opacity="0"/></radialGradient>`).join(""));
+function colour(kind) {
+  const c = PALETTES[kind];
+  const swaps = { "url(#au)": `url(#au-${kind})`, "url(#halo)": `url(#halo-${kind})`, "#e8b84a": c.line, "#fff8dc": c.hi, "#fff3c4": c.hi,
+    "#6b470a": c.side, "#7a520e": c.side, "#111640": c.band, "#141a44": c.band };
+  return Object.entries(swaps).reduce((art, [from, to]) => art.replaceAll(from, to), drawBack());
+}
+const silver = art => art.replaceAll("url(#au)", "url(#au-silver)").replaceAll("#fff8dc", "#ffffff").replaceAll("#6b470a", "#38466a")
+  .replaceAll("#7a520e", "#38466a").replaceAll("#e8b84a", "#cfe0ff");
+const horns = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k}) translate(-250 -345)">${silver(logo())}</g>`;
+const picture = (href, x, y, w, h, fit = "xMidYMid slice", extra = "") => `<image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${fit}" ${extra}/>`;
+const lettering = (text, y, size, space = 6, x = 250) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="tt, system-ui" font-weight="900" font-size="${size}" letter-spacing="${space}"
+  fill="url(#au-silver)" stroke="#0a0d24" stroke-width="${size * .16}" stroke-linejoin="round" paint-order="stroke">${text}</text>`;
+const gem = (type, x, y, r) => `<circle cx="${x}" cy="${y + 4}" r="${r}" fill="#000" opacity=".4"/><circle cx="${x}" cy="${y}" r="${r + 1.5}" fill="#0a0d24"/>
+  ${picture(`../../../assets/pack/gem-${type}.png`, x - r, y - r, r * 2, r * 2)}`;
+const sunburst = (x, y, n, inner, long, short, fill, opacity) => `<g transform="translate(${x - 250} ${y - 349})" fill="${fill}" opacity="${opacity}">${rays(n, inner, long, short)}</g>`;
+// the silver band at each end, and the maker's line along the bottom
+const ends = () => `<rect width="500" height="62" fill="url(#au-silver)"/><rect y="771" width="500" height="62" fill="url(#au-silver)"/>
+  ${Array.from({ length: 34 }, (_, i) => `<path d="M${i * 15 + 4} 8V54M${i * 15 + 4} 779V825" stroke="#38466a" stroke-width="3" opacity=".45"/>`).join("")}
+  <path d="M0 63H500M0 770H500" stroke="#0a0d24" stroke-width="4"/>`;
+const foot = () => `<g font-family="tt, system-ui" font-weight="900" font-size="28" fill="#fff" stroke="#0a0d24" stroke-width="6" paint-order="stroke">
+  <text x="30" y="750">First Roar</text><text x="470" y="750" text-anchor="end">5 cards</text></g>`;
+const shade = (y, h, id) => `<rect y="${y}" width="500" height="${h}" fill="url(#${id})"/>`;
+const PACK_ART = {
+  crest: () => {
+    const five = TYPES.map(([type, color], i) => {
+      const pts = [0, 1, 2, 3, 4].map(k => spot(edge(i) + k * 18, 700, 250, 416));
+      return `<g clip-path="url(#wedge${i})">${picture(WORLDS[type], -110, 0, 720, 833)}<path d="M250 416L${pts.join("L")}Z" fill="${color}" opacity=".36"/></g>`;
+    }).join("");
+    return five + `<rect width="500" height="833" fill="url(#vignette)"/>
+      ${TYPES.map((_, i) => `<path d="M250 416L${spot(edge(i), 640, 250, 416)}" stroke="url(#au-silver)" stroke-width="8"/>`).join("")}
+      ${sunburst(250, 416, 36, 160, 222, 196, "url(#au-silver)", 1)}
+      <circle cx="250" cy="416" r="172" fill="url(#night)" stroke="url(#au-silver)" stroke-width="16"/>
+      <circle cx="250" cy="416" r="152" fill="none" stroke="#cfe0ff" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 17"/>
+      ${horns(250, 414, 1.14)}
+      ${TYPES.map(([type], i) => gem(type, ...spot(-90 + i * 72, 206, 250, 416), 33)).join("")}
+      ${lettering("TITAN", 160, 82)}${lettering("TAMERS", 702, 76)}`;
+  },
+};
+document.getElementById("clips").innerHTML = TYPES.map((_, i) =>
+  `<clipPath id="wedge${i}"><path d="M250 416L${[0, 1, 2, 3, 4].map(k => spot(edge(i) + k * 18, 700, 250, 416)).join("L")}Z"/></clipPath>`).join("");
+const art = document.getElementById("art");
+function size(w, h) { art.style.width = `${w}px`; art.style.height = `${h}px`; }
+const what = location.hash.slice(1);
+if (what === "back") {
+  // twice the drawing's 500 x 698
+  art.className = "back";
+  size(500, 698);
+  art.style.zoom = 1.5;
+  art.innerHTML = colour("silver");
+} else if (what === "pack") {
+  size(500, 833);
+  art.style.zoom = 1.5;
+  art.innerHTML = `<span class="foil"><svg viewBox="0 0 500 833">${PACK_ART.crest()}${ends()}${foot()}</svg><span class="pouch"></span></span>`;
+}
+</script>

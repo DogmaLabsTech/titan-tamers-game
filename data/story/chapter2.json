@@ -1,0 +1,116 @@
+{
+	"chapter": 2,
+	"title": "The Tide Badge",
+	"people": {
+		"rowan_msg": {"name": "Grandpa Rowan (message)", "where": "called", "lines": []},
+		"juno_msg": {"name": "Juno (message)", "where": "called", "lines": []},
+		"pim": {
+			"name": "Captain Pim", "area": "shellport", "where": "town", "at": [3.0, -11.0], "face": 90, "model": "healer", "tint": "#7fb2d9",
+			"lines": [
+				{"if": ["got_tide"], "say": ["The lamp shines bright again!", "Now every boat can find its way home."]},
+				{"if": ["beat_hackeen_1"], "say": ["You chased that zappy titan away? Hooray!", "Marlo will want to hear about it."]},
+				{"say": ["Our harbour lamp keeps flickering. Crackle, crackle!", "The static comes from Tide Flats, past the north hedge."]}
+			]
+		},
+		"shelly": {
+			"name": "Shelly", "area": "shellport", "where": "town", "at": [-4.0, -3.2], "face": 270, "model": "tamer", "tint": "#ffd1dc",
+			"lines": [
+				{"if": ["got_tide"], "say": ["You won the Tide Badge? Splashy!"]},
+				{"say": ["I found a shell that sings! Listen... la la la.", "Marlo's gym is up by the north hedge."]}
+			]
+		},
+		"nets": {
+			"name": "Old Nets", "area": "shellport", "where": "town", "at": [4.0, 8.5], "face": 90, "model": "healer", "tint": "#d9c7a3",
+			"lines": [
+				{"if": ["got_tide"], "say": ["Off to Cinder Hollow next? It is warm there.", "Bring a snack. Hot springs make you hungry!"]},
+				{"say": ["Welcome to Shellport, little tamer.", "The inn is right here if your feet are tired."]}
+			]
+		},
+		"kip": {
+			"name": "Kip", "area": "shellport", "where": "town", "at": [-5.0, 9.5], "face": 270, "model": "tamer", "tint": "#9fe2bf",
+			"lines": [
+				{"if": ["got_tide"], "say": ["Juno sailed by. She said she will beat you next time!"]},
+				{"say": ["Water titans love Tide Flats.", "Look in the tall grass near the ponds!"]}
+			]
+		},
+		"marlo": {
+			"name": "Marlo", "area": "shellport", "where": "counter:gym", "tint": "#5fa8e8",
+			"lines": [
+				{"if": ["game_complete"], "say": ["The Island Champion! My titans swam extra laps for this.", "Ready for a big splash?"]},
+				{"if": ["badge:tide"], "say": ["Back for more? The sea never gets tired!"]},
+				{"say": ["Ahoy! I'm Marlo, and my titans ride the waves.", "Show me how you float, splash and swim!"]}
+			]
+		}
+	},
+	"trainers": {
+		"coral": {
+			"name": "Coral", "area": "shellport", "where": "wild", "at": [-2.8, -30.5], "face": 270, "spot": 4.5, "model": "tamer", "tint": "#ff9e9e",
+			"team": [["frostnip", 7], ["bubbo", 8]], "prize": 50,
+			"before": ["Hi! I fight everyone who walks by. Ready?"],
+			"won": ["Wow, you are fast! My titans need a nap."],
+			"chat": ["The ponds here are full of bubbles. I love it."]
+		},
+		"reed": {
+			"name": "Reed", "area": "shellport", "where": "wild", "at": [5.5, -45.0], "face": 90, "spot": 5.0, "model": "tamer", "tint": "#a0d8ef",
+			"team": [["driplet", 8], ["mossling", 8], ["frostfang", 9]], "prize": 70,
+			"before": ["Shh! I was fishing. Oh well, let's fight!"],
+			"won": ["You scared all my fish away. Good fight!"],
+			"chat": ["Marlo's titans are big. Bring Potions!"]
+		},
+		"hackeen_1": {
+			"name": "Hackeen", "where": "called", "model": "titan:hackeen",
+			"team": [["diamondhead", 8], ["hackeen", 9]], "prize": 100,
+			"before": ["Hee hee! I'm Hackeen!", "I put static in the harbour lamp. Zap, zap!", "Want to stop me? Try it!"],
+			"won": ["No fair! My static fizzled out!", "Hackerlord will be so cross. Bye-bye!"],
+			"lost": ["Hee hee! Static wins!", "Heal up and come back, if you dare."],
+			"chat": ["Hmph!"]
+		}
+	},
+	"steps": [
+		{"until": ["ch2_arrived", "badge:tide"], "goal": "Take the signpost road to Shellport"},
+		{"until": ["beat_hackeen_1", "badge:tide"], "goal": "Find who zaps the harbour lamp, in Tide Flats"},
+		{"until": "badge:tide", "goal": "Beat Marlo at the Shellport gym for the Tide Badge"},
+		{"until": "ch2_done", "goal": "Read Grandpa Rowan's message"}
+	],
+	"triggers": [
+		{"on": "open", "if": ["badge:tide", "!badge:ember", "!got_tide"], "do": "welcome_back_2"},
+		{"on": "arrive:shellport", "if": ["!ch2_arrived"], "do": "ch2_arrive"},
+		{"on": "open", "if": ["place:shellport", "!ch2_arrived"], "do": "ch2_arrive"},
+		{"on": "area:wild", "if": ["place:shellport", "ch2_arrived", "!beat_hackeen_1", "!badge:tide"], "do": "hackeen_1_comes"},
+		{"on": "wild_walk", "meters": 12, "if": ["place:shellport", "ch2_arrived", "!beat_hackeen_1", "!badge:tide"], "do": "hackeen_1_comes"},
+		{"on": "flag:beat_hackeen_1", "if": ["!badge:tide"], "do": "hackeen_1_gone"},
+		{"on": "fight:badge:tide", "if": ["!got_tide"], "do": "marlo_won"},
+		{"on": "open", "if": ["got_tide", "!ch2_done"], "do": "ch2_closing"}
+	],
+	"events": {
+		"welcome_back_2": {
+			"come": "rowan", "from": [3.0, 2.0], "leave": true,
+			"say": ["Welcome back, {hero}! You already have two badges.", "The road to Cinder Hollow is open for you."],
+			"set": ["met_rowan", "first_catch", "beat_juno", "got_sprout", "ch1_done", "road_shellport",
+				"ch2_arrived", "beat_hackeen_1", "got_tide", "ch2_done", "road_cinder-hollow"]
+		},
+		"ch2_arrive": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "You made it to Shellport! Smell the sea!",
+				"Marlo runs the gym here. And watch that harbour lamp..."],
+			"set": ["ch2_arrived"]
+		},
+		"hackeen_1_comes": {"come": "hackeen_1", "from": [-4.0, 4.0], "music": "villain", "fight": "hackeen_1"},
+		"hackeen_1_gone": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "Hackeen? Then Hackerlord is behind the static.",
+				"You were very brave. Now go and see Marlo!"]
+		},
+		"marlo_won": {
+			"who": "marlo",
+			"say": ["Splash! What a fight!", "Here is the Tide Badge. You earned it!", "Look! The harbour lamp shines again. Thank you!"],
+			"set": ["got_tide"], "then": "ch2_closing"
+		},
+		"ch2_closing": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "Two badges! I am so proud of you.",
+				"Now the hot springs in Cinder Hollow went cold.", "The road there is open. Pack a warm scarf!"],
+			"set": ["ch2_done", "road_cinder-hollow"]
+		}
+	}
+}

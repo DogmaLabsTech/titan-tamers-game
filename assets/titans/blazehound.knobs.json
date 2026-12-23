@@ -1,0 +1,60 @@
+{
+ "version": 1,
+ "titan": "blazehound",
+ "knobs": [
+  {
+   "name": "ear_length",
+   "label": "Ear length",
+   "part": "Ears",
+   "min": 0.15,
+   "max": 0.27,
+   "default": 0.2,
+   "unit": "m"
+  },
+  {
+   "name": "muzzle_length",
+   "label": "Muzzle length",
+   "part": "Muzzle",
+   "min": 0.1,
+   "max": 0.16,
+   "default": 0.13,
+   "unit": "m"
+  },
+  {
+   "name": "mane_flame_length",
+   "label": "Mane flame length",
+   "part": "Mane",
+   "min": 0.75,
+   "max": 1.3,
+   "default": 1.0,
+   "unit": "x"
+  },
+  {
+   "name": "tail_flame_length",
+   "label": "Tail flame length",
+   "part": "Tail flame",
+   "min": 0.7,
+   "max": 1.3,
+   "default": 1.0,
+   "unit": "x"
+  },
+  {
+   "name": "tail_length",
+   "label": "Tail length",
+   "part": "Tail",
+   "min": 0.8,
+   "max": 1.25,
+   "default": 1.0,
+   "unit": "x"
+  },
+  {
+   "name": "paw_size",
+   "label": "Paw size",
+   "part": "Paws",
+   "min": 0.85,
+   "max": 1.2,
+   "default": 1.0,
+   "unit": "x"
+  }
+ ]
+}

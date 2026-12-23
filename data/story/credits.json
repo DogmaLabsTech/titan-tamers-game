@@ -1,0 +1,14 @@
+{
+	"seconds": 45,
+	"parts": [
+		{"head": "Titan Tamers", "lines": ["The Five Crests"]},
+		{"head": "Made by", "lines": ["Benny"]},
+		{"head": "All 39 titans drawn by", "lines": ["Benson"]},
+		{"head": "Their card art cleaned up with", "lines": ["Codex"]},
+		{"head": "The people of Starfall Isle", "lines": ["Grandpa Rowan", "Juno", "Hazel of Hearthfield", "Marlo of Shellport",
+			"Bram of Cinder Hollow", "Wren of Galecrest", "Sol of Starfall Summit"]},
+		{"head": "Music and sounds", "lines": ["Every tune and sound made for this game", "Notes written by hand, no recordings"]},
+		{"head": "Made with", "lines": ["Godot Engine (godotengine.org/license)", "Blender", "The Inter font (SIL Open Font License)", "Character animations: Mixamo (Adobe)"]},
+		{"head": "Thank you for playing, {hero}!", "lines": ["Your titans are waiting in Hearthfield."]}
+	]
+}

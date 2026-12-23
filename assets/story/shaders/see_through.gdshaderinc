@@ -1,0 +1,45 @@
+// How Story Mode fades what stands between the camera and the tamer (SeeThrough): a cutaway, never a
+// see-through sheet. Pixels are left out in the trees' fine screen pattern (look_lod's lod_pattern), so
+// what is drawn stays solid, writes its depth and needs no sorting: no inside faces show through
+// outside ones (faded roofs would look like big ghost sheets).
+// - Above cut_height over the tamer's feet (roofs, upper floors, a bridge's roof) all of it goes.
+// - Below it (walls, posts) it stays solid, but for a soft round hole on the line from the camera to
+//   the tamer, so a wall never hides the tamer either.
+// In the sun's shadow pass the cut part throws no shadow either (a hidden roof must not leave the
+// tamer in the dark), but the walls keep theirs whole, without the hole.
+// Call see_out(...) in fragment() and discard when it is true.
+
+#include "res://assets/titans/look/look_lod.gdshaderinc"
+
+// 0 solid, 1 faded.
+uniform float fade : hint_range(0.0, 1.0) = 0.0;
+// The tamer's feet in the world (SeeThrough keeps it up to date while something is faded).
+uniform vec3 tamer_at = vec3(0.0);
+// The walls this far over the tamer's feet and lower stay (m), and how soft the cut is (m).
+uniform float cut_height = 2.2;
+uniform float cut_soft = 0.35;
+// The hole round the tamer (m from the line to its middle): open to HOLE_FROM, closed from HOLE_TO.
+const float HOLE_FROM = 0.8;
+const float HOLE_TO = 1.2;
+const float TAMER_MIDDLE = 0.85;
+
+// How much of the part over the walls is left out at `at` (world).
+float see_high(vec3 at) {
+	return smoothstep(cut_height - cut_soft, cut_height + cut_soft, at.y - tamer_at.y);
+}
+
+// How much of the model is left out at `at` (world), seen from `eye` (0 none, 1 all).
+float see_share(vec3 at, vec3 eye) {
+	vec3 middle = tamer_at + vec3(0.0, TAMER_MIDDLE, 0.0);
+	vec3 way = normalize(middle - eye);
+	float along = dot(at - eye, way);
+	float off = length(at - eye - way * along);
+	float hole = (1.0 - smoothstep(HOLE_FROM, HOLE_TO, off)) * step(along, length(middle - eye));
+	return fade * max(see_high(at), hole);
+}
+
+// True when this pixel is left out (in the sun's shadow pass: only the cut part).
+bool see_out(vec2 frag, vec3 at, vec3 eye, mat4 projection) {
+	float share = lod_shadow_pass(projection) ? fade * see_high(at) : see_share(at, eye);
+	return lod_pattern(frag) < share;
+}

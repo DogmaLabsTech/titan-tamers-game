@@ -1,0 +1,23 @@
+.godot/
+/android/
+screenshots/
+*.translation
+node_modules/
+dist/
+.env
+override.cfg
+.env.*
+*.log
+.DS_Store
+__pycache__/
+
+# Never commit: signing files, keys, exported builds, private pictures, Blender's own backups
+*.keystore
+*.jks
+*.p12
+*.pem
+*.mobileprovision
+export_credentials.cfg
+/build/
+/private/
+*.blend1

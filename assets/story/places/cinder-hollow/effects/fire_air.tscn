@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://assets/story/places/cinder-hollow/effects/fire_air.gd" id="1_xm6bj"]
+
+[node name="FireAir" type="Node3D" unique_id=2040052659]
+script = ExtResource("1_xm6bj")
+fires = PackedVector3Array(7.2, 1.2, -4.4, 10, 1.2, -4.4, -4.8, 1.2, -5, 4.5, 1.2, 3.3, -2.4, 1.2, -18.4, 2.5, 1.2, -18.4, 14.4, 0.3, -37)
+stacks = PackedVector3Array(10.38, 13.064, -25.14, 16.82, 13.064, -25.14, 5.4010005, 11.2, -12.6245)

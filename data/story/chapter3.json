@@ -1,0 +1,121 @@
+{
+	"chapter": 3,
+	"title": "The Ember Badge",
+	"people": {
+		"sizzle": {
+			"name": "Auntie Sizzle", "area": "cinder-hollow", "where": "town", "at": [-3.0, -11.0], "face": 270, "model": "healer", "tint": "#ffb38a",
+			"lines": [
+				{"if": ["got_ember"], "say": ["The hot springs are toasty again! Ahh, lovely."]},
+				{"if": ["beat_hackeen_2"], "say": ["The springs are bubbling a little. Keep going!"]},
+				{"say": ["Brrr! Our hot springs went cold.", "Something zappy is up on the Ash Trail."]}
+			]
+		},
+		"cole": {
+			"name": "Cole", "area": "cinder-hollow", "where": "town", "at": [4.5, -2.5], "face": 90, "model": "tamer", "tint": "#8a8a8a",
+			"lines": [
+				{"if": ["got_ember"], "say": ["You beat Bram? His titans are so hot!"]},
+				{"say": ["Fire titans love the warm rocks here.", "Water titans are good against them. Just saying!"]}
+			]
+		},
+		"pip": {
+			"name": "Pip", "area": "cinder-hollow", "where": "town", "at": [-4.5, 8.5], "face": 270, "model": "tamer", "tint": "#ffd27f",
+			"lines": [
+				{"if": ["beat_juno_3"], "say": ["Juno bought ten Potions. She said it is for you!"]},
+				{"say": ["A girl named Juno ran by. She was in a hurry!", "She said: tell my friend I'm winning!"]}
+			]
+		},
+		"toasty": {
+			"name": "Grandma Toasty", "area": "cinder-hollow", "where": "town", "at": [4.0, 10.0], "face": 90, "model": "healer", "tint": "#e8a0a0",
+			"lines": [
+				{"if": ["got_ember"], "say": ["Galecrest is up in the hills. Hold on to your hat!"]},
+				{"say": ["Hello, dear. Would you like a warm biscuit?", "Oh, it went cold. Like the springs. Hmm."]}
+			]
+		},
+		"bram": {
+			"name": "Bram", "area": "cinder-hollow", "where": "counter:gym", "tint": "#ff7a45",
+			"lines": [
+				{"if": ["game_complete"], "say": ["The champion is back! My titans are fired up!", "Ready? This one is extra spicy!"]},
+				{"if": ["badge:ember"], "say": ["Back for more? Ha! I like your spark!"]},
+				{"say": ["I'm Bram! My titans are as warm as a campfire.", "Let's see if your team can take the heat!"]}
+			]
+		}
+	},
+	"trainers": {
+		"flint": {
+			"name": "Flint", "area": "cinder-hollow", "where": "wild", "at": [2.5, -27.0], "face": 90, "spot": 4.5, "model": "tamer", "tint": "#c96f4a",
+			"team": [["magmite", 11], ["coalcub", 12]], "prize": 70,
+			"before": ["You look warm enough. Let's fight!"],
+			"won": ["Phew! You cooled my titans right down."],
+			"chat": ["I like to sit on the warm rocks. Comfy!"]
+		},
+		"ashley": {
+			"name": "Ashley", "area": "cinder-hollow", "where": "wild", "at": [-6.5, -41.0], "face": 270, "spot": 5.0, "model": "tamer", "tint": "#f4a261",
+			"team": [["cinderpup", 12], ["magmaw", 12], ["coalcub", 13]], "prize": 90,
+			"before": ["The Ash Trail is my training spot! Ready?"],
+			"won": ["You win! I need more practice."],
+			"chat": ["Bram's gym gets hot. Bring water titans!"]
+		},
+		"hackeen_2": {
+			"name": "Hackeen", "where": "called", "model": "titan:hackeen",
+			"team": [["diamondhead", 12], ["cristallord", 12], ["hackeen", 14]], "prize": 150,
+			"before": ["You again?! Hee hee, I'm ready this time!", "I zapped the hot springs. Brrr! So silly!", "Hackerlord gave me new static. Watch this!"],
+			"won": ["Not again! My static went poof!", "I'm telling Hackerlord. He'll be very, very cross!"],
+			"lost": ["Hee hee! Cold springs forever!", "Come back when you are warmer."],
+			"chat": ["Hmph!"]
+		},
+		"juno_3": {
+			"name": "Juno", "where": "called", "model": "tamer", "tint": "#ffb86b",
+			"team": [["vinelet", 12], ["frostfang", 13], ["coalcub", 13]], "prize": 80,
+			"before": ["There you are! I chased that silly Hackeen too.", "But first: you and me. Let's fight!"],
+			"won": ["Aw, again? You are really good.", "Fine! See you at the next crest!"],
+			"lost": ["Ha! I win this time!", "Heal your titans. I'll wait here."],
+			"chat": ["I'm training harder. You'll see!"]
+		}
+	},
+	"steps": [
+		{"until": ["ch3_arrived", "badge:ember"], "goal": "Take the signpost road to Cinder Hollow"},
+		{"until": ["beat_hackeen_2", "badge:ember"], "goal": "Find who made the hot springs cold, on the Ash Trail"},
+		{"until": ["beat_juno_3", "badge:ember"], "goal": "Juno wants a fight on the Ash Trail"},
+		{"until": "badge:ember", "goal": "Beat Bram at the Cinder Hollow gym for the Ember Badge"},
+		{"until": "ch3_done", "goal": "Read Grandpa Rowan's message"}
+	],
+	"triggers": [
+		{"on": "open", "if": ["badge:ember", "!badge:gale", "!got_ember"], "do": "welcome_back_3"},
+		{"on": "arrive:cinder-hollow", "if": ["!ch3_arrived"], "do": "ch3_arrive"},
+		{"on": "open", "if": ["place:cinder-hollow", "!ch3_arrived"], "do": "ch3_arrive"},
+		{"on": "area:wild", "if": ["place:cinder-hollow", "ch3_arrived", "!beat_hackeen_2", "!badge:ember"], "do": "hackeen_2_comes"},
+		{"on": "wild_walk", "meters": 12, "if": ["place:cinder-hollow", "ch3_arrived", "!beat_hackeen_2", "!badge:ember"], "do": "hackeen_2_comes"},
+		{"on": "flag:beat_hackeen_2", "if": ["!beat_juno_3", "!badge:ember"], "do": "juno_3_comes"},
+		{"on": "wild_walk", "meters": 20, "if": ["place:cinder-hollow", "beat_hackeen_2", "!beat_juno_3", "!badge:ember"], "do": "juno_3_comes"},
+		{"on": "fight:badge:ember", "if": ["!got_ember"], "do": "bram_won"},
+		{"on": "open", "if": ["got_ember", "!ch3_done"], "do": "ch3_closing"}
+	],
+	"events": {
+		"welcome_back_3": {
+			"come": "rowan", "from": [3.0, 2.0], "leave": true,
+			"say": ["Welcome back, {hero}! Three badges already!", "The road to Galecrest is open for you."],
+			"set": ["met_rowan", "first_catch", "beat_juno", "got_sprout", "ch1_done", "road_shellport",
+				"ch2_arrived", "beat_hackeen_1", "got_tide", "ch2_done", "road_cinder-hollow",
+				"ch3_arrived", "beat_hackeen_2", "beat_juno_3", "got_ember", "ch3_done", "road_galecrest"]
+		},
+		"ch3_arrive": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "Cinder Hollow! Can you feel the warm rocks?",
+				"Bram runs the gym. And find out why the springs went cold!"],
+			"set": ["ch3_arrived"]
+		},
+		"hackeen_2_comes": {"come": "hackeen_2", "from": [-4.0, 4.0], "music": "villain", "fight": "hackeen_2"},
+		"juno_3_comes": {"come": "juno_3", "from": [3.0, 4.0], "fight": "juno_3"},
+		"bram_won": {
+			"who": "bram",
+			"say": ["Woo! That was a hot fight!", "Here is the Ember Badge. It's warm, like a hug!", "Listen! The springs are bubbling again!"],
+			"set": ["got_ember"], "then": "ch3_closing"
+		},
+		"ch3_closing": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "Three badges! Hooray for you!",
+				"Galecrest's windmills spin the wrong way now.", "The road up the hills is open. Hold on to your hat!"],
+			"set": ["ch3_done", "road_galecrest"]
+		}
+	}
+}

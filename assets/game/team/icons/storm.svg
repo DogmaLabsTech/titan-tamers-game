@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<defs><linearGradient id="g" x1="0.25" y1="0" x2="0.6" y2="1"><stop offset="0.1" stop-color="#fff08a"/><stop offset="0.95" stop-color="#f0a51c"/></linearGradient>
+<clipPath id="c"><path d="M56 6 L20 52 L42 52 L34 90 L76 38 L52 38 L62 6Z"/></clipPath></defs>
+<path d="M56 6 L20 52 L42 52 L34 90 L76 38 L52 38 L62 6Z" fill="#21264a" stroke="#21264a" stroke-width="12" stroke-linejoin="round"/>
+<path d="M56 6 L20 52 L42 52 L34 90 L76 38 L52 38 L62 6Z" fill="url(#g)" stroke="url(#g)" stroke-width="2" stroke-linejoin="round"/>
+<g clip-path="url(#c)"><path d="M56 6 L20 52 L42 52 L34 90 L76 38 L52 38 L62 6Z" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="7" transform="translate(3.5 4)"/></g>
+
+</svg>
