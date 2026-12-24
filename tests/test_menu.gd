@@ -213,7 +213,19 @@ func round_trips_by_pointer() -> void:
 			await settle()
 			check_section_open(SECTIONS[i], how)
 			var back_button: Button = current_scene.find_child(ScreenKit.BACK_BUTTON_NAME, true, false) as Button
-			check(back_button != null and back_button.size.y >= MIN_BACK_HEIGHT, "%s has a big Back button" % SECTIONS[i])
+			if SECTIONS[i] == "story":
+				# No Back there: Pause (a finger) or Escape, then Quit to menu.
+				var pause: PauseMenu = current_scene.get_node("PauseMenu") as PauseMenu
+				check(back_button == null and pause.button.size.y >= MIN_BACK_HEIGHT, "Story Mode has a big Pause button and no Back")
+				check(pause.button.visible == (how == "tap"), "the Pause button shows for a finger only (%s)" % how)
+				if how == "tap":
+					await tap(pause.button)
+				else:
+					await press_key(KEY_ESCAPE)
+				await create_timer(0.8).timeout  # The cards spring into place first.
+				back_button = pause.main_button("MainMenu")
+			else:
+				check(back_button != null and back_button.size.y >= MIN_BACK_HEIGHT, "%s has a big Back button" % SECTIONS[i])
 			if back_button != null:
 				await poke(back_button, how)
 			await settle()
@@ -230,8 +242,18 @@ func poke(control: Control, how: String) -> void:
 		await click(control)
 
 
-## Every mode by keyboard: arrows turn the row, Enter opens, Escape (Backspace in Story Mode, where
-## Escape pauses) returns to the same card.
+## Story Mode is left by its pause menu: open it (Escape or Start), three times down
+## to Quit to menu, and pick it.
+func quit_story(open_it: Callable, down: Callable, pick: Callable) -> void:
+	await open_it.call()
+	await wait_frames(4)
+	for i: int in 3:
+		await down.call()
+	await pick.call()
+
+
+## Every mode by keyboard: arrows turn the row, Enter opens, Escape (in Story Mode: its pause menu's Quit
+## to menu) returns to the same card.
 func round_trips_by_keyboard() -> void:
 	for i: int in SECTIONS.size():
 		await turn_to(i, "keyboard")
@@ -239,10 +261,12 @@ func round_trips_by_keyboard() -> void:
 		await press_key(KEY_ENTER)
 		await settle()
 		check_section_open(SECTIONS[i], "Enter")
-		var back: Key = KEY_BACKSPACE if SECTIONS[i] == "story" else KEY_ESCAPE
-		await press_key(back)
+		if SECTIONS[i] == "story":
+			await quit_story(press_key.bind(KEY_ESCAPE), press_key.bind(KEY_DOWN), press_key.bind(KEY_ENTER))
+		else:
+			await press_key(KEY_ESCAPE)
 		await settle()
-		check(router.current == GameRouter.MENU and menu() != null, "%s from %s returns to the menu" % [OS.get_keycode_string(back), SECTIONS[i]])
+		check(router.current == GameRouter.MENU and menu() != null, "the keyboard's way back from %s returns to the menu" % SECTIONS[i])
 		check(root.gui_get_focus_owner() == menu().tiles()[i], "back on the menu, the highlight is on %s again" % SECTIONS[i])
 
 
@@ -254,9 +278,12 @@ func round_trips_by_controller() -> void:
 		await press_button(JOY_BUTTON_A)
 		await settle()
 		check_section_open(SECTIONS[i], "controller A")
-		await press_button(JOY_BUTTON_B)
+		if SECTIONS[i] == "story":
+			await quit_story(press_button.bind(JOY_BUTTON_START), press_button.bind(JOY_BUTTON_DPAD_DOWN), press_button.bind(JOY_BUTTON_A))
+		else:
+			await press_button(JOY_BUTTON_B)
 		await settle()
-		check(router.current == GameRouter.MENU and menu() != null, "B from %s returns to the menu" % SECTIONS[i])
+		check(router.current == GameRouter.MENU and menu() != null, "the controller's way back from %s returns to the menu" % SECTIONS[i])
 		var back_on: Control = root.gui_get_focus_owner()
 		check(back_on == menu().tiles()[i], "back on the menu, the highlight is on %s again" % SECTIONS[i])
 

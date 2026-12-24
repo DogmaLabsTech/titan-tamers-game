@@ -1,9 +1,10 @@
 class_name PauseMenu
 extends CanvasLayer
-## Story Mode's pause menu: the Pause button (top left, beside Back), Escape or the controller's Start
+## Story Mode's pause menu: the Pause button (top left, only while a finger was used last), Escape or the controller's Start
 ## open it. The world stands still while it is open (the tree is paused; this layer keeps running) and
 ## is not drawn behind it (MenuBackdrop).
-## Its first page (PauseHome): Team, Bag, Map, Titan-dex, Card binder (CardBinder), Settings and Main menu.
+## Its first page (PauseHome): Team, Bag, Map, Titan-dex, Card binder (CardBinder), Settings and
+## Quit to menu (the main menu; the only way there by keys or controller, B never leaves Story Mode).
 ## Each opens a page over it; cancel (B, Escape, Backspace) or a page's Back button steps back one page (or
 ## out of a page's own step, such as picking where a titan moves), and closes the menu from the first page.
 ## Start closes it from any page. The tabs along the top, the controller's shoulder buttons and Q and E
@@ -33,7 +34,7 @@ const COVERED: float = MenuBackdrop.COVER_TIME + 0.03
 const TRAVEL_TIME: float = 0.28
 const MAIN_PAGES: Array[Array] = [
 	["Team", "Team"], ["Bag", "Bag"], ["Map", "Map"], ["Dex", "Titan-dex"], ["Binder", "Card binder"],
-	["Settings", "Settings"], ["MainMenu", "Main menu"],
+	["Settings", "Settings"], ["MainMenu", "Quit to menu"],
 ]
 ## The pages with a tab: the ones inside the menu.
 const TABS: Array[String] = ["Team", "Bag", "Map", "Binder", "Settings"]
@@ -142,11 +143,11 @@ func _build() -> void:
 	button.name = "PauseButton"
 	button.text = "Pause"
 	button.focus_mode = Control.FOCUS_NONE
-	# Beside Back, clear of the title at the iPad's width.
 	button.custom_minimum_size = Vector2(170.0, float(GameTheme.BUTTON_MIN_HEIGHT))
 	button.add_theme_font_size_override("font_size", 30)
-	button.position = Vector2(ScreenKit.MARGIN + 260.0 + 20.0, ScreenKit.MARGIN)
+	button.position = Vector2(ScreenKit.MARGIN, ScreenKit.MARGIN)
 	button.pressed.connect(open)
+	button.visible = _by_touch()
 	add_child(button)
 	backdrop = MenuBackdrop.make()
 	add_child(backdrop)
@@ -268,10 +269,17 @@ func _process(_delta: float) -> void:
 	if _leaving and not GameRouter.of(self).is_busy():
 		_leaving = false
 		screen.tamer().held = false  # Still here with the router done: the screen did not change.
-	button.visible = not is_open() and life.fight == null and not life.shop.visible
+	button.visible = _by_touch() and not is_open() and life.fight == null and not life.shop.visible
 	button.disabled = not is_open() and not can_open()
 	if party.fighters.size() != _prepared and life.fight == null:
 		_prepare_portraits()
+
+
+## The Pause button is for fingers: it stands there from the start on a touch screen, comes with
+## the first touch otherwise (as the on-screen stick does), and goes at the next button, stick, key or mouse move.
+## Those players have Start and Escape.
+func _by_touch() -> bool:
+	return GameInput.of(self).last_kind == GameInput.TOUCH
 
 
 func is_open() -> bool:
@@ -305,11 +313,7 @@ func _files() -> Array[String]:
 
 ## The world's own buttons, which the menu covers.
 func _world_buttons() -> Array[CanvasItem]:
-	var own: Array[CanvasItem] = [button, life.purse]
-	var back: CanvasItem = screen.find_child(ScreenKit.BACK_BUTTON_NAME, true, false) as CanvasItem
-	if back != null:
-		own.append(back)
-	return own
+	return [button, life.purse]
 
 
 ## True when the menu may open now: not in a fight, a counter or a talk, not walking through a door.

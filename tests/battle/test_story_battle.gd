@@ -90,7 +90,7 @@ func walking_into_a_titan_starts_a_fight() -> void:
 	fight().time_scale = 6.0
 	check(screen().tamer().held, "the tamer waits during the fight")
 	check(not (screen().get_node("World") as Node3D).visible, "the world is not drawn behind it")
-	check(not (screen().get_node("BackButton") as Button).visible, "no Back button in a fight")
+	check(not (screen().get_node("PauseMenu") as PauseMenu).can_open(), "no pause menu in a fight")
 	check(fight().move_buttons[0].visible and not fight().move_buttons[0].disabled, "the moves can be pressed")
 	check(fight().ball_button.disabled, "no ball at a fresh titan")
 
@@ -174,7 +174,7 @@ func end_fight() -> void:
 	await click(go)
 	await steps(4)
 	check(fight() == null, "the fight closes")
-	check((screen().get_node("World") as Node3D).visible and (screen().get_node("BackButton") as Button).visible, "the town is back")
+	check((screen().get_node("World") as Node3D).visible and (screen().get_node("PauseMenu") as PauseMenu).can_open(), "the town is back")
 	check(not screen().tamer().held or life().panel.visible, "and the tamer can walk")
 
 
@@ -211,7 +211,7 @@ func the_shop_sells_balls() -> void:
 	check(life().shop.visible, "the controller's X opens the shop's counter")
 	var counter: Rect2 = life().shop.get_global_rect()
 	check(area.encloses(counter), "the counter fits on the screen")
-	check(not (screen().get_node("BackButton") as Button).visible, "Back makes room for it")
+	check(not (screen().get_node("Title") as Control).visible, "the title makes room for it")
 	await click(life().shop.buy_button(GameItems.TAMER_BALL))
 	check(life().party.balls == balls + 1 and life().party.coins == coins - 10, "a ball bought")
 	await press_key(KEY_ESCAPE)
@@ -223,7 +223,6 @@ func the_shop_sells_balls() -> void:
 	await click(life().shop.done_button)
 	await steps(3)
 	check(not life().shop.visible and not screen().tamer().held, "Done closes it and the tamer walks again")
-	check((screen().get_node("BackButton") as Button).visible, "and Back is there again")
 
 
 func the_healer_heals() -> void:

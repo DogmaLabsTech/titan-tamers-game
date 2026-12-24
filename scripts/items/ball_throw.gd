@@ -51,11 +51,14 @@ const ARC_HEIGHT: float = 0.85
 ## that both are seen, and the light between them.
 const TAKE_IN_HEIGHT: float = 1.15
 const TAKE_IN_ASIDE: float = 0.98
+## Up to this tall (m) a titan needs no more room than that.
+const SMALL: float = 1.4
 ## How big the ball swells while it shakes, just before it bursts on a break-out.
 const BURST_SCALE: float = 1.12
 ## The light inside: at rest, and gold once the titan is ours.
 const BLUE: Color = Color(0.42, 0.80, 1.0)
 const GOLD: Color = Color(1.0, 0.80, 0.36)
+const STREAM_BLUE: Color = Color(0.50, 0.82, 1.0)
 ## How bright the clasp beats with each rock.
 const BEAT_GLOW: Array[float] = [0.55, 0.75, 1.0]
 
@@ -66,6 +69,8 @@ var hold_at: Vector3 = Vector3.ZERO
 var land_at: Vector3 = Vector3.ZERO
 var ball: Node3D
 var caught: bool = false
+## The catch game went perfectly: the ball flies gold (its light and its trail). It says nothing of the ending.
+var golden: bool = false
 var _look: ShaderMaterial
 var _flash: MeshInstance3D
 var _stream: MeshInstance3D
@@ -87,6 +92,9 @@ var _from_size: float = 1.0
 var _ahead: Vector3 = Vector3.BACK
 ## The way to the tamer's side along the ground, and the open ball's turn: its mouth to the titan.
 var _aside: Vector3 = Vector3.LEFT
+## How far the titan is over a small one's size (0 up to SMALL m, 1 at twice that): the ball keeps clear of a big one, to
+## the side and in front, so that it is not hidden behind its head.
+var _big: float = 0.0
 var _open_turn: Vector3 = Vector3(OPEN_TIP, 0.9, 0.0)
 ## Puffs of dust made since the throw began.
 var _puffs: int = 0
@@ -280,6 +288,7 @@ func aim(titan: Node3D, feet: Vector3, towards_camera: Vector3) -> void:
 		_titan.position = _titan_at
 	_titan = titan
 	_titan_parts.clear()
+	_big = clampf((titan as TitanFigure).height / SMALL - 1.0, 0.0, 1.0) if titan is TitanFigure else 0.0
 	if titan != null:
 		_titan_basis = titan.basis
 		_titan_at = titan.position
@@ -341,11 +350,11 @@ func _flight(t: float) -> Vector3:
 
 ## Where the ball knocks against the titan, and where it hangs while it takes it in.
 func _hit_at() -> Vector3:
-	return land_at + Vector3(0.0, TAKE_IN_HEIGHT * 0.70, 0.0) + _aside * 0.28
+	return land_at + Vector3(0.0, TAKE_IN_HEIGHT * 0.70, 0.0) + _aside * (0.28 + 0.50 * _big) + _ahead * 0.70 * _big
 
 
 func _over() -> Vector3:
-	return land_at + Vector3(0.0, TAKE_IN_HEIGHT, 0.0) + _aside * TAKE_IN_ASIDE
+	return land_at + Vector3(0.0, TAKE_IN_HEIGHT, 0.0) + _aside * (TAKE_IN_ASIDE + 0.45 * _big) + _ahead * 0.60 * _big
 
 
 ## The throw, `t` seconds after the catch game ended (0 to THROW_TIME).
@@ -382,7 +391,7 @@ func _fly(t: float) -> void:
 		var v: float = (w - WIND_UP) / (1.0 - WIND_UP)
 		ball.rotation = Vector3(lerpf(-0.55, TAU * 2.0, v), sin(v * PI) * 0.5, 0.18 * (1.0 - v))
 		ball.scale = Vector3.ONE * lerpf(0.94, 1.0, minf(v * 5.0, 1.0))
-	_shine(0.35, BLUE, 0.3)
+	_shine(0.9 if golden else 0.35, GOLD if golden else BLUE, 0.3)
 	_set_flash(0.0, 0.0)
 	_trail(t)
 
@@ -620,6 +629,11 @@ func finish(restore_titan: bool) -> void:
 		_restore_titan(true)
 
 
+## How big the titan is it was aimed at: 0 a small one, 1 the biggest.
+func is_big() -> float:
+	return _big
+
+
 ## True while a throw or its outcome is on screen.
 func busy() -> bool:
 	return stage != ""
@@ -720,7 +734,7 @@ func _trail(t: float) -> void:
 	for i: int in TRAIL_STEPS + 1:
 		var k: float = float(i) / TRAIL_STEPS
 		points.append(_flight(maxf(t - TRAIL_TIME * k, start)))
-		wide.append(TRAIL_WIDE * (1.0 - k))
+		wide.append(TRAIL_WIDE * (1.5 if golden else 1.0) * (1.0 - k))
 	_ribbon(points, wide, 0.9, t, false)
 
 
@@ -753,6 +767,8 @@ func _ribbon(points: Array[Vector3], wide: Array[float], strength: float, clock:
 	_stream_material.set_shader_parameter(&"strength", strength)
 	_stream_material.set_shader_parameter(&"clock", clock)
 	_stream_material.set_shader_parameter(&"rooted", 1.0 if rooted else 0.0)
+	# (The titan's own light stays blue.)
+	_stream_material.set_shader_parameter(&"colour", GOLD if golden and not rooted else STREAM_BLUE)
 	var eye: Vector3 = land_at + _ahead * 9.0 + Vector3(0.0, 3.5, 0.0)
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i: int in points.size():

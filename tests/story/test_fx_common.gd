@@ -91,7 +91,6 @@ func title_hidden_without_story() -> void:
 	await router.go("story")
 	await settle()
 	check(not title().visible, "without a story the screen's name is not drawn over the view")
-	check((current_scene.find_child(ScreenKit.BACK_BUTTON_NAME, true, false) as Button).visible, "Back stays")
 	var grass: Node = current_scene.get_node("World").find_child("TallGrass", true, false)
 	check(grass != null and grass.get_child_count() > 0, "the town's wild area has tall grass")
 	if grass != null:

@@ -125,6 +125,18 @@ func tap(control: Control) -> void:
 	await send(up)
 
 
+## Opens Story Mode's pause menu by finger: its Pause button shows only once the screen was touched, so a
+## touch on an empty spot (top middle) comes first.
+func tap_pause(button: Button) -> void:
+	for down: bool in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.position = Vector2(root.size.x / 2.0, 6.0)
+		touch.pressed = down
+		await send(touch)
+	check(button.is_visible_in_tree(), "a touch brings the Pause button")
+	await tap(button)
+
+
 ## Clicks the middle of a control with the mouse (PC).
 func click(control: Control) -> void:
 	var at: Vector2 = centre_of(control)

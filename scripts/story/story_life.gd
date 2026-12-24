@@ -24,7 +24,7 @@ const MEET_GAP: float = 1.3
 const GRASS_NEAR: float = 1.5
 ## A trainer who did not win waits until the tamer is this much past their range before spotting again.
 const SPOT_AGAIN: float = 2.0
-## The goal line's font size and the room it leaves either side (for Back and the coins); it also
+## The goal line's font size and the room it leaves either side (for Pause and the coins); it also
 ## starts GOAL_GAP past the Pause button and ends GOAL_GAP before the coins, so a long goal never
 ## runs under either.
 const GOAL_SIZE: int = 30
@@ -851,7 +851,7 @@ func _hold() -> void:
 	(rooms.get_node("Prompt") as CanvasLayer).visible = false
 	talk_button.visible = false
 	_hidden.clear()
-	for path: NodePath in [^"BackButton", ^"TouchStick", ^"RideButton"]:
+	for path: NodePath in [^"TouchStick", ^"RideButton"]:
 		var item: CanvasItem = screen.get_node_or_null(path) as CanvasItem
 		if item != null and item.visible:
 			item.visible = false

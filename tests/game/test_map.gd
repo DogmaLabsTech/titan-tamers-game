@@ -290,7 +290,7 @@ func fingers_move_the_map() -> void:
 
 
 func the_mouse_moves_the_map() -> void:
-	await click(menu().button)
+	await press_key(KEY_ESCAPE)
 	var map: PauseMap = await open_map()
 	var at: Vector2 = centre_of(map.board)
 	var wheel := InputEventMouseButton.new()

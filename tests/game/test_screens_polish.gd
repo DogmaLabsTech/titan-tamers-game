@@ -195,12 +195,12 @@ func coins_show_after_a_win() -> void:
 	check(purse.visible and purse.coins == 55, "back from the win, the purse shows the new coins (%s, %d)" % [purse.visible, purse.coins])
 	var area := Rect2(Vector2.ZERO, screen().size)
 	check(area.encloses(purse.get_global_rect()), "and it is on the screen")
-	var back: Control = screen().get_node("BackButton") as Control
+	var pause: Control = (screen().get_node("PauseMenu") as PauseMenu).button
 	# The title is a wide label with its words in the middle: the purse keeps clear of the words.
 	var title: Label = screen().get_node("Title") as Label
 	var words: float = title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title.get_theme_font_size("font_size")).x
 	var title_words := Rect2(title.get_global_rect().get_center() - Vector2(words / 2.0, title.size.y / 2.0), Vector2(words, title.size.y))
-	check(not purse.get_global_rect().intersects(back.get_global_rect()) and not purse.get_global_rect().intersects(title_words), "clear of Back and the title (%s, %s)" % [purse.get_global_rect(), title_words])
+	check(not purse.get_global_rect().intersects(pause.get_global_rect()) and not purse.get_global_rect().intersects(title_words), "clear of Pause and the title (%s, %s)" % [purse.get_global_rect(), title_words])
 	check(purse.coins_label.text != "55", "it counts up to them (%s)" % purse.coins_label.text)
 	await until(func() -> bool: return not purse.visible, "the purse to go", int(Purse.HOLD * 60.0 * 2.0))
 	check(purse.coins_label.text == "55", "it reached 55 before going")

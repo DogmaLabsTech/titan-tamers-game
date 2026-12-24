@@ -27,7 +27,7 @@
 [ext_resource type="PackedScene" path="res://assets/story/places/hearth/dock.glb" id="25_hoq8q"]
 [ext_resource type="PackedScene" path="res://assets/story/places/hearth/picnic-shelter.glb" id="26_k53vr"]
 [ext_resource type="PackedScene" path="res://assets/story/places/hearth/deer-lookout.glb" id="27_nm8fc"]
-[ext_resource type="PackedScene" path="res://assets/story/places/hearth/winged-deer.glb" id="28_chxx2"]
+[ext_resource type="PackedScene" path="res://assets/story/places/hearth/cloud-deer.glb" id="28_chxx2"]
 [ext_resource type="PackedScene" path="res://assets/story/places/hearth/fossil-dig.glb" id="29_6me87"]
 [ext_resource type="Script" path="res://scripts/story/prop_rows.gd" id="30_2bruf"]
 [ext_resource type="Script" path="res://scripts/story/ground_cover.gd" id="31_vgmlv"]
@@ -1770,12 +1770,12 @@ transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, 15.8
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 shape = SubResource("BoxShape3D_ai3ev")
 
-[node name="WingedDeer" type="StaticBody3D" parent="World/Landmarks" unique_id=1758909218]
+[node name="CloudDeer" type="StaticBody3D" parent="World/Landmarks" unique_id=1758909218]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0.4187209, -30.9)
 
-[node name="Model" type="Node3D" parent="World/Landmarks/WingedDeer" unique_id=741695853 instance=ExtResource("28_chxx2")]
+[node name="Model" type="Node3D" parent="World/Landmarks/CloudDeer" unique_id=741695853 instance=ExtResource("28_chxx2")]
 
-[node name="Shape0" type="CollisionShape3D" parent="World/Landmarks/WingedDeer" unique_id=1285313410]
+[node name="Shape0" type="CollisionShape3D" parent="World/Landmarks/CloudDeer" unique_id=1285313410]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 shape = SubResource("BoxShape3D_fiakc")
 
@@ -3211,12 +3211,3 @@ theme_type_variation = &"HeadingLabel"
 text = "Story Mode"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="BackButton" type="Button" parent="." unique_id=1654730779]
-custom_minimum_size = Vector2(260, 120)
-layout_mode = 0
-offset_left = 40.0
-offset_top = 40.0
-offset_right = 40.0
-offset_bottom = 40.0
-text = "Back"

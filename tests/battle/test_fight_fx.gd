@@ -16,6 +16,8 @@ func run() -> void:
 	a_colour_finds_its_paint()
 	await each_move_lands_once_and_clears_up()
 	await a_hit_holds_the_picture()
+	await a_cosmic_hit_touches_first()
+	await a_guard_holds_and_bursts()
 	await the_lights_stay_few()
 	await the_shine_comes_off()
 	await a_worn_out_titan_goes_from_its_own_place()
@@ -86,6 +88,72 @@ func a_hit_holds_the_picture() -> void:
 		fx.advance(0.05)
 	check(fx._clock - before > 0.3, "and then goes on")
 	fx.queue_free()
+
+
+## The cosmic ball of night is seen whole against what it hit, then a core of it, then nothing.
+func a_cosmic_hit_touches_first() -> void:
+	await stage()
+	fx.move("cosmic", Vector3(-2.0, 0.8, 0.0), Vector3(2.0, 0.8, 0.0), FightFx.MOVE_TIME, func() -> void:
+		fx.impact(Vector3(2.0, 0.8, 0.0), FightScreenFx.TYPE_COLOURS["cosmic"]))
+	var night: MeshInstance3D = null
+	for i: int in 60:
+		fx.advance(1.0 / 60.0)
+		night = fx.get_node_or_null("Night") as MeshInstance3D
+		if night != null:
+			break
+	check(night != null, "the ball of night is there as the hit lands")
+	if night == null:
+		return
+	fx.advance(1.0 / 60.0)
+	check(night.visible and night.scale.x > 0.95, "whole (%s)" % night.scale)
+	check(night.position.x < 2.0 and night.position.x > 1.2, "against the side it was hit on (%.2f)" % night.position.x)
+	# (The hit's hold slows the clock at first.)
+	for i: int in 14:
+		fx.advance(1.0 / 60.0)
+	check(is_instance_valid(night) and night.scale.x < 1.0 and night.scale.x > 0.3, "then a smaller core of it hangs there")
+	for i: int in 60:
+		fx.advance(1.0 / 60.0)
+	await process_frame
+	check(fx.get_node_or_null("Night") == null, "and it is gone")
+	fx.queue_free()
+
+
+## A guard's shields stand round the figure, move and flare while they hold, leap outward and are gone.
+func a_guard_holds_and_bursts() -> void:
+	var place := Node3D.new()
+	root.add_child(place)
+	var figure: TitanFigure = TitanFigure.make(GameTitans.of(root).get_titan("cinderpup"), 1.2)
+	place.add_child(figure)
+	fx = FightFx.new()
+	place.add_child(fx)
+	await process_frame
+	fx.shield(figure)
+	var ring: Node3D = fx.get_node_or_null("Shield") as Node3D
+	check(ring != null and ring.get_child_count() == FightFx.GUARD_PLATES, "the shields are there")
+	if ring == null:
+		return
+	var look := (ring.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
+	var wide: Array[float] = []
+	var light: Array[float] = []
+	var turn: Array[float] = []
+	for i: int in int(FightFx.GUARD_TIME * 60.0) - 2:
+		fx.advance(1.0 / 60.0)
+		wide.append((ring.get_child(0) as Node3D).scale.x)
+		light.append(look.albedo_color.r)
+		turn.append(ring.rotation.y)
+	var hold: int = int(FightFx.GUARD_TIME * FightFx.GUARD_BURST * 60.0) - 2
+	check(turn[hold] - turn[12] > 0.5, "they turn while they hold (%.2f rad)" % (turn[hold] - turn[12]))
+	var flares: int = 0
+	for i: int in range(1, hold):
+		if light[i] > light[i - 1] + 0.3:
+			flares += 1
+	check(flares == 2, "they flare twice (%d)" % flares)
+	check(wide.back() > wide[hold] * 1.4, "and leap outward at the end (%.2f to %.2f m)" % [wide[hold], wide.back()])
+	for i: int in 90:
+		fx.advance(1.0 / 60.0)
+	await process_frame
+	check(fx.get_node_or_null("Shield") == null and not fx.busy(), "nothing of it stays")
+	place.queue_free()
 
 
 func the_lights_stay_few() -> void:

@@ -366,7 +366,7 @@ func in_the_game() -> void:
 			screen().camera().snap()
 			await steps(4)
 			var top_row: float = 0.0
-			for name: String in ["BackButton", "Title"]:
+			for name: String in ["PauseMenu/PauseButton", "Title"]:
 				var control: Control = screen().get_node_or_null(name) as Control
 				if control != null and control.is_visible_in_tree():
 					top_row = maxf(top_row, control.get_global_rect().end.y)

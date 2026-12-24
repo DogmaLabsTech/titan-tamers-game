@@ -78,7 +78,10 @@ func throw_and_watch(fight: BattleScreen, throw: BallThrow, calm: float) -> Arra
 	var held_at: Vector3 = throw.ball.position
 	var held_turn: Vector3 = throw.ball.rotation
 	heard.clear()
+	fight._say_line("An old line.")
 	fight.end_catch(calm)
+	check(throw.golden == (calm >= 0.9), "it flies gold after a perfect game, and only then")
+	check(not "An old line." in fight.message.text and BattleScreen.THROW_CALL in fight.message.text, "the box calls the ball, with nothing old left in it (%s)" % fight.message.text)
 	check(fight._throw >= 0.0 and not fight.catch_game.running, "the game ends and the ball flies")
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
 	var saved: Dictionary = parsed if parsed is Dictionary else {}
@@ -101,10 +104,34 @@ func throw_and_watch(fight: BattleScreen, throw: BallThrow, calm: float) -> Arra
 			"shown": throw.ball.visible, "foe": fight.foe_figure.visible, "swap_off": fight.swap_button.disabled, "foe_scale": fight.foe_figure.scale.x, "foe_y": fight.foe_figure.position.y,
 			"lit": lit_parts(fight.foe_figure), "in_picture": throw.ball.find_children("*", "MeshInstance3D", true, false).all(func(n: Node) -> bool: return (n as MeshInstance3D).layers != 0),
 			"shines": fight.foe_figure.has_meta(FxKit.SHINE), "puffs": throw._puffs, "told": throw._told,
+			"lens": fight.camera.fov, "ball_in_view": in_view(fight, throw.ball.position), "foe_in_view": in_view(fight, BattleScreen.FOE_AT + Vector3(0.0, 0.5, 0.0)),
+			"domes": fight.fx.find_children("TakeIn*", "", true, false).size() + fight.fx.find_children("Breaks*", "", true, false).size(),
+			"says": fight.hud.plates[1].tag.word.text if fight.hud.plates[1].tag.visible else "",
 		})
 		if fight.popup.visible or not fight._ball_busy():
 			break
 	return [seen, frames, at_stop]
+
+
+## Whether `at` (on the stage) is on the screen, clear of its edges.
+func in_view(fight: BattleScreen, at: Vector3) -> bool:
+	var share: Vector2 = fight.share_on_screen(at)
+	return share.x > 0.03 and share.x < 0.97 and share.y > 0.03 and share.y < 0.97
+
+
+## A child sees it happen: the camera is close for the take-in with the ball and the titan's place both in view, closer
+## for the rocks, and the box says a word for each rock.
+func the_view(frames: Array) -> void:
+	var taking: Array = frames.filter(func(f: Dictionary) -> bool: return f["stage"] == "taking in")
+	var last: Dictionary = taking[-1]
+	check(last["lens"] < FightCamera.WIDE_FOV - 10.0, "the camera is close by the end of the take-in (lens %.1f)" % last["lens"])
+	check(frames.filter(func(f: Dictionary) -> bool: return f["stage"] == "rocking").back()["lens"] < last["lens"], "and closer at the last rock")
+	check(frames.filter(func(f: Dictionary) -> bool: return f["shown"] and f["stage"] in ["flying", "taking in", "dropping", "rocking", "caught"]).all(func(f: Dictionary) -> bool: return f["ball_in_view"]), "the ball is never off the screen")
+	check(taking.all(func(f: Dictionary) -> bool: return f["foe_in_view"]), "nor the titan as it is taken in")
+	check(frames.all(func(f: Dictionary) -> bool: return f["domes"] == 0), "no guard's dome lies over the ball")
+	for k: int in BattleScreen.ROCK_LINES.size():
+		var with_it: Array = frames.filter(func(f: Dictionary) -> bool: return (f["said"] as String).get_slice("\n", (f["said"] as String).get_slice_count("\n") - 1).contains(BattleScreen.ROCK_LINES[k]))
+		check(with_it.size() >= 3 and with_it.all(func(f: Dictionary) -> bool: return f["stage"] == "rocking"), "rock %d has its line (%s)" % [k + 1, BattleScreen.ROCK_LINES[k]])
 
 
 func the_flight(throw: BallThrow, frames: Array, foe_at: Vector3) -> void:
@@ -182,6 +209,10 @@ func a_catch(life: BattleLife) -> void:
 	check(seen == ["waiting", "flying", "taking in", "dropping", "rocking", "caught"],
 		"a catch shows wait, flight, take-in, drop, rocks and the click (%s)" % [seen])
 	the_flight(throw, got[1], BattleScreen.FOE_AT)
+	the_view(got[1])
+	var ending: Dictionary = got[1][-2]
+	check(ending["says"] == "CAUGHT" and "You caught Vinelet!" in ending["said"], "the plate and the box say it is caught (%s, %s)" % [ending["says"], ending["said"]])
+	check(got[1].all(func(f: Dictionary) -> bool: return f["stage"] == "caught" or f["stage"] == "" or not (f["says"] == "CAUGHT" or "You caught" in f["said"])), "and not before the ball does")
 	the_sounds(["throw", "ball_rock", "ball_open", "ball_shut", "ball_rock", "ball_rock", "ball_rock", "ball_rock", "catch_lock", "ball_rock"])
 	check(fight.battle.outcome == "caught" and life.party.fighters.size() == had + 1, "it was caught")
 	check(throw.ball.visible and not fight.foe_figure.visible, "the shut ball stays on the field, the titan inside it")
@@ -227,6 +258,7 @@ func a_break_out(life: BattleLife) -> void:
 	check(seen == ["waiting", "flying", "taking in", "dropping", "rocking", "breaking out"],
 		"a break-out shows wait, flight, take-in, drop, rocks and the burst (%s)" % [seen])
 	the_flight(throw, got[1], BattleScreen.FOE_AT)
+	the_view(got[1])
 	the_sounds(["throw", "ball_rock", "ball_open", "ball_shut", "ball_rock", "ball_rock", "ball_rock", "ball_rock",
 		"ball_rock", "ball_rock", "ball_rock", "ball_rock", "break_free"])
 	var frames: Array = got[1]
@@ -323,6 +355,17 @@ func the_joins() -> void:
 	check(_close(shaking, throw.ball.transform), "it bursts from where and how big it was shaking")
 	check(absf(throw.flash_strength() - flash[0]) < 0.05 and absf(throw._flash.scale.x - flash[1]) < 0.05,
 		"the flash goes smoothly on as it bursts")
+	# A big titan would hide the ball: it knocks and opens further out and nearer to the camera, and lands as before.
+	var hit: Vector3 = throw._hit_at()
+	var over: Vector3 = throw._over()
+	var land: Vector3 = throw.land_at
+	var big := TitanFigure.new()
+	big.height = 2.2
+	throw.aim(big, Vector3(1.9, 0.0, -0.8), Vector3(0.0, 3.0, 8.0))
+	check(throw.is_big() > 0.5 and throw._hit_at().z > hit.z + 0.25 and throw._over().z > over.z + 0.25 and throw._over().x < over.x - 0.2 and throw.land_at.is_equal_approx(land),
+		"the ball keeps clear of a big titan (knock %s, open %s)" % [throw._hit_at(), throw._over()])
+	throw.aim(null, Vector3(1.9, 0.0, -0.8), Vector3(0.0, 3.0, 8.0))
+	big.free()
 	throw.free()
 
 

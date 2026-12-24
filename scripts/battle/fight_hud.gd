@@ -581,6 +581,8 @@ class Plate:
 			match status:
 				"GUARD":
 					tag.show_tag(status, "guard", HudArt.GUARD.lightened(0.15), HudArt.WORDS)
+				"CAUGHT":
+					tag.show_tag(status, "heal", HudArt.GOLD, HudArt.INK)
 				"WORN OUT":
 					tag.show_tag(status, "", Color(0.5, 0.5, 0.6), HudArt.WORDS)
 				_:

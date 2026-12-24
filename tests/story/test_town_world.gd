@@ -51,9 +51,9 @@ func run() -> void:
 		print_shares(size)
 		a_too_big_building_fails(size)
 	root.size = BASE_SIZE
-	await press_key(KEY_BACKSPACE)  # Escape opens the pause menu; Backspace leaves.
+	router.back()
 	await settle()
-	check(router.current == GameRouter.MENU, "Backspace goes back to the menu")
+	check(router.current == GameRouter.MENU, "Back goes to the menu")
 	check(not StoryScreen.shadows_soft, "leaving Story Mode puts the project's shadow settings back")
 
 

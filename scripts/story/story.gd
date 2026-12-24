@@ -2,9 +2,9 @@ class_name StoryScreen
 extends SectionScreen
 ## Story Mode: the first town. The tamer walks round it by keys, controller or the on-screen stick,
 ## and the camera follows. Built by scenes/story/build_story.gd; the town's layout is TownLayout.
-## Back works by tap, click and the cancel buttons B and Backspace (Escape and Start open the pause
-## menu, PauseMenu), but never takes the keyboard or controller highlight here: with it, Space, Enter
-## or A while walking would press Back. StoryPlace keeps where the tamer stands and puts it back;
+## B and Backspace never leave it (_unhandled_input): Escape and Start open the pause menu (PauseMenu),
+## and its "Quit to menu" goes back to the main menu. There is no Back button on the screen:
+## fingers have the Pause button, which shows only for them. StoryPlace keeps where the tamer stands and puts it back;
 ## PlaceTravel takes it to the island's other places from the signposts.
 
 ## Shadow quality while Story Mode is open. These are settings for the whole game (the project's
@@ -34,7 +34,7 @@ func _ready() -> void:
 		StoryLife.attach(self)
 	else:
 		# No story, no goal line: the screen's name would only hide the signs at the top of the
-		# view. Back and Pause stay.
+		# view.
 		var title: Label = get_node_or_null("Title") as Label
 		if title != null:
 			title.visible = false
@@ -45,10 +45,6 @@ func _ready() -> void:
 	fader.camera = camera()
 	fader.tamer = walker
 	fader.watch(get_node("World") as Node3D)
-	var back: Button = find_child(ScreenKit.BACK_BUTTON_NAME, true, false) as Button
-	if back == null:
-		return  # SectionScreen has already logged the missing button.
-	back.focus_entered.connect(_drop_highlight.bind(back), CONNECT_DEFERRED)
 
 
 ## The tamer and its bike in the style's toon shading (LookToon, as in the look test); DayCycle
@@ -57,11 +53,17 @@ static func dress_tamer(walker: Tamer) -> int:
 	return LookToon.apply(walker.get_node("Look"))
 
 
-## Takes the keyboard/controller highlight off Back. A finger or mouse press also focuses the button
-## and must keep it until it is let go, or the press is cancelled (Controls drops it afterwards).
-func _drop_highlight(back: Button) -> void:
-	if GameInput.of(self).wants_highlight() and back.has_focus():
-		back.release_focus()
+## No Back button here: the pause menu leads out.
+func has_back() -> bool:
+	return false
+
+
+## Cancel (B, Escape, Backspace) stops here instead of reaching the router's Back, which would throw a
+## player who presses B while walking out to the main menu. What takes cancel for itself (the pause
+## menu, a talk box, a fight, the shop's and the signpost's panels) is under this screen and gets it first.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action("ui_cancel"):
+		get_viewport().set_input_as_handled()
 
 
 func _exit_tree() -> void:

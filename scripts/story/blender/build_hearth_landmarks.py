@@ -311,7 +311,7 @@ def mural_wall() -> list:
         x = -L / 2 + k * L / 34
         m.span((x + 0.01, x + L / 34 - 0.01), (H, H + 0.1), (-T / 2 - 0.04, T / 2 + 0.04), BRICK_LIGHT if k % 3 else BRICK_DARK)
     # The mural, painted on the town side: a sky, blue mountains, the red caboose on its rails, a
-    # winged deer leaping, three friendly titans, the sun, and the painters' handprints.
+    # cloud deer leaping, three friendly titans, the sun, and the painters' handprints.
     z = f
     m.span((-L / 2 + 0.2, L / 2 - 0.2), (0.3, H - 0.1), (z, z + 0.004), "9fd2ec")
     m.span((-L / 2 + 0.2, L / 2 - 0.2), (0.3, 0.75), (z + 0.004, z + 0.008), "7cbf4a")
@@ -329,7 +329,7 @@ def mural_wall() -> list:
     m.span((cx - 0.7, cx + 0.7), (cy + 0.2, cy + 0.26), (z + 0.02, z + 0.024), "f2c83a")
     for wx in (-0.45, 0.45):
         m.disc((cx + wx, cy + 0.1, z + 0.02), 0.1, 0.006, "1c1e20", sides=10)
-    # The winged deer, leaping.
+    # The cloud deer, leaping.
     dx, dy = 0.6, 1.25
     deer = "b8774a"
     m.plate([(dx - 0.45, dy - 0.05), (dx + 0.35, dy - 0.05), (dx + 0.45, dy + 0.18), (dx - 0.4, dy + 0.18)], z + 0.016, z + 0.02, deer)
@@ -432,7 +432,7 @@ def deer_arch() -> list:
             frame.span((x + cx * 0.11 - 0.015, x + cx * 0.11 + 0.015), (3.05, 3.37), (cz * 0.11 - 0.015, cz * 0.11 + 0.015), IRON)
         frame.cylinder((x, 3.37, 0.0), 0.17, 0.14, IRON, top=0.02, sides=4, smooth=False)
         frame.ball((x, 3.53, 0.0), 0.03, IRON, detail=6)
-    # The iron arch between the posts, its scroll with the park's name, and the leaping winged deer.
+    # The iron arch between the posts, its scroll with the park's name, and the leaping cloud deer.
     span = POST_X - 0.3
     frame.arch(0.0, 2.55, span - 0.04, span + 0.04, -0.03, 0.03, GREEN, sides=12, start=math.radians(25), end=math.radians(155))
     frame.arch(0.0, 2.35, span + 0.12, span + 0.2, -0.03, 0.03, GREEN, sides=12, start=math.radians(30), end=math.radians(150))
@@ -885,11 +885,11 @@ def train() -> list:
     return [m.finish()]
 
 
-# ================================================================ the winged deer (Whisper Meadow)
-def winged_deer() -> list:
+# ================================================================ the cloud deer (Whisper Meadow)
+def cloud_deer() -> list:
     """The park's statue: a bronze deer leaping off a limestone rock, its wings spread wide and gold,
     over a round bed of flowers. 3.4 m to the wing tips; the rock's foot reaches below the origin."""
-    m = Model("WingedDeer", seed=62)
+    m = Model("CloudDeer", seed=62)
     bronze, high = "8c6a3e", "a9854f"
     m.cylinder((0.0, -0.6, 0.0), 1.15, 0.72, LIMESTONE_DARK, sides=14)
     m.cylinder((0.0, 0.1, 0.0), 1.02, 0.06, EARTH_DARK, sides=14)
@@ -938,7 +938,7 @@ BUILDERS = {
     "deer-lookout": deer_lookout,
     "fossil-dig": fossil_dig,
     "train": train,
-    "winged-deer": winged_deer,
+    "cloud-deer": cloud_deer,
 }
 
 

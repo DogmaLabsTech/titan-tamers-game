@@ -59,6 +59,11 @@ const BOX_TIME: float = 0.14
 ## How long a move's own line stands alone once its hit has landed, before the hit is told (s).
 const MOVE_STANDS: float = 0.3
 const FIRST_LETTERS: int = 3
+## What the box says as the ball flies and with each rock (BallThrow.ROCKS), and a throw's grade
+## (BattleRules.calm_word) in words that are plainly about the throw.
+const THROW_CALL: String = "Go, Tamer Ball!"
+const ROCK_LINES: Array[String] = ["Hold on...", "Keep holding...", "Almost...!"]
+const THROW_WORDS: Dictionary[String, String] = {"Perfect!": "Perfect throw!", "Good!": "Good throw!", "OK": "An OK throw.", "Wild...": "It was still wild..."}
 const TELL_SPEED: float = 140.0
 ## How wide the card (popup) and how high its choices are (px), how long it takes to come up (s), and
 ## how dark the fight behind it gets.
@@ -551,7 +556,7 @@ static func told_as(who: String, text: String) -> String:
 		return "Close! " + lost if text.contains("Close!") else lost
 	if text.begins_with("+"):
 		return "%s heals %s!" % [who, text.trim_prefix("+")]
-	return "%s: %s" % [who, text]
+	return THROW_WORDS.get(text, "%s: %s" % [who, text])
 
 
 ## A line's colour: gold for a strong moment, green for a heal, else the words' own.
@@ -706,6 +711,8 @@ func _show_plate(side: int) -> void:
 		status = "GUARD"
 	elif side == 1 and battle.foe_is_low() and not battle.gym:
 		status = "TIRED"
+	if side == 1 and battle.outcome == "caught" and _throw < 0.0:
+		status = "CAUGHT"
 	var count: int = battle.foes.size() if side == 1 and battle.gym else 0
 	var left: int = battle.foes.size() - battle.foe_index - (0 if battle.foe().is_up() else 1)
 	hud.plates[side].show_fighter(f, status, count, left)
@@ -1082,6 +1089,7 @@ func _process(delta: float) -> void:
 			_after_action()
 		return
 	if _throw >= 0.0:
+		_tell_throw(_throw, _throw + step)
 		_throw += step
 		ball_throw.throw_pose(minf(_throw, BallThrow.THROW_TIME))
 		if _throw >= BallThrow.THROW_TIME:
@@ -1093,6 +1101,8 @@ func _process(delta: float) -> void:
 			_outcome = 0.0
 			ball_throw.outcome_pose(0.0)
 			refresh()
+			if _landed:
+				_say_line("You caught %s!" % battle.foe().title())
 		return
 	match battle.phase:
 		Battle.Phase.ENEMY:
@@ -1234,8 +1244,21 @@ func end_catch(calm: float) -> void:
 	if catch_game != null and catch_game.running:
 		catch_game.stop(false)  # ended from outside (a test, a shortcut): it reports nothing more
 	_landed = battle.land_calm(calm)
+	ball_throw.golden = BattleRules.calm_word(calm) == "Perfect!"
 	changed.emit()
 	_throw = 0.0
+	# The box tells the throw from here on, with nothing left in it from before.
+	_tell_waiting()
+	_lines.clear()
+	_say_line(THROW_CALL, battle.mine())
+
+
+## A line for each rock of the ball, as it starts (`from` and `to`: seconds into the throw).
+func _tell_throw(from: float, to: float) -> void:
+	for k: int in ROCK_LINES.size():
+		var at: float = BallThrow.THROW_TIME - BallThrow.ROCK_EVERY * (BallThrow.ROCKS - k)
+		if from < at and to >= at:
+			_say_line(ROCK_LINES[k])
 
 
 func _end_catch_game() -> void:

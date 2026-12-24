@@ -325,9 +325,9 @@ func open_shop() -> void:
 	prompt.visible = false
 	buy_prompt.visible = false
 	_hold_rooms()
-	# The counter is wide: Back and the title make room (Done, B or Escape close it).
+	# The counter is wide: the title makes room (Done, B or Escape close it).
 	_hidden.clear()
-	for path: NodePath in [^"BackButton", ^"Title"]:
+	for path: NodePath in [^"Title"]:
 		var item: CanvasItem = screen.get_node_or_null(path) as CanvasItem
 		if item != null and item.visible:
 			item.visible = false
@@ -478,7 +478,7 @@ func fight_where(battle: Battle) -> Dictionary:
 ## The fight covers the screen: the world behind it is not drawn, and the walking controls go.
 func _hide_story() -> void:
 	_hidden.clear()
-	for path: NodePath in [^"BackButton", ^"Title", ^"TouchStick", ^"RideButton"]:
+	for path: NodePath in [^"Title", ^"TouchStick", ^"RideButton"]:
 		var item: CanvasItem = screen.get_node_or_null(path) as CanvasItem
 		if item != null and item.visible:
 			item.visible = false

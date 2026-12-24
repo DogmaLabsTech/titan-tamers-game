@@ -51,7 +51,7 @@ func comes_back_in(id: String) -> void:
 	check(travel.area == id and travel.place != null and PlaceMaps.place_at(feet) == id, "%s: the tamer stands in that town (%s, %s)" % [id, travel.area, feet])
 	check(Vector2(feet.x - spot.x, feet.z - spot.z).length() < 0.3, "%s: at the saved spot (%s)" % [id, feet])
 	check(GamePlaces.where(id, "", feet) == GamePlaces.title(id), "%s: the map says %s" % [id, GamePlaces.title(id)])
-	await click(screen.find_child(ScreenKit.BACK_BUTTON_NAME, true, false) as Control)
+	router.back()
 	await settle()
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
 	check(int(saved.get("zorblax", 0)) == 3 and saved.get("badges", []).size() == 4, "%s: the save keeps its fields" % id)

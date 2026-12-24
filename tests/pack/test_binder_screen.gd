@@ -219,7 +219,10 @@ func by_controller() -> void:
 func by_touch_and_mouse() -> void:
 	for how: String in ["touch", "mouse"]:
 		var press: Callable = tap if how == "touch" else click
-		await press.call(pause().button)
+		if how == "touch":
+			await tap_pause(pause().button)
+		else:
+			await press_key(KEY_ESCAPE)
 		await press.call(pause().main_button("Binder"))
 		var binder: CardBinder = top() as CardBinder
 		check(binder != null, "%s: Card binder opens it" % how)
@@ -250,7 +253,7 @@ func at_both_sizes() -> void:
 	for size: Vector2i in SIZES:
 		root.size = size
 		await wait_frames(3)
-		await tap(pause().button)
+		await tap_pause(pause().button)
 		await tap(pause().main_button("Binder"))
 		var binder: CardBinder = top() as CardBinder
 		await wait_frames(2)

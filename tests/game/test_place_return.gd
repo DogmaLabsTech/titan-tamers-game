@@ -80,7 +80,7 @@ func enter() -> void:
 
 
 func leave() -> void:
-	await click(screen().find_child(ScreenKit.BACK_BUTTON_NAME, true, false) as Control)
+	router.back()
 	await settle()
 
 

@@ -122,8 +122,9 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
 - Story Mode opens a small town where the tamer walks and runs (WASD or arrows, a controller's left stick or d-pad, or
   the on-screen stick on touch screens; a small push walks, a full push runs; keys and the d-pad run, Shift or the
   controller's left shoulder held walks) and rides a bike (B, the controller's Y, or the bike button on touch screens,
-  gets on and off). The pause menu (`scripts/game/pause_menu.gd`): the Pause button beside Back, Escape or the
-  controller's Start open it and the world stands still (Backspace and the controller's B still leave Story Mode).
+  gets on and off). The pause menu (`scripts/game/pause_menu.gd`): the Pause button (top left, there only while
+  touch is used), Escape or the controller's Start open it and the world stands still (Backspace and the controller's
+  B never leave Story Mode: Quit to menu does).
   Tabs along the top, LB and RB, or Q and E go from page to page. Its pages: Team (every fighter as a card, and the
   picked one big and alive in the painted place of its type, asleep when worn out, with level, XP, health and moves in
   plain words; Move, or dragging a card by its dots, swaps two, in the team or with one at home, never putting a
@@ -133,7 +134,7 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   one stands big, turns under a finger and says what it does; a Potion or Berry is given from there; the five badges),
   Map (the island's places, where you are and the goal line), Titan-dex (its Back comes back to the same spot), Card
   binder (the cards you own, see Rip a Pack below), Settings (music and sound volume, text speed, and a Controls page
-  for the device in use) and Main menu. Text speed (`GameSettings.text_speed`) sets how fast the talking box types its
+  for the device in use) and Quit to menu. Text speed (`GameSettings.text_speed`) sets how fast the talking box types its
   lines. Cancel steps back one page; Start closes it. Every change is written at once. Where the tamer stands is kept
   in the save's `place` field when the player leaves Story Mode, closes the game or opens the menu, and the tamer
   comes back there (a spot with no floor or no room for the tamer, or a bad value, gives the town's start;
@@ -215,6 +216,8 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   the closing heart meets the one round the titan; `scripts/battle/catch_game.gd`, its shaders in
   `assets/battle/catch/`); the ball is the 3D model, thrown in an arc, knocking against the titan, springing open beside
   it and taking it in as light, rocking three times, then clicking shut with a hop and gold stars or bursting open
+  while the camera closes in and the box of lines tells each step; after a perfect catch game it flies gold, and it
+  keeps further out from a big titan
   (`scripts/items/ball_throw.gd`, its light and lid `scripts/items/ball_look.gd`;
   pictures and video: `tests/items/capture_ball_throw.gd`).
   A team of 6 levels up and evolves. The fight's Bag button uses an item on a team titan (the Lucky Charm: on the

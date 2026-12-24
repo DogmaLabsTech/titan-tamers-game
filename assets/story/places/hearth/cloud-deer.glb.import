@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://nqyiyh0gsahq"
-path="res://.godot/imported/winged-deer.glb-22085742839bcccb70e9b1b6970faa5c.scn"
+path="res://.godot/imported/cloud-deer.glb-0386aebccce5c87c0fff72575c81700c.scn"
 
 [deps]
 
-source_file="res://assets/story/places/hearth/winged-deer.glb"
-dest_files=["res://.godot/imported/winged-deer.glb-22085742839bcccb70e9b1b6970faa5c.scn"]
+source_file="res://assets/story/places/hearth/cloud-deer.glb"
+dest_files=["res://.godot/imported/cloud-deer.glb-0386aebccce5c87c0fff72575c81700c.scn"]
 
 [params]
 

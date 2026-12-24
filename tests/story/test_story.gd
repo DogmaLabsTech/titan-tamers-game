@@ -40,11 +40,11 @@ func run() -> void:
 	await accept_never_presses_back()
 	for size: Vector2i in SIZES:
 		await check_layout(size)
-	await back_goes_to_the_menu()
+	await cancel_stays_in_story_mode()
 	for how: String in ["tap", "click"]:
 		await router.go("story")
 		await settle()
-		await back_by_pointer(how)
+		await quit_by_pointer(how)
 	await router.go("story")
 	await settle()
 	await stands_still_while_leaving()
@@ -432,13 +432,13 @@ func drawn_see_through(node: Node) -> bool:
 	return true
 
 
-## With a keyboard or controller in use, Back never takes the highlight here, so Space, Enter and A
-## do not leave Story Mode while walking. (Escape and B still go back.)
+## With a keyboard or controller in use nothing on the screen takes the highlight here, so Space, Enter and A
+## do not leave Story Mode while walking.
 func accept_never_presses_back() -> void:
 	await send(key(KEY_W, true))
 	await send(key(KEY_W, false))
 	await wait_frames(4)
-	check(root.gui_get_focus_owner() == null, "Back takes no highlight in Story Mode (got %s)" % root.gui_get_focus_owner())
+	check(root.gui_get_focus_owner() == null, "nothing takes the highlight in Story Mode (got %s)" % root.gui_get_focus_owner())
 	await press_key(KEY_SPACE)
 	await press_key(KEY_ENTER)
 	await press_button(JOY_BUTTON_A)
@@ -465,7 +465,7 @@ func stands_still_while_leaving() -> void:
 	check(router.current == GameRouter.MENU, "Back reaches the menu after the fade")
 
 
-## The stick's touch area and resting place fit the screen and stay clear of Back.
+## The stick's touch area and resting place fit the screen and stay clear of Pause.
 func check_layout(size: Vector2i) -> void:
 	root.size = size
 	await wait_frames(3)
@@ -474,28 +474,34 @@ func check_layout(size: Vector2i) -> void:
 	var rest := Rect2(stick.rest_middle() - Vector2.ONE * TouchStick.RADIUS, Vector2.ONE * TouchStick.RADIUS * 2.0)
 	check(screen_rect.encloses(rest), "at %s the resting stick is fully on screen" % size)
 	check(stick.area().has_point(stick.rest_middle()), "at %s the resting stick is in the touch area" % size)
-	var back: Control = screen().find_child(ScreenKit.BACK_BUTTON_NAME, true, false) as Control
-	check(not stick.area().intersects(back.get_rect()), "at %s the touch area keeps clear of Back" % size)
+	var pause: Control = (screen().get_node("PauseMenu") as PauseMenu).button
+	check(not stick.area().intersects(pause.get_rect()), "at %s the touch area keeps clear of Pause" % size)
 	root.size = BASE_SIZE
 	await wait_frames(3)
 
 
-## A tap or click on Back leaves Story Mode, also right after the keyboard was used.
-func back_by_pointer(how: String) -> void:
+## There is no Back on the screen: a finger leaves by Pause, a mouse player by Escape, then Quit to menu,
+## also right after the keyboard was used.
+func quit_by_pointer(how: String) -> void:
 	await send(key(KEY_W, true))
 	await send(key(KEY_W, false))
-	var back: Control = screen().find_child(ScreenKit.BACK_BUTTON_NAME, true, false) as Control
+	check(screen().find_child(ScreenKit.BACK_BUTTON_NAME, true, false) == null, "Story Mode has no Back button")
+	var press: Callable = tap if how == "tap" else click
+	var pause: PauseMenu = screen().get_node("PauseMenu") as PauseMenu
 	if how == "tap":
-		await tap(back)
+		await tap_pause(pause.button)
 	else:
-		await click(back)
+		await press_key(KEY_ESCAPE)
+	check(pause.is_open(), "the menu opens (%s)" % how)
+	await create_timer(0.8).timeout  # The cards spring into place first.
+	await press.call(pause.main_button("MainMenu"))
 	await settle()
-	check(router.current == GameRouter.MENU, "a %s on Back goes to the menu (got %s)" % [how, router.current])
+	check(router.current == GameRouter.MENU, "a %s on Quit to menu goes to the menu (got %s)" % [how, router.current])
 
 
-## Escape opens the pause menu (scripts/game/pause_menu.gd) and stays in Story Mode; Backspace, like
-## the controller's B, still goes back to the menu.
-func back_goes_to_the_menu() -> void:
+## Escape opens the pause menu (scripts/game/pause_menu.gd) and stays in Story Mode; Backspace
+## and the controller's B do nothing while walking (tests/story/test_b_stays_in_story.gd has the rest).
+func cancel_stays_in_story_mode() -> void:
 	await press_key(KEY_ESCAPE)
 	await settle()
 	var pause: PauseMenu = current_scene.get_node_or_null("PauseMenu") as PauseMenu if current_scene != null else null
@@ -503,5 +509,6 @@ func back_goes_to_the_menu() -> void:
 	await press_key(KEY_ESCAPE)
 	check(pause != null and not pause.is_open() and not paused, "Escape again closes it")
 	await press_key(KEY_BACKSPACE)
+	await press_button(JOY_BUTTON_B)
 	await settle()
-	check(router.current == GameRouter.MENU, "Backspace goes back to the menu (got %s)" % router.current)
+	check(router.current == "story", "Backspace and B stay in Story Mode (got %s)" % router.current)

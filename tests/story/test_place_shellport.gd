@@ -740,6 +740,6 @@ func old_saves_come_back() -> void:
 		var there: Vector3 = tamer().global_position
 		check(keeper.outcome == "restored" and travel().area == ID and Vector2(there.x - feet.x, there.z - feet.z).length() < 0.3,
 				"an old save at %s comes back there (%s, in %s)" % [at, keeper.outcome, travel().area])
-		await click(screen().find_child(ScreenKit.BACK_BUTTON_NAME, true, false) as Control)
+		router.back()
 		await settle()
 	StoryPlace.force_on = false

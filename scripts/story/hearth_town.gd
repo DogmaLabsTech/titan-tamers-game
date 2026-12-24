@@ -3,7 +3,7 @@ extends RefCounted
 ## Hearthfield's own buildings and landmarks: the four enterable
 ## buildings' outsides and the big non-enterable pieces (the depot, the caboose, the clock tower, the
 ## mural wall, the footbridge, the deer arch, and in Whisper Meadow the dock, the picnic shelter, the
-## deer lookout, the winged deer statue and the fossil dig). Hearthfield is the story scene itself: build_story.gd
+## deer lookout, the cloud deer statue and the fossil dig). Hearthfield is the story scene itself: build_story.gd
 ## places these from here and the tests read the same numbers (metres, TownLayout's axes: x right,
 ## -z north). The models are made by scripts/story/blender/build_hearth_buildings.py and
 ## build_hearth_landmarks.py into MODELS.
@@ -88,7 +88,7 @@ const WILD: Array[Array] = [
 	]],
 	# The park's statue, the bronze deer with gold wings leaping off its rock, where the paths part by the lake (clear
 	# of where the story's trainers stand).
-	["winged-deer", Vector2(3.6, -30.9), 0.0, [
+	["cloud-deer", Vector2(3.6, -30.9), 0.0, [
 		[Vector3(2.1, 3.0, 2.1), Vector3(0.0, 1.5, 0.0)],
 	]],
 	# The fossil dig against the fossil bank: the pit in its string grid, the sieve table, the bones
@@ -112,7 +112,7 @@ const BUDGETS: Dictionary[String, Vector2i] = {
 	"depot": Vector2i(1500, 5600), "caboose": Vector2i(1000, 3800), "clock-tower": Vector2i(1200, 4400),
 	"mural-wall": Vector2i(300, 2000), "footbridge": Vector2i(200, 1600), "culvert": Vector2i(100, 900),
 	"deer-arch": Vector2i(800, 3200), "dock": Vector2i(300, 1500), "picnic-shelter": Vector2i(800, 3200),
-	"deer-lookout": Vector2i(200, 1200), "fossil-dig": Vector2i(1500, 5000), "winged-deer": Vector2i(800, 2000),
+	"deer-lookout": Vector2i(200, 1200), "fossil-dig": Vector2i(1500, 5000), "cloud-deer": Vector2i(800, 2000),
 	"train": Vector2i(2000, 5000),
 }
 

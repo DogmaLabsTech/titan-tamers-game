@@ -86,7 +86,6 @@ func _initialize() -> void:
 	screen.add_child(ride)
 	# Every section shows its name at the top (tests/test_menu.gd checks it).
 	screen.add_child(ScreenKit.title(GameRouter.TITLES["story"]))
-	screen.add_child(ScreenKit.back_button())
 	save_scene(screen, SCENE_PATH)
 
 

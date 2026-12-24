@@ -1,6 +1,6 @@
 extends GameTest
 ## Story Mode's pause menu (scripts/game/pause_menu.gd and its pages), driven as a player would:
-## Escape, Start and the Pause button open it by keyboard, controller, touch and mouse; the world
+## Escape, Start and the Pause button open it by keyboard, controller and touch; the world
 ## stands still; cancel steps back one level; every page fits and every row takes the highlight at
 ## both screen sizes; the team reorders, swaps with home and is renamed by controller, keyboard and
 ## touch, a worn-out titan never goes in front; items heal; the settings change and stay; the map
@@ -139,13 +139,15 @@ func opens_and_closes_every_way() -> void:
 	await press_button(JOY_BUTTON_START)
 	await press_button(JOY_BUTTON_START)
 	check(not menu().is_open(), "Start closes it again")
-	await tap(menu().button)
+	await tap_pause(menu().button)
 	check(menu().is_open(), "a tap on Pause opens it")
 	check(focused() == null, "no highlight for a finger")
 	await tap(menu().back_button)
 	check(not menu().is_open(), "a tap on Close closes it")
-	await click(menu().button)
-	check(menu().is_open(), "a click on Pause opens it")
+	await press_key(KEY_ESCAPE)
+	await click(menu().main_button("Settings"))
+	check(menu().stack.size() == 2, "a click opens a page")
+	await click(menu().back_button)
 	await click(menu().back_button)
 	check(not menu().is_open() and not paused, "a click on Close closes it")
 
@@ -452,7 +454,7 @@ func renaming_by_keyboard_and_touch() -> void:
 	await press_key(KEY_ESCAPE)
 	await press_key(KEY_ESCAPE)
 	# Touch: the letters and Done, on the second fighter.
-	await tap(menu().button)
+	await tap_pause(menu().button)
 	await tap(menu().main_button("Team"))
 	var team: PauseTeam = top() as PauseTeam
 	await tap(team.row(1))
@@ -476,7 +478,7 @@ func saved_names() -> Array:
 
 
 func items_by_mouse_and_touch() -> void:
-	await click(menu().button)
+	await press_key(KEY_ESCAPE)
 	await click(menu().main_button("Team"))
 	var team: PauseTeam = top() as PauseTeam
 	# Zorb (now third) is hurt: a potion from the team page.
@@ -583,7 +585,7 @@ func the_tabs_turn_the_pages() -> void:
 
 ## With the mouse the picked thing stays picked on the way to its button or its big picture, past other cards.
 func the_mouse_keeps_what_it_picked() -> void:
-	await click(menu().button)
+	await press_key(KEY_ESCAPE)
 	await click(menu().main_button("Bag"))
 	await create_timer(0.5).timeout
 	var bag: PauseBag = top() as PauseBag
@@ -1072,7 +1074,7 @@ func back_to_the_main_menu_keeps_the_spot() -> void:
 	await reach_main_button_by_keys("MainMenu")
 	await press_key(KEY_ENTER)
 	await settle()
-	check(router.current == GameRouter.MENU, "Main menu goes to the main menu (%s)" % router.current)
+	check(router.current == GameRouter.MENU, "Quit to menu goes to the main menu (%s)" % router.current)
 	check(not paused, "and the game is not left paused")
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file))
 	var place: Dictionary = data.get("place", {})

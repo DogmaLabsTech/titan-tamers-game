@@ -1,7 +1,7 @@
 class_name PauseHome
 extends HBoxContainer
 ## The pause menu's first page: the pages as cards with their pictures (two across, PauseMenu.MAIN_PAGES
-## in reading order, Main menu a low card under them) and, beside them, the titan in front of the team in 3D
+## in reading order, Quit to menu a low card under them) and, beside them, the titan in front of the team in 3D
 ## on a patch of grass, where the tamer is, what to do next, and the five badges.
 
 const LINES: Dictionary[String, String] = {
@@ -141,7 +141,7 @@ func _ready() -> void:
 		dealt += 2
 
 
-## The highlight's way: two across, Main menu under both columns.
+## The highlight's way: two across, Quit to menu under both columns.
 func _link() -> void:
 	var ids: Array = PauseMenu.MAIN_PAGES.map(func(e: Array) -> String: return e[0])
 	for i: int in ids.size():

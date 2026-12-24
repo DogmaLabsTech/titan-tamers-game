@@ -373,7 +373,7 @@ func a_respawn_in_a_room_puts_the_tamer_in_the_town() -> void:
 
 ## Back from Story Mode itself (in the shop) and in again: the town, not the room.
 func leaving_another_way_comes_back_in_the_town() -> void:
-	await press_key(KEY_BACKSPACE)  # Escape opens the pause menu; Backspace leaves.
+	router.back()
 	await settle()
 	check(router.current == GameRouter.MENU, "Back from a room leaves Story Mode (%s)" % router.current)
 	await router.go("story")

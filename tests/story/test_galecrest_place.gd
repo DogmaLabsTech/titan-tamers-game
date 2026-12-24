@@ -298,8 +298,8 @@ func sets_are_right(data: Dictionary) -> void:
 			"blender/sets.json is what make_place.gd writes from the layout (run it, then build_sets.py)")
 
 
-## Galecrest's fight stage shows Galecrest: Walnut
-## Ridge's own Wind Arch, walnut and whirligigs stand round the field, and its grass is a real green.
+## Galecrest's fight stage shows Galecrest: Windy
+## Pass's own Wind Arch, walnut and whirligigs stand round the field, and its grass is a real green.
 func fight_stage_is_gales() -> void:
 	var look: Dictionary = FightPlaces.LOOKS[ID]
 	var models: Array = (look["wild_props"] as Array).map(func(p: Array) -> String: return str(p[0]).get_file().get_basename())

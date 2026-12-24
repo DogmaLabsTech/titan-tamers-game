@@ -108,7 +108,7 @@ func talk_through(what: String) -> String:
 	while story().box.is_open():
 		check(screen().tamer().held, "the tamer stands still while " + what)
 		check(not life().wild.is_physics_processing(), "the wild titans stand still while " + what)
-		check(not (screen().get_node("BackButton") as Control).visible, "Back is hidden while " + what)
+		check(not (screen().get_node("PauseMenu") as PauseMenu).can_open(), "the pause menu stays shut while " + what)
 		said += "%s: %s\n" % [story().box.who_label.text, story().box.text_label.text]
 		if story().box.typing():
 			await next_line()  # Shows the whole line at once ...
@@ -161,7 +161,7 @@ func welcome() -> void:
 	var data: Dictionary = saved()
 	check(data.get("flags", []).has("met_rowan") and data.get("flags", []).has("tip_move"), "meeting him and the tip are saved")
 	check(title().contains("catch"), "the goal line says to catch a titan (%s)" % title())
-	check(not screen().tamer().held and (screen().get_node("BackButton") as Control).visible, "the tamer walks again, Back is back")
+	check(not screen().tamer().held and (screen().get_node("PauseMenu") as PauseMenu).can_open(), "the tamer walks again, the pause menu may open")
 	await until(func() -> bool: return screen().get_node("World").find_child("Comer_rowan", true, false) == null, "Rowan to go home")
 
 

@@ -82,7 +82,7 @@ OUT = [
     [E + "landmarks/covered-bridge", (0.1375, 0.411), 1.75, 14],
     [K + "landmarks/star-dome", (0.485, 0.372), .95, 0],
     [K + "landmarks/fire-tower", (0.60, 0.325), .55, 0],
-    [J + "winged-deer", (0.245, 0.605), .65, 20],
+    [J + "cloud-deer", (0.245, 0.605), .65, 20],
     [J + "deer-arch", (0.215, 0.645), .7, 0],
     [J + "train", (0.352, 0.578), 1.0, 28],
     [J + "fossil-dig", (0.345, 0.715), .9, 0],
