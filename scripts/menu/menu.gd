@@ -147,6 +147,8 @@ var _shine_tween: Tween
 var _open_tween: Tween
 var _next_birds: float = BIRDS_EVERY_MIN
 var _birds_left: float = 0.0
+## How many times the hover blip was started (for tests: it is too short to be sure of catching it while it plays).
+var blips: int = 0
 var _cards: Array[Button] = []
 ## Looked up once: every layer the painting is placed from, and each card's face, its grey shader
 ## and its name.
@@ -715,7 +717,7 @@ func _after_choice_changed() -> void:
 	_mark_front()
 	if had_focus or GameInput.of(self).wants_highlight():
 		front_card().grab_focus()
-	_hover_sound.play()
+	_blip()
 
 
 ## Only the front card can hold the highlight (the controller ring is always on it).
@@ -823,6 +825,11 @@ func _on_card_pressed(card: Button) -> void:
 	router.go(str(card.get_meta("section")))
 
 
+func _blip() -> void:
+	blips += 1
+	_hover_sound.play()
+
+
 ## The menu is gone 0.18 s after the press, too soon for the tone: a copy plays from the root and
 ## frees itself when done.
 func _play_press_sound() -> void:
@@ -920,7 +927,7 @@ func _hover_under_pointer(blip: bool) -> void:
 		if now == _hovered.get(card, false):
 			continue
 		if now and blip:
-			_hover_sound.play()
+			_blip()
 		_hovered[card] = now
 		_refresh(card)
 

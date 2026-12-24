@@ -15,18 +15,59 @@ const STAT_NAMES: Dictionary[String, String] = {
 ## Stat key -> its picture (HudArt's icons).
 const STAT_ICONS: Dictionary[String, String] = {"hp": "heal", "atk": "strike", "def": "guard", "spd": "next"}
 
+## The save's list of every species the player ever had (written by Party).
+const HAD_FIELD: String = "kinds_had"
 
-## The species ids the player has, as a set: the save's titans and its fighters (the battle
+
+## The species ids in the player's book, as a set: every kind they have, and every kind they ever had. A titan that grew
+## up or was traded away stays in. Party writes the list ("kinds_had") with each change; a save from before it has none.
+## titans: only needed for a save that is not in the scene tree.
+static func caught_ids(save: GameSave, titans: GameTitans = null) -> Dictionary[String, bool]:
+	var ids: Dictionary[String, bool] = owned_ids(save)
+	var had: Variant = save.get_field(HAD_FIELD)
+	if had is Array:
+		for id: Variant in had:
+			if id is String:
+				ids[id] = true
+	else:
+		ids.merge(_had_before(save, titans if titans != null else GameTitans.of(save)))
+	return ids
+
+
+## The species ids the player has now, as a set: the save's titans and its fighters (the battle
 ## section's "fighters": the starter and the ones caught in the wild).
-static func caught_ids(save: GameSave) -> Dictionary[String, bool]:
+static func owned_ids(save: GameSave) -> Dictionary[String, bool]:
 	var ids: Dictionary[String, bool] = {}
 	for owned: GameSave.OwnedTitan in save.titans:
 		ids[owned.id] = true
+	ids.merge(_fighter_ids(save))
+	return ids
+
+
+static func _fighter_ids(save: GameSave) -> Dictionary[String, bool]:
+	var ids: Dictionary[String, bool] = {}
 	var fighters: Variant = save.get_field("fighters", [])
 	if fighters is Array:
 		for entry: Variant in fighters:
 			if entry is Dictionary and (entry as Dictionary).get("id") is String:
 				ids[(entry as Dictionary)["id"]] = true
+	return ids
+
+
+## What a save without the list tells of titans the player had: the starter, and what a grown fighter must have been.
+## Only one that no wild place has: a wild Blazehound was never their Cinderpup. (Cards come from packs and never grow.)
+static func _had_before(save: GameSave, titans: GameTitans) -> Dictionary[String, bool]:
+	var ids: Dictionary[String, bool] = {}
+	var fighters: Dictionary[String, bool] = _fighter_ids(save)
+	if fighters.is_empty():
+		return ids
+	ids[BattleRules.STARTER[0]] = true
+	for id: String in fighters:
+		var before: GameTitans.Titan = _evolves_into(titans, id)
+		while before != null and not ids.has(before.id) and DexClue.wild_places(id).is_empty():
+			id = before.id
+			ids[id] = true
+			before = _evolves_into(titans, id)
 	return ids
 
 

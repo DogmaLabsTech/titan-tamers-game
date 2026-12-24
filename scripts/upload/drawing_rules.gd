@@ -9,7 +9,6 @@ const TEXT_MAX: int = 12
 const MOVES_MAX: int = 3
 ## A stored id longer than this is not ours.
 const ID_MAX: int = 64
-const TYPE_MAX: int = 24
 
 ## The element types, in the order the form shows them, with their labels.
 const TYPES: Dictionary[String, String] = {

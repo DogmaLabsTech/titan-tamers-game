@@ -22,6 +22,8 @@ const PICK_FONT: int = 28
 ## Trade and Fight on another player's row.
 const ACTION_SIZE: Vector2 = Vector2(116.0, 54.0)
 const FIGHT_LOG_LINES: int = 3
+## Lines of a player's team on their row, at most.
+const TEAM_LINES: int = 3
 const ASK_TEXTS: Dictionary[String, String] = {
 	DealDesk.TRADE: "%s wants to trade titans with you!",
 	DealDesk.FIGHT: "%s wants a friendly fight with you! Nothing is won or lost.",
@@ -107,6 +109,11 @@ func _ready() -> void:
 	fight_done_button.pressed.connect(func() -> void: desk.close())
 	ScreenKit.highlight_when_wanted(host_button)
 	GameInput.of(self).kind_changed.connect(_on_input_kind_changed)
+
+
+## Leaving the screen lets go of the deals too (their links would keep them, and the player's titans, in memory).
+func _exit_tree() -> void:
+	_drop_desk()
 
 
 ## A player who picks up the controller (or keyboard) in the lobby or while joining gets the
@@ -209,7 +216,6 @@ func _on_leave_pressed() -> void:
 
 ## Back (the button, B, Escape) during a trade or fight steps back out of it: No, Stop, Give up, or
 ## back to the lobby after a fight. Only from the lobby or the start view does it leave the screen.
-## While a trade swaps (a moment) it waits.
 func _on_back_pressed() -> void:
 	if not _step_out_of_deal():
 		super._on_back_pressed()
@@ -235,8 +241,6 @@ func _step_out_of_deal() -> bool:
 			desk.answer(false)
 		DealDesk.Stage.OVER:
 			desk.close()
-		DealDesk.Stage.WAITING:
-			desk.cancel()  # Only the receiver can step away here (can_step_away); the starter's write decides.
 		_:
 			desk.cancel()
 	return true
@@ -285,12 +289,24 @@ func _host_name() -> String:
 	return "the host"
 
 
+## Makes the rows anew. A highlight on somebody's button stays there; when that player left, it goes to Say hi.
 func _show_players() -> void:
+	var highlighted: Control = get_viewport().gui_get_focus_owner()
+	var on_peer: int = -1
+	for row: Node in player_list.get_children():
+		if highlighted != null and row.is_ancestor_of(highlighted):
+			on_peer = int(row.get_meta("peer"))
 	for row: Node in player_list.get_children():
 		player_list.remove_child(row)
 		row.queue_free()
 	for player: Dictionary in session.player_list():
-		player_list.add_child(_player_row(player))
+		var row: PanelContainer = _player_row(player)
+		player_list.add_child(row)
+		if int(player["id"]) == on_peer:
+			(row.find_child(highlighted.name, true, false) as Control).grab_focus()
+			on_peer = -1
+	if on_peer >= 0:
+		say_hi_button.grab_focus()
 	if not session.is_listening() and session.is_in_lobby():
 		code_label.text = "You joined %s's game" % _host_name()
 
@@ -298,6 +314,7 @@ func _show_players() -> void:
 func _player_row(player: Dictionary) -> PanelContainer:
 	var row := PanelContainer.new()
 	row.name = "Player%d" % int(player["seat"])
+	row.set_meta("peer", int(player["id"]))
 	row.custom_minimum_size.x = ROW_WIDTH
 	row.size_flags_vertical = Control.SIZE_FILL
 	var box := VBoxContainer.new()
@@ -335,6 +352,9 @@ func _player_row(player: Dictionary) -> PanelContainer:
 	team_label.name = "Team"
 	team_label.text = _team_text(player["team"])
 	team_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Six long nicknames: the end is left out, so four players still fit.
+	team_label.max_lines_visible = TEAM_LINES
+	team_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
 	team_label.add_theme_font_size_override("font_size", 26)
 	box.add_child(_ink(team_label))
 	return row
@@ -407,6 +427,7 @@ func _show_deal() -> void:
 	match desk.stage:
 		DealDesk.Stage.NONE:
 			_show_only(lobby_view)
+			session.change_team(_my_team())  # A trade may have changed it.
 			_show_players()
 		DealDesk.Stage.ASKING, DealDesk.Stage.ASKED:
 			_show_ask()
@@ -550,6 +571,7 @@ func _pick_button(button_name: String, text: String) -> Button:
 	b.add_theme_font_size_override("font_size", PICK_FONT)
 	b.clip_text = true
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.mouse_filter = Control.MOUSE_FILTER_PASS  # A drag that starts on a titan still scrolls the list.
 	return b
 
 
@@ -567,9 +589,10 @@ func _wire_text(wire: Dictionary) -> String:
 	return "%s, level %d" % [title, int(wire.get("level", 1))]
 
 
-## The player's titans, as the team the others see (LobbySession keeps the first six).
+## The player's story team, as the others see it (not the cards: those are not titans they caught).
 func _my_team() -> Array:
-	return GameSave.of(self).titans
+	var party: Party = desk.party if desk != null else Party.open(GameSave.of(self), GameTitans.of(self))
+	return party.team().map(func(f: Fighter) -> Dictionary: return {"id": f.id, "nickname": f.nickname})
 
 
 func _focus_if_wanted(control: Control) -> void:

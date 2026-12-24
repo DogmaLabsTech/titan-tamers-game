@@ -110,11 +110,27 @@ func _input(event: InputEvent) -> void:
 	if kind != last_kind:
 		last_kind = kind
 		kind_changed.emit(kind)
+	if event is InputEventKey and event.is_pressed() and (event as InputEventKey).physical_keycode == KEY_BACKSPACE:
+		_rub_out()
 	if _is_pointer_release(event):
 		# Godot gives a pressed button the focus, which draws the controller ring. A finger or
 		# mouse needs no ring, so take it away when the press ends and the button has acted on it
 		# (taking it during the press would cancel the tap). Text fields keep their focus.
 		_drop_button_focus.call_deferred()
+
+
+## Backspace in the text field being typed in. It is ui_cancel too, and a LineEdit stops typing on that before it looks
+## at Backspace, so the letter is deleted here and the key goes no further (nothing goes back). B and Escape do.
+func _rub_out() -> void:
+	var field := get_viewport().gui_get_focus_owner() as LineEdit
+	if field == null or not field.is_editing():
+		return
+	if field.has_selection():
+		field.delete_text(field.get_selection_from_column(), field.get_selection_to_column())
+		field.deselect()
+	else:
+		field.delete_char_at_caret()
+	get_viewport().set_input_as_handled()
 
 
 func _is_pointer_release(event: InputEvent) -> bool:

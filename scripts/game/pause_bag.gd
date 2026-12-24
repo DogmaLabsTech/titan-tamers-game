@@ -111,7 +111,7 @@ func _ready() -> void:
 
 
 ## The highlight's way, row by row: fixed, so a press while the cards still spring in goes the right way too.
-## Right of a row's last card is the big picture's button (when there is one).
+## Right of a row's last card is the big picture's button (when there is one; hidden, the highlight stays).
 func _link() -> void:
 	var lines: Array[Array] = []
 	for grid: Node in badges.get_parent().get_children():
@@ -121,11 +121,12 @@ func _link() -> void:
 					lines.append([])
 				lines[-1].append(grid.get_child(i))
 	lines.append(badges.get_children())
+	use_button.focus_neighbor_right = ^"."
 	for r: int in lines.size():
 		for i: int in lines[r].size():
 			var tile := lines[r][i] as MenuTile
 			tile.focus_neighbor_left = tile.get_path_to(lines[r][maxi(i - 1, 0)])
-			tile.focus_neighbor_right = tile.get_path_to(lines[r][i + 1]) if i + 1 < lines[r].size() else NodePath()
+			tile.focus_neighbor_right = tile.get_path_to(lines[r][i + 1] if i + 1 < lines[r].size() else use_button)
 			for side: Side in [SIDE_TOP, SIDE_BOTTOM]:
 				var other: int = r + (1 if side == SIDE_BOTTOM else -1)
 				if other >= 0 and other < lines.size():
@@ -252,6 +253,9 @@ func select(what: String) -> void:
 		_show_item(what)
 	if is_inside_tree():
 		menu.show_hints()
+		# From the big button every way goes back to the thing it gives, never to another one.
+		for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_BOTTOM]:
+			use_button.set_focus_neighbor(side, use_button.get_path_to(first_focus()))
 
 
 func _show_item(id: String) -> void:

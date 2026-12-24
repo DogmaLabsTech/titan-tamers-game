@@ -335,10 +335,6 @@ static func step_box_of(shape: Dictionary) -> AABB:
 
 
 ## The step and, behind it, the doorway and hall: a tamer anywhere in it keeps the door open.
-static func step_and_hall(index: int) -> AABB:
-	return step_and_hall_of(house_shape(index))
-
-
 static func step_and_hall_of(shape: Dictionary) -> AABB:
 	var step: AABB = step_box_of(shape)
 	var back: float = float(shape["wall"]) - float(shape["hall"])

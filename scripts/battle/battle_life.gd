@@ -196,8 +196,11 @@ func _prompt(node_name: String, layer: CanvasLayer) -> Button:
 	return b
 
 
-## Bottom middle, `row` buttons up from the lowest place.
+## Bottom middle, `row` buttons up from the lowest place; on the iPad at the right thumb.
 func _place(b: Button, row: int) -> void:
+	if ThumbPlace.wanted(self):
+		ThumbPlace.put(b, row)
+		return
 	var lift: float = 60.0 + row * (GameTheme.BUTTON_MIN_HEIGHT + 24.0)
 	b.anchor_left = 0.5
 	b.anchor_right = 0.5
@@ -238,7 +241,7 @@ func _physics_process(_delta: float) -> void:
 		purse.visible = false
 
 
-## "Shop" stands left of the room's "Rip a pack" (RoomLife's button), the same size, on its row.
+## "Shop" stands left of the room's "Rip a pack" (RoomLife's button), the same size, on its row; on the iPad over it.
 func _beside_pack_button() -> void:
 	var pack: Control = rooms.get_node_or_null("Prompt/RipAPack") as Control
 	if pack == null or not pack.visible:
@@ -250,6 +253,9 @@ func _beside_pack_button() -> void:
 	if rect.size.x <= 0.0:
 		return
 	buy_prompt.custom_minimum_size = Vector2(maxf(rect.size.x, SHOP_BUTTON_WIDTH), rect.size.y)
+	if ThumbPlace.wanted(self):
+		ThumbPlace.put(buy_prompt, 1)
+		return
 	buy_prompt.anchor_left = 0.0
 	buy_prompt.anchor_right = 0.0
 	buy_prompt.anchor_top = 0.0

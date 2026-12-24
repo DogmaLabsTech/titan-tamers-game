@@ -15,8 +15,9 @@ func run() -> void:
 	check_order_and_faces(dex)
 	var count: Label = dex.find_child("Count", true, false) as Label
 	check(count.text == "Caught 3 / %d" % titans.count(), "the count says Caught 3 / %d (got %s)" % [titans.count(), count.text])
-	for size: Vector2i in SIZES:
+	for size: Vector2i in SIZES + IPAD_SIZES:
 		await check_layout(dex, size)
+	await six_in_a_row_where_they_fit(dex)
 	root.size = BASE_SIZE
 	await empty_collection()
 
@@ -76,6 +77,17 @@ func check_layout(dex: TitanDex, size: Vector2i) -> void:
 		for other: Rect2 in seen:
 			check(not other.intersects(r), "%s: %s overlaps no other card" % [size, cell.name])
 		seen.append(r)
+
+
+## The 11-inch iPad and the mini show as many titans in a row as 16:9 does, a little smaller; the 13-inch keeps four big
+## ones, and 16:9 its own size.
+func six_in_a_row_where_they_fit(dex: TitanDex) -> void:
+	for one: Array in [[IPAD_SIZES[0], 4, true], [IPAD_SIZES[1], 6, false], [IPAD_SIZES[2], 6, false], [Vector2i(1920, 1080), 6, true]]:
+		root.size = one[0]
+		await wait_frames(6)
+		check(dex.grid.columns == one[1], "%s: %d in a row (got %d)" % [one[0], one[1], dex.grid.columns])
+		check((dex.cell_size == TitanDex.CELL_SIZE) == one[2] and dex.cell_size.x >= TitanDex.SNUG, "%s: their size (%s)" % [one[0], dex.cell_size])
+		check(dex.cells.all(func(c: DexCard) -> bool: return c.size.is_equal_approx(dex.cell_size)), "%s: every card has it" % one[0])
 
 
 ## Where a one-line label's text really is (the title's box spans the whole width; its text is

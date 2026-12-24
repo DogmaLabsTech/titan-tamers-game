@@ -7,6 +7,8 @@ extends RefCounted
 const IN_WILD: String = "Look in the tall grass of %s, near %s."
 const FAR: String = "It lives far down the road, in a place you have not been to yet."
 const GROWS: String = "Your %s turns into it at level %d!"
+## (For one they had and do not have now.)
+const GROWS_NOT_YOURS: String = "%s turns into it at level %d!"
 const GROWS_FROM: String = "It grows from another titan you have not met yet."
 const NOWHERE: String = "Nobody has seen it in the wild. Keep going on your adventure!"
 ## The painted home (DexLook.HOME) a place's wild area looks like: the place's, whatever titan is asked for.
@@ -30,7 +32,7 @@ static func _make(text: String, seen: String) -> DexClue:
 static func of(node: Node, t: GameTitans.Titan, caught: Dictionary[String, bool]) -> DexClue:
 	for before: GameTitans.Titan in GameTitans.of(node).all():
 		if before.evolves_to == t.id and caught.has(before.id):
-			return _make(GROWS % [before.name, before.evolves_at_level], DexBlank.PRINTS)
+			return _make((GROWS if DexBook.owned_ids(GameSave.of(node)).has(before.id) else GROWS_NOT_YOURS) % [before.name, before.evolves_at_level], DexBlank.PRINTS)
 	var lives: Array[String] = wild_places(t.id)
 	var save: GameSave = GameSave.of(node)
 	var flags: Array[String] = _words(save.get_field("flags"))

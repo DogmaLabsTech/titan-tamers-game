@@ -82,6 +82,20 @@ func _build() -> void:
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.add_theme_color_override("font_color", GameTheme.SUN)
 	add_child(note)
+	_link()
+
+
+## The way down the page and up again, told outright: the three speeds are equally near to what is over and under
+## them, and which one Godot then takes differs between its versions.
+func _link() -> void:
+	var middle := speeds.get_child(1) as Control
+	music.focus_neighbor_bottom = music.get_path_to(sound)
+	sound.focus_neighbor_top = sound.get_path_to(music)
+	sound.focus_neighbor_bottom = sound.get_path_to(middle)
+	for b: Control in speeds.get_children():
+		b.focus_neighbor_top = b.get_path_to(sound)
+		b.focus_neighbor_bottom = b.get_path_to(controls_button)
+	controls_button.focus_neighbor_top = controls_button.get_path_to(middle)
 
 
 func _slider(node_name: String, text: String, value: float, on_change: Callable) -> HSlider:

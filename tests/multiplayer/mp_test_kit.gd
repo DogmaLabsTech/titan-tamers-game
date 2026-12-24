@@ -32,6 +32,15 @@ static func until(tree: SceneTree, condition: Callable, seconds: float = 3.0) ->
 	return bool(condition.call())
 
 
+## Waits until a list that a finger pushed has stopped gliding.
+static func at_rest(tree: SceneTree, scroll: ScrollContainer) -> void:
+	var still: int = 0
+	while still < 5:
+		var before: int = scroll.scroll_vertical
+		await tree.process_frame
+		still = still + 1 if scroll.scroll_vertical == before else 0
+
+
 ## Puts a made-up team in the save, in memory only (never written), so tests never send or show a
 ## real player's titans.
 static func use_made_up_team(tree: SceneTree) -> void:
@@ -39,3 +48,4 @@ static func use_made_up_team(tree: SceneTree) -> void:
 	save.titans.clear()
 	save.titans.append(GameSave.OwnedTitan.new("drageen", "Flapjack"))
 	save.titans.append(GameSave.OwnedTitan.new("splashfin", ""))
+	save.set_field("fighters", [{"uid": "a", "id": "drageen", "nickname": "Flapjack", "level": 5}, {"uid": "b", "id": "splashfin", "level": 5}])

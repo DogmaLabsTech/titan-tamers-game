@@ -139,7 +139,7 @@ func add(form: Dictionary, jpeg: PackedByteArray, now_ms: int, id: String = Draw
 	if DirAccess.make_dir_recursive_absolute(photo.get_base_dir()) != OK:
 		push_warning("DrawingQueue: cannot make the photos folder")
 		return ""
-	if _write_file(photo, jpeg) != OK:
+	if SafeWrite.write(photo, jpeg) != OK:
 		return ""
 	drawings.append({"id": id, "created_at": now_ms, "status": WAITING, "form": form.duplicate(true)})
 	if save_list() != OK:
@@ -228,16 +228,16 @@ func save_list() -> Error:
 				push_warning("DrawingQueue: %s changed since it was read and cannot be read now; not overwriting it" % path)
 				return ERR_FILE_ALREADY_IN_USE
 			push_warning("DrawingQueue: %s changed since it was read; kept its drawings too" % path)
-		var backup: Error = DirAccess.copy_absolute(path, path + ".bak")
+		var backup: Error = SafeWrite.copy(path, path + ".bak")
 		if backup != OK:
 			push_warning("DrawingQueue: could not back up %s (%s)" % [path, error_string(backup)])
 			return backup
 	var whole: Dictionary = _extra.duplicate(true)
 	whole.merge({"version": VERSION, "drawings": drawings}, true)
 	var text: String = JSON.stringify(whole, "\t")
-	var err: Error = _write_file(path, text.to_utf8_buffer())
+	var err: Error = SafeWrite.write(path, text.to_utf8_buffer())
 	if err == OK:
-		_md5_at_read = FileAccess.get_md5(path)
+		_md5_at_read = text.md5_text()
 		_replace_damaged = false
 	return err
 
@@ -271,23 +271,3 @@ func _merge_from_disk() -> bool:
 			drawings[drawings.find(have)] = rec
 	drawings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["created_at"]) < int(b["created_at"]))
 	return true
-
-
-## Writes `bytes` to a temp file beside `path`, then renames it into place.
-static func _write_file(path: String, bytes: PackedByteArray) -> Error:
-	var tmp: String = path + ".tmp"
-	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
-	if f == null:
-		push_warning("DrawingQueue: cannot write %s (%s)" % [tmp, error_string(FileAccess.get_open_error())])
-		return ERR_CANT_CREATE
-	var stored: bool = f.store_buffer(bytes)
-	f.close()
-	if not stored:
-		push_warning("DrawingQueue: writing %s failed (disk full?)" % tmp)
-		DirAccess.remove_absolute(tmp)
-		return ERR_FILE_CANT_WRITE
-	var err: Error = DirAccess.rename_absolute(tmp, path)
-	if err != OK:
-		push_warning("DrawingQueue: could not put %s in place (%s)" % [path, error_string(err)])
-		DirAccess.remove_absolute(tmp)
-	return err

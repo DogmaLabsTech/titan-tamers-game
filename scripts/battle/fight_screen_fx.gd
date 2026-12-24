@@ -360,11 +360,6 @@ func burst(at: Vector2, colour: Color, radius: float = 160.0, life: float = 0.3)
 	_shape("burst", at, colour, radius, life)
 
 
-## A ring that widens out from `at` (a shockwave on the screen).
-func ring(at: Vector2, colour: Color, radius: float = 220.0, life: float = 0.4) -> void:
-	_shape("ring", at, colour, radius, life)
-
-
 func _shape(kind: String, at: Vector2, colour: Color, radius: float, life: float) -> Dictionary:
 	var shape: Dictionary = {"kind": kind, "at": at, "colour": colour, "size": radius, "u": 0.0}
 	shapes.append(shape)
@@ -402,25 +397,6 @@ func shout(text: String, at: Vector2, colour: Color, life: float = 1.3, font_siz
 		var t: float = u * life
 		label.scale = Vector2.ONE * (_back_out(minf(t / 0.16, 1.0)))
 		label.modulate.a = 1.0 if t < life - 0.14 else (life - t) / 0.14
-	, 0.0, func() -> void:
-		if is_instance_valid(label):
-			label.queue_free())
-	return label
-
-
-## A number or word that pops up at `at` and floats away.
-func number(text: String, at: Vector2, colour: Color, font_size: int = 84) -> Label:
-	var label := _text(text, colour, font_size)
-	label.name = "Number"
-	label.position = _inside(at - label.size / 2.0, label.size)
-	label.pivot_offset = label.size / 2.0
-	var home: Vector2 = label.position
-	_job(1.0, func(u: float) -> void:
-		if not is_instance_valid(label):
-			return
-		label.scale = Vector2.ONE * (_back_out(minf(u / 0.12, 1.0)) * 1.2 if u < 0.12 else lerpf(1.2, 1.0, minf((u - 0.12) / 0.1, 1.0)))
-		label.position.y = home.y - 90.0 * smoothstep(0.2, 1.0, u)
-		label.modulate.a = 1.0 - smoothstep(0.5, 1.0, u)
 	, 0.0, func() -> void:
 		if is_instance_valid(label):
 			label.queue_free())
@@ -497,8 +473,6 @@ func _paint() -> void:
 		match str(shape["kind"]):
 			"burst":
 				_dashes(at, r, t, colour)
-			"ring":
-				painter.draw_arc(at, r * (0.2 + t), 0.0, TAU, 64, Color(colour, 1.0 - t), 18.0 * (1.0 - t) + 2.0)
 			"shout":
 				var life: float = shape.get("life", 1.0)
 				var a: float = 1.0 if t < 0.85 else (1.0 - t) / 0.15

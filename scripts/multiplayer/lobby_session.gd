@@ -179,6 +179,25 @@ func say(what: String) -> void:
 		_send(1, {"t": "say", "what": what})
 
 
+## This player's team changed (a trade): everyone's list shows the new one. (An older host leaves out the message, so
+## there the list stays as it was: no reason to turn that copy away, so VERSION is the same.)
+func change_team(team: Array) -> void:
+	var fresh: Array = clean_team(team)
+	if not is_in_lobby() or fresh == _my_team:
+		return
+	_my_team = fresh
+	if state == State.HOSTING:
+		_team_changed(1, fresh)
+	else:
+		_send(1, {"t": "team", "team": fresh})
+
+
+func _team_changed(id: int, team: Array) -> void:
+	players[id]["team"] = team
+	_send_lobby()
+	players_changed.emit()
+
+
 ## Leaves the lobby. A host tells the joiners it is leaving and stops listening. Ends nothing on
 ## screen (no `ended` signal): the player chose this.
 func leave() -> void:
@@ -460,13 +479,15 @@ func _host_receive(from: int, message: Dictionary) -> void:
 		_host_says(from, message.get("what"))
 	elif players.has(from) and kind == "to":
 		_pass_on(from, message.get("to"), message.get("m"))
+	elif players.has(from) and kind == "team":
+		_team_changed(from, clean_team(message.get("team")))
 	else:
 		_warn_once(from, "sent an unexpected message, ignored")
 
 
 func _welcome(from: int, hello: Dictionary) -> void:
 	var their_version: Variant = hello.get("v")
-	if hello.get("game") != GAME_ID:
+	if not hello.get("game") is String or hello["game"] != GAME_ID:
 		_refuse(from, "game")
 	elif not (their_version is float or their_version is int) or float(their_version) != float(version):
 		_refuse(from, "version")

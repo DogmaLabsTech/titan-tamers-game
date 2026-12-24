@@ -30,6 +30,8 @@ func run() -> void:
 	check_sideways_photo_is_turned_upright()
 	check_huge_picture_is_refused()
 	await away_then_back()
+	await one_long_frame_keeps_the_server()
+	await a_silent_server_is_given_up()
 	await daily_limit_keeps_it_for_tomorrow()
 	await daily_limit_reply_keeps_it_waiting()
 	await refused_lost_and_server_error()
@@ -212,12 +214,47 @@ func check_huge_picture_is_refused() -> void:
 
 func away_then_back() -> void:
 	server.stop()
+	sender.client.base_url = FakeHomeServer.AWAY
 	var id: String = queue().add(zorblax_form("Away One"), PhotoPrep.prepare(made_up_image(64, 64).save_png_to_buffer()), 1764331600000)
 	var summary: Dictionary = await sender.send_now()
 	check(not summary["reachable"] and queue().find(id)["status"] == DrawingQueue.WAITING, "server away: the drawing waits")
 	sender.client.base_url = server.start()
 	summary = await sender.send_now()
 	check(summary["reachable"] and queue().find(id)["status"] == DrawingQueue.SENT, "server back: the drawing goes out later")
+
+
+## The game stands still longer than a request may take (a big place loads, a tablet wakes up) while the server's
+## answer comes: the server is there all the same.
+func one_long_frame_keeps_the_server() -> void:
+	var result: Array = [null]
+	var ask: Callable = func() -> void: result[0] = await sender.client.health(0.6)
+	ask.call()
+	OS.delay_msec(900)
+	await until(func() -> bool: return result[0] != null)
+	check(int((result[0] as Dictionary).get("api", 0)) == FakeHomeServer.API_VERSION, "one long frame does not make the server look away (%s)" % [result[0]])
+
+
+## A server that takes the call and never answers is given up after the timeout; it is not waited for for ever.
+func a_silent_server_is_given_up() -> void:
+	var silent := TCPServer.new()
+	silent.listen(0, "127.0.0.1")
+	var client := HomeClient.new()
+	root.add_child(client)
+	client.base_url = "http://127.0.0.1:%d" % silent.get_local_port()
+	var result: Array = [null]
+	var ask: Callable = func() -> void: result[0] = await client.health(0.3)
+	ask.call()
+	await until(func() -> bool: return result[0] != null)
+	check(result[0] == {}, "a silent server counts as away (%s)" % [result[0]])
+	silent.stop()
+	client.queue_free()
+
+
+## Waits until `ready` says true, at most 30 seconds (by the clock: a count of frames is short on a fast computer).
+func until(ready: Callable) -> void:
+	var end: int = Time.get_ticks_msec() + 30000
+	while not ready.call() and Time.get_ticks_msec() < end:
+		await process_frame
 
 
 func daily_limit_keeps_it_for_tomorrow() -> void:
@@ -246,15 +283,9 @@ func daily_limit_reply_keeps_it_waiting() -> void:
 		pass_done[0] = true
 	run_pass.call()
 	# Use up the day right after /health answers, before the drawing arrives.
-	for i: int in 600:
-		if server.requests.size() >= 1:
-			server.used_today = server.daily_cap
-			break
-		await process_frame
-	for i: int in 600:
-		if pass_done[0]:
-			break
-		await process_frame
+	await until(func() -> bool: return server.requests.size() >= 1)
+	server.used_today = server.daily_cap
+	await until(func() -> bool: return pass_done[0])
 	check(queue().find(id)["status"] == DrawingQueue.WAITING, "a daily-limit reply keeps the drawing waiting for tomorrow")
 	check(HomeClient.read_drawing_reply(429, "") == {"kind": "daily-limit"}, "429 reads as daily-limit")
 	server.used_today = 0
@@ -377,10 +408,7 @@ func chained_passes_add_up() -> void:
 	first.call()
 	queue().add(zorblax_form("Chain B"), PhotoPrep.prepare(made_up_image(32, 32).save_png_to_buffer()), 1764342000001)
 	await sender.send_now()
-	for i: int in 300:
-		if not (result[0] as Dictionary).is_empty():
-			break
-		await process_frame
+	await until(func() -> bool: return not (result[0] as Dictionary).is_empty())
 	check(int((result[0] as Dictionary).get("sent", 0)) == 2, "the summary counts both passes (got %s)" % result[0])
 
 

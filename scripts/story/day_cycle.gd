@@ -22,7 +22,7 @@ const ROOM_AMBIENT: float = 0.62
 const ROOM_EXPOSURE: float = 1.05
 ## Seconds of play for one whole day (12 minutes). Tests set day_length shorter.
 const DAY_LENGTH: float = 720.0
-## Where the day stands when Story Mode opens (0 midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset).
+## Where the day stands when the game starts (0 midnight, 0.25 sunrise, 0.5 noon, 0.75 sunset).
 const START_TIME: float = 0.4
 ## How high the sun climbs at noon, and which way its path is turned (degrees). At noon it stands
 ## in the south, behind the camera, so shadows fall away from the player.
@@ -187,8 +187,11 @@ const KEYS: Array[Array] = [
 
 ## Seconds of play for one whole day (DAY_LENGTH; tests and the day video set it shorter).
 @export var day_length: float = DAY_LENGTH
+## Where the day stood when Story Mode last closed (for the Titan-dex, a pack, the menu): it opens again at that hour
+## while the game runs.
+static var _left_at: float = START_TIME
 ## Where the day stands now (0 to 1, 0 midnight).
-var time: float = START_TIME
+var time: float = _left_at
 ## True holds the day still at `time` (screenshots and profiles of one time of day); the world is
 ## still lit every frame, so the night light keeps over the tamer.
 var held: bool = false
@@ -222,7 +225,7 @@ var _prop_rows: Array[PropRows] = []
 ## Noon's ambient light (colour times energy), the shade light's 1 (_shade_of).
 static var _noon_ambient := Color(0.0, 0.0, 0.0, 0.0)
 ## Every value of the day at `time`, as last lit (apply() works them out once a frame).
-var _now: Dictionary = values_at(START_TIME)
+var _now: Dictionary = values_at(time)
 ## The place's own sky and light (set_mood; empty in Hearthfield), and the haze's own far end to go
 ## back to while a place's fog_end is on (_fog_on).
 var _sky_mood: Dictionary = {}
@@ -290,6 +293,10 @@ func _ready() -> void:
 	# Trees, props and the toon-shaded tamer make their materials in their own _ready (and
 	# StoryScreen after them): find them once everything is ready.
 	find_shaded.call_deferred()
+
+
+func _exit_tree() -> void:
+	_left_at = time
 
 
 ## Lights the lamps of another place's town props `rows` as the town's (PlaceTravel, on each trip;
@@ -820,11 +827,6 @@ static func light_direction(at: float) -> Vector3:
 	if from.y >= lowest:
 		return from
 	return (flat * cos(deg_to_rad(LOWEST_LIGHT)) + Vector3.UP * lowest).normalized()
-
-
-## True while the sun (not the moon) gives the light.
-static func is_day(at: float) -> bool:
-	return sun_direction(at).y >= 0.0
 
 
 ## Every value of the day at `at` (0 to 1), blended between the two keys either side of it.

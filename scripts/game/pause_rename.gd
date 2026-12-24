@@ -113,6 +113,7 @@ func _build_field(f: Fighter) -> LineEdit:
 	field.name = "Field"
 	field.text = f.nickname
 	field.max_length = Party.NAME_LONGEST
+	field.caret_column = field.text.length()
 	field.custom_minimum_size = Vector2(0.0, 96.0)
 	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# The letter buttons write here too, so the caret always shows where.
@@ -197,6 +198,12 @@ func _join_keys() -> void:
 	field.focus_neighbor_bottom = field.get_path_to(all[0])
 	idea_button.focus_neighbor_top = idea_button.get_path_to(all[all.size() - 8])
 	done_button.focus_neighbor_top = done_button.get_path_to(all[all.size() - 3])
+	# The two under the letters lead to each other: left to a guess, Godot 4.8 goes back up to the letters.
+	idea_button.focus_neighbor_right = idea_button.get_path_to(done_button)
+	done_button.focus_neighbor_left = done_button.get_path_to(idea_button)
+	for end: Array in [[idea_button, SIDE_LEFT], [done_button, SIDE_RIGHT], [idea_button, SIDE_BOTTOM], [done_button, SIDE_BOTTOM],
+			[field, SIDE_LEFT], [field, SIDE_RIGHT]]:
+		(end[0] as Control).set_focus_neighbor(end[1], ^".")
 
 
 ## Bigger keys where the page is wide; the rest of the width is the picture's.
@@ -217,10 +224,22 @@ func _ready() -> void:
 		TeamLook.arrive(keys.get_child(i) as Control, 0.012 * (i % COLUMNS + i / COLUMNS))
 
 
-## Backspace with the highlight on a letter button deletes the last letter (the field does it itself
-## when it has the focus); the pause menu leaves Backspace to this page.
+## A letter typed while the field is not being typed in (after a click nothing has the highlight, or a letter button
+## has it) goes to the end of the name like the ones after it: the field takes over before the key gets to it.
+func _input(event: InputEvent) -> void:
+	var typed := event as InputEventKey
+	if typed == null or not typed.pressed or typed.unicode <= 32 or typed.unicode == 127 or field.is_editing() \
+			or typed.ctrl_pressed or typed.alt_pressed or typed.meta_pressed or menu.stack.is_empty() or menu.stack[-1] != self:
+		return  # (Closed, the page is seen a moment longer.)
+	field.grab_focus()
+	field.edit()
+	field.caret_column = field.text.length()
+
+
+## Backspace while the field is not being typed in deletes the last letter (GameInput does it while it is);
+## the pause menu leaves Backspace to this page.
 func _unhandled_key_input(event: InputEvent) -> void:
-	if PauseMenu._is_backspace(event) and event.is_pressed() and not field.has_focus():
+	if PauseMenu._is_backspace(event) and event.is_pressed() and not field.is_editing():
 		get_viewport().set_input_as_handled()
 		_delete()
 

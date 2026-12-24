@@ -204,10 +204,12 @@ func a_super_hit_adds_its_sting() -> void:
 	await open(func(p: Party) -> Battle: return Battle.start(p, [Fighter.make(p.titans, "mossling", 3)] as Array[Fighter], false, 3))
 	heard.clear()
 	fight.line_shown.emit("-4 Super!", "foe")
+	await wait_frames(2)  # no shot flies here: it has landed by the next frame
 	check(heard.has("super_hit") and heard.has("super_sting"), "a super hit plays its hit and its sting (%s)" % [heard])
 	heard.clear()
 	fight.line_shown.emit("-2", "foe")
-	check(not heard.has("super_sting"), "an ordinary hit has no sting (%s)" % [heard])
+	await wait_frames(2)
+	check(heard.has("hit") and not heard.has("super_sting"), "an ordinary hit has no sting (%s)" % [heard])
 	# The last hit of a lost fight: decided with our titan worn out, shown once Battle has healed the team.
 	var ours: Fighter = fight.battle.mine()
 	ours.hurt = ours.max_hp()

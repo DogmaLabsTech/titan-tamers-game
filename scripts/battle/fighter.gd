@@ -12,6 +12,8 @@ var hurt: int = 0
 ## Fields this version does not know, kept as they were.
 var extra: Dictionary = {}
 var species: GameTitans.Titan
+## The species it was before it grew, since it was read (Party keeps them in the Titan-dex's list; not saved here).
+var grown_from: Array[String] = []
 
 
 static func make(titans: GameTitans, species_id: String, at_level: int) -> Fighter:
@@ -114,6 +116,7 @@ func gain_xp(titans: GameTitans, amount: int) -> Array[String]:
 		var next: GameTitans.Titan = titans.get_titan(species.evolves_to) if not species.evolves_to.is_empty() else null
 		if next != null and level >= species.evolves_at_level:
 			var old: String = title()
+			grown_from.append(id)
 			species = next
 			id = next.id
 			news.append("%s evolved into %s!" % [old, next.name])

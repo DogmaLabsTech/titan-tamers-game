@@ -4,7 +4,9 @@ One file per chapter: `chapter1.json`, `chapter2.json`, ... `StoryBook` (`script
 all, in chapter order, into one book, and `StoryLife` (`scripts/story/story_life.gd`) plays it in Story Mode. A new
 chapter is a new file in this format: no new code, unless it needs a hook or a place this list does not have.
 `tests/story/test_story_book.gd` checks every file (`StoryBook.validate()`: unknown events, people, titans, hooks,
-music, places, speakers named in lines, lines with nothing to say, lines over 80 letters).
+music, places, speakers named in lines, lines with nothing to say, lines over 80 letters), and
+`tests/story/test_story_walk.py` plays the data in every order: no goal line gets stuck, no gift is lost or doubled.
+A gift that follows a fight can be cut off by closing the game: give it on `open` too (`juno_sends_potions`).
 The chapters: 1 Hearthfield (Hazel), 2 Shellport (Marlo, Hackeen), 3 Cinder Hollow (Bram, Hackeen, Juno), 4 Galecrest
 (Wren, Hackerlord), 5 Starfall Summit (Juno, Sol, Hackerlord, Darklord), then the ending, the credits and the
 after-game (rematches, rare summit titans). The lines say the places' shown names (`GamePlaces`);

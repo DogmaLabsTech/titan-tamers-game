@@ -887,20 +887,6 @@ static func _soft_disc() -> GradientTexture2D:
 	return made
 
 
-## A soft four-point sparkle, drawn once.
-static func _star_texture() -> ImageTexture:
-	var size: int = 32
-	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	for y: int in size:
-		for x: int in size:
-			var p := Vector2(x + 0.5 - size / 2.0, y + 0.5 - size / 2.0) / (size / 2.0)
-			var cross: float = maxf(1.0 - absf(p.x) * 6.0, 0.0) * (1.0 - absf(p.y)) + maxf(1.0 - absf(p.y) * 6.0, 0.0) * (1.0 - absf(p.x))
-			var glow: float = maxf(0.0, 1.0 - p.length() * 2.2)
-			var a: float = clampf(cross + glow, 0.0, 1.0)
-			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
-	return ImageTexture.create_from_image(image)
-
-
 ## A plump five-point star, bevelled: each tip one bright and one deeper side, a darker edge, a light middle (white,
 ## for the particles' own colour). Drawn once.
 static func _bold_star() -> ImageTexture:

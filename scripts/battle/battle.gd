@@ -52,6 +52,8 @@ var growth: Array[String] = []
 ## The view takes them (it empties the list); nothing here is saved.
 var growth_events: Array[Dictionary] = []
 var coins_won: int = 0
+## A gym was beaten again: its badge was ours before this fight.
+var had_badge: bool = false
 var guarding: bool = false
 ## The attack the player is dodging, and whether it is the big hit the foe gathered power for.
 var incoming: GameTitans.Move
@@ -394,9 +396,7 @@ func _foe_down() -> void:
 		_award(BattleRules.GYM_XP)
 		if foe_index < foes.size() - 1:
 			phase = Phase.NEXT
-			_say("%s sends the next one!" % (trainer_name if is_trainer() else "The leader"))
-			if _is_ace(foe_index + 1):
-				_say("It is their strongest!")
+			_say("%s sends %s!" % [trainer_name if is_trainer() else "The leader", "their strongest" if _is_ace(foe_index + 1) else "the next one"])
 			return
 		if is_trainer():
 			_win()
@@ -735,7 +735,8 @@ func _finish(how: String) -> void:
 	if how == "badge":
 		# The big prize comes with the badge; a rematch pays like any win.
 		var badge: String = str(gym_data.get("badge", ""))
-		var first: bool = not badge.is_empty() and not party.badges.has(badge)
+		had_badge = party.badges.has(badge)
+		var first: bool = not badge.is_empty() and not had_badge
 		coins_won = int(gym_data.get("prize", BattleRules.WIN_COINS)) if first else BattleRules.WIN_COINS
 		party.coins += coins_won
 		if first:

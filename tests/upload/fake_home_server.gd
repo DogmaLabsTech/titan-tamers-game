@@ -10,6 +10,9 @@ const API_VERSION: int = 2
 ## The real server's limits.
 const MAX_PHOTO_BYTES: int = 10 * 1024 * 1024
 const MAX_FORM_BYTES: int = 64 * 1024
+## Where nobody ever answers: the address of a server that is away. (The port of a stopped one is free again, and
+## another test running on this computer may be given it.)
+const AWAY: String = "http://127.0.0.1:1"
 
 var daily_cap: int = 5
 var used_today: int = 0
@@ -27,17 +30,17 @@ var _clients: Array[Dictionary] = []
 var _next: int = 0
 
 
-## Starts listening on a free port of 127.0.0.1. Returns the base URL, or "" on failure.
+## Starts listening on a port of 127.0.0.1 that the computer picks (another one each time, so tests running side by
+## side do not meet). Returns the base URL, or "" on failure.
 func start() -> String:
 	_server = TCPServer.new()
-	for port: int in range(47100, 47200):
-		if _server.listen(port, "127.0.0.1") == OK:
-			return "http://127.0.0.1:%d" % port
+	if _server.listen(0, "127.0.0.1") == OK:
+		return "http://127.0.0.1:%d" % _server.get_local_port()
 	push_error("FakeHomeServer: no free port")
 	return ""
 
 
-## Stops listening and drops open connections: the server is "away".
+## Stops listening and drops open connections. A test that goes on without a server uses AWAY.
 func stop() -> void:
 	if _server != null:
 		_server.stop()

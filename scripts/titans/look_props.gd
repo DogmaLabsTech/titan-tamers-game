@@ -74,7 +74,7 @@ static func place(seed_value: int, clear: Array[Vector2], tree_spots: Array[Vect
 	var meshes: Dictionary = meshes()
 	props.add_child(_field("BigRocks", meshes.Rock_Big, spot_transforms(BIG_ROCKS), [], stone))
 	props.add_child(_field("SmallRocks", meshes.Rock_Small, spot_transforms(SMALL_ROCKS), [], stone))
-	var planted: Dictionary = plants(seed_value, clear, tree_spots)
+	var planted: Dictionary = LandCache.get_or_make(["plants", seed_value, clear, tree_spots], plants.bind(seed_value, clear, tree_spots))
 	props.add_child(flowers("Flowers", planted.flowers, planted.flower_colours))
 	var grass := ShaderMaterial.new()
 	grass.shader = load(LookGrass.SHADER) as Shader

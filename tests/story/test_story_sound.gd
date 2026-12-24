@@ -4,7 +4,7 @@ extends WildTestKit
 ## too), by the ground underfoot, and none once the tamer stands; on the bike the tyres follow the
 ## speed and stop when it stands, the freewheel ticks while coasting and the bell rings on getting
 ## on; door and gate sounds; birds, wind that follows the gusts, water louder near the pond; the
-## busiest mix stays under full scale; the volume setting and mute. check.sh runs headless with
+## busiest mix stays under full scale; the volume setting and mute; quiet under a fight. check.sh runs headless with
 ## Godot's dummy audio driver, so these read the players' state, never speakers.
 
 ## How far the steps played a second may stray from the expected share (2 x speed / stride: a foot
@@ -27,6 +27,7 @@ func run() -> void:
 	await busiest_mix_stays_under_full_scale()
 	await bike_sounds_follow_the_ride()
 	await volume_and_mute()
+	await quiet_under_a_fight()
 
 
 func sound() -> StorySound:
@@ -369,6 +370,18 @@ func volume_and_mute() -> void:
 	sound().muted = false
 	await wait_frames(2)
 	check(sound().heard().has(&"birds"), "unmuted, the birds are back")
+
+
+## A fight covers the world and has its own music: the town's birds and wind stop under it, and come back after it.
+func quiet_under_a_fight() -> void:
+	var life: BattleLife = screen().get_node("BattleLife") as BattleLife
+	var their: Array[Fighter] = [Fighter.make(GameTitans.of(root), "bubbo", 2)]
+	life.start_fight(their, false, "A wild Bubbo!")
+	await wait_frames(3)
+	check(life.fight != null and sound().heard().is_empty(), "nothing of the town is heard under a fight (heard %s)" % sound().heard())
+	life._on_finished("fled")
+	await wait_frames(3)
+	check(sound().heard().has(&"birds") and sound().heard().has(&"wind"), "after it the birds and the wind are back (heard %s)" % sound().heard())
 
 
 func key(code: Key, pressed: bool) -> InputEventKey:

@@ -262,12 +262,10 @@ func _fight_view() -> VBoxContainer:
 
 ## A scroll box holding a grid the screen fills with one button per fighter.
 func _scroll_list(scroll_name: String, list_name: String, columns: int) -> ScrollContainer:
-	var scroll := ScrollContainer.new()
-	scroll.name = scroll_name
+	var scroll: ScrollContainer = ScreenKit.scroll_list(scroll_name)
 	scroll.unique_name_in_owner = true
 	scroll.custom_minimum_size = LIST_SIZE
 	scroll.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var grid := GridContainer.new()
 	grid.name = list_name
 	grid.unique_name_in_owner = true

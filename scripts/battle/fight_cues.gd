@@ -272,6 +272,12 @@ func _gathering() -> FightShow:
 
 # --- the bubble --------------------------------------------------------------------------------
 
+## The button the bubble points at now (null: none), for where a controller's highlight starts.
+func advised() -> Button:
+	_read()
+	return answer
+
+
 ## Works out what the bubble says, while the player chooses: one thing, and one button for it.
 func _read() -> void:
 	var battle: Battle = fight.battle

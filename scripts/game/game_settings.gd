@@ -65,17 +65,6 @@ func to_dict() -> Dictionary:
 	return out
 
 
-## Writes the file: a temp file beside it, then renamed into place, so a crash never leaves half a file.
+## Writes the file (SafeWrite: a full disk or a crash leaves the old one).
 func write() -> Error:
-	var tmp_path: String = path + ".tmp"
-	var file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if file == null:
-		push_warning("GameSettings: cannot write %s (%s)" % [tmp_path, error_string(FileAccess.get_open_error())])
-		return FileAccess.get_open_error()
-	file.store_string(JSON.stringify(to_dict(), "\t"))
-	file.close()
-	var moved: Error = DirAccess.rename_absolute(tmp_path, path)
-	if moved != OK:
-		push_warning("GameSettings: cannot move %s into place (%s)" % [tmp_path, error_string(moved)])
-		DirAccess.remove_absolute(tmp_path)
-	return moved
+	return SafeWrite.write(path, JSON.stringify(to_dict(), "\t").to_utf8_buffer())

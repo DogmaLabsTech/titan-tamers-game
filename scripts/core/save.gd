@@ -37,6 +37,9 @@ var path: String = DEFAULT_PATH
 var titans: Array[OwnedTitan] = []
 ## True when the file was written by a newer game version: this copy may read it but not write it.
 var read_only: bool = false
+## True while the last save_game() failed: what is in memory is not all in the file (StoryPlace.keep
+## tries again, and the pause menu says so).
+var unsaved: bool = false
 var _md5_at_read: String = ""
 var _main_damaged: bool = false
 ## Top-level fields and titan entries this version cannot use, written back unchanged.
@@ -44,7 +47,7 @@ var _extra_fields: Dictionary = {}
 ## Copies one file to another and returns the result. Tests swap it for one that fails, to prove a
 ## failed backup leaves no mess (a real failure would also log an engine error).
 var copy_file: Callable = func(from: String, to: String) -> Error:
-	return DirAccess.copy_absolute(from, to)
+	return SafeWrite.copy(from, to)
 var _unreadable_titans: Array = []
 
 
@@ -69,6 +72,7 @@ func use_file(new_path: String) -> Error:
 func load_game() -> Error:
 	titans.clear()
 	read_only = false
+	unsaved = false
 	_main_damaged = false
 	_extra_fields = {}
 	_unreadable_titans = []
@@ -181,6 +185,7 @@ func set_field(key: String, value: Variant) -> void:
 ## should tell the player, reload with load_game() and add the change again), ERR_UNAVAILABLE for a
 ## newer game's file, ERR_FILE_CANT_WRITE when the disk write failed.
 func save_game() -> Error:
+	unsaved = true  # Until the write below has worked.
 	if read_only:
 		push_warning("Save: %s is from a newer game; not overwriting it" % path)
 		return ERR_UNAVAILABLE
@@ -190,34 +195,24 @@ func save_game() -> Error:
 	var dir: String = path.get_base_dir()
 	if not DirAccess.dir_exists_absolute(dir):
 		DirAccess.make_dir_recursive_absolute(dir)
-	var tmp_path: String = path + ".tmp"
-	var file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
-	if file == null:
-		push_warning("Save: cannot write %s (%s)" % [tmp_path, error_string(FileAccess.get_open_error())])
-		return FileAccess.get_open_error()
-	var stored: bool = file.store_string(JSON.stringify(_to_dict(), "\t") + "\n")
-	var write_error: Error = file.get_error()
-	file.close()
-	if not stored or write_error != OK:
-		# A short write (full disk) must never replace the good file.
-		push_warning("Save: writing %s failed (%s); the old save is untouched" % [tmp_path, error_string(write_error)])
-		DirAccess.remove_absolute(tmp_path)
-		return ERR_FILE_CANT_WRITE
+	var text: String = JSON.stringify(_to_dict(), "\t") + "\n"
+	var made: Error = SafeWrite.make_temp(path, text.to_utf8_buffer())
+	if made != OK:
+		return made
 	if FileAccess.file_exists(path):
 		# A damaged file must not replace the last good .bak: keep it aside instead.
 		var keep_as: String = _free_damaged_name() if _main_damaged else path + ".bak"
 		var backup: Error = copy_file.call(path, keep_as)
 		if backup != OK:
 			push_warning("Save: could not back up %s (%s)" % [path, error_string(backup)])
-			DirAccess.remove_absolute(tmp_path)
+			DirAccess.remove_absolute(path + ".tmp")
 			return backup
-	var moved: Error = DirAccess.rename_absolute(tmp_path, path)
+	var moved: Error = SafeWrite.put_in_place(path)
 	if moved != OK:
-		push_warning("Save: could not move %s into place (%s)" % [tmp_path, error_string(moved)])
-		DirAccess.remove_absolute(tmp_path)
 		return moved
-	_md5_at_read = FileAccess.get_md5(path)
+	_md5_at_read = text.md5_text()  # What was read back: no need to read the file once more.
 	_main_damaged = false
+	unsaved = false
 	saved.emit()
 	return OK
 

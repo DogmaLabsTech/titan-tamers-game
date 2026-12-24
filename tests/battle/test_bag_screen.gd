@@ -47,6 +47,14 @@ func fresh_party(coins: int = 50) -> Party:
 	return p
 
 
+## A person looks before pressing on: not in the same breath as a card of the fight came or went
+## (BattleScreen.DEAF; test_fight_taps presses that fast).
+func send(event: InputEvent) -> void:
+	while fight != null and fight._deaf > 0.0:
+		await process_frame
+	await super.send(event)
+
+
 ## A fight on screen against `their`, as Story Mode opens it.
 func open_fight(p: Party, their: Array[Fighter], gym: bool = false) -> BattleScreen:
 	if fight != null:

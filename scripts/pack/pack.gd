@@ -184,6 +184,8 @@ func _process(delta: float) -> void:
 		Stage.READY:
 			# It floats while untouched, and holds still once the player starts tearing.
 			pack_view.bob = sin(_time * 2.2) * 8.0 if pack_view.tear <= 0.0 else 0.0
+			if _fading():
+				return
 			if _holding and not Input.is_action_pressed("ui_accept"):
 				# The release went elsewhere (the highlight moved, the window lost focus): stop holding.
 				_holding = false
@@ -199,6 +201,12 @@ func _process(delta: float) -> void:
 			_charge_time += delta
 			var t: float = clampf(_charge_time / _build_up.seconds, 0.0, 1.0)
 			pack_view.shake_offset = _jitter(_build_up.shake * t)
+
+
+## True while the router changes screens. This screen still runs in that fade, but the pack tears no
+## further: it would be paid for and opened where nobody sees it.
+func _fading() -> bool:
+	return GameRouter.of(self).is_busy()
 
 
 func _jitter(amount: float) -> Vector2:
@@ -326,6 +334,8 @@ func _on_pointer_move(at: Vector2, index: int) -> void:
 	if index != _drag_index:
 		return
 	if stage == Stage.READY and _dragging:
+		if _fading():
+			return
 		var dx: float = at.x - _drag_start.x
 		_drag_moved = maxf(_drag_moved, _drag_start.distance_to(at))
 		if pack_view.tear <= 0.0 or absf(dx) > 4.0:

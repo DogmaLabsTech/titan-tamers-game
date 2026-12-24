@@ -20,6 +20,11 @@ static func most_columns(room: float, card: float) -> int:
 	return maxi(2, 2 * int((room - FOLD + 2.0 * GAP) / (2.0 * (card + GAP))))
 
 
+## The widest cards, in whole pixels, of which `many` (an even number) fit side by side.
+static func widest_card(room: float, many: int) -> float:
+	return floorf((room - FOLD - GAP * (many - 2)) / many)
+
+
 func _cards() -> Array[Control]:
 	var found: Array[Control] = []
 	for child: Node in get_children():

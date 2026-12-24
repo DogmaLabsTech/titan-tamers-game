@@ -4,7 +4,8 @@ extends GameTest
 ## fires ours up; a near miss halves the hit; ours hangs on once; a foe lost to is gentler; a tired
 ## wild titan stays catchable; the whole team learns; fights stay a fair length. On the screen: the
 ## cue bubble with the move that answers (FightCues), the gathering scene, the quick waits, the slow
-## last hit and the shorter second entrance (FightPace). A made-up save of its own.
+## last hit and the shorter second entrance (FightPace), every hit told long enough to be read whatever
+## the foe does next, and a leader's strongest. A made-up save of its own.
 
 var file: String
 var fight: BattleScreen
@@ -36,6 +37,11 @@ func run() -> void:
 	await a_met_foes_entrance_is_shorter()
 	await the_bubble_says_what_to_do()
 	await the_waits_are_quick_and_the_last_hit_slow()
+	await a_hit_can_be_read()
+	await a_leader_calls_their_strongest()
+	await a_calm_foe_lets_us_read()
+	await a_level_up_between_two_foes_plays()
+	await a_tap_reads_on()
 	await a_guard_stops_the_big_move_by_itself()
 	await a_quick_last_throw_finds_it_home()
 	await one_swapped_in_does_not_burn()
@@ -142,7 +148,7 @@ func only_the_strongest_is_the_ace() -> void:
 	check(not b.foe_is_ace(), "not before the last")
 	b.foe().hurt = b.foe().max_hp() - 1
 	b.play(0)
-	check(said(b, "It is their strongest!"), "their strongest, last of three, is told")
+	check(said(b, "The leader sends their strongest!") and not said(b, "the next one"), "their strongest, last of three, is told")
 	b.send_next()
 	check(b.foe_is_ace(), "and is the ace")
 	b = Battle.start_gym(party(), "ember", 3)
@@ -575,7 +581,7 @@ func the_waits_are_quick_and_the_last_hit_slow() -> void:
 	# In lists: a lambda's own copy of a plain number never comes back out.
 	var speeds: Array[float] = []
 	var in_dodge: Array[float] = []
-	fight._on_move(1)
+	fight._on_move(index_of(battle, "attack", "fire"))
 	await frames_until(func() -> bool:
 		speeds.append(fight.time_scale)
 		if battle.phase == Battle.Phase.DODGE and fight.show_playing() == null and fight.dodge_time > 0.2:
@@ -593,6 +599,210 @@ func the_waits_are_quick_and_the_last_hit_slow() -> void:
 		return fight.end_card_shown(), 1500)
 	check(speeds.min() <= FightPace.SLOW + 0.01, "the last hit lands in slow motion (%.2f)" % speeds.min())
 	check(fight.end_card_shown() and not pace.slow(), "and the end card still comes")
+
+
+## Our move by its scene, then a plain strike: either way what it did stands told in the open box for its
+## read_time before the foe's move takes its place there, as its ring closes. The box is away until the big move
+## has landed.
+func a_hit_can_be_read() -> void:
+	await open_fight(Battle.start(screen_party(), titan("boulderback", 12), false, 11), 1.0)
+	await skip_scene()
+	var battle: Battle = fight.battle
+	for type: String in ["fire", ""]:
+		await frames_until(func() -> bool: return battle.phase == Battle.Phase.CHOOSE and fight.buttons.visible and fight.show_playing() == null, 900)
+		battle.foe_plan = Battle.Plan.NONE
+		battle._plan_rest = 9  # it just attacks
+		battle.foe().hurt = 0
+		var stood: Array[float] = [0.0]
+		var line: Array[String] = [""]
+		var early: Array[int] = [0]
+		var under_show: Array[int] = [0]
+		fight._on_move(index_of(battle, "attack", type))
+		await frames_until(func() -> bool:
+			if fight.log_box.visible:
+				if fight._lines[-1].contains(" loses "):
+					line[0] = fight._lines[-1]
+					stood[0] = fight._stood
+					under_show[0] += int(fight.show_playing() != null and fight.show_playing().kind == "power")
+				if fight.show_playing() != null and fight.show_playing().kind == "power" and fight.show_playing().t < 1.3 + FightFx.MOVE_TIME:
+					early[0] += 1
+			return battle.phase == Battle.Phase.DODGE and fight._lines[-1].contains(" uses "), 900)
+		check(battle.phase == Battle.Phase.DODGE and not line[0].is_empty(), "'%s': the hit was told, then the foe's turn came (%s)" % [type, line[0]])
+		check(fight.dodge_time < BattleRules.DODGE_TIME - BattleRules.DODGE_EARLY, "'%s': the foe's line is there before its ring can be pressed (%.2f s in)" % [type, fight.dodge_time])
+		# As last seen: a frame before the foe's move.
+		check(stood[0] >= BattleScreen.read_time(line[0]) - BattleScreen.MAX_STEP, "'%s': it stood long enough to read (%.2f of %.2f s)" % [type, stood[0], BattleScreen.read_time(line[0])])
+		check(early[0] == 0, "'%s': no box over the move itself" % type)
+		check((under_show[0] > 10) == (type == "fire"), "'%s': a big move's hit is read while its scene ends, so the turn is no longer for it (%d frames)" % [type, under_show[0]])
+
+
+## Whatever the foe does with its turn (it guards, gathers or mends), what our hit did stands its time first. A
+## combo is told in the hit's own line.
+func a_calm_foe_lets_us_read() -> void:
+	for how: String in ["guard", "gather", "heal"]:
+		await open_fight(Battle.start_trainer(screen_party(), titan("vinelet" if how == "heal" else "boulderback", 12), "Ann", 5, 11), 1.0)
+		await skip_scene()
+		var battle: Battle = fight.battle
+		await frames_until(func() -> bool: return battle.phase == Battle.Phase.CHOOSE and fight.buttons.visible and fight.show_playing() == null, 900)
+		battle.last_attack = "flame-breath"
+		if how == "heal":
+			battle.foe().hurt = roundi(battle.foe().max_hp() * 0.6)
+		fight._on_move(index_of(battle, "attack"))
+		check(battle.phase == Battle.Phase.ENEMY, "%s: the foe's turn is next" % how)
+		var line: Array[String] = [""]
+		var stood: Array[float] = [0.0]
+		var words: Array[String] = []
+		battle._foe_turns = 5
+		battle._plan_rest = 0
+		# The foe's choice is chance: the first seed that makes it so.
+		var seed_value: int = range(500).filter(func(n: int) -> bool:
+			battle.rng.seed = n
+			var first: float = battle.rng.randf()
+			return first > 0.4 and battle.rng.randf() < 0.2 if how == "gather" else first < 0.15)[0]
+		await frames_until(func() -> bool:
+			if battle.phase == Battle.Phase.ENEMY:
+				battle.rng.seed = seed_value
+			if fight.log_box.visible:
+				if not words.has(fight._lines[-1]):
+					words.append(fight._lines[-1])
+				if fight._lines[-1].contains(" loses "):
+					line[0] = fight._lines[-1]
+					stood[0] = fight._stood
+			return battle.phase == Battle.Phase.CHOOSE and not line[0].is_empty() and fight._lines[-1] != line[0], 900)
+		check(words[-1].contains({"guard": " uses ", "gather": " gathers ", "heal": " uses "}[how]), "%s: the foe does it (%s)" % [how, " | ".join(words)])
+		check(line[0].begins_with("Combo! ") or line[0].begins_with("Super combo! "), "%s: the combo is told with the hit (%s)" % [how, line[0]])
+		check(stood[0] >= BattleScreen.read_time(line[0]) - 2.0 * BattleScreen.MAX_STEP, "%s: our hit's line stood long enough to read (%.2f of %.2f s)" % [how, stood[0], BattleScreen.read_time(line[0])])
+
+
+## The last and strongest of a leader's team is told as that in one line, and nothing else is written while it
+## stands; its ring lights up before it comes. The others just come, with their own face beside the line. A tap
+## skips to the titan. The knock-out before it is told by itself.
+func a_leader_calls_their_strongest() -> void:
+	await open_fight(Battle.start_gym(screen_party(["cinderpup", "bubbo"]), GameGyms.FIRST, 3), 1.0, true)
+	await skip_scene()
+	var battle: Battle = fight.battle
+	var length: Array[float] = []
+	for next: int in [1, 2]:
+		await frames_until(func() -> bool: return battle.phase == Battle.Phase.CHOOSE and fight.buttons.visible and fight.show_playing() == null, 900)
+		battle.foe().hurt = battle.foe().max_hp() - 1
+		var told: Array[String] = []
+		fight._on_move(index_of(battle, "attack"))
+		await frames_until(func() -> bool:
+			if fight.log_box.visible and fight._newest_read(BattleScreen.FOLLOWS) and not fight._lines.is_empty() and (told.is_empty() or told[-1] != fight._lines[-1]):
+				told.append(fight._lines[-1])
+			return battle.foe_index == next and fight.show_playing() != null, 900)
+		check(told.any(func(l: String) -> bool: return l.contains(" loses ")), "titan %d: the knock-out before it could be read (%s)" % [next + 1, " | ".join(told)])
+		check(fight._lines[-1] == ("The leader sends the next one!" if next == 1 else "The leader sends their strongest!"), "titan %d: and then what the leader does, in one line (%s)" % [next + 1, fight._lines[-1]])
+		check(fight.log_face._sent["picture"] == HudArt.face(battle.foe().species), "titan %d: with the face of the one that comes" % (next + 1))
+		check(fight.show_playing() != null and fight.show_playing().kind == "send_out", "titan %d is sent out" % (next + 1))
+		length.append(fight.show_playing().length)
+		await wait_frames(4)
+		var calls: Array[Node] = fight.screen_fx.texts.find_children("Shout*", "Label", true, false)
+		check(calls.is_empty(), "titan %d: nothing else is written beside it" % (next + 1))
+		check(fight.foe_figure.visible == (next == 1), "titan %d: %s" % [next + 1, "not there before the ring has lit up" if next == 2 else "it comes at once"])
+		await skip_scene()
+		check(fight.foe_figure.visible and fight.show_playing() == null, "titan %d stands there after a skip" % (next + 1))
+	check(is_equal_approx(length[1] - length[0], FightShows.LAST_ONE), "only the last one's send-out is longer (%s)" % [length])
+
+
+## Ours grows as one of a leader's or trainer's titans goes down, with more to come: its scene plays before the
+## next one is sent out, and then the fight shows ours as it is now, also after a swap away and back.
+func a_level_up_between_two_foes_plays() -> void:
+	for how: String in ["level", "evolve", "counter", "trainer"]:
+		var p: Party = screen_party(["cinderpup", "bubbo"])
+		var ours: Fighter = p.fighters[0]
+		ours.level = ours.species.evolves_at_level - (1 if how == "evolve" else 3)
+		ours.xp = BattleRules.XP_PER_LEVEL - 1
+		var from: String = ours.id
+		var level: int = ours.level
+		var their: Array[Fighter] = [Fighter.make(p.titans, "boulderback", 4), Fighter.make(p.titans, "thornbeast", 4)]
+		var battle: Battle = Battle.start_trainer(p, their, "Ann", 5, 3) if how == "trainer" else Battle.start(p, their, true, 3)
+		await open_fight(battle, 6.0, true)
+		await skip_scene()
+		await frames_until(func() -> bool: return battle.phase == Battle.Phase.CHOOSE and fight.buttons.visible and fight.show_playing() == null, 600)
+		battle.foe().hurt = battle.foe().max_hp() - 1
+		if how == "counter":
+			battle.phase = Battle.Phase.ENEMY
+			battle.foe_turn()
+			# Again while its counter is answered by one of the foe's own.
+			for press: int in 20:
+				if battle.phase == Battle.Phase.DODGE:
+					battle.dodge(0.0)
+			fight._after_action()
+		else:
+			fight._on_move(index_of(battle, "attack"))
+		check(battle.phase == Battle.Phase.NEXT and ours.level == level + 1, "%s: the first one is down and ours grew" % how)
+		var scenes: Array[int] = [0]
+		var early: Array[bool] = [false]
+		var spoilt: Array[bool] = [false]
+		var seen: Array[String] = [""]
+		var before: Array[String] = []
+		var after: Array[String] = []
+		await frames_until(func() -> bool:
+			if fight._scene == null and fight.log_box.visible:
+				var said_now: Array[String] = before if scenes[0] == 0 else after
+				if not said_now.has(fight._lines[-1]):
+					said_now.append(fight._lines[-1])
+			scenes[0] += int(fight._scene != null)
+			if fight._scene != null and fight._scene.evolving and fight._scene_t < GrowthScene.FLASH_AT:
+				spoilt[0] = spoilt[0] or fight._lines[-1].contains("Blazehound") or fight.log_face._sent["picture"] == HudArt.face(ours.species)
+			elif fight._scene != null and fight._scene.evolving:
+				seen[0] = fight._lines[-1]
+			early[0] = early[0] or (battle.foe_index == 1 and fight._growth_pending())
+			return battle.foe_index == 1 and battle.phase == Battle.Phase.CHOOSE and fight.buttons.visible and fight.show_playing() == null, 2400)
+		check(battle.foe_index == 1 and scenes[0] > 0, "%s: its scene played (%d frames)" % [how, scenes[0]])
+		check(not early[0] and not fight._growth_pending(), "%s: before the next one came" % how)
+		check(before.any(func(l: String) -> bool: return l.contains(" loses ")) and not before.any(func(l: String) -> bool: return l.contains("sends the next one")) \
+				and after.any(func(l: String) -> bool: return l.contains("sends the next one")), "%s: right after the hit was told, not after the leader's line too (%s | %s)" % [how, before, after])
+		if how == "evolve":
+			check(not spoilt[0] and seen[0] == "Cinderpup evolved into Blazehound!", "evolve: what it turns into is told when it is seen, not before (%s)" % seen[0])
+		check((ours.id != from) == (how == "evolve"), "%s: it evolved only then (%s)" % [how, ours.id])
+		for swapped: bool in [false, true]:
+			if swapped:
+				# Away and back, as the Team card does it.
+				for to: int in [1, 0]:
+					battle.phase = Battle.Phase.CHOOSE
+					battle.swap(to)
+					fight.refresh()
+					await skip_scene()
+			check(fight.mine_figure != null and fight._shown[0] == "%s %s" % [ours.uid, ours.id], "%s: the fight shows ours as it is now (swapped: %s)" % [how, swapped])
+			check(is_equal_approx(fight._bars[0].max_value, ours.max_hp()) and is_equal_approx(fight._bar_shown[0], ours.hp()), "%s: and its health (%s of %s, swapped: %s)" % [how, fight._bar_shown[0], fight._bars[0].max_value, swapped])
+
+
+## A tap or A between turns goes on at once when the line has been told, never before the hit has landed nor with
+## the press that chose the move; alone, the line stands its time.
+func a_tap_reads_on() -> void:
+	var took: Dictionary[String, float] = {}
+	for by: String in ["nothing", "tap", "button"]:
+		await open_fight(Battle.start(screen_party(), titan("boulderback", 12), false, 11), 1.0, true)
+		await skip_scene()
+		var battle: Battle = fight.battle
+		await frames_until(func() -> bool: return battle.phase == Battle.Phase.CHOOSE and fight.buttons.visible and fight.show_playing() == null, 600)
+		battle._plan_rest = 9
+		fight._on_move(index_of(battle, "attack"))
+		var event: InputEvent = null
+		if by == "tap":
+			event = InputEventMouseButton.new()
+			(event as InputEventMouseButton).button_index = MOUSE_BUTTON_LEFT
+			(event as InputEventMouseButton).pressed = true
+		elif by == "button":
+			event = InputEventAction.new()
+			(event as InputEventAction).action = &"ui_accept"
+			(event as InputEventAction).pressed = true
+		var time: Array[float] = [0.0]
+		var hit_told: Array[bool] = [false]
+		await frames_until(func() -> bool:
+			hit_told[0] = hit_told[0] or fight._lines[-1].contains(" loses ")
+			if battle.phase != Battle.Phase.ENEMY:
+				return true
+			time[0] += minf(root.get_process_delta_time(), BattleScreen.MAX_STEP)
+			if event != null:
+				fight._input(event)  # mashed, from the first frame on
+			return false, 900)
+		took[by] = time[0]
+		check(battle.phase == Battle.Phase.DODGE and hit_told[0], "%s: the hit was told before the foe's turn (%s)" % [by, fight._lines])
+		check(battle.incoming != null and fight.dodge_pressed < 0.0 and fight.show_playing() != null, "%s: then comes its wind-up, in full, and nothing is pressed for its ring" % by)
+	check(took["tap"] < took["nothing"] - 0.3 and took["button"] < took["nothing"] - 0.3, "a tap or A shortens the wait (%s s)" % [took])
+	check(took["tap"] > FightFx.DASH_TIME + BattleScreen.MOVE_STANDS + FightShow.SETTLE, "but not to nothing (%s s)" % [took])
 
 
 func a_speed_set_from_outside_stays() -> void:

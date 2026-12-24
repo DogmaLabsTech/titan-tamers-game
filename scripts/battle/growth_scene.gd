@@ -48,6 +48,8 @@ var evolving: bool = false
 var old_figure: TitanFigure
 var new_figure: TitanFigure
 var title: String = ""
+## What an evolution is told as until it is seen.
+var before: String = ""
 ## What it is called now, after an evolution.
 var new_name: String = ""
 var _camera: Camera3D
@@ -90,6 +92,7 @@ static func make(growth: Dictionary, titans: GameTitans, feet: Vector3, camera: 
 	var who: String = fighter.nickname if not fighter.nickname.is_empty() else (from.name if from != null else fighter.title())
 	if scene.evolving:
 		scene.title = "%s evolved into %s!" % [who, to.name]
+		scene.before = "%s is evolving!" % who
 		scene.new_name = to.name
 	else:
 		scene.title = "%s grew to level %d!" % [who, int(growth["level"])]
@@ -222,11 +225,6 @@ func _build_dim(h: float) -> void:
 	_flare_paint = _flare.material_override
 	_flare.position = _feet + Vector3(0.0, h * 0.5, 0.9)
 	add_child(_flare)
-
-
-## The figure that stands at the end (the new one when it evolved).
-func shown_figure() -> TitanFigure:
-	return new_figure if evolving and new_figure.visible else old_figure
 
 
 func _height_of(figure: TitanFigure) -> float:

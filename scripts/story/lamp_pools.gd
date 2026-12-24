@@ -22,7 +22,8 @@ const LAMP_SIZE: float = 1.3
 ## The pool under a shared lamp post (its glass glows prop_glow.gdshaderinc's glow_colour): warm.
 const LAMP_COLOUR: Color = Color(1.0, 0.74, 0.4)
 
-## Mesh -> its lamp surfaces ([[middle, colour]]), and a lamp post's glass middle (worked out once).
+## Mesh -> its lamp surfaces ([[middle, colour]]), and a lamp post's glass middle (worked out once a visit to Story
+## Mode: they hold on to the meshes, which are new ones the next time).
 static var _lamps_of: Dictionary[Mesh, Array] = {}
 static var _glass_of: Dictionary[Mesh, Vector3] = {}
 
@@ -38,6 +39,11 @@ func _init() -> void:
 	_material.shader = load(SHADER) as Shader
 	material_override = _material
 	visible = false
+
+
+func _exit_tree() -> void:
+	_lamps_of.clear()
+	_glass_of.clear()
 
 
 ## Puts a pool under every lamp under `roots` (nodes in the tree).

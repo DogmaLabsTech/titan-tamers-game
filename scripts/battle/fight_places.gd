@@ -451,10 +451,13 @@ static func villain_key(who: String) -> String:
 
 ## The fight's where, from the Story's area and room, where the tamer stands and the Battle.
 static func of_fight(area: String, room: String, at: Vector3, battle: Battle) -> Dictionary:
-	# A trainer's fight is a "gym" Battle too (one titan after another): only a leader's is in the gym.
+	# A trainer's fight is a "gym" Battle too (one titan after another): in the gym are its leader's and
+	# those of its members, who are met in its room (GameGyms.MEMBERS).
 	var gym: String = ""
 	if battle != null and battle.gym and not battle.is_trainer():
 		gym = gym_id_of(battle.gym_data, area)
+	elif battle != null and battle.is_trainer() and room == GameGyms.IN_GYM:
+		gym = GamePlaces.gym_of(area)
 	var villain: bool = battle != null and is_villain(battle.trainer_name)
 	return where(area, room.is_empty() and GamePlaces.in_wild(area, at), gym, villain, at if room.is_empty() else null)
 

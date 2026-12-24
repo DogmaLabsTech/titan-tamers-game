@@ -65,7 +65,7 @@ func what_is_written_only_adds() -> void:
 		check(after.get(key) == before[key], "the old save's %s is unchanged" % key)
 	var added: Array = after.keys().filter(func(k: String) -> bool: return not before.has(k))
 	added.sort()
-	check(added == ["badges", "balls", "coins", "fighters"], "only the four new fields are added (got %s)" % [added])
+	check(added == ["badges", "balls", "coins", "fighters", "kinds_had"], "only the five new fields are added (got %s)" % [added])
 	check(FileAccess.get_file_as_string(file + ".bak") == OLD, "the old save is kept as the backup")
 	var again: Party = open()
 	check(again.coins == 65 and again.balls == 2 and again.badges == (["first"] as Array[String]), "coins, balls and the badge read back")

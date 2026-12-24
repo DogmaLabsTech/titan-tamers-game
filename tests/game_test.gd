@@ -9,6 +9,9 @@ extends SceneTree
 const PASS_MARK: String = "TEST PASS"
 const NEXT_PHASE_MARK: String = "TEST NEXT PHASE"
 const BASE_SIZE: Vector2i = Vector2i(1366, 1024)
+## The shapes an iPad has, held sideways, at the game's 1024 units of height: the 13-inch (and the older 4:3
+## ones), the 11-inch (and the Air and the plain iPad, a hair narrower) and the mini.
+const IPAD_SIZES: Array[Vector2i] = [Vector2i(1366, 1024), Vector2i(1486, 1024), Vector2i(1560, 1024)]
 
 var _failures: int = 0
 var _wants_next_phase: bool = false
@@ -155,11 +158,10 @@ func click(control: Control) -> void:
 	await send(up)
 
 
-## Waits until the router has finished switching screens.
+## Waits until the router has finished switching screens (by the clock: 120 frames can be half a second, or twenty).
 func settle() -> void:
 	var router: GameRouter = GameRouter.of(root)
-	for i: int in 120:
-		if not router.is_busy():
-			break
+	var end: int = Time.get_ticks_msec() + 20000
+	while router.is_busy() and Time.get_ticks_msec() < end:
 		await process_frame
 	await wait_frames(3)

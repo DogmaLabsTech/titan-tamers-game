@@ -384,6 +384,21 @@ func guarded_host() -> void:
 	check(answer is Dictionary and answer.get("t") == "refuse" and answer.get("why") == "version", "version %s is refused (got %s)" % [LobbySession.VERSION + 0.5, answer])
 	odd.close()
 	check(await MpTestKit.until(self, func() -> bool: return host.players.size() == 2), "only the real friend is left in the lobby")
+
+	# A hello whose game is no text (a broken copy) is turned away and dropped, so it does not keep one of the places.
+	var broken := ENetMultiplayerPeer.new()
+	broken.create_client("127.0.0.1", port)
+	var broken_connected: Callable = func() -> bool:
+		broken.poll()
+		return broken.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+	check(await MpTestKit.until(self, broken_connected), "a broken copy connects")
+	broken.set_target_peer(1)
+	broken.put_packet(JSON.stringify({"t": "hello", "game": 5, "v": LobbySession.VERSION, "name": "Broken", "team": []}).to_utf8_buffer())
+	var broken_dropped: Callable = func() -> bool:
+		broken.poll()
+		return broken.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED
+	check(await MpTestKit.until(self, broken_dropped, 5.0), "a hello for no game is dropped")
+	broken.close()
 	one.leave()
 	host.leave()
 	for s: LobbySession in [one, host]:

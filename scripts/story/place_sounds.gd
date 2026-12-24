@@ -55,7 +55,7 @@ func _update() -> void:
 		var spec: Dictionary = specs[i]
 		var gain: float = 0.0 if inside else float(spec.get("volume", 0.3))
 		if master != null:
-			gain *= 0.0 if master.muted else clampf(master.volume, 0.0, 1.0)
+			gain *= master.volume_now()
 		if spec.has("at") and tamer != null:
 			var at: Vector3 = spec["at"]
 			var away: float = Vector2(at.x - tamer.global_position.x, at.z - tamer.global_position.z).length()

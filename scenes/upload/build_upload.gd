@@ -87,11 +87,8 @@ func _home() -> VBoxContainer:
 	var heading: Label = _label("ListTitle", "My Drawings")
 	heading.add_theme_font_size_override("font_size", 48)
 	v.add_child(heading)
-	var scroll := ScrollContainer.new()
-	scroll.name = "ListScroll"
+	var scroll: ScrollContainer = ScreenKit.scroll_list("ListScroll")
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
 	var list := VBoxContainer.new()
 	list.name = "List"
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -133,12 +130,9 @@ func _confirm() -> VBoxContainer:
 
 
 func _form() -> ScrollContainer:
-	var scroll := ScrollContainer.new()
-	scroll.name = "Form"
+	var scroll: ScrollContainer = ScreenKit.scroll_list("Form")
 	scroll.visible = false
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.follow_focus = true
 	var box := VBoxContainer.new()
 	box.name = "FormBox"
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -160,7 +154,9 @@ func _form() -> ScrollContainer:
 	name_row.name = "NameRow"
 	name_row.add_theme_constant_override("separation", GAP)
 	name_row.add_child(_text_box("NameEdit", "Name it!"))
-	name_row.add_child(_button("DiceButton", "Pick for me", Vector2(300.0, CHOICE_HEIGHT)))
+	var dice: Button = _button("DiceButton", "Pick for me", Vector2(300.0, CHOICE_HEIGHT))
+	dice.mouse_filter = Control.MOUSE_FILTER_PASS
+	name_row.add_child(dice)
 	name_box.add_child(name_row)
 	name_box.add_child(_hint("Give it a name!"))
 	top.add_child(name_box)
@@ -183,6 +179,7 @@ func _form() -> ScrollContainer:
 
 	var send: Button = _button("SendButton", "Send!", Vector2(520.0, 150.0))
 	send.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	send.mouse_filter = Control.MOUSE_FILTER_PASS
 	send.add_theme_font_size_override("font_size", 52)
 	box.add_child(send)
 	box.add_child(_label("FormNote", ""))
@@ -227,6 +224,7 @@ func _choices(section_name: String, title: String, choices: Dictionary[String, S
 	for value: String in choices:
 		var b: Button = _button(section_name + value.capitalize().replace(" ", ""), choices[value], Vector2(0.0, CHOICE_HEIGHT))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.mouse_filter = Control.MOUSE_FILTER_PASS  # A drag that starts on a choice still scrolls the form.
 		b.toggle_mode = true
 		b.set_meta("value", value)
 		var face: Color = GameTheme.TYPE_COLORS.get(value, GameTheme.CREAM)

@@ -6,7 +6,8 @@ extends Node
 ##
 ## Kept when the player leaves Story Mode, closes the game or the iPad sends it to the background, and
 ## when the pause menu opens; only when the tamer stands somewhere else than the save says (for a save
-## with no place: away from the town's start), so a visit that walks nowhere writes nothing.
+## with no place: away from the town's start), so a visit that walks nowhere writes nothing; or when the
+## last save failed (GameSave.unsaved), so the change that is not in the file yet is tried again.
 ## Put back on the first physics step (the world's collision is ready then), unless the tamer came
 ## back into the shop from the pack screen (RoomLife.come_back). A spot with no floor under it or no
 ## room for the tamer, a room it is not in, or a bad saved value gives the town's start. A spot in
@@ -89,7 +90,8 @@ func here() -> Dictionary:
 	return {"area": area, "room": room, "x": at.x, "y": at.y, "z": at.z, "yaw": tamer.rotation.y}
 
 
-## Writes where the tamer stands, when it moved. Returns the save's result (OK when nothing to write).
+## Writes where the tamer stands, when it moved, and whatever the last save could not write. Returns
+## the save's result (OK when nothing to write).
 ## Never during a fight: the fight changes the party as it goes (balls, items, health) and writes it
 ## only when it ends, so leaving mid-fight must not save half a fight.
 func keep() -> Error:
@@ -100,10 +102,12 @@ func keep() -> Error:
 		return OK
 	var moved: bool = _kept.get("room") != _last_good["room"] \
 			or GamePlaces.feet(_kept).distance_to(GamePlaces.feet(_last_good)) > MOVED
-	if not moved or not party.set_place(_last_good):
+	if moved:
+		moved = party.set_place(_last_good)
+	if not moved and not party.save.unsaved:
 		return OK
 	var result: Error = party.persist()
-	if result == OK:
+	if result == OK and moved:
 		_kept = _last_good.duplicate()
 	return result
 

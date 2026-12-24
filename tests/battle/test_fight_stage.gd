@@ -81,13 +81,11 @@ func every_stage_builds() -> void:
 			var stage: Node3D = await build(place, setting)
 			var name: String = "%s %s" % [place, setting]
 			var set_node: FightSet = stage.get_node_or_null("FightSet") as FightSet
-			check(set_node != null and set_node.ring != null and set_node.weather != null and set_node.backdrop != null,
-				"%s: the ring, particles and cutscene backdrop are there" % name)
+			check(set_node != null and set_node.ring != null and set_node.weather != null,
+				"%s: the ring and particles are there" % name)
 			if set_node == null:
 				stage.free()
 				continue
-			check(not set_node.backdrop.visible and set_node.backdrop.layers == FightSet.BACKDROP_LAYER,
-				"%s: the backdrop waits, on the cutscene camera's layer only" % name)
 			var town: bool = setting != FightPlaces.WILD
 			check((stage.get_node_or_null("Town") != null) == town, "%s: a square only in town, gym and villain fights" % name)
 			check((stage.get_node_or_null("Props") != null) == not town, "%s: the field's trees and rocks only in the wild" % name)
@@ -124,8 +122,6 @@ func every_stage_builds() -> void:
 			if setting == FightPlaces.VILLAIN:
 				set_node.strike()
 				check(set_node.bolt.visible and set_node.bolt.mesh != null, "%s: a strike shows a bolt" % name)
-				set_node.show_backdrop(Vector3(0, 1, 6), Vector3(1.9, 1.0, -0.8), Color.ORANGE)
-				check(set_node.backdrop.visible and set_node.backdrop.position.z < -0.8, "%s: the backdrop goes behind the titan" % name)
 			stage.free()
 	# Each place looks its own: the ring and particle colours differ from place to place.
 	check(kinds.size() >= GamePlaces.ORDER.size() + 2, "the places and settings do not all look the same (%d looks)" % kinds.size())
@@ -277,17 +273,23 @@ func the_story_picks_the_stage() -> void:
 	check(life.fight_where(gym_battle)["setting"] == FightPlaces.GYM, "the gym leader's fight is at the gym")
 	var trainer: Battle = Battle.start_trainer(party, [Fighter.make(party.titans, "bubbo", 3)] as Array[Fighter], "Zorblax", 10, 3)
 	check(life.fight_where(trainer)["setting"] != FightPlaces.GYM, "a trainer's fight is not at the gym")
+	for place: String in GamePlaces.ORDER:
+		var gym_id: String = GamePlaces.gym_of(place)
+		for member: Dictionary in GameGyms.members_of(gym_id):
+			var their: Array[Fighter] = [Fighter.make(GameTitans.of(root), str(member["team"][0][0]), int(member["team"][0][1]))]
+			var fought: Battle = Battle.start_trainer(party, their, str(member["name"]), int(member["prize"]), 3)
+			w = FightPlaces.of_fight(place, "gym", Vector3.ZERO, fought)
+			check(w["setting"] == FightPlaces.GYM and w["gym"] == gym_id and w["place"] == place, "%s, met in %s's gym, fights in its arena (%s)" % [member["name"], place, w])
+			check(FightPlaces.of_fight(place, "", Vector3.ZERO, fought)["setting"] != FightPlaces.GYM and FightPlaces.of_fight(place, "shop", Vector3.ZERO, fought)["setting"] == FightPlaces.TOWN, "met anywhere else, a trainer does not")
 	var villain: Battle = Battle.start_trainer(party, [Fighter.make(party.titans, "bubbo", 3)] as Array[Fighter], "Hacker Lord", 10, 3)
 	check(life.fight_where(villain)["setting"] == FightPlaces.VILLAIN, "Hacker Lord's fight is the villain's night")
-	# The fight's screen builds the stage of `where` and keeps the cutscene backdrop off its camera.
+	# The fight's screen builds the stage of `where`.
 	var fight := BattleScreen.new()
 	fight.where = FightPlaces.where("galecrest", false, "gale")
 	root.add_child(fight)
 	fight.begin(Battle.start_gym(party, "gale", 3), "Stage")
 	await process_frame
 	check(fight.stage_set != null and fight.stage_set.spotlights.size() == 2, "the fight's screen builds the gym stage it was given")
-	check(fight.camera.cull_mask & FightSet.BACKDROP_LAYER == 0 and fight.camera.cull_mask & FightSet.PLACE_LAYER != 0,
-		"the fight's camera sees the place but not the cutscene backdrop")
 	fight.queue_free()
 	await process_frame
 	# With its entrance on: the spotlights sweep the ring while the leader is named, the ring flares

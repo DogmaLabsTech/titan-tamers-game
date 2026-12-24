@@ -14,7 +14,7 @@ extends RefCounted
 ## - villain: the same place (its town or wild area, where the fight starts) at night under a purple
 ##   sky, the lamps lit, purple sparks and lightning far off.
 ## On every stage: the place's own landmarks (FightPlaces.backdrop_of: the nearest to where the fight
-## started whole in the gap between the HP bars), the glowing fight ring, the place's particles and the cutscene backdrop
+## started whole in the gap between the HP bars), the glowing fight ring, the place's particles
 ## (FightSet). The pads are sunk into the ground so no edge floats (earth in the wild, stone in town).
 ## The same seed every time, so every fight and every picture at one spot shows the same stage (the
 ## backdrop follows where the fight started).
@@ -105,7 +105,7 @@ var _toon: ShaderMaterial
 ## Adds the stage for `where_at` (FightPlaces.where(); {} is Hearthfield's wild area) and the two
 ## pads (tops at `pad_top`) round `pad_spots` (ours, then the foe's) to `to`; of the grass and
 ## props only what the cameras at `views` (fov degrees, looking down their -z) and the anime fight's
-## shots see. Returns the FightSet (ring, particles, spotlights, backdrop), also a child of `to`.
+## shots see. Returns the FightSet (ring, particles, spotlights), also a child of `to`.
 ## The stage's solid boxes are kept as the "fight_solids" meta of `to`.
 static func add_to(to: Node3D, pad_spots: Array[Vector3], top: float, views: Array[Transform3D] = [], fov: float = 40.0,
 		where_at: Dictionary = {}) -> FightSet:
@@ -273,14 +273,7 @@ func _paint_ground(m: ShaderMaterial) -> void:
 ## ground's own triangles once more, near the fight only (its corners exactly there: the two never flicker).
 func _lawn(ground: Mesh) -> MeshInstance3D:
 	var arrays: Array = ground.surface_get_arrays(0)
-	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var near := PackedInt32Array()
-	for t: int in range(0, all.size(), 3):
-		var middle: Vector3 = (points[all[t]] + points[all[t + 1]] + points[all[t + 2]]) / 3.0
-		if middle.z < LAWN_FRONT and Vector2(middle.x, middle.z - 1.0).length() < LAWN_REACH:
-			near.append_array([all[t], all[t + 1], all[t + 2]])
-	arrays[Mesh.ARRAY_INDEX] = near
+	arrays[Mesh.ARRAY_INDEX] = LandCache.get_or_make(["lawn triangles"], _near_triangles.bind(arrays))
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var lawn := MeshInstance3D.new()
@@ -289,6 +282,17 @@ func _lawn(ground: Mesh) -> MeshInstance3D:
 	lawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lawn.material_override = _lawn_look()
 	return lawn
+
+
+static func _near_triangles(ground: Array) -> PackedInt32Array:
+	var points: PackedVector3Array = ground[Mesh.ARRAY_VERTEX]
+	var all: PackedInt32Array = ground[Mesh.ARRAY_INDEX]
+	var near := PackedInt32Array()
+	for t: int in range(0, all.size(), 3):
+		var middle: Vector3 = (points[all[t]] + points[all[t + 1]] + points[all[t + 2]]) / 3.0
+		if middle.z < LAWN_FRONT and Vector2(middle.x, middle.z - 1.0).length() < LAWN_REACH:
+			near.append_array([all[t], all[t + 1], all[t + 2]])
+	return near
 
 
 func _lawn_look() -> ShaderMaterial:

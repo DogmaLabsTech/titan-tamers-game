@@ -116,6 +116,7 @@ func _fit() -> void:
 	var across: int = COLUMNS + 1 if size.x >= WIDE else COLUMNS
 	rest.columns = across
 	rows.columns = clampi(rows.get_child_count(), 1, across) if stage != null else across
+	_link()
 	if stage == null:
 		return
 	var ready: float = ceilf(rows.get_child_count() / float(rows.columns))
@@ -126,6 +127,31 @@ func _fit() -> void:
 	for grid: GridContainer in [rows, rest]:
 		for tile: Node in grid.get_children():
 			(tile as MenuTile).set_tall(floorf(tall if grid == rows else low), grid == rows)
+
+
+## The highlight's way over the cards, told outright: the one it just left is still big, and two groups of different
+## widths leave cards equally near, where Godot's versions guess differently. Up and down go to the card in the line
+## before or after that lies over or under this one.
+func _link() -> void:
+	var lines: Array[Array] = []
+	for grid: GridContainer in [rows, rest]:
+		for i: int in grid.get_child_count():
+			if i % grid.columns == 0:
+				lines.append([])
+			lines[-1].append(grid.get_child(i))
+	for r: int in lines.size():
+		for i: int in lines[r].size():
+			var tile := lines[r][i] as MenuTile
+			tile.focus_neighbor_left = tile.get_path_to(lines[r][maxi(i - 1, 0)])
+			tile.focus_neighbor_right = tile.get_path_to(lines[r][mini(i + 1, lines[r].size() - 1)])
+			for side: Side in [SIDE_TOP, SIDE_BOTTOM]:
+				var other: int = r + (1 if side == SIDE_BOTTOM else -1)
+				if other < 0 or other >= lines.size():
+					tile.set_focus_neighbor(side, NodePath())
+					continue
+				var middle: float = (i + 0.5) / (tile.get_parent() as GridContainer).columns
+				var near: int = ceili(middle * ((lines[other][0] as Node).get_parent() as GridContainer).columns - 0.01) - 1
+				tile.set_focus_neighbor(side, tile.get_path_to(lines[other][clampi(near, 0, lines[other].size() - 1)]))
 
 
 func _build_subject() -> void:

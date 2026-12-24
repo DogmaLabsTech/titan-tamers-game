@@ -80,14 +80,17 @@ func moving_slides_over_several_frames() -> void:
 	var start_x: float = card.get_global_rect().get_center().x
 	var places: Array[float] = []
 	var xs: Array[float] = []
+	Engine.time_scale = 0.2  # Slowly, so a slow computer sees it on its way too.
+	await process_frame
 	menu().move_choice(1)
-	var until: int = Time.get_ticks_msec() + 2000
+	var until: int = Time.get_ticks_msec() + 10000
 	while Time.get_ticks_msec() < until:
 		await process_frame
 		places.append(menu().row_position())
 		xs.append(card.get_global_rect().get_center().x)
 		if not menu().is_sliding():
 			break
+	Engine.time_scale = 1.0
 	var between: int = 0
 	var biggest_step: float = 0.0
 	var last: float = 0.0
@@ -259,12 +262,7 @@ func a_wheel_burst_turns_one_card() -> void:
 	await reset()
 	for burst: int in 2:
 		for i: int in 10:
-			var wheel := InputEventMouseButton.new()
-			wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
-			wheel.position = centre_of(menu().front_card())
-			wheel.pressed = true
-			wheel.factor = 0.3
-			await send(wheel)
+			scroll(MOUSE_BUTTON_WHEEL_DOWN)
 		await create_timer(MainMenu.WHEEL_GAP + 0.1).timeout
 	await settle_row()
 	check(front_index() == 2, "two bursts of wheel events turn the row two cards (got %d)" % front_index())
@@ -279,12 +277,13 @@ func a_long_scroll_keeps_turning() -> void:
 	var sent: int = 0
 	var began: int = Time.get_ticks_msec()
 	while Time.get_ticks_msec() - began < 1000:
-		await send(wheel_event(MOUSE_BUTTON_WHEEL_DOWN))
-		sent += 1
+		scroll(MOUSE_BUTTON_WHEEL_DOWN)
+		scroll(MOUSE_BUTTON_WHEEL_DOWN)
+		sent += 2
 		await create_timer(0.05).timeout
 	var turned: int = menu()._target - start
 	check(turned >= 2 and turned < sent, "a scroll of one second keeps turning, but not once per event (%d turns for %d events)" % [turned, sent])
-	await send(wheel_event(MOUSE_BUTTON_WHEEL_UP))
+	scroll(MOUSE_BUTTON_WHEEL_UP)
 	check(menu()._target - start == turned - 1, "a scroll the other way right after turns back at once (%d turns, was %d)" % [menu()._target - start, turned])
 	await create_timer(MainMenu.WHEEL_GAP + 0.1).timeout
 
@@ -296,19 +295,21 @@ func a_diagonal_scroll_turns_one_way() -> void:
 	var start: int = menu()._target
 	var lowest: int = start
 	for i: int in 12:
-		await send(wheel_event(MOUSE_BUTTON_WHEEL_DOWN if i % 2 == 0 else MOUSE_BUTTON_WHEEL_LEFT))
+		scroll(MOUSE_BUTTON_WHEEL_DOWN if i % 2 == 0 else MOUSE_BUTTON_WHEEL_LEFT)
 		lowest = mini(lowest, menu()._target)
 	check(menu()._target - start == 1 and lowest == start, "a down-left swipe turns the row one card on, never back (now %d turns, lowest %d)" % [menu()._target - start, lowest - start])
 	await create_timer(MainMenu.WHEEL_GAP + 0.1).timeout
 
 
-func wheel_event(button: MouseButton) -> InputEventMouseButton:
+## One wheel event, straight away: how close they come together makes them one scroll, so none waits for a frame.
+func scroll(button: MouseButton) -> void:
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = button
 	wheel.position = centre_of(menu().front_card())
 	wheel.pressed = true
 	wheel.factor = 0.3
-	return wheel
+	Input.parse_input_event(wheel)
+	Input.flush_buffered_events()
 
 
 ## Holding the stick over turns the row once; letting it back and pushing again turns it again.
@@ -376,28 +377,22 @@ func only_the_front_card_takes_the_ring() -> void:
 func a_swipe_that_comes_back_changes_nothing() -> void:
 	await reset()
 	await tap(menu().find_child("Title", true, false) as Control)  # touch: no ring
-	var blip: AudioStreamPlayer = menu().get_node("HoverSound") as AudioStreamPlayer
-	blip.stop()
+	var blips: int = menu().blips
 	var from: Vector2 = centre_of(cards()[0]) + Vector2(0.0, -40.0)
 	var down := InputEventScreenTouch.new()
 	down.position = from
 	down.pressed = true
 	await send(down)
-	var blipped: bool = false
 	for x: float in [20.0, 45.0, 20.0, 2.0]:
 		var move := InputEventScreenDrag.new()
 		move.position = from + Vector2(x, 0.0)
 		await send(move)
-		blipped = blipped or blip.playing
 	var up := InputEventScreenTouch.new()
 	up.position = from + Vector2(2.0, 0.0)
 	await send(up)
-	for i: int in 5:
-		blipped = blipped or blip.playing
-		await process_frame
 	await settle_row()
 	check(front_index() == 0, "a swipe that comes back leaves the same card in front (got %d)" % front_index())
-	check(not blipped, "and makes no blip, as nothing changed")
+	check(menu().blips == blips, "and makes no blip, as nothing changed")
 	check(root.gui_get_focus_owner() == null, "and shows no ring (got %s)" % root.gui_get_focus_owner())
 	check(router.current == GameRouter.MENU, "and opens nothing")
 

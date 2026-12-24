@@ -12,7 +12,7 @@ height = 256
 fill_from = Vector2(0.5, 0)
 fill_to = Vector2(0.5, 1)
 
-[node name="Multiplayer" type="Control" unique_id=1101249294]
+[node name="Multiplayer" type="Control" unique_id=1122841105]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
@@ -20,7 +20,7 @@ anchor_bottom = 1.0
 script = ExtResource("1_4wsfi")
 section = "multiplayer"
 
-[node name="Backdrop" type="TextureRect" parent="." unique_id=1646545555]
+[node name="Backdrop" type="TextureRect" parent="." unique_id=1064853746]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -28,7 +28,7 @@ mouse_filter = 2
 texture = SubResource("GradientTexture2D_bxxjo")
 expand_mode = 1
 
-[node name="Title" type="Label" parent="." unique_id=473861769]
+[node name="Title" type="Label" parent="." unique_id=552466716]
 layout_mode = 0
 anchor_right = 1.0
 offset_top = 40.0
@@ -38,7 +38,7 @@ text = "Multiplayer"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StartView" type="VBoxContainer" parent="." unique_id=1832053807]
+[node name="StartView" type="VBoxContainer" parent="." unique_id=515219368]
 unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0
@@ -50,25 +50,25 @@ offset_bottom = -24.0
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="NameRow" type="HBoxContainer" parent="StartView" unique_id=1920380346]
+[node name="NameRow" type="HBoxContainer" parent="StartView" unique_id=2050872322]
 layout_mode = 2
 theme_override_constants/separation = 20
 alignment = 1
 
-[node name="NameLabel" type="Label" parent="StartView/NameRow" unique_id=1530141376]
+[node name="NameLabel" type="Label" parent="StartView/NameRow" unique_id=1147397730]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Your name"
 horizontal_alignment = 1
 
-[node name="NameField" type="LineEdit" parent="StartView/NameRow" unique_id=979819958]
+[node name="NameField" type="LineEdit" parent="StartView/NameRow" unique_id=1829142027]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(520, 84)
 layout_mode = 2
 placeholder_text = "Your name"
 max_length = 16
 
-[node name="Message" type="Label" parent="StartView" unique_id=1937998112]
+[node name="Message" type="Label" parent="StartView" unique_id=453014171]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(1120, 0)
@@ -76,20 +76,20 @@ layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Cards" type="HBoxContainer" parent="StartView" unique_id=1245862562]
+[node name="Cards" type="HBoxContainer" parent="StartView" unique_id=464707275]
 layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
 
-[node name="HostCard" type="PanelContainer" parent="StartView/Cards" unique_id=321576665]
+[node name="HostCard" type="PanelContainer" parent="StartView/Cards" unique_id=952903130]
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 
-[node name="Box" type="VBoxContainer" parent="StartView/Cards/HostCard" unique_id=801523772]
+[node name="Box" type="VBoxContainer" parent="StartView/Cards/HostCard" unique_id=626257119]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="HostHeading" type="Label" parent="StartView/Cards/HostCard/Box" unique_id=40047413]
+[node name="HostHeading" type="Label" parent="StartView/Cards/HostCard/Box" unique_id=1344140613]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
@@ -98,7 +98,7 @@ theme_override_constants/outline_size = 0
 text = "Host a game"
 horizontal_alignment = 1
 
-[node name="HostHint" type="Label" parent="StartView/Cards/HostCard/Box" unique_id=845478660]
+[node name="HostHint" type="Label" parent="StartView/Cards/HostCard/Box" unique_id=620576323]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
@@ -108,21 +108,21 @@ text = "You get a number. Friends type it in to join you."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="HostButton" type="Button" parent="StartView/Cards/HostCard/Box" unique_id=1596562349]
+[node name="HostButton" type="Button" parent="StartView/Cards/HostCard/Box" unique_id=567229858]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 text = "Host"
 
-[node name="JoinCard" type="PanelContainer" parent="StartView/Cards" unique_id=55927581]
+[node name="JoinCard" type="PanelContainer" parent="StartView/Cards" unique_id=796453477]
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 
-[node name="Box" type="VBoxContainer" parent="StartView/Cards/JoinCard" unique_id=905759115]
+[node name="Box" type="VBoxContainer" parent="StartView/Cards/JoinCard" unique_id=1836496191]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="JoinHeading" type="Label" parent="StartView/Cards/JoinCard/Box" unique_id=582571077]
+[node name="JoinHeading" type="Label" parent="StartView/Cards/JoinCard/Box" unique_id=1833354999]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
@@ -131,7 +131,7 @@ theme_override_constants/outline_size = 0
 text = "Join a game"
 horizontal_alignment = 1
 
-[node name="CodeField" type="LineEdit" parent="StartView/Cards/JoinCard/Box" unique_id=1894727704]
+[node name="CodeField" type="LineEdit" parent="StartView/Cards/JoinCard/Box" unique_id=2035531156]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
@@ -140,7 +140,7 @@ alignment = 1
 max_length = 9
 virtual_keyboard_type = 2
 
-[node name="Keypad" type="GridContainer" parent="StartView/Cards/JoinCard/Box" unique_id=471013579]
+[node name="Keypad" type="GridContainer" parent="StartView/Cards/JoinCard/Box" unique_id=1006484035]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
@@ -148,79 +148,79 @@ theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 3
 
-[node name="Key1" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1808677254]
+[node name="Key1" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=154007493]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "1"
 
-[node name="Key2" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1123768232]
+[node name="Key2" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=137546015]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "2"
 
-[node name="Key3" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1520097164]
+[node name="Key3" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=382325403]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "3"
 
-[node name="Key4" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=196795431]
+[node name="Key4" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=146973825]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "4"
 
-[node name="Key5" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=506010919]
+[node name="Key5" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1433474729]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "5"
 
-[node name="Key6" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=2131678836]
+[node name="Key6" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=59284169]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "6"
 
-[node name="Key7" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1278648182]
+[node name="Key7" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=447849793]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "7"
 
-[node name="Key8" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1614833733]
+[node name="Key8" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=952679742]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "8"
 
-[node name="Key9" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=2140980883]
+[node name="Key9" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=234075203]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "9"
 
-[node name="KeyDelete" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=652573272]
+[node name="KeyDelete" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1861445192]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "Del"
 
-[node name="Key0" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=769751682]
+[node name="Key0" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1131524985]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "0"
 
-[node name="JoinButton" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=1823049208]
+[node name="JoinButton" type="Button" parent="StartView/Cards/JoinCard/Box/Keypad" unique_id=2010334869]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 68)
 layout_mode = 2
 text = "Join"
 
-[node name="LobbyView" type="VBoxContainer" parent="." unique_id=1595902890]
+[node name="LobbyView" type="VBoxContainer" parent="." unique_id=876595072]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
@@ -233,19 +233,19 @@ offset_bottom = -24.0
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="CodeLabel" type="Label" parent="LobbyView" unique_id=1096350525]
+[node name="CodeLabel" type="Label" parent="LobbyView" unique_id=1724283541]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 horizontal_alignment = 1
 
-[node name="CodeHint" type="Label" parent="LobbyView" unique_id=1645606780]
+[node name="CodeHint" type="Label" parent="LobbyView" unique_id=1147672213]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="PlayerList" type="GridContainer" parent="LobbyView" unique_id=1813646796]
+[node name="PlayerList" type="GridContainer" parent="LobbyView" unique_id=1594676467]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1120, 0)
 layout_mode = 2
@@ -254,30 +254,30 @@ theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 16
 columns = 2
 
-[node name="LobbyButtons" type="HBoxContainer" parent="LobbyView" unique_id=404299368]
+[node name="LobbyButtons" type="HBoxContainer" parent="LobbyView" unique_id=347063557]
 layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
 
-[node name="SayHiButton" type="Button" parent="LobbyView/LobbyButtons" unique_id=116326064]
+[node name="SayHiButton" type="Button" parent="LobbyView/LobbyButtons" unique_id=2028138890]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(360, 120)
 layout_mode = 2
 text = "Say hi"
 
-[node name="LeaveButton" type="Button" parent="LobbyView/LobbyButtons" unique_id=65794397]
+[node name="LeaveButton" type="Button" parent="LobbyView/LobbyButtons" unique_id=1297953805]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(360, 120)
 layout_mode = 2
 text = "Leave"
 
-[node name="SaidLog" type="Label" parent="LobbyView" unique_id=1052539641]
+[node name="SaidLog" type="Label" parent="LobbyView" unique_id=1893316287]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="DealNote" type="Label" parent="LobbyView" unique_id=1635894704]
+[node name="DealNote" type="Label" parent="LobbyView" unique_id=1355602657]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(1120, 0)
@@ -285,7 +285,7 @@ layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="AskView" type="VBoxContainer" parent="." unique_id=1376835995]
+[node name="AskView" type="VBoxContainer" parent="." unique_id=1250895633]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
@@ -298,16 +298,16 @@ offset_bottom = -24.0
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="AskCard" type="PanelContainer" parent="AskView" unique_id=1171521239]
+[node name="AskCard" type="PanelContainer" parent="AskView" unique_id=1951708087]
 custom_minimum_size = Vector2(1120, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="Box" type="VBoxContainer" parent="AskView/AskCard" unique_id=981796148]
+[node name="Box" type="VBoxContainer" parent="AskView/AskCard" unique_id=398281945]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="AskText" type="Label" parent="AskView/AskCard/Box" unique_id=1816345086]
+[node name="AskText" type="Label" parent="AskView/AskCard/Box" unique_id=2105810550]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
@@ -316,24 +316,24 @@ theme_override_constants/outline_size = 0
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="AskButtons" type="HBoxContainer" parent="AskView/AskCard/Box" unique_id=1360228018]
+[node name="AskButtons" type="HBoxContainer" parent="AskView/AskCard/Box" unique_id=716770711]
 layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
 
-[node name="YesButton" type="Button" parent="AskView/AskCard/Box/AskButtons" unique_id=1605032660]
+[node name="YesButton" type="Button" parent="AskView/AskCard/Box/AskButtons" unique_id=686791133]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(360, 120)
 layout_mode = 2
 text = "Yes!"
 
-[node name="NoButton" type="Button" parent="AskView/AskCard/Box/AskButtons" unique_id=102335970]
+[node name="NoButton" type="Button" parent="AskView/AskCard/Box/AskButtons" unique_id=2128733615]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(360, 120)
 layout_mode = 2
 text = "No, thanks"
 
-[node name="TradeView" type="VBoxContainer" parent="." unique_id=897742801]
+[node name="TradeView" type="VBoxContainer" parent="." unique_id=2095980036]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
@@ -346,27 +346,29 @@ offset_bottom = -24.0
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="TradeHeading" type="Label" parent="TradeView" unique_id=310539773]
+[node name="TradeHeading" type="Label" parent="TradeView" unique_id=529928858]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 text = "Trade"
 horizontal_alignment = 1
 
-[node name="GiveLabel" type="Label" parent="TradeView" unique_id=1999191035]
+[node name="GiveLabel" type="Label" parent="TradeView" unique_id=1780249082]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Pick a titan to give"
 horizontal_alignment = 1
 
-[node name="GiveScroll" type="ScrollContainer" parent="TradeView" unique_id=1679496728]
+[node name="GiveScroll" type="ScrollContainer" parent="TradeView" unique_id=1019086694]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1180, 360)
 layout_mode = 2
 size_flags_horizontal = 4
+follow_focus = true
 horizontal_scroll_mode = 0
+scroll_deadzone = 16
 
-[node name="GiveList" type="GridContainer" parent="TradeView/GiveScroll" unique_id=857351921]
+[node name="GiveList" type="GridContainer" parent="TradeView/GiveScroll" unique_id=427669759]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -374,16 +376,16 @@ theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 16
 columns = 3
 
-[node name="GetCard" type="PanelContainer" parent="TradeView" unique_id=1848025251]
+[node name="GetCard" type="PanelContainer" parent="TradeView" unique_id=1623739586]
 custom_minimum_size = Vector2(1120, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 
-[node name="Box" type="VBoxContainer" parent="TradeView/GetCard" unique_id=1366788352]
+[node name="Box" type="VBoxContainer" parent="TradeView/GetCard" unique_id=966878759]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="GetText" type="Label" parent="TradeView/GetCard/Box" unique_id=1919095050]
+[node name="GetText" type="Label" parent="TradeView/GetCard/Box" unique_id=187386333]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
@@ -392,31 +394,31 @@ theme_override_constants/outline_size = 0
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="TradeStatus" type="Label" parent="TradeView" unique_id=682792001]
+[node name="TradeStatus" type="Label" parent="TradeView" unique_id=858813540]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1120, 0)
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="TradeButtons" type="HBoxContainer" parent="TradeView" unique_id=1110030527]
+[node name="TradeButtons" type="HBoxContainer" parent="TradeView" unique_id=1458223275]
 layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
 
-[node name="ConfirmButton" type="Button" parent="TradeView/TradeButtons" unique_id=1527496871]
+[node name="ConfirmButton" type="Button" parent="TradeView/TradeButtons" unique_id=835791357]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(360, 120)
 layout_mode = 2
 text = "Confirm"
 
-[node name="StopTradeButton" type="Button" parent="TradeView/TradeButtons" unique_id=695287951]
+[node name="StopTradeButton" type="Button" parent="TradeView/TradeButtons" unique_id=1491704123]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(360, 120)
 layout_mode = 2
 text = "Stop"
 
-[node name="FightView" type="VBoxContainer" parent="." unique_id=1565862571]
+[node name="FightView" type="VBoxContainer" parent="." unique_id=969042790]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
@@ -429,28 +431,30 @@ offset_bottom = -24.0
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="FightHeading" type="Label" parent="FightView" unique_id=577958705]
+[node name="FightHeading" type="Label" parent="FightView" unique_id=389410871]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 text = "Friendly fight"
 horizontal_alignment = 1
 
-[node name="FightStatus" type="Label" parent="FightView" unique_id=1812303602]
+[node name="FightStatus" type="Label" parent="FightView" unique_id=626751861]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1120, 0)
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="LeadScroll" type="ScrollContainer" parent="FightView" unique_id=907492339]
+[node name="LeadScroll" type="ScrollContainer" parent="FightView" unique_id=2144641388]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1180, 360)
 layout_mode = 2
 size_flags_horizontal = 4
+follow_focus = true
 horizontal_scroll_mode = 0
+scroll_deadzone = 16
 
-[node name="LeadList" type="GridContainer" parent="FightView/LeadScroll" unique_id=663400425]
+[node name="LeadList" type="GridContainer" parent="FightView/LeadScroll" unique_id=996229873]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -458,21 +462,21 @@ theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 16
 columns = 3
 
-[node name="FightCards" type="HBoxContainer" parent="FightView" unique_id=1076030429]
+[node name="FightCards" type="HBoxContainer" parent="FightView" unique_id=1447625606]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
 
-[node name="MineCard" type="PanelContainer" parent="FightView/FightCards" unique_id=1640499180]
+[node name="MineCard" type="PanelContainer" parent="FightView/FightCards" unique_id=642273031]
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 
-[node name="Box" type="VBoxContainer" parent="FightView/FightCards/MineCard" unique_id=2016248809]
+[node name="Box" type="VBoxContainer" parent="FightView/FightCards/MineCard" unique_id=33592212]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="MineName" type="Label" parent="FightView/FightCards/MineCard/Box" unique_id=680907938]
+[node name="MineName" type="Label" parent="FightView/FightCards/MineCard/Box" unique_id=2075676539]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
@@ -482,7 +486,7 @@ horizontal_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="MineHealth" type="ProgressBar" parent="FightView/FightCards/MineCard/Box" unique_id=403304925]
+[node name="MineHealth" type="ProgressBar" parent="FightView/FightCards/MineCard/Box" unique_id=582421311]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -490,7 +494,7 @@ max_value = 1.0
 step = 0.001
 show_percentage = false
 
-[node name="MineHp" type="Label" parent="FightView/FightCards/MineCard/Box" unique_id=1438035883]
+[node name="MineHp" type="Label" parent="FightView/FightCards/MineCard/Box" unique_id=735196494]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
@@ -498,15 +502,15 @@ theme_override_constants/shadow_offset_y = 0
 theme_override_constants/outline_size = 0
 horizontal_alignment = 1
 
-[node name="TheirsCard" type="PanelContainer" parent="FightView/FightCards" unique_id=1764632528]
+[node name="TheirsCard" type="PanelContainer" parent="FightView/FightCards" unique_id=158526702]
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 
-[node name="Box" type="VBoxContainer" parent="FightView/FightCards/TheirsCard" unique_id=341425142]
+[node name="Box" type="VBoxContainer" parent="FightView/FightCards/TheirsCard" unique_id=2053589137]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="TheirsName" type="Label" parent="FightView/FightCards/TheirsCard/Box" unique_id=1463455330]
+[node name="TheirsName" type="Label" parent="FightView/FightCards/TheirsCard/Box" unique_id=407231620]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
@@ -516,7 +520,7 @@ horizontal_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="TheirsHealth" type="ProgressBar" parent="FightView/FightCards/TheirsCard/Box" unique_id=647940459]
+[node name="TheirsHealth" type="ProgressBar" parent="FightView/FightCards/TheirsCard/Box" unique_id=1719795352]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -524,7 +528,7 @@ max_value = 1.0
 step = 0.001
 show_percentage = false
 
-[node name="TheirsHp" type="Label" parent="FightView/FightCards/TheirsCard/Box" unique_id=404219230]
+[node name="TheirsHp" type="Label" parent="FightView/FightCards/TheirsCard/Box" unique_id=1024128157]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.11, 0.13, 0.27, 1)
@@ -532,7 +536,7 @@ theme_override_constants/shadow_offset_y = 0
 theme_override_constants/outline_size = 0
 horizontal_alignment = 1
 
-[node name="MoveList" type="GridContainer" parent="FightView" unique_id=49595156]
+[node name="MoveList" type="GridContainer" parent="FightView" unique_id=263375266]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
@@ -540,31 +544,31 @@ theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 16
 columns = 3
 
-[node name="FightLog" type="Label" parent="FightView" unique_id=1486247584]
+[node name="FightLog" type="Label" parent="FightView" unique_id=1745488644]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1120, 0)
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="FightButtons" type="HBoxContainer" parent="FightView" unique_id=2103264467]
+[node name="FightButtons" type="HBoxContainer" parent="FightView" unique_id=1595590704]
 layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
 
-[node name="GiveUpButton" type="Button" parent="FightView/FightButtons" unique_id=1140843629]
+[node name="GiveUpButton" type="Button" parent="FightView/FightButtons" unique_id=1064081164]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(360, 120)
 layout_mode = 2
 text = "Give up"
 
-[node name="FightDoneButton" type="Button" parent="FightView/FightButtons" unique_id=1555165832]
+[node name="FightDoneButton" type="Button" parent="FightView/FightButtons" unique_id=901869764]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(480, 120)
 layout_mode = 2
 text = "Back to the lobby"
 
-[node name="BackButton" type="Button" parent="." unique_id=2102686183]
+[node name="BackButton" type="Button" parent="." unique_id=955169184]
 custom_minimum_size = Vector2(260, 120)
 layout_mode = 0
 offset_left = 40.0

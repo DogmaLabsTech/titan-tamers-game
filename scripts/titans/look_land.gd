@@ -59,6 +59,11 @@ static func set_shape(path: Dictionary = {}, water: Dictionary = {}) -> void:
 	_water = {} if water.is_empty() else WATER.merged(water, true)
 
 
+## The land's shape as it is now (its path and creek), to tell one land from another (LandCache).
+static func shape() -> Array:
+	return [_path, _water]
+
+
 ## The noise picture as the shaders read it.
 static func noise_map() -> Texture2D:
 	return load(MAP) as Texture2D

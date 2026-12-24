@@ -2,10 +2,10 @@ class_name FightSound
 extends Node
 ## The fight's music and sounds, added to a BattleScreen by FightSound.attach (one call in
 ## BattleScreen.begin, so the fight code stays about fighting). It starts the fight music (the gym
-## piece for a gym fight), plays a sound for each hit, heal, dodge and faint as the Battle says them
-## (Battle.said), the Tamer Ball's throw, landing, rocks and break-out in time with the ball on
+## piece for a gym fight), plays a sound for each heal and dodge as the screen tells them
+## (BattleScreen.line_shown), for each hit as it lands and its faint after it, the Tamer Ball's throw, landing, rocks and break-out in time with the ball on
 ## screen, a blip for each new line of text, and when the end card shows the jingle for the win, the catch or
-## the badge, then one for each level-up and evolution.
+## the badge, then one for the level-ups and one for the evolutions. A new fight stops the last one's jingles.
 ## Whoever opened the fight puts its own music back afterwards (StoryMusic in Story Mode).
 ##
 ## The anime fight's moments (for the fight screen and the catch game; each plays on the Sfx bus, so the
@@ -23,11 +23,12 @@ extends Node
 ## - FightSound.entrance() (a titan bursts in), versus() (the VERSUS slam), power_move() (a power move's
 ##   cutscene), heartbeat(), beat_good(), beat_miss() (the catch game's beats), catch_lock() (caught!),
 ##   shout() (a tamer's battle cry) and villain_laugh().
+##   FightShows calls the first three, the shout and the laugh.
 ## - Played on their own here, so do not call them too: the super-effective sting with a super hit, and
 ##   the ball's throw, opening, shutting, rocks and break-out (read from BattleScreen._throw and _outcome). A catch game that
 ##   does not use those clocks calls FightSound.break_free() itself.
 
-## Seconds after the hit before a fainting titan's sound, so the two do not land on top of each other.
+## Seconds after the hit landed before a fainting titan's sound, so the two do not land on top of each other.
 const FAINT_DELAY: float = 0.35
 ## Seconds into the throw (BallThrow's timeline) when the ball lands, and the rocks start.
 const LANDS_AT: float = BallThrow.FLY + BallThrow.TAKE_IN + BallThrow.DROP * BallThrow.LANDS
@@ -65,6 +66,8 @@ var _throw_seen: float = -1.0
 ## For each hit still to be shown, as it was decided: [was it guarded, did it wear the titan out].
 ## The screen shows it later (BattleScreen.line_shown), when a lost fight has already healed the team.
 var _hits: Array[Array] = []
+## Hits the screen has told whose shot is still on its way: [their sounds, did it wear the titan out].
+var _landing: Array[Array] = []
 var _outcome_seen: float = -1.0
 var _ended: bool = false
 var _text: String = ""
@@ -82,6 +85,7 @@ static func attach(fight_screen: BattleScreen) -> FightSound:
 
 func _ready() -> void:
 	audio = GameAudio.of(self)
+	audio.stop_jingles()  # the last fight's, when this one starts soon after it
 	var wait: bool = screen.get(&"kicks_music") == true
 	audio.music(piece_for(screen.battle), wait)
 	if not wait:
@@ -108,17 +112,12 @@ func _on_said(text: String, who: String) -> void:
 		var hit: Array = _hits.pop_front() if not _hits.is_empty() else [who == "me" and battle.guarding, not target.is_up()]
 		var guarded: bool = hit[0]
 		var worn_out: bool = hit[1]
+		var sounds: Array[String] = ["guard" if guarded else "hit"]
 		if text.ends_with("Super!"):
-			audio.sfx("super_hit")
-			audio.sfx("super_sting")
+			sounds = ["super_hit", "super_sting"]
 		elif text.ends_with("Weak..."):
-			audio.sfx("weak_hit")
-		elif guarded:
-			audio.sfx("guard")
-		else:
-			audio.sfx("hit")
-		if worn_out:
-			_due.append([FAINT_DELAY, "faint"])
+			sounds = ["weak_hit"]
+		_landing.append([sounds, worn_out])
 	elif text.begins_with("+"):
 		audio.sfx("heal")
 	elif text == "Dodged!" or text == "COUNTER!":
@@ -139,6 +138,14 @@ func _process(delta: float) -> void:
 		if entry[0] <= 0.0:
 			_due.erase(entry)
 			audio.sfx(entry[1])
+	# A line tells of its hit as the move leaves; it is heard once nothing flies any more: it has landed.
+	if not _landing.is_empty() and not screen.fx.shot_flying():
+		for hit: Array in _landing:
+			for sound: String in hit[0]:
+				audio.sfx(sound)
+			if hit[1]:
+				_due.append([FAINT_DELAY, "faint"])
+		_landing.clear()
 	var battle: Battle = screen.battle
 	if battle.guarding and not _was_guarding:
 		audio.sfx("guard")
@@ -192,8 +199,13 @@ func _crossed(before: float, mark: float, now: float) -> bool:
 func _play_end(battle: Battle) -> void:
 	if JINGLE_OF.has(battle.outcome):
 		audio.jingle(JINGLE_OF[battle.outcome])
+	# One tune for all that grew and one for all that evolved: one each lasted into the next fight.
+	var tunes: Array[String] = []
 	for line: String in battle.growth:
-		audio.jingle("evolve" if line.contains(" evolved into ") else "level_up")
+		var tune: String = "evolve" if line.contains(" evolved into ") else "level_up"
+		if not tunes.has(tune):
+			tunes.append(tune)
+			audio.jingle(tune)
 
 
 ## The music for `battle`: the villain tune for a trainer fight against Hackeen, Hackerlord or Darklord

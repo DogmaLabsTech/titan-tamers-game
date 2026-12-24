@@ -18,6 +18,8 @@ const APP_ID: String = "titan-tamers-home"
 const MIN_API: int = 2
 const REQUEST_TIMEOUT: float = 4.0
 const DRAWING_TIMEOUT: float = 30.0
+## A frame counts for at most this much of a request's time (seconds).
+const LONGEST_FRAME: float = 0.25
 ## The server's replies are a few hundred bytes; anything bigger is not it.
 const REPLY_LIMIT: int = 64 * 1024
 ## Hosts plain HTTP may go to (this computer only: the tests' fake server).
@@ -49,9 +51,9 @@ static func is_allowed_url(url: String) -> bool:
 
 
 ## The server's /health as {api, [daily_cap], [remaining_today]}, or {} when the real home server
-## is not there (away, a timeout, another app answering).
-func health() -> Dictionary:
-	var reply: Dictionary = await _request("/health", HTTPClient.METHOD_GET, "", REQUEST_TIMEOUT)
+## is not there (away, a timeout, another app answering). Tests give it less time.
+func health(timeout: float = REQUEST_TIMEOUT) -> Dictionary:
+	var reply: Dictionary = await _request("/health", HTTPClient.METHOD_GET, "", timeout)
 	if reply.is_empty() or int(reply["status"]) != 200:
 		return {}
 	var body: Variant = DrawingRules.parse_json(str(reply["body"]))
@@ -111,8 +113,8 @@ static func is_count(v: Variant) -> bool:
 func _request(path: String, method: HTTPClient.Method, body: String, timeout: float) -> Dictionary:
 	if not is_allowed_url(base_url) or not is_inside_tree():
 		return {}
-	var http := HTTPRequest.new()
-	http.timeout = timeout
+	var http := PatientRequest.new()
+	http.patience = timeout
 	http.use_threads = false
 	# Never follow a redirect: the drawing would be sent again to wherever it points.
 	http.max_redirects = 0
@@ -130,3 +132,17 @@ func _request(path: String, method: HTTPClient.Method, body: String, timeout: fl
 	if int(done[0]) != HTTPRequest.RESULT_SUCCESS:
 		return {}
 	return {"status": int(done[1]), "body": (done[3] as PackedByteArray).get_string_from_utf8()}
+
+
+## A request that gives up after `patience` seconds of play. HTTPRequest's own timeout counts a frame however long it
+## was: when the game stood still for a while (a big place loads, a tablet wakes up) the server would look away,
+## though its answer is there and only waits to be read.
+class PatientRequest extends HTTPRequest:
+	var patience: float
+
+	func _process(delta: float) -> void:
+		patience -= minf(delta, LONGEST_FRAME)
+		if patience <= 0.0:
+			set_process(false)
+			cancel_request()
+			request_completed.emit(RESULT_TIMEOUT, 0, PackedStringArray(), PackedByteArray())

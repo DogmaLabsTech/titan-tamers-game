@@ -105,6 +105,8 @@ func _build_ui() -> void:
 	prompt.focus_mode = Control.FOCUS_NONE
 	prompt.custom_minimum_size = Vector2(420.0, float(GameTheme.BUTTON_MIN_HEIGHT))
 	prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 60)
+	if ThumbPlace.wanted(self):
+		ThumbPlace.put(prompt, 0)
 	prompt.visible = false
 	prompt.pressed.connect(open_panel)
 	layer.add_child(prompt)
@@ -164,11 +166,14 @@ func sign_spot() -> Vector3:
 
 
 ## True when the tamer stands by the signpost, free to travel (outdoors, on foot or riding, nothing
-## else going on).
+## else going on, no one near to talk to: Talk stands on the same spot, and the accept button talks).
 func at_sign() -> bool:
 	if panel.visible or not _going.is_empty() or doors.trip != BuildingDoors.Trip.OUTSIDE or tamer.held:
 		return false
 	if life.fight != null or life.panel.visible or life.shop.visible or life.meeting():
+		return false
+	var story: StoryLife = screen.get_node_or_null("StoryLife") as StoryLife
+	if story != null and not story.near.is_empty():
 		return false
 	var feet: Vector3 = tamer.global_position
 	var sign: Vector3 = sign_spot()

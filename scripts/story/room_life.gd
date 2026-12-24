@@ -78,6 +78,8 @@ func _ready() -> void:
 	_prompt.focus_mode = Control.FOCUS_NONE
 	_prompt.custom_minimum_size = Vector2(320.0, float(GameTheme.BUTTON_MIN_HEIGHT))
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 60)
+	if ThumbPlace.wanted(self):
+		ThumbPlace.put(_prompt, 0)
 	_prompt.visible = false
 	_prompt.pressed.connect(accept)
 	layer.add_child(_prompt)

@@ -36,6 +36,7 @@
 		"thistle": {
 			"name": "Old Thistle", "where": "town", "at": [12.6, 8.6], "face": 90, "model": "healer", "tint": "#a58bc4",
 			"lines": [
+				{"if": ["badge:tide"], "say": ["The harbour lamp shines bright again! Was that you?", "My, my. What a tamer you are."]},
 				{"if": ["badge:first"], "say": ["Shellport's harbour lamp keeps flickering.", "Strange static. I don't like it."]},
 				{"say": ["Wild titans are grumpy lately.", "Some say it is static from the crests. Hmm."]}
 			]
@@ -83,10 +84,10 @@
 	},
 	"steps": [
 		{"until": "met_rowan", "goal": "Talk to Grandpa Rowan"},
-		{"until": "first_catch", "goal": "Go through the north gate and catch a titan"},
+		{"until": ["first_catch", "badge:first"], "goal": "Go through the north gate and catch a titan"},
 		{"until": ["beat_juno", "badge:first"], "goal": "Your friend Juno wants a fight in Whisper Meadow"},
 		{"until": "badge:first", "goal": "Beat Hazel at the gym for the Sprout Badge"},
-		{"until": "ch1_done", "goal": "Show Grandpa Rowan your badge at home"}
+		{"until": ["ch1_done", "badge:tide"], "goal": "Show Grandpa Rowan your badge at home"}
 	],
 	"triggers": [
 		{"on": "open", "if": ["!met_rowan", "!badge:first", "!team:2"], "do": "welcome"},

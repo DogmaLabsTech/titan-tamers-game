@@ -124,6 +124,15 @@ func rooms_play_the_town() -> void:
 	await steps(3)
 
 
+## Shows the news on the screen and waits for its hit to land: it is heard then. (The blip of its line is left out.)
+func the_hit_lands() -> void:
+	fight().refresh()
+	await until(func() -> bool: return not fight().fx.shot_flying(), "the hit to land")
+	await steps(1)
+	while heard.has("text_blip"):
+		heard.erase("text_blip")
+
+
 func start_wild_fight(level: int = 3) -> void:
 	# These fights start without meeting a wild titan, so none may roam while they run (one that
 	# walks into the waiting tamer mid-fight leaves engine errors in the log when the fight closes).
@@ -149,13 +158,13 @@ func a_wild_fight_and_its_sounds() -> void:
 	battle.phase = Battle.Phase.DODGE
 	battle.incoming = neutral
 	battle.dodge(-1.0)
-	fight().refresh()  # its sound comes as the screen shows the line
+	await the_hit_lands()
 	check(heard == ["hit"], "a plain hit (heard %s)" % [heard])
 	heard.clear()
 	battle.phase = Battle.Phase.DODGE
 	battle.guarding = true
 	battle.dodge(-1.0)
-	fight().refresh()  # its sound comes as the screen shows the line
+	await the_hit_lands()
 	check(heard == ["guard"], "a guarded hit clangs (heard %s)" % [heard])
 	var foe_type: String = battle.foe().species.type
 	for pair: Array in [[1.5, "super_hit"], [0.75, "weak_hit"]]:
@@ -167,7 +176,7 @@ func a_wild_fight_and_its_sounds() -> void:
 			continue
 		heard.clear()
 		battle._hit_foe(1, 1, move_type)
-		fight().refresh()
+		await the_hit_lands()
 		check(heard.has(pair[1]), "%s (heard %s)" % [pair[1], heard])
 	heard.clear()
 	battle.mine().hurt = 5

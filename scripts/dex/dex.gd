@@ -7,6 +7,9 @@ extends SectionScreen
 ## (move the highlight, A or Enter opens, B or Escape closes the detail view, then goes back).
 
 const CELL_SIZE: Vector2 = Vector2(248.0, 248.0)
+## Six in a row on a narrower page (the 11-inch iPad and the mini): the cards come down in size, to this at the least.
+const SNUG: float = 196.0
+const SNUG_COLUMNS: int = 6
 ## The room kept over and under the highlighted card.
 const ROOM_ROUND: float = 24.0
 ## How deep the soft edge is the cards go under.
@@ -16,6 +19,8 @@ const DRAG_START: float = 24.0
 
 ## A card per titan, in grid order.
 var cells: Array[DexCard] = []
+## How big the cards are now (CELL_SIZE, or down to SNUG).
+var cell_size: Vector2 = CELL_SIZE
 var _caught: Dictionary[String, bool] = {}
 ## The finger scrolling the grid: its index (-1 when none), where it went down, the scroll then,
 ## and whether it moved far enough to count as a scroll.
@@ -155,7 +160,7 @@ func _rest_grid() -> void:
 
 ## Makes the pictures of the cards that are on the page, or nearly.
 func _wake_cards() -> void:
-	var seen: Rect2 = scroll.get_global_rect().grow_individual(0.0, CELL_SIZE.y, 0.0, CELL_SIZE.y)
+	var seen: Rect2 = scroll.get_global_rect().grow_individual(0.0, cell_size.y, 0.0, cell_size.y)
 	for cell: DexCard in cells:
 		if cell.picture == null and seen.intersects(cell.get_global_rect()):
 			cell.wake()
@@ -178,12 +183,19 @@ func _show_hints(_kind: String = "") -> void:
 	_hints.show_for(GameInput.of(self).last_kind, acts, tip)
 
 
-## As many columns as fit the two pages (4 on the iPad, 6 on 16:9). The d-pad follows them (_link_cards).
+## As many columns as fit the two pages (4 on the 13-inch iPad, 6 on the other iPads and on 16:9). The d-pad follows them (_link_cards).
 func _fit_columns() -> void:
 	var margin: Control = grid.get_parent() as Control
 	var room: float = scroll.size.x - margin.get_theme_constant("margin_left") - margin.get_theme_constant("margin_right") \
 			- scroll.get_v_scroll_bar().size.x
-	grid.columns = DexGrid.most_columns(room, CELL_SIZE.x)
+	var wide: float = CELL_SIZE.x
+	if DexGrid.most_columns(room, wide) < SNUG_COLUMNS and DexGrid.most_columns(room, SNUG) >= SNUG_COLUMNS:
+		wide = DexGrid.widest_card(room, SNUG_COLUMNS)
+	if wide != cell_size.x:
+		cell_size = Vector2(wide, wide)
+		for card: DexCard in cells:
+			card.take_room(cell_size)
+	grid.columns = DexGrid.most_columns(room, wide)
 	_link_cards()
 	_wake_cards.call_deferred()
 
@@ -247,7 +259,7 @@ func _link_cards() -> void:
 ## Brings a card into sight, with room for its ring. seconds: how long the page takes to get there.
 func _bring_into_sight(cell: DexCard, seconds: float) -> void:
 	var top: float = cell.position.y + grid.position.y
-	var least: int = ceili(top + CELL_SIZE.y + ROOM_ROUND - scroll.size.y)
+	var least: int = ceili(top + cell_size.y + ROOM_ROUND - scroll.size.y)
 	var most: int = floori(top - ROOM_ROUND)
 	var to: int = clampi(scroll.scroll_vertical, least, maxi(least, most))
 	if _glide != null:

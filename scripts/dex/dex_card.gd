@@ -14,6 +14,9 @@ var chosen: bool = false
 var photo: DexPhoto
 var picture: TextureRect
 var _window: Control
+var _name: Label
+var _name_size: int = 28
+var _stamp: Panel
 var _hovered: bool = false
 var _was_picked: bool = false
 
@@ -25,7 +28,6 @@ static func make(of: GameTitans.Titan, is_caught: bool, room: Vector2, number: i
 	card.caught = is_caught
 	card.chosen = is_chosen
 	card.set_meta("titan", of.id)
-	card.custom_minimum_size = room
 	card.focus_mode = Control.FOCUS_ALL
 	card._build(room, number, name_size)
 	return card
@@ -33,7 +35,6 @@ static func make(of: GameTitans.Titan, is_caught: bool, room: Vector2, number: i
 
 func _build(room: Vector2, number: int, name_size: int) -> void:
 	if caught:
-		material = MenuLook.painted(room.y)
 		var kind: String = "chosen" if chosen else "paper"
 		add_theme_stylebox_override("normal", MenuLook.paper(kind))
 		add_theme_stylebox_override("hover", MenuLook.paper("chosen" if chosen else "bright"))
@@ -65,8 +66,9 @@ func _build(room: Vector2, number: int, name_size: int) -> void:
 	label.offset_right = -EDGE
 	label.offset_top = -(line + (11.0 if small else 17.0))
 	label.offset_bottom = -(11.0 if small else 17.0)
-	label.add_theme_font_size_override("font_size", DexBook.fitting_font_size(label.text, room.x - EDGE * 2.0 - 2.0, name_size, 17))
 	add_child(label)
+	_name = label
+	_name_size = name_size
 	if number > 0:
 		var tag: Label = MenuLook.ink("Number", "%d" % number, 23, MenuLook.PAPER_BRIGHT if caught else DexLook.PENCIL)
 		# (An outline, so it reads over the picture: ink on a photo, paper on a shape.)
@@ -76,8 +78,19 @@ func _build(room: Vector2, number: int, name_size: int) -> void:
 		add_child(tag)
 	if caught and not small:
 		var stamp: Panel = DexLook.stamp(species.type)
-		stamp.position = Vector2(room.x - 40.0, -7.0)
 		add_child(stamp)
+		_stamp = stamp
+	take_room(room)
+
+
+## Another size (the page got wider or narrower): what does not stretch with the card by itself.
+func take_room(room: Vector2) -> void:
+	custom_minimum_size = room
+	if caught:
+		material = MenuLook.painted(room.y)
+	_name.add_theme_font_size_override("font_size", DexBook.fitting_font_size(_name.text, room.x - EDGE * 2.0 - 2.0, _name_size, 17))
+	if _stamp != null:
+		_stamp.position = Vector2(room.x - 40.0, -7.0)
 
 
 func _ready() -> void:

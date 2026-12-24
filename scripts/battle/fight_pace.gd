@@ -103,10 +103,10 @@ func _speed(delta: float) -> float:
 	return WAIT_SPEED if _only_waiting() else 1.0
 
 
-## Between turns, with everything the last one started over and its lines told in the box.
+## Between turns, with everything the last one started over and its lines told in the box and read.
 func _only_waiting() -> bool:
 	var phase: Battle.Phase = fight.battle.phase
 	return (phase == Battle.Phase.ENEMY or phase == Battle.Phase.NEXT) and _landing < 0.0 \
 			and not fight.popup.visible and not fight._growth_pending() and not fight._ball_busy() \
 			and not fight.fx.acting() and not cues.busy() and fight._bars_still() \
-			and fight._later.is_empty() and fight._told < 0.0
+			and (fight.foe_may_go() if phase == Battle.Phase.ENEMY else fight.lines_read())

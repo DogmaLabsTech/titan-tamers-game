@@ -209,6 +209,8 @@ func leave_the_fight() -> void:
 	fight()._ask_run()
 	await wait_frames(4)
 	check(fight().popup.visible and fight().popup_buttons.has_node("Leave"), "the fight asks before it is left")
+	# A moment later, as a person would: at once it is the second half of a double tap.
+	await until(func() -> bool: return fight()._deaf <= 0.0, "the card to listen")
 	if fight().popup_buttons.has_node("Leave"):
 		await tap(fight().popup_buttons.get_node("Leave") as Button)
 	await end_fight()

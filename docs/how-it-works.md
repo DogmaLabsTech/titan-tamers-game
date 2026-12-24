@@ -6,9 +6,13 @@ made. New here? Start with `CONTRIBUTING.md`. All paths are from the top of the 
 Built with Godot 4.7 (GDScript, Mobile renderer). Models are made in Blender.
 
 ## Devices
-It runs on three devices that play together: the **iPad** (touch, 4:3 landscape), the **ROG Ally** (controller and
+It runs on three devices that play together: the **iPad** (touch, held sideways, 4:3 to 3:2), the **ROG Ally** (controller and
 touch screen, 16:9) and the **PC** (mouse, keyboard, maybe a controller, 16:9). The layout stretches to fit 4:3 and
 16:9 (`project.godot`, stretch aspect "expand"), and every screen works with touch, mouse, keyboard and controller.
+On the iPad the game plays sideways only, either way round (`display/window/handheld/orientation`). Its three shapes are
+in `GameTest.IPAD_SIZES`: 1366x1024 (13-inch), 1486x1024 (11-inch, Air) and 1560x1024 (mini); `tests/test_ipad_shapes.gd`
+opens every screen in each. There Story Mode's prompts (Talk, Heal, Shop, Travel) stand at the right thumb, over the bike
+button (`ThumbPlace`, `scripts/story/thumb_place.gd`), and stay at the bottom on the ROG and the PC.
 
 ## Folders
 - `project.godot`: the game's settings, the autoloads and the input actions. `default_bus_layout.tres`: the audio
@@ -191,7 +195,7 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   `tests/story/medical_stills.gd`; for the five gyms, their members and gates: `tests/story/gym_stills.gd`. Each room
   from above with its collision drawn on and the walkway widths in the log: `tests/story/capture_room_walls.gd` (usage
   at its top). `tests/story/test_room_walk_<name>.gd` walk each room by the stick from the door to every place the
-  player wants to reach and out again, with walkways at least 0.9 m wide. The day goes round in 12 minutes of play
+  player wants to reach and out again, with walkways at least 0.9 m wide. The day goes round in 12 minutes of play and keeps its hour over other screens
   (`scripts/story/day_cycle.gd`): the sun crosses the sky and the light, shadows, haze and colours follow it (blue
   noon, gold evening, soft dusk, a calm blue night lit by the moon, dawn); noon is the look test's light (`LookLight`:
   its sun, haze and grade with its soft shade curve, without its glow), and the toon-shaded tamer, bike, props and
@@ -311,7 +315,8 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   `ember`, `gale`, `star`), `bag` (item id to count, not the balls; written once it holds something), `flags`
   (the story moments passed, a list of names; written once there is one) and `place` (where the tamer stood:
   `{"area", "room", "x", "y", "z", "yaw"}`, written once the tamer has walked somewhere; a bad one stays as it was
-  until then). Code reads and changes them through
+  until then) and `kinds_had` (every species the player ever had, so the Titan-dex keeps one that grew up or was traded
+  away: `DexBook.caught_ids`). Code reads and changes them through
   `Party` (`scripts/battle/party.gd`: `has_flag`/`set_flag`, `item_count`/`add_item`/`take_item`, `buy`,
   `set_place`, `swap`/`rename`/`use_item`, then `persist()`), which merges when two copies of the game wrote the
   save: flags and badges add up, coins, balls and each item move by what this copy used or got, and this copy's

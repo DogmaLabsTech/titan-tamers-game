@@ -2,18 +2,10 @@ class_name FightSet
 extends Node3D
 ## The fight stage's live parts (FightStage.add_to makes it, named "FightSet"): the glowing fight
 ## ring on the ground, the place's particles (FightPlaces: petals, bubbles, embers, leaves or
-## stars), the spotlights on a gym arena's posts, the villain's lightning, and the backdrop that floods
-## with a move's colour behind a titan for a power move's cutscene (on BACKDROP_LAYER, which the
-## fight's own camera leaves out: BattleScreen). The entrance (FightShows) flares the ring at VERSUS
-## (pulse_ring) and sweeps a gym's spotlights while the leader is named (sweep_spots). show_backdrop()
-## is not used: the fight has one camera, which leaves BACKDROP_LAYER out, and a power move's
-## cutscene floods its own backdrop (FightFx.show_backdrop).
+## stars), the spotlights on a gym arena's posts, the villain's lightning. The entrance
+## (FightShows) flares the ring at VERSUS (pulse_ring) and sweeps a gym's spotlights while the leader is
+## named (sweep_spots).
 
-## Render layers: the place (every camera), the cutscene backdrop (the cutscene camera only: the
-## fight's camera takes it out of its cull mask, as Camera3D's default mask has every layer; the
-## backdrop is also hidden until show_backdrop()).
-const PLACE_LAYER: int = 1
-const BACKDROP_LAYER: int = 4
 ## The ring: an oval round the middle of the two titans, half its length (from one to the other) and width (m).
 const RING_HALF: Vector2 = Vector2(3.85, 2.75)
 ## How long the ring's flare takes to settle (s of the fight's clock).
@@ -49,28 +41,6 @@ const WEATHER_SHADER: String = "res://assets/battle/arena/fight_weather.gdshader
 ## Which shape a kind of particle has (fight_weather.gdshader).
 const WEATHER_SHAPES: Dictionary[String, int] = {"petals": 0, "leaves": 1, "bubbles": 2, "embers": 3, "stars": 4, "sparks": 4}
 
-const BACKDROP_SHADER: String = """
-shader_type spatial;
-render_mode unshaded, cull_disabled;
-uniform vec4 colour : source_color = vec4(1.0, 0.4, 0.2, 1.0);
-uniform vec4 deep : source_color = vec4(0.4, 0.05, 0.05, 1.0);
-uniform float kick = 0.0;
-float hash(float n) { return fract(sin(n) * 43758.5453); }
-void fragment() {
-	vec2 p = UV * 2.0 - 1.0;
-	p.x *= 1.8;
-	float r = length(p);
-	float a = atan(p.y, p.x);
-	float lane = floor((a / 6.28318 + 0.5) * 90.0);
-	float speed = 1.5 + hash(lane) * 2.0;
-	float streak = fract(r * 0.6 - TIME * speed + hash(lane + 7.0));
-	float line = step(0.82, hash(lane * 3.1)) * smoothstep(0.55, 1.0, streak) * smoothstep(0.15, 0.5, r);
-	vec3 base = mix(colour.rgb * 1.4, deep.rgb, smoothstep(0.0, 1.6, r));
-	vec3 c = base + vec3(1.0) * line * 0.8 + vec3(1.0, 1.0, 0.9) * smoothstep(0.45, 0.0, r) * 0.9;
-	ALBEDO = c * (1.0 + kick * 1.5);
-}
-"""
-
 ## A spotlight's pool of light on the ground (radius, m).
 const SPOT_POOL: float = 1.6
 ## The beam: brightest at the lamp, fading toward the ground, soft at its sides.
@@ -103,7 +73,6 @@ static var _dot: GradientTexture2D
 
 var ring: MeshInstance3D
 var weather: CPUParticles3D
-var backdrop: MeshInstance3D
 var spotlights: Array[Node3D] = []
 ## The villain's lightning (null elsewhere): the far bolt and the flash light.
 var bolt: MeshInstance3D
@@ -113,7 +82,6 @@ var flash: DirectionalLight3D
 var mine_at: Vector3
 var foe_at: Vector3
 var _ring_material: ShaderMaterial
-var _backdrop_material: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 ## The spotlights' sweep and the ring's flare: seconds in (below 0 when not playing).
 var _sweep_t: float = -1.0
@@ -134,7 +102,6 @@ static func make(mine: Vector3, foe: Vector3, ring_colour: Color, ring_y: float,
 	set_node._rng.seed = 1215
 	set_node._build_ring(ring_colour, ring_y)
 	set_node._build_weather(str(weather_look[0]), weather_look[1], weather_look[2])
-	set_node._build_backdrop()
 	return set_node
 
 
@@ -227,30 +194,12 @@ func _build_weather(kind: String, from: Color, to: Color) -> void:
 	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
 	fade.offsets = PackedFloat32Array([0.0, 0.12, 0.8, 1.0])
 	weather.color_ramp = fade
-	weather.layers = PLACE_LAYER
 	weather.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(weather)
 
 
 func weather_kind_colour() -> Color:
 	return weather.color_initial_ramp.colors[0]
-
-
-func _build_backdrop() -> void:
-	backdrop = MeshInstance3D.new()
-	backdrop.name = "CutsceneBackdrop"
-	var quad := QuadMesh.new()
-	quad.size = Vector2(60.0, 34.0)
-	backdrop.mesh = quad
-	_backdrop_material = ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = BACKDROP_SHADER
-	_backdrop_material.shader = shader
-	backdrop.material_override = _backdrop_material
-	backdrop.layers = BACKDROP_LAYER
-	backdrop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	backdrop.visible = false
-	add_child(backdrop)
 
 
 ## A soft pool of light on the ground at `at`, `reach` m out, in `colour`: drawn, not lit (a lamp each would shade the
@@ -375,26 +324,6 @@ func finish_all() -> void:
 	_pulse_t = -1.0
 	aim_spots()
 	_ring_material.set_shader_parameter(&"pulse", 0.0)
-
-
-## Puts the flooded backdrop `far` metres behind `subject` as seen from `eye`, facing the eye, in
-## `colour` (a move's type colour).
-func show_backdrop(eye: Vector3, subject: Vector3, colour: Color, far: float = 9.0) -> void:
-	_backdrop_material.set_shader_parameter(&"colour", colour)
-	_backdrop_material.set_shader_parameter(&"deep", colour.darkened(0.75))
-	var dir: Vector3 = (subject - eye).normalized()
-	backdrop.position = subject + dir * far
-	backdrop.transform = backdrop.transform.looking_at(eye, Vector3.UP)
-	backdrop.rotate_object_local(Vector3.UP, PI)
-	backdrop.visible = true
-
-
-func kick_backdrop(amount: float) -> void:
-	_backdrop_material.set_shader_parameter(&"kick", amount)
-
-
-func hide_backdrop() -> void:
-	backdrop.visible = false
 
 
 ## The villain's storm: a far lightning bolt every few seconds and a purple-white flash over the

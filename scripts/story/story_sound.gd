@@ -177,7 +177,7 @@ func heard() -> Dictionary[StringName, float]:
 	for tag: StringName in _players:
 		var node: Node = _players[tag]
 		if node.get(&"playing") and not node.get(&"stream_paused"):
-			var level: float = _gains[tag] * _master()
+			var level: float = _gains[tag] * volume_now()
 			if level > 0.0:
 				out[tag] = level
 	return out
@@ -188,15 +188,17 @@ func gust_now() -> float:
 	return _gust
 
 
-func _master() -> float:
-	return 0.0 if muted else clampf(volume, 0.0, 1.0)
+## Story Mode's own volume now: none while muted, or while a fight covers the world (BattleLife hides World).
+func volume_now() -> float:
+	var world: Node3D = get_parent() as Node3D
+	return 0.0 if muted or (world != null and not world.visible) else clampf(volume, 0.0, 1.0)
 
 
 ## Sets `tag`'s loudness (linear, before the volume setting); a loop too quiet to hear pauses.
 func _set_gain(tag: StringName, gain: float) -> void:
 	_gains[tag] = gain
 	var node: Node = _players[tag]
-	var level: float = gain * _master()
+	var level: float = gain * volume_now()
 	node.set(&"volume_db", linear_to_db(maxf(level, 0.00001)))
 	if tag in [&"birds", &"wind", &"water", &"river", &"leaves", &"tyres", &"freewheel"]:
 		node.set(&"stream_paused", level < SILENT)

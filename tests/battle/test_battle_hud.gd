@@ -27,6 +27,7 @@ func run() -> void:
 	await a_press_is_answered()
 	await the_line_shows_who_it_is_about()
 	await the_end_card_says_what_happened()
+	await a_rematch_wins_no_badge()
 	await a_tap_after_the_foes_hit()
 	await the_dizzy_question_waits()
 	every_face_is_framed()
@@ -234,18 +235,27 @@ func only_a_controller_gets_the_ring() -> void:
 	check(is_equal_approx(float(tile.slab.look.get_shader_parameter("rim_width")), 5.0), "a controller's highlight does")
 
 
-## The box does not tell a hit before it lands, and lines keep their order.
+## The box does not tell a hit before it lands, what follows waits until the hit could be read, and lines
+## keep their order.
 func a_hit_is_told_when_it_lands() -> void:
 	await open(["cinderpup"])
 	fight.set_process(false)
 	fight._say_line("Zorb uses Flame Breath!", fight.battle.mine())
 	fight._say_line("Super hit! Quix loses 9.", null, 0.5)
 	fight._say_line("Quix is dizzy!")
+	fight.log_box.visible = true
 	check(fight.message.get_parsed_text().ends_with("Zorb uses Flame Breath!"), "the move is told, its hit not yet (%s)" % fight.message.get_parsed_text())
 	fight._tell(0.3)
 	check(not fight.message.text.contains("loses"), "nor on its way")
 	fight._tell(0.3)
-	check(fight.message.get_parsed_text() == "Super hit! Quix loses 9.\nQuix is dizzy!", "then it is, and what came after it (%s)" % fight.message.get_parsed_text())
+	check(fight.message.get_parsed_text().ends_with("Super hit! Quix loses 9."), "then it is, by itself (%s)" % fight.message.get_parsed_text())
+	fight._tell(0.5)  # all its letters
+	fight._tell(BattleScreen.read_time("Super hit! Quix loses 9.") - 0.05)
+	check(fight.message.get_parsed_text().ends_with("Super hit! Quix loses 9.") and not fight.lines_read(), "it stands until it could be read")
+	fight._tell(0.05)
+	fight._tell(0.05)
+	check(fight.message.get_parsed_text() == "Super hit! Quix loses 9.\nQuix is dizzy!", "then comes what followed it (%s)" % fight.message.get_parsed_text())
+	check(BattleScreen.read_time("A") < BattleScreen.read_time("Super hit! Quix loses 9.") and BattleScreen.read_time("A long line, ".repeat(20)) == BattleScreen.READ_MOST, "a longer line stands longer, to a limit")
 	fight.set_process(true)
 
 
@@ -333,6 +343,19 @@ func the_end_card_says_what_happened() -> void:
 		check(fight.popup_title.text.begins_with(case[1]), "%s with an evolution: \"%s\"" % [case[0], fight.popup_title.text])
 		if case[0] == "won":
 			check(fight.popup_text.text == "Meet Blazehound, level 6!\nCinderpup is now level 6.", "a namesake's level-up is still told (%s)" % fight.popup_text.text)
+
+
+## Beating a gym again wins the fight, not the badge a second time.
+func a_rematch_wins_no_badge() -> void:
+	for title: String in ["You won the badge!", "You won!"]:
+		await open(["blazehound"])
+		fight.set_process(false)
+		fight.battle.gym_data = GameGyms.of(GameGyms.FIRST)
+		if title == "You won!":
+			fight.battle.party.badges.append(str(fight.battle.gym_data["badge"]))
+		fight.battle._finish("badge")
+		fight._show_end()
+		check(fight.popup_title.text == title, "%s gym win: \"%s\"" % ["a first" if title.contains("badge") else "a second", fight.popup_title.text])
 
 
 ## With the cutscenes, as the player sees it: a tap while the foe's hit still flies tells nothing early

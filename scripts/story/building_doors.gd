@@ -107,6 +107,8 @@ func is_inside() -> bool:
 func _physics_process(delta: float) -> void:
 	if tamer == null:
 		return
+	if trip in [Trip.OUTSIDE, Trip.INSIDE] and tamer.held and tamer.held_push == Vector2.ZERO:
+		return  # Held still by a talk that started in the doorway: through the door when it ends.
 	match trip:
 		Trip.OUTSIDE:
 			var through: int = door_walked_through()

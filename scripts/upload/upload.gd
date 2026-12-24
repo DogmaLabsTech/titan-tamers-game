@@ -395,6 +395,8 @@ func _paint_list() -> void:
 	(node("Home/Status") as Label).text = status_text()
 	_thumb_todo.clear()
 	var list: VBoxContainer = node("Home/ListScroll/List") as VBoxContainer
+	var highlighted: Control = get_viewport().gui_get_focus_owner()
+	var keep: NodePath = list.get_path_to(highlighted) if highlighted != null and list.is_ancestor_of(highlighted) else ^""
 	for row: Node in list.get_children():
 		if row.name != "Empty":
 			# Out of the list now, so the new rows keep their names (Drawing_<id>).
@@ -405,6 +407,8 @@ func _paint_list() -> void:
 	newest_first.reverse()
 	for i: int in newest_first.size():
 		list.add_child(_row(newest_first[i], i < THUMB_ROWS))
+	if not keep.is_empty() and list.has_node(keep):
+		(list.get_node(keep) as Control).grab_focus()
 
 
 func _row(d: Dictionary, with_thumb: bool) -> PanelContainer:
@@ -439,7 +443,26 @@ func _row(d: Dictionary, with_thumb: bool) -> PanelContainer:
 	row.add_child(words)
 	panel.add_child(row)
 	panel.add_theme_stylebox_override("panel", GameTheme.box(Color(0.12, 0.1, 0.3, 0.55), GameTheme.INK, 4))
+	# A finger may scroll the list from here, and a controller or keyboard goes from drawing to drawing to scroll it.
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	panel.focus_mode = Control.FOCUS_ALL
+	panel.draw.connect(func() -> void:
+		if panel.has_focus():
+			panel.draw_style_box(_row_ring(), Rect2(Vector2.ZERO, panel.size)))
+	panel.focus_exited.connect(panel.queue_redraw)
+	panel.focus_entered.connect(func() -> void:
+		panel.queue_redraw()
+		if not GameInput.of(self).wants_highlight():
+			panel.release_focus.call_deferred())  # A finger or a mouse needs no ring.
 	return panel
+
+
+## The highlight's ring, inside the drawing's edge (outside it the list would cut it off).
+static func _row_ring() -> StyleBoxFlat:
+	var ring: StyleBoxFlat = GameTheme.focus_ring()
+	ring.set_expand_margin_all(0.0)
+	ring.set_corner_radius_all(GameTheme.CORNER)
+	return ring
 
 
 ## Makes one waiting thumbnail per frame.

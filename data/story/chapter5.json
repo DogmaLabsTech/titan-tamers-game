@@ -21,6 +21,7 @@
 			"name": "Nova", "area": "starfall-summit", "where": "town", "at": [4.5, 9.0], "face": 90, "model": "tamer", "tint": "#a8e6ff",
 			"lines": [
 				{"if": ["juno_team"], "say": ["You and Juno are a great team!"]},
+				{"if": ["badge:star"], "say": ["You won the Star Badge? The stars are winking at you!"]},
 				{"say": ["A girl with orange hair went up the trail.", "She said she wants to fight you one more time!"]}
 			]
 		},
@@ -91,6 +92,7 @@
 	],
 	"done_goal": "Finish your Titan-dex!",
 	"triggers": [
+		{"on": "open", "if": ["beat_juno_5", "!juno_team"], "do": "juno_sends_potions"},
 		{"on": "open", "if": ["badge:star", "!got_star"], "do": "welcome_back_5"},
 		{"on": "arrive:starfall-summit", "if": ["!ch5_arrived"], "do": "ch5_arrive"},
 		{"on": "open", "if": ["place:starfall-summit", "!ch5_arrived"], "do": "ch5_arrive"},
@@ -137,6 +139,12 @@
 			"who": "juno_5",
 			"say": ["Hey, wait! Hackerlord is up here somewhere.", "Let's stop him together. A team!",
 				"Take these Big Potions. I'll keep watch on the trail!"],
+			"give": {"big-potion": 3}, "set": ["juno_team"]
+		},
+		"juno_sends_potions": {
+			"who": "juno_msg",
+			"say": [{"who": "", "text": "Ding! A message from Juno."}, "You ran off before I could give you something!",
+				"Three Big Potions! I put them in your Bag.", "We are a team now. Go, go, go!"],
 			"give": {"big-potion": 3}, "set": ["juno_team"]
 		},
 		"sol_won": {

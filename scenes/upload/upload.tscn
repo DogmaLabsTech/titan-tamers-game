@@ -1444,7 +1444,7 @@ expand_margin_top = 8.0
 expand_margin_right = 8.0
 expand_margin_bottom = 8.0
 
-[node name="Upload" type="Control" unique_id=1575514972]
+[node name="Upload" type="Control" unique_id=692022527]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
@@ -1452,7 +1452,7 @@ anchor_bottom = 1.0
 script = ExtResource("1_uvdun")
 section = "upload"
 
-[node name="Backdrop" type="TextureRect" parent="." unique_id=491495961]
+[node name="Backdrop" type="TextureRect" parent="." unique_id=291137915]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -1460,7 +1460,7 @@ mouse_filter = 2
 texture = SubResource("GradientTexture2D_6id7m")
 expand_mode = 1
 
-[node name="Title" type="Label" parent="." unique_id=1640318633]
+[node name="Title" type="Label" parent="." unique_id=1653504877]
 layout_mode = 0
 anchor_right = 1.0
 offset_top = 40.0
@@ -1470,7 +1470,7 @@ text = "Upload a Titan"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Views" type="Control" parent="." unique_id=996927101]
+[node name="Views" type="Control" parent="." unique_id=92439697]
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -1480,137 +1480,139 @@ offset_right = -40.0
 offset_bottom = -40.0
 mouse_filter = 2
 
-[node name="Home" type="VBoxContainer" parent="Views" unique_id=608915609]
+[node name="Home" type="VBoxContainer" parent="Views" unique_id=1982739296]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_constants/separation = 20
 
-[node name="Actions" type="HBoxContainer" parent="Views/Home" unique_id=642094603]
+[node name="Actions" type="HBoxContainer" parent="Views/Home" unique_id=2044316066]
 layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
 
-[node name="TakeButton" type="Button" parent="Views/Home/Actions" unique_id=1380381571]
+[node name="TakeButton" type="Button" parent="Views/Home/Actions" unique_id=1198649384]
 custom_minimum_size = Vector2(440, 150)
 layout_mode = 2
 text = "Take a picture"
 
-[node name="PickButton" type="Button" parent="Views/Home/Actions" unique_id=1728436453]
+[node name="PickButton" type="Button" parent="Views/Home/Actions" unique_id=227057322]
 custom_minimum_size = Vector2(440, 150)
 layout_mode = 2
 text = "Pick a picture"
 
-[node name="Note" type="Label" parent="Views/Home" unique_id=1883577821]
+[node name="Note" type="Label" parent="Views/Home" unique_id=1269180144]
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Status" type="Label" parent="Views/Home" unique_id=1616540090]
+[node name="Status" type="Label" parent="Views/Home" unique_id=939812044]
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="ListTitle" type="Label" parent="Views/Home" unique_id=1930840322]
+[node name="ListTitle" type="Label" parent="Views/Home" unique_id=412423597]
 layout_mode = 2
 theme_override_font_sizes/font_size = 48
 text = "My Drawings"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="ListScroll" type="ScrollContainer" parent="Views/Home" unique_id=1552656691]
+[node name="ListScroll" type="ScrollContainer" parent="Views/Home" unique_id=781396952]
 layout_mode = 2
 size_flags_vertical = 3
 follow_focus = true
 horizontal_scroll_mode = 0
+scroll_deadzone = 16
 
-[node name="List" type="VBoxContainer" parent="Views/Home/ListScroll" unique_id=2032058090]
+[node name="List" type="VBoxContainer" parent="Views/Home/ListScroll" unique_id=551914163]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 20
 
-[node name="Empty" type="Label" parent="Views/Home/ListScroll/List" unique_id=300818325]
+[node name="Empty" type="Label" parent="Views/Home/ListScroll/List" unique_id=1688373766]
 layout_mode = 2
 text = "Your drawings will show up here!"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Camera" type="VBoxContainer" parent="Views" unique_id=1373741494]
+[node name="Camera" type="VBoxContainer" parent="Views" unique_id=1316539880]
 visible = false
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_constants/separation = 20
 
-[node name="Preview" type="TextureRect" parent="Views/Camera" unique_id=812607295]
+[node name="Preview" type="TextureRect" parent="Views/Camera" unique_id=350983635]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="CameraActions" type="HBoxContainer" parent="Views/Camera" unique_id=2088307395]
+[node name="CameraActions" type="HBoxContainer" parent="Views/Camera" unique_id=1875601381]
 layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
 
-[node name="SnapButton" type="Button" parent="Views/Camera/CameraActions" unique_id=1130744020]
+[node name="SnapButton" type="Button" parent="Views/Camera/CameraActions" unique_id=505073706]
 custom_minimum_size = Vector2(440, 150)
 layout_mode = 2
 text = "Snap!"
 
-[node name="CameraCancelButton" type="Button" parent="Views/Camera/CameraActions" unique_id=626955003]
+[node name="CameraCancelButton" type="Button" parent="Views/Camera/CameraActions" unique_id=223101247]
 custom_minimum_size = Vector2(440, 150)
 layout_mode = 2
 text = "Not now"
 
-[node name="Confirm" type="VBoxContainer" parent="Views" unique_id=41802077]
+[node name="Confirm" type="VBoxContainer" parent="Views" unique_id=1767608712]
 visible = false
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_constants/separation = 20
 
-[node name="Photo" type="TextureRect" parent="Views/Confirm" unique_id=2138355906]
+[node name="Photo" type="TextureRect" parent="Views/Confirm" unique_id=1793034508]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ConfirmActions" type="HBoxContainer" parent="Views/Confirm" unique_id=225682554]
+[node name="ConfirmActions" type="HBoxContainer" parent="Views/Confirm" unique_id=1166477373]
 layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
 
-[node name="UseButton" type="Button" parent="Views/Confirm/ConfirmActions" unique_id=1859588396]
+[node name="UseButton" type="Button" parent="Views/Confirm/ConfirmActions" unique_id=948224780]
 custom_minimum_size = Vector2(440, 150)
 layout_mode = 2
 text = "Use this"
 
-[node name="RetryButton" type="Button" parent="Views/Confirm/ConfirmActions" unique_id=1810872915]
+[node name="RetryButton" type="Button" parent="Views/Confirm/ConfirmActions" unique_id=2132546387]
 custom_minimum_size = Vector2(440, 150)
 layout_mode = 2
 text = "Try again"
 
-[node name="Form" type="ScrollContainer" parent="Views" unique_id=1806366297]
+[node name="Form" type="ScrollContainer" parent="Views" unique_id=9647507]
 visible = false
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 follow_focus = true
 horizontal_scroll_mode = 0
+scroll_deadzone = 16
 
-[node name="FormBox" type="VBoxContainer" parent="Views/Form" unique_id=1384338547]
+[node name="FormBox" type="VBoxContainer" parent="Views/Form" unique_id=1007567873]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 20
 
-[node name="Top" type="HBoxContainer" parent="Views/Form/FormBox" unique_id=1388949585]
+[node name="Top" type="HBoxContainer" parent="Views/Form/FormBox" unique_id=203212772]
 layout_mode = 2
 theme_override_constants/separation = 40
 
-[node name="FormPhoto" type="TextureRect" parent="Views/Form/FormBox/Top" unique_id=228247878]
+[node name="FormPhoto" type="TextureRect" parent="Views/Form/FormBox/Top" unique_id=923406661]
 custom_minimum_size = Vector2(280, 210)
 layout_mode = 2
 size_flags_vertical = 4
@@ -1618,20 +1620,20 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="NameSection" type="VBoxContainer" parent="Views/Form/FormBox/Top" unique_id=752578249]
+[node name="NameSection" type="VBoxContainer" parent="Views/Form/FormBox/Top" unique_id=1381581336]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="NameTitle" type="Label" parent="Views/Form/FormBox/Top/NameSection" unique_id=861081646]
+[node name="NameTitle" type="Label" parent="Views/Form/FormBox/Top/NameSection" unique_id=1587503039]
 layout_mode = 2
 text = "Name"
 autowrap_mode = 3
 
-[node name="NameRow" type="HBoxContainer" parent="Views/Form/FormBox/Top/NameSection" unique_id=1792858576]
+[node name="NameRow" type="HBoxContainer" parent="Views/Form/FormBox/Top/NameSection" unique_id=1593213187]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="NameEdit" type="LineEdit" parent="Views/Form/FormBox/Top/NameSection/NameRow" unique_id=1402877900]
+[node name="NameEdit" type="LineEdit" parent="Views/Form/FormBox/Top/NameSection/NameRow" unique_id=1804603266]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -1643,43 +1645,45 @@ theme_override_colors/caret_color = Color(0.11, 0.13, 0.27, 1)
 placeholder_text = "Name it!"
 max_length = 12
 
-[node name="DiceButton" type="Button" parent="Views/Form/FormBox/Top/NameSection/NameRow" unique_id=1670644676]
+[node name="DiceButton" type="Button" parent="Views/Form/FormBox/Top/NameSection/NameRow" unique_id=1052808123]
 custom_minimum_size = Vector2(300, 120)
 layout_mode = 2
+mouse_filter = 1
 text = "Pick for me"
 
-[node name="Hint" type="Label" parent="Views/Form/FormBox/Top/NameSection" unique_id=1765529763]
+[node name="Hint" type="Label" parent="Views/Form/FormBox/Top/NameSection" unique_id=1939452510]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.18, 1)
 text = "Give it a name!"
 autowrap_mode = 3
 
-[node name="TypeSection" type="VBoxContainer" parent="Views/Form/FormBox" unique_id=1903038424]
+[node name="TypeSection" type="VBoxContainer" parent="Views/Form/FormBox" unique_id=748229363]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Views/Form/FormBox/TypeSection" unique_id=342399899]
+[node name="Title" type="Label" parent="Views/Form/FormBox/TypeSection" unique_id=1862534528]
 layout_mode = 2
 text = "Type"
 autowrap_mode = 3
 
-[node name="Hint" type="Label" parent="Views/Form/FormBox/TypeSection" unique_id=2083564268]
+[node name="Hint" type="Label" parent="Views/Form/FormBox/TypeSection" unique_id=2046211724]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.18, 1)
 text = "Pick one!"
 autowrap_mode = 3
 
-[node name="Choices" type="GridContainer" parent="Views/Form/FormBox/TypeSection" unique_id=601104904]
+[node name="Choices" type="GridContainer" parent="Views/Form/FormBox/TypeSection" unique_id=401941339]
 layout_mode = 2
 theme_override_constants/h_separation = 20
 theme_override_constants/v_separation = 20
 columns = 5
 
-[node name="TypeFire" type="Button" parent="Views/Form/FormBox/TypeSection/Choices" unique_id=1607038452]
+[node name="TypeFire" type="Button" parent="Views/Form/FormBox/TypeSection/Choices" unique_id=1703986507]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_dt3wv")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_0fhov")
 theme_override_styles/hover = SubResource("StyleBoxFlat_s2b2q")
@@ -1690,10 +1694,11 @@ toggle_mode = true
 text = "Fire"
 metadata/value = "fire"
 
-[node name="TypeWater" type="Button" parent="Views/Form/FormBox/TypeSection/Choices" unique_id=1322064297]
+[node name="TypeWater" type="Button" parent="Views/Form/FormBox/TypeSection/Choices" unique_id=280332838]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_65gmd")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_77fro")
 theme_override_styles/hover = SubResource("StyleBoxFlat_ok71y")
@@ -1704,10 +1709,11 @@ toggle_mode = true
 text = "Water"
 metadata/value = "water"
 
-[node name="TypeNature" type="Button" parent="Views/Form/FormBox/TypeSection/Choices" unique_id=908698613]
+[node name="TypeNature" type="Button" parent="Views/Form/FormBox/TypeSection/Choices" unique_id=2131259447]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_8riyi")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_i7y7i")
 theme_override_styles/hover = SubResource("StyleBoxFlat_dkid8")
@@ -1718,10 +1724,11 @@ toggle_mode = true
 text = "Nature"
 metadata/value = "nature"
 
-[node name="TypeStorm" type="Button" parent="Views/Form/FormBox/TypeSection/Choices" unique_id=332175309]
+[node name="TypeStorm" type="Button" parent="Views/Form/FormBox/TypeSection/Choices" unique_id=1450442161]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_aihdr")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_tu786")
 theme_override_styles/hover = SubResource("StyleBoxFlat_6wmye")
@@ -1732,10 +1739,11 @@ toggle_mode = true
 text = "Storm"
 metadata/value = "storm"
 
-[node name="TypeCosmic" type="Button" parent="Views/Form/FormBox/TypeSection/Choices" unique_id=1431433926]
+[node name="TypeCosmic" type="Button" parent="Views/Form/FormBox/TypeSection/Choices" unique_id=451753666]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_hjimb")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_rgbn6")
 theme_override_styles/hover = SubResource("StyleBoxFlat_6cfr8")
@@ -1746,31 +1754,32 @@ toggle_mode = true
 text = "Cosmic"
 metadata/value = "cosmic"
 
-[node name="BodySection" type="VBoxContainer" parent="Views/Form/FormBox" unique_id=463540956]
+[node name="BodySection" type="VBoxContainer" parent="Views/Form/FormBox" unique_id=529755684]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Views/Form/FormBox/BodySection" unique_id=2082342566]
+[node name="Title" type="Label" parent="Views/Form/FormBox/BodySection" unique_id=1104586730]
 layout_mode = 2
 text = "How it moves"
 autowrap_mode = 3
 
-[node name="Hint" type="Label" parent="Views/Form/FormBox/BodySection" unique_id=2087394975]
+[node name="Hint" type="Label" parent="Views/Form/FormBox/BodySection" unique_id=1854325499]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.18, 1)
 text = "Pick one!"
 autowrap_mode = 3
 
-[node name="Choices" type="GridContainer" parent="Views/Form/FormBox/BodySection" unique_id=674627498]
+[node name="Choices" type="GridContainer" parent="Views/Form/FormBox/BodySection" unique_id=1617474388]
 layout_mode = 2
 theme_override_constants/h_separation = 20
 theme_override_constants/v_separation = 20
 columns = 3
 
-[node name="BodyQuadruped" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=373195627]
+[node name="BodyQuadruped" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=1240507573]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_xtn0c")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_2ph8n")
 theme_override_styles/hover = SubResource("StyleBoxFlat_175gc")
@@ -1781,10 +1790,11 @@ toggle_mode = true
 text = "Walks on 4 legs"
 metadata/value = "quadruped"
 
-[node name="BodyBiped" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=168069018]
+[node name="BodyBiped" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=1923204551]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_fer21")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_jutui")
 theme_override_styles/hover = SubResource("StyleBoxFlat_tg6la")
@@ -1795,10 +1805,11 @@ toggle_mode = true
 text = "Stomps on 2 legs"
 metadata/value = "biped"
 
-[node name="BodyFlyer" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=1667307246]
+[node name="BodyFlyer" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=544916245]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_jo8et")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_3yxuk")
 theme_override_styles/hover = SubResource("StyleBoxFlat_l2o2h")
@@ -1809,10 +1820,11 @@ toggle_mode = true
 text = "Flies"
 metadata/value = "flyer"
 
-[node name="BodyWisp" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=1069825049]
+[node name="BodyWisp" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=1323953993]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_vndqv")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_ryaqo")
 theme_override_styles/hover = SubResource("StyleBoxFlat_gqokb")
@@ -1823,10 +1835,11 @@ toggle_mode = true
 text = "Floats"
 metadata/value = "wisp"
 
-[node name="BodySerpent" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=1514255689]
+[node name="BodySerpent" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=455393968]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_wdi8y")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_l7p0n")
 theme_override_styles/hover = SubResource("StyleBoxFlat_igdyb")
@@ -1837,10 +1850,11 @@ toggle_mode = true
 text = "Slithers"
 metadata/value = "serpent"
 
-[node name="BodyBlob" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=263201234]
+[node name="BodyBlob" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=1726889684]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_oy4y6")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_k4sq8")
 theme_override_styles/hover = SubResource("StyleBoxFlat_3wiy2")
@@ -1851,10 +1865,11 @@ toggle_mode = true
 text = "Bounces"
 metadata/value = "blob"
 
-[node name="BodyShelled" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=1623513795]
+[node name="BodyShelled" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=32400331]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_u1fuq")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_7pf6a")
 theme_override_styles/hover = SubResource("StyleBoxFlat_24364")
@@ -1865,10 +1880,11 @@ toggle_mode = true
 text = "Has a shell"
 metadata/value = "shelled"
 
-[node name="BodyTentacled" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=1302550176]
+[node name="BodyTentacled" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=382505850]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_t6tnd")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_3p0gj")
 theme_override_styles/hover = SubResource("StyleBoxFlat_8hl4g")
@@ -1879,10 +1895,11 @@ toggle_mode = true
 text = "Has tentacles"
 metadata/value = "tentacled"
 
-[node name="BodyKaiju" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=588332685]
+[node name="BodyKaiju" type="Button" parent="Views/Form/FormBox/BodySection/Choices" unique_id=73298688]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_1q4sl")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_vygpu")
 theme_override_styles/hover = SubResource("StyleBoxFlat_tkr8j")
@@ -1893,31 +1910,32 @@ toggle_mode = true
 text = "Giant kaiju"
 metadata/value = "kaiju"
 
-[node name="SizeSection" type="VBoxContainer" parent="Views/Form/FormBox" unique_id=222036855]
+[node name="SizeSection" type="VBoxContainer" parent="Views/Form/FormBox" unique_id=705248071]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Views/Form/FormBox/SizeSection" unique_id=1439400378]
+[node name="Title" type="Label" parent="Views/Form/FormBox/SizeSection" unique_id=1397772507]
 layout_mode = 2
 text = "Size"
 autowrap_mode = 3
 
-[node name="Hint" type="Label" parent="Views/Form/FormBox/SizeSection" unique_id=1498951960]
+[node name="Hint" type="Label" parent="Views/Form/FormBox/SizeSection" unique_id=567672358]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.18, 1)
 text = "Pick one!"
 autowrap_mode = 3
 
-[node name="Choices" type="GridContainer" parent="Views/Form/FormBox/SizeSection" unique_id=1588842773]
+[node name="Choices" type="GridContainer" parent="Views/Form/FormBox/SizeSection" unique_id=1700921327]
 layout_mode = 2
 theme_override_constants/h_separation = 20
 theme_override_constants/v_separation = 20
 columns = 3
 
-[node name="SizeSmall" type="Button" parent="Views/Form/FormBox/SizeSection/Choices" unique_id=1779406045]
+[node name="SizeSmall" type="Button" parent="Views/Form/FormBox/SizeSection/Choices" unique_id=1497391776]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_737xv")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_br2qy")
 theme_override_styles/hover = SubResource("StyleBoxFlat_08ru3")
@@ -1928,10 +1946,11 @@ toggle_mode = true
 text = "Small"
 metadata/value = "small"
 
-[node name="SizeMedium" type="Button" parent="Views/Form/FormBox/SizeSection/Choices" unique_id=1727745833]
+[node name="SizeMedium" type="Button" parent="Views/Form/FormBox/SizeSection/Choices" unique_id=986845140]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_5d1oq")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_ki1ms")
 theme_override_styles/hover = SubResource("StyleBoxFlat_1t75r")
@@ -1942,10 +1961,11 @@ toggle_mode = true
 text = "Medium"
 metadata/value = "medium"
 
-[node name="SizeBig" type="Button" parent="Views/Form/FormBox/SizeSection/Choices" unique_id=1658351097]
+[node name="SizeBig" type="Button" parent="Views/Form/FormBox/SizeSection/Choices" unique_id=1931848759]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
 theme_override_styles/normal = SubResource("StyleBoxFlat_bsj8n")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_fscu7")
 theme_override_styles/hover = SubResource("StyleBoxFlat_56lrh")
@@ -1956,19 +1976,19 @@ toggle_mode = true
 text = "Big"
 metadata/value = "big"
 
-[node name="MovesSection" type="VBoxContainer" parent="Views/Form/FormBox" unique_id=747696950]
+[node name="MovesSection" type="VBoxContainer" parent="Views/Form/FormBox" unique_id=1097744240]
 layout_mode = 2
 
-[node name="MovesTitle" type="Label" parent="Views/Form/FormBox/MovesSection" unique_id=668168057]
+[node name="MovesTitle" type="Label" parent="Views/Form/FormBox/MovesSection" unique_id=146977784]
 layout_mode = 2
 text = "Moves (if you like)"
 autowrap_mode = 3
 
-[node name="MoveRow" type="HBoxContainer" parent="Views/Form/FormBox/MovesSection" unique_id=1498808718]
+[node name="MoveRow" type="HBoxContainer" parent="Views/Form/FormBox/MovesSection" unique_id=146915264]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="Move1" type="LineEdit" parent="Views/Form/FormBox/MovesSection/MoveRow" unique_id=277865632]
+[node name="Move1" type="LineEdit" parent="Views/Form/FormBox/MovesSection/MoveRow" unique_id=242108613]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -1980,7 +2000,7 @@ theme_override_colors/caret_color = Color(0.11, 0.13, 0.27, 1)
 placeholder_text = "Rock Smash"
 max_length = 12
 
-[node name="Move2" type="LineEdit" parent="Views/Form/FormBox/MovesSection/MoveRow" unique_id=1769173167]
+[node name="Move2" type="LineEdit" parent="Views/Form/FormBox/MovesSection/MoveRow" unique_id=246682221]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -1992,7 +2012,7 @@ theme_override_colors/caret_color = Color(0.11, 0.13, 0.27, 1)
 placeholder_text = "Tail Swish"
 max_length = 12
 
-[node name="Move3" type="LineEdit" parent="Views/Form/FormBox/MovesSection/MoveRow" unique_id=1812427468]
+[node name="Move3" type="LineEdit" parent="Views/Form/FormBox/MovesSection/MoveRow" unique_id=337982874]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 size_flags_horizontal = 3
@@ -2004,19 +2024,20 @@ theme_override_colors/caret_color = Color(0.11, 0.13, 0.27, 1)
 placeholder_text = "Big Roar"
 max_length = 12
 
-[node name="SendButton" type="Button" parent="Views/Form/FormBox" unique_id=1725800717]
+[node name="SendButton" type="Button" parent="Views/Form/FormBox" unique_id=429559567]
 custom_minimum_size = Vector2(520, 150)
 layout_mode = 2
 size_flags_horizontal = 4
+mouse_filter = 1
 theme_override_font_sizes/font_size = 52
 text = "Send!"
 
-[node name="FormNote" type="Label" parent="Views/Form/FormBox" unique_id=1279856618]
+[node name="FormNote" type="Label" parent="Views/Form/FormBox" unique_id=118749770]
 layout_mode = 2
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="BackButton" type="Button" parent="." unique_id=648768463]
+[node name="BackButton" type="Button" parent="." unique_id=1959234810]
 custom_minimum_size = Vector2(260, 120)
 layout_mode = 0
 offset_left = 40.0

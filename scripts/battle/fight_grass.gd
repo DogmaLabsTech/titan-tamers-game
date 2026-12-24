@@ -48,7 +48,8 @@ static func plant(seed_value: int, clear: Array[Vector2], share: float = 1.0) ->
 	grass.name = "Grass"
 	for far: int in 2:
 		var squares: Dictionary[Vector2i, Array] = {}
-		for spot: Transform3D in lay_out(seed_value + far, clear, far == 1, share):
+		var lawn: Array[Transform3D] = LandCache.get_or_make(["lawn", seed_value, clear, far, share], lay_out.bind(seed_value + far, clear, far == 1, share))
+		for spot: Transform3D in lawn:
 			squares.get_or_add(Vector2i(roundi(spot.origin.x / SQUARE), roundi(spot.origin.z / SQUARE)), []).append(spot)
 		for square: Vector2i in squares:
 			var spots: Array = squares[square]

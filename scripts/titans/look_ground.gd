@@ -78,6 +78,20 @@ static func _weights(p: Vector2, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
 
 ## A MeshInstance3D named "Ground": the disc with the ground shader.
 static func make() -> MeshInstance3D:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, LandCache.get_or_make(["ground"], _arrays))
+	var material := ShaderMaterial.new()
+	material.shader = load(SHADER) as Shader
+	mesh.surface_set_material(0, LookLand.paint_shape(LookLand.paint(material)))
+	var ground := MeshInstance3D.new()
+	ground.name = "Ground"
+	ground.mesh = mesh
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return ground
+
+
+## The disc's points, normals and triangles, as ArrayMesh takes them.
+static func _arrays() -> Array:
 	var radii: PackedFloat32Array = ring_radii()
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -104,13 +118,4 @@ static func make() -> MeshInstance3D:
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var material := ShaderMaterial.new()
-	material.shader = load(SHADER) as Shader
-	mesh.surface_set_material(0, LookLand.paint_shape(LookLand.paint(material)))
-	var ground := MeshInstance3D.new()
-	ground.name = "Ground"
-	ground.mesh = mesh
-	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return ground
+	return arrays

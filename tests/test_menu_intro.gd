@@ -209,11 +209,11 @@ func controller_during_intro_skips_it() -> void:
 ## The mouse over a card grows it (with a blip), holding it down shrinks it, no ring either way.
 func mouse_hover_and_hold() -> void:
 	var card: Button = menu().front_card()
-	var hover_sound: AudioStreamPlayer = menu().get_node("HoverSound") as AudioStreamPlayer
+	var blips: int = menu().blips
 	var move := InputEventMouseMotion.new()
 	move.position = centre_of(card)
 	await send(move)
-	check(hover_sound.playing, "pointing at a card plays the hover blip")
+	check(menu().blips == blips + 1, "pointing at a card plays the hover blip")
 	await create_timer(0.3).timeout
 	check(is_equal_approx(menu().card_boost(card), MainMenu.HOVER_SCALE), "the card under the mouse grows (got %.3f)" % menu().card_boost(card))
 	check(root.gui_get_focus_owner() == null, "the mouse shows no highlight ring")
@@ -241,18 +241,31 @@ func mouse_hover_and_hold() -> void:
 ## With the real fade, a tapped card swells with its sound while the others fade, then it opens.
 func opening_a_card_plays_its_moment() -> void:
 	await bring_to_front(3)
-	router.fade_time = 0.18
+	router.fade_time = 0.5  # Longer than the game's, so there is time to look; shorter than the sound.
 	var card: Button = cards()[3]
 	var other: Button = cards()[2]
+	# Its sound is short: caught as it comes, and it counts as heard while it plays or when it has played to its end.
+	var sounds: Array[AudioStreamPlayer] = []
+	var ended: Array[bool] = [false]
+	var catch_it: Callable = func(came: Node) -> void:
+		if came.name == MainMenu.PRESS_SOUND_COPY:
+			sounds.append(came)
+			(came as AudioStreamPlayer).finished.connect(func() -> void: ended[0] = true)
+	root.child_entered_tree.connect(catch_it)
+	var heard: Callable = func() -> bool: return ended[0] or (not sounds.is_empty() and is_instance_valid(sounds[0]) and sounds[0].playing)
 	await tap(card)
-	await wait_frames(3)
-	var press_sound: AudioStreamPlayer = root.get_node_or_null(MainMenu.PRESS_SOUND_COPY) as AudioStreamPlayer
-	check(press_sound != null and press_sound.playing, "pressing a card plays its sound")
+	root.child_entered_tree.disconnect(catch_it)
+	while router.is_busy() and menu() != null and (menu().card_boost(card) <= 1.02 or other.modulate.a >= 1.0):
+		await process_frame
+	check(menu() != null, "the menu still shows while the card swells")
+	if menu() == null:
+		return
+	check(heard.call(), "pressing a card plays its sound")
 	check(menu().card_boost(card) > 1.02, "the pressed card swells (got %.3f)" % menu().card_boost(card))
 	check(other.modulate.a < 1.0, "the other cards fade (got %.2f)" % other.modulate.a)
 	await settle()
 	check(router.current == "multiplayer", "then the section opens (got %s)" % router.current)
-	check(is_instance_valid(press_sound) and press_sound.playing, "the press sound keeps playing after the menu is gone")
+	check(heard.call(), "the press sound keeps playing after the menu is gone")
 	await router.back()
 	await settle()
 	router.fade_time = 0.0
@@ -316,10 +329,13 @@ func a_tap_during_the_return_still_opens_cleanly() -> void:
 	await router.back()
 	check(menu().is_animating_tiles(), "just back on the menu, the cards are fading up")
 	check(menu().front_card() == cards()[1], "back from the Titan-dex, it is in front")
+	router.fade_time = 1.0  # Time to look, on a slow computer too.
 	await tap(cards()[1])
 	check(not menu().is_animating_tiles(), "a tap during the fade-up stops it")
-	await create_timer(0.15).timeout
-	check(cards()[0].modulate.a < 0.6, "the other cards fade out (got %.2f)" % cards()[0].modulate.a)
+	var other: Button = cards()[0]
+	while router.is_busy() and is_instance_valid(other) and other.modulate.a >= 0.6:
+		await process_frame
+	check(is_instance_valid(other) and other.modulate.a < 0.6, "the other cards fade out")
 	await settle()
 	check(router.current == "dex", "the tapped card opens (got %s)" % router.current)
 	await router.back()
@@ -344,7 +360,8 @@ func a_failed_switch_eases_back() -> void:
 	var until: int = Time.get_ticks_msec() + 2500
 	while Time.get_ticks_msec() < until:
 		await process_frame
-		biggest = maxf(biggest, absf(menu().scene_zoom() - last))
+		# (A slow computer's frame may take it further than a quick one's.)
+		biggest = maxf(biggest, absf(menu().scene_zoom() - last) / maxf(1.0, root.get_process_delta_time() / 0.04))
 		leaned = maxf(leaned, menu().scene_zoom())
 		last = menu().scene_zoom()
 	router.change_scene = real_change
@@ -431,11 +448,10 @@ func no_blip_when_the_menu_highlights_on_its_own() -> void:
 	await settle()
 	await router.back()
 	await settle()
-	var blip: AudioStreamPlayer = menu().get_node("HoverSound") as AudioStreamPlayer
 	check(root.gui_get_focus_owner() is Button, "back on the menu, a keyboard player has the highlight")
-	check(not blip.playing, "the highlight given on return makes no blip")
+	check(menu().blips == 0, "the highlight given on return makes no blip")
 	await press_key(KEY_RIGHT)
-	check(blip.playing, "moving the choice blips")
+	check(menu().blips == 1, "moving the choice blips, once (%d)" % menu().blips)
 
 
 ## A mouse press skips the intro, the window loses focus before the release: the next click works.
@@ -600,23 +616,13 @@ func a_mouse_resting_through_the_intro_grows_its_card() -> void:
 	var onto := InputEventMouseMotion.new()
 	onto.position = centre_of(card)
 	await send(onto)
-	var blip: AudioStreamPlayer = menu().get_node("HoverSound") as AudioStreamPlayer
-	blip.stop()
-	# Watched every frame: the blip is short and would be over by the end of the wait.
-	var blipped: bool = false
-	var until: int = Time.get_ticks_msec() + int((MainMenu.INTRO_TIME + 0.4) * 1000.0)
-	while Time.get_ticks_msec() < until:
-		await process_frame
-		blipped = blipped or blip.playing
+	var blips: int = menu().blips
+	await create_timer(MainMenu.INTRO_TIME + 0.4).timeout
 	check(not menu().is_intro_playing(), "the intro has ended")
 	check(menu().card_boost(card) > 1.01, "the card under the resting mouse grows once the intro ends (got %.2f)" % menu().card_boost(card))
-	check(not blipped, "the intro ending under a resting mouse plays no hover blip")
-	# And the other way round, so the watch above can see a blip at all: a real move onto a card blips.
+	check(menu().blips == blips, "the intro ending under a resting mouse plays no hover blip")
+	# And the other way round, so the count above can tell: a real move onto a card blips.
 	var next := InputEventMouseMotion.new()
 	next.position = centre_of(other)
-	blipped = false
 	await send(next)
-	for i: int in 10:
-		blipped = blipped or blip.playing
-		await process_frame
-	check(blipped, "a real mouse move onto another card does blip")
+	check(menu().blips == blips + 1, "a real mouse move onto another card does blip")

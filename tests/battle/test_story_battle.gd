@@ -123,6 +123,8 @@ func cancel_asks_and_stays_in_story() -> void:
 	check(fight() != null and fight().popup.visible, "it asks whether to run")
 	await press_button(JOY_BUTTON_B)
 	check(fight() != null and not fight().popup.visible, "B closes the question")
+	# A player is slower than this: for a moment after a card opened, a press is the second half of a double tap.
+	await until(func() -> bool: return fight()._deaf <= 0.0, "the buttons to listen")
 
 
 func a_catch() -> void:

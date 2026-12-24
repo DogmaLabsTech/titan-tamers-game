@@ -100,6 +100,7 @@ func first_run() -> void:
 	await the_world_stands_still()
 	await the_world_is_not_drawn_behind_it()
 	every_picture_is_there()
+	await the_first_page_shows_whole_names()
 	await the_tabs_turn_the_pages()
 	await the_mouse_keeps_what_it_picked()
 	await a_long_team_scrolls_by_finger()
@@ -113,6 +114,7 @@ func first_run() -> void:
 	await cancel_steps_back_one_level()
 	await the_team_by_controller()
 	await a_worn_out_titan_never_goes_in_front()
+	await a_typed_name_is_whole()
 	await renaming_by_keyboard_and_touch()
 	await items_by_mouse_and_touch()
 	await the_map_says_where_and_what()
@@ -432,6 +434,52 @@ func a_worn_out_titan_never_goes_in_front() -> void:
 	await press_button(JOY_BUTTON_START)
 
 
+func type(letters: String) -> void:
+	for letter: String in letters:
+		await send(key(OS.find_keycode_from_string(letter.to_upper()), true, letter))
+		await send(key(OS.find_keycode_from_string(letter.to_upper()), false))
+
+
+## The name page takes every letter typed, at the end of the name it has, however the player got there.
+func a_typed_name_is_whole() -> void:
+	await press_key(KEY_ESCAPE)
+	await press_key(KEY_ENTER)
+	await press_key(KEY_RIGHT)
+	await press_key(KEY_RIGHT)
+	await press_key(KEY_ENTER)
+	var page: PauseRename = top() as PauseRename
+	var had: String = page.field.text
+	check(not had.is_empty(), "the first titan has a name of its own")
+	await type("ab")
+	check(page.field.text == had + "ab", "typed letters go after the name it has (%s)" % page.field.text)
+	await press_key(KEY_BACKSPACE)
+	check(page.field.text == had + "a" and top() == page, "and Backspace deletes the last one (%s)" % page.field.text)
+	menu().close()
+	# With the mouse nothing has the highlight, so the first letter must find the field itself.
+	await press_key(KEY_ESCAPE)
+	await click(menu().main_button("Team"))
+	await click((top() as PauseTeam).rename_button)
+	page = top() as PauseRename
+	await type("a")
+	check(page.field.text == had + "a", "typing right after a click loses no letter (%s)" % page.field.text)
+	await click(page.key("Clear"))
+	await type("Fizz")
+	check(page.field.text == "Fizz", "nor after a click on a letter button (%s)" % page.field.text)
+	await click(page.key("Z"))
+	await press_key(KEY_BACKSPACE)
+	await press_key(KEY_BACKSPACE)
+	check(page.field.text == "Fiz", "Backspace after a click deletes too, each time (%s)" % page.field.text)
+	page.key("A").grab_focus()
+	await type("o")
+	check(page.field.text == "Fizo", "with the highlight on a letter button as well (%s)" % page.field.text)
+	menu().close()
+	page.field.text = ""
+	await type("w")
+	# (On a slow computer the page may be gone by now.)
+	check(focused() == null and (not is_instance_valid(page) or page.field.text.is_empty()), "a closed page takes no more letters (%s)" % focused())
+	check(party().fighters[0].nickname == had, "closed without Done, the name stays (%s)" % party().fighters[0].nickname)
+
+
 func renaming_by_keyboard_and_touch() -> void:
 	await press_key(KEY_ESCAPE)
 	await press_key(KEY_ENTER)
@@ -441,9 +489,7 @@ func renaming_by_keyboard_and_touch() -> void:
 	var page: PauseRename = top() as PauseRename
 	check(focused() == page.field, "a keyboard player types in the field")
 	page.field.text = ""
-	for letter: String in "Fizzz":
-		await send(key(OS.find_keycode_from_string(letter.to_upper()), true, letter))
-		await send(key(OS.find_keycode_from_string(letter.to_upper()), false))
+	await type("Fizzz")
 	# Backspace with the highlight on a letter deletes one, and stays on the page.
 	page.key("A").grab_focus()
 	await press_key(KEY_BACKSPACE)
@@ -581,6 +627,32 @@ func the_tabs_turn_the_pages() -> void:
 	check(top() is PauseMap and menu().tabs["Map"].button_pressed, "a click on the open one changes nothing")
 	await press_button(JOY_BUTTON_START)
 	check(not menu().is_open(), "Start closes it")
+
+
+## The titan in front on the first page: a wide name, of its own or of its kind, is written smaller, never cut off.
+func the_first_page_shows_whole_names() -> void:
+	var front: Fighter = party().fighters[0]
+	var was: Array = [front.nickname, front.species, front.level]
+	front.level = 24
+	for size: Vector2i in IPAD_SIZES + [Vector2i(1920, 1080)]:
+		root.size = size
+		await press_key(KEY_ESCAPE)
+		var home: PauseHome = top() as PauseHome
+		for text: String in LONG_NAMES + ["", "Al"]:
+			front.nickname = text
+			front.species = GameTitans.of(root).get_titan("grovecolossus")
+			home.refresh()
+			await wait_frames(3)
+			var l: Label = home.front_name
+			var pixels: int = l.get_theme_font_size("font_size")
+			var wants: float = l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x
+			check(wants <= l.size.x, "%s: %s is whole on the first page (%.0f in %.0f)" % [size, l.text, wants, l.size.x])
+			check(pixels >= 24 and (text != "Al" or pixels == 38), "%s: and big enough to read (%s, %d)" % [size, l.text, pixels])
+		menu().close()
+	root.size = BASE_SIZE
+	front.nickname = was[0]
+	front.species = was[1]
+	front.level = was[2]
 
 
 ## With the mouse the picked thing stays picked on the way to its button or its big picture, past other cards.

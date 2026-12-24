@@ -4,7 +4,8 @@ extends GameTest
 ## (never a step bigger than a frame's limit), the shadows turn with the sun, and one day ends
 ## exactly where it began. Noon is blue, the evening warm, the night calm and dark blue but never
 ## too dark to play (NIGHT_FLOOR). The house windows and the lamp posts glow at dusk and night and
-## are back to their day glow at noon, and a house that fades at night keeps its night glow.
+## are back to their day glow at noon, and a house that fades at night keeps its night glow. The hour is
+## kept over a visit to another screen, and starts over with the game (phase 2: a new run of it).
 
 const STEPS_PER_SECOND: int = 60
 ## The biggest change allowed from one frame to the next at the real speed (a 720 s day at 60
@@ -31,6 +32,8 @@ func run() -> void:
 	if screen() == null:
 		return
 	opens_in_the_morning_with_one_shadow_light()
+	if phase() == 2:
+		return
 	every_value_changes_smoothly_all_day()
 	the_real_day_runs_smoothly_and_loops()
 	the_sky_has_its_times_of_day()
@@ -41,6 +44,22 @@ func run() -> void:
 	await a_held_day_keeps_the_night_light_over_the_tamer()
 	await windows_and_lamps_light_up_at_dusk()
 	await a_house_faded_at_night_keeps_its_night_glow()
+	await the_hour_is_kept_over_a_visit_elsewhere()
+	next_phase()
+
+
+## The Titan-dex (or the packs) opened at night: it is still that night on coming back, and the clock tower does not
+## chime for it (HearthSounds rings only when an hour passes).
+func the_hour_is_kept_over_a_visit_elsewhere() -> void:
+	var night: float = 0.9
+	set_time(night)
+	await router.go("dex")
+	await settle()
+	await router.go("story")
+	await settle()
+	check(absf(day().time - night) < 0.02, "back from the Titan-dex it is still night (%.2f, was %.2f)" % [day().time, night])
+	var sounds: HearthSounds = screen().get_node("World/HearthSounds") as HearthSounds
+	check(sounds.chimes == 0, "and the clock tower does not chime for it (%d)" % sounds.chimes)
 
 
 func screen() -> StoryScreen:

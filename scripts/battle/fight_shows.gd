@@ -8,7 +8,8 @@ extends RefCounted
 ## - A power move (a move with a type): the place drops away for the move's colour, the titan charges
 ##   in a low tilted close-up, the move's name slams in, a cut, and it flies. Full the first time each
 ##   move is used in a fight, short after. Tap to skip to the hit.
-## - The foe's wind-up before the dodge ring, a titan sent out after another, the victory pose.
+## - The foe's wind-up before the dodge ring, a titan sent out after another (the ring lights up for a
+##   leader's strongest), the victory pose.
 
 ## The lines the scenes say.
 const TAMER_CALL: String = "Go, %s!"
@@ -20,8 +21,13 @@ const POWER_FULL: float = 2.45
 const POWER_SHORT: float = 1.55
 const WINDUP: float = 0.7
 const SEND_OUT: float = 1.3
+## Seconds the ring lights up for a leader's strongest before it comes.
+const LAST_ONE: float = 1.4
 ## The grass's green round a hiding wild titan.
 const GRASS: Color = Color(0.45, 0.8, 0.3)
+## When a wild titan bursts out (s), and how far into the "entrance" sound its boom is (s of the sound).
+const BURST: float = 0.8
+const BOOM_AT: float = 0.5
 
 
 ## The whole opening.
@@ -63,13 +69,22 @@ static func _wild(screen: BattleScreen, show: FightShow) -> float:
 		screen.fx.rustle(spot + Vector3(0.0, 0.25, 0.0), GRASS, 3, 0.22)
 		screen.camera.shake(0.5, 0.7)
 		screen.sfx("dodge", 0.6))
-	show.at(0.8, func() -> void: _burst_out(screen, foe.species.type, stage, spot, colour))
-	show.at(0.8, func() -> void: screen.fx.pop_in(screen.foe_figure, 0.3 + 0.1 * stage), true)
+	_boom_at(screen, show, BURST, 0.85 if stage >= 3 else 1.0)
+	show.at(BURST, func() -> void: _burst_out(screen, foe.species.type, stage, spot, colour))
+	show.at(BURST, func() -> void: screen.fx.pop_in(screen.foe_figure, 0.3 + 0.1 * stage), true)
 	_close_up(screen, show, 1.2, 1)
 	show.at(2.05, func() -> void:
 		var s: Vector2 = screen.screen_fx.screen_size()
 		screen.screen_fx.slam("A WILD %s!" % foe.title().to_upper(), colour, Vector2(s.x * 0.5, s.y * 0.22), 84, 0.7))
 	return 2.9
+
+
+## The "entrance" sound (a rush, then a boom), started so that it booms at `t` however fast the scene plays
+## (FightPace plays a foe met before quicker): how fast is known once it plays. A lower `pitch` for a big one.
+static func _boom_at(screen: BattleScreen, show: FightShow, t: float, pitch: float = 1.0) -> void:
+	show.at(0.05, func() -> void:
+		var playing: FightShow = screen.show_playing()
+		playing.at(maxf(playing.t, t - BOOM_AT / pitch * screen.time_scale), func() -> void: screen.sfx("entrance", pitch)))
 
 
 ## How a wild titan bursts out, by its type; a bigger stage shakes the ground harder.
@@ -95,7 +110,6 @@ static func _burst_out(screen: BattleScreen, kind: String, stage: int, spot: Vec
 		screen.fx.shock_ring(spot + Vector3(0.0, FightFx.PAD_GROUND, 0.0), colour.lightened(0.3), 5.0, 0.6)
 	screen.camera.shake(0.8 + 0.5 * stage, 0.35 + 0.1 * stage)
 	screen.screen_fx.flash(colour.lightened(0.5) if kind != "" else Color.WHITE, 0.2, 0.5)
-	screen.sfx("super_hit" if stage >= 3 else "hit", 0.8)
 
 
 ## A gym leader: the spotlights sweep the ring, the name slams in with their line, then their titan
@@ -110,7 +124,7 @@ static func _leader(screen: BattleScreen, show: FightShow) -> float:
 		screen.screen_fx.speed_burst(Color(1.0, 0.85, 0.4), Vector2(0.7, 0.35), 0.9)
 		screen.screen_fx.shout(LEADER_LINE % leader, Vector2(s.x * 0.3, s.y * 0.3), Color(1.0, 0.6, 0.25), 1.5, 44)
 		screen.screen_fx.slam("LEADER %s" % leader.to_upper(), colour.lerp(Color(1.0, 0.7, 0.3), 0.5), Vector2(s.x * 0.5, s.y * 0.72), 96, 1.0, -6.0)
-		screen.sfx("throw", 0.7)
+		FightSound.shout()
 		if screen.stage_set != null:
 			screen.stage_set.sweep_spots(1.5))
 	return _send_out_into(screen, show, 1.9, 1)
@@ -123,7 +137,8 @@ static func _trainer(screen: BattleScreen, show: FightShow) -> float:
 		var s: Vector2 = screen.screen_fx.screen_size()
 		screen.screen_fx.speed_burst(Color(0.6, 0.85, 1.0), Vector2(0.7, 0.35), 0.7)
 		screen.screen_fx.shout(TRAINER_LINE % who, Vector2(s.x * 0.32, s.y * 0.3), Color(0.55, 0.85, 1.0), 1.3, 46)
-		screen.screen_fx.slam(who.to_upper(), Color(0.6, 0.85, 1.0), Vector2(s.x * 0.5, s.y * 0.72), 100, 0.9, -6.0))
+		screen.screen_fx.slam(who.to_upper(), Color(0.6, 0.85, 1.0), Vector2(s.x * 0.5, s.y * 0.72), 100, 0.9, -6.0)
+		FightSound.shout())
 	return _send_out_into(screen, show, 1.6, 1)
 
 
@@ -138,20 +153,22 @@ static func _villain(screen: BattleScreen, show: FightShow) -> float:
 		screen.camera.cut("sky")
 		screen.camera.glide("foe_low", 0.5)
 		screen.fx.drop_in(screen.foe_figure, 9.0, 0.45), true)
+	_boom_at(screen, show, 1.05)
 	show.at(1.05, func() -> void:
 		var spot: Vector3 = screen.spot_of(1)
 		screen.fx.impact(spot + Vector3(0.0, 0.2, 0.0), colour, true)
 		screen.fx.shock_ring(spot + Vector3(0.0, FightFx.PAD_GROUND, 0.0), colour, 6.0, 0.6)
 		screen.camera.shake(2.2, 0.6)
-		screen.screen_fx.flash(colour, 0.35, 0.8)
-		screen.sfx("super_hit", 0.7))
+		screen.screen_fx.flash(colour, 0.35, 0.8))
+	# It roars as it stands, before its tamer laughs: together neither would be heard.
+	show.at(1.15, func() -> void: screen.cry(1))
 	show.at(1.45, func() -> void:
 		var s: Vector2 = screen.screen_fx.screen_size()
 		screen.foe_figure.act("attack")
-		screen.cry(1)
 		screen.screen_fx.glitch(0.5)
 		screen.screen_fx.speed_burst(colour, screen.share_on_screen(screen.chest_of(1)), 1.0)
 		screen.screen_fx.shout(VILLAIN_LINE, Vector2(s.x * 0.3, s.y * 0.24), colour, 1.5, 42))
+	show.at(1.85, func() -> void: FightSound.villain_laugh())
 	show.at(2.05, func() -> void:
 		var s: Vector2 = screen.screen_fx.screen_size()
 		screen.screen_fx.slam(who.to_upper(), colour, Vector2(s.x * 0.5, s.y * 0.76), 130, 0.9, -9.0))
@@ -203,7 +220,8 @@ static func _ours(screen: BattleScreen, show: FightShow, t: float) -> float:
 		var s: Vector2 = screen.screen_fx.screen_size()
 		screen.camera.cut("over_mine")
 		screen.camera.drift(0.15)
-		screen.screen_fx.shout(TAMER_CALL % screen.battle.mine().title(), Vector2(s.x * 0.3, s.y * 0.7), Color(0.4, 0.75, 1.0), 0.9, 56))
+		screen.screen_fx.shout(TAMER_CALL % screen.battle.mine().title(), Vector2(s.x * 0.3, s.y * 0.7), Color(0.4, 0.75, 1.0), 0.9, 56)
+		FightSound.shout())
 	return _send_out_into(screen, show, t + 0.8, 0)
 
 
@@ -217,7 +235,7 @@ static func _versus(screen: BattleScreen, show: FightShow, t: float) -> void:
 		screen.music_kick()
 		if screen.stage_set != null:
 			screen.stage_set.pulse_ring(1.5)
-		screen.sfx("super_hit", 1.2)
+		FightSound.versus()
 		screen.camera.cut("high")
 		screen.camera.glide("wide", 1.1))
 	show.at(t + 1.3, func() -> void:
@@ -249,7 +267,8 @@ static func power_move(screen: BattleScreen, side: int, move: GameTitans.Move, f
 		if figure != null:
 			figure.act("attack")
 		screen.cry(side)
-		screen.sfx("heal", 0.6))
+		# It rises for 1.2 s and bursts as the move leaves; twice as fast in the short one.
+		screen.sfx("power_move", 1.0 if full else 2.0))
 	if full:
 		show.at(0.45, func() -> void:
 			var s: Vector2 = screen.screen_fx.screen_size()
@@ -282,6 +301,8 @@ static func power_move(screen: BattleScreen, side: int, move: GameTitans.Move, f
 	show.at(fly_at + FightFx.MOVE_TIME + 0.5, func() -> void:
 		screen.screen_fx.letterbox(false, 0.25)
 		screen.hud.visible = true
+		# What the hit did is read while its flames burn off, not after.
+		screen.tell_under_show()
 	, true)
 	show.lasts(POWER_FULL if full else POWER_SHORT)
 	show.at(show.length, func() -> void: screen.camera.glide("wide", 0.45))
@@ -299,6 +320,7 @@ static func power_move(screen: BattleScreen, side: int, move: GameTitans.Move, f
 ## The foe winds up its attack before the dodge ring: a close-up, its charge, the move's name.
 static func windup(screen: BattleScreen, move: GameTitans.Move) -> FightShow:
 	var show := FightShow.new("windup")
+	show.tells = true
 	var colour: Color = FightScreenFx.type_colour(move.type if move != null else "")
 	show.at(0.0, func() -> void:
 		var s: Vector2 = screen.screen_fx.screen_size()
@@ -317,10 +339,28 @@ static func windup(screen: BattleScreen, move: GameTitans.Move) -> FightShow:
 ## `wait` s (the one called back shrinks away first).
 static func send_out(screen: BattleScreen, side: int, wait: float = 0.0) -> FightShow:
 	var show := FightShow.new("send_out")
+	show.tells = true
+	if side == 1 and screen.battle.foe_is_ace():
+		wait = _last_one(screen, show, wait)
 	var t: float = _send_out_into(screen, show, wait, side)
 	show.at(t - 0.3, func() -> void: screen.camera.glide("wide", 0.3))
 	show.at(t, func() -> void: screen.camera.home(), true)
 	return show
+
+
+## A leader's or trainer's strongest comes last: the lights sweep the ring and the ring flares before it
+## comes, while the box still says whose strongest it is. Returns when it comes.
+static func _last_one(screen: BattleScreen, show: FightShow, t: float) -> float:
+	show.at(t, func() -> void:
+		var colour: Color = FightScreenFx.VILLAIN if screen.is_villain() else FightScreenFx.type_colour(screen.battle.foe().species.type)
+		screen.camera.cut("high")
+		screen.camera.glide("establish", LAST_ONE)
+		screen.screen_fx.speed_burst(colour, Vector2(0.62, 0.45), LAST_ONE)
+		screen.sfx("super_hit", 0.6)
+		if screen.stage_set != null:
+			screen.stage_set.sweep_spots(LAST_ONE)
+			screen.stage_set.pulse_ring(LAST_ONE))
+	return t + LAST_ONE
 
 
 ## The win: our titan's victory pose and the word, before the end card.

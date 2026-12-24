@@ -188,6 +188,11 @@ func sounds_and_music() -> void:
 	await steps(2)
 	check(sounds.gain_of(1) == 0.0, "muting Story Mode mutes them")
 	story_sound.muted = false
+	var world: Node3D = screen().get_node("World") as Node3D
+	world.visible = false  # As a fight hides it (BattleLife).
+	await steps(2)
+	check(sounds.gain_of(0) == 0.0 and sounds.gain_of(1) == 0.0, "nor are they heard under a fight (%.2f, %.2f)" % [sounds.gain_of(0), sounds.gain_of(1)])
+	world.visible = true
 	await steps(2)
 	var music: StoryMusic = screen().get_node("StoryMusic") as StoryMusic
 	check(music.piece_now() == "gym", "the place's own tune plays in its wild area (%s)" % music.piece_now())

@@ -13,6 +13,8 @@ extends RefCounted
 ## while both are here), and the receiver's hold gives the fighter back when both next meet. A drop
 ## between 2 and 3: the receiver finishes when both next meet. "meet" asks the starter (by the key in
 ## the trade id) and it answers from its trades_done. A message twice changes nothing the second time.
+## Messages cross: each offer has a number and a confirm names the one it saw, so it never counts for a later one (a copy
+## of the game without the numbers leaves them out). Until step 2 the starter may still stop: nothing of it is written.
 ##
 ## A friendly fight: both pick a lead from their team; the host's FightReferee runs the rounds. No
 ## save is touched: the fighters are copies made from what was sent.
@@ -46,6 +48,7 @@ const ASK_AGAIN_MSEC: int = 5000
 
 const ONE_FIGHTER: String = "You need two titans on your story team to trade one."
 const BUSY: String = "%s is busy. Try again soon."
+const MIXED_UP: String = "The trade got mixed up. Nothing changed. Try again!"
 const SAID_NO: String = "%s said no this time."
 const STOPPED_BY_ME: String = "You stopped. Nothing changed."
 const STOPPED_BY_THEM: String = "%s stopped. Nothing changed."
@@ -89,6 +92,9 @@ var my_offer: Dictionary = {}
 var their_offer: Dictionary = {}
 var i_confirmed: bool = false
 var they_confirmed: bool = false
+## Trade: how many offers I made, and the number of theirs that I see (0: they sent none).
+var my_offers: int = 0
+var their_offer_number: int = 0
 ## Fight: the lead I picked (a uid in my party).
 var lead_uid: String = ""
 ## Fight: [side 0, side 1] copies, my side, the lines so far, whether my move for this round is in.
@@ -217,10 +223,12 @@ func answer(yes: bool) -> void:
 		changed.emit()
 
 
-## Trade: offers my fighter `uid` (again: changes the offer and clears both confirms).
+## Trade: offers my fighter `uid` (another one: changes the offer and clears both confirms). Not once I confirmed.
 func offer(uid: String) -> bool:
-	if stage != Stage.PICKING:
+	if stage != Stage.PICKING or i_confirmed:
 		return false
+	if uid == my_uid:
+		return true
 	var mine: Fighter = _fighter(uid)
 	if mine == null:
 		return false
@@ -230,9 +238,9 @@ func offer(uid: String) -> bool:
 		return false
 	my_uid = uid
 	my_offer = wire
-	i_confirmed = false
 	they_confirmed = false
-	_send({"k": "offer", "f": my_offer})
+	my_offers += 1
+	_send({"k": "offer", "f": my_offer, "n": my_offers})
 	changed.emit()
 	return true
 
@@ -245,20 +253,21 @@ func confirm() -> void:
 	if not can_confirm():
 		return
 	i_confirmed = true
-	_send({"k": "confirm", "mine": my_offer, "yours": their_offer})
+	_send({"k": "confirm", "mine": my_offer, "yours": their_offer, "n": their_offer_number})
 	changed.emit()
 	_maybe_both_confirmed()
 
 
-## True while the receiver waits for the starter's swap: it may step away (its hold ends at the next meeting).
+## True while both confirmed and the swap is on its way: the starter may still stop it (it writes the swap itself, and has
+## not), the receiver may step away (its hold ends at the next meeting).
 func can_step_away() -> bool:
-	return stage == Stage.WAITING and not i_started and book.has_hold(deal_id)
+	return stage == Stage.WAITING and (i_started or book.has_hold(deal_id))
 
 
-## Stops the deal (until both confirmed a trade: then it finishes on its own; the receiver, whose
-## fighter is already on hold, may step away and let the next meeting finish it).
+## Stops the deal (the receiver of a trade both confirmed, whose fighter is already on hold, steps away and lets the
+## next meeting finish it).
 func cancel() -> void:
-	if can_step_away():
+	if can_step_away() and not i_started:
 		var held: Fighter = Fighter.from_dict(titans, book.hold_of(deal_id)["give"])
 		var starter: int = partner
 		_send({"k": "cancel"})
@@ -267,7 +276,7 @@ func cancel() -> void:
 		# held fighter need not wait for the next lobby change.
 		meet([starter])
 		return
-	if not busy() or stage == Stage.WAITING:
+	if not busy() or (stage == Stage.WAITING and not i_started):
 		return
 	var was: Stage = stage
 	if what == FIGHT and (was == Stage.FIGHTING or was == Stage.FIGHT_WAIT or was == Stage.FIGHT_PICK):
@@ -373,7 +382,8 @@ func receive(from: int, m: Dictionary) -> void:
 		if referee != null:
 			referee.receive(from, m)
 		return
-	var id: Variant = m.get("id")
+	# (A value of another type cannot be compared with a text.)
+	var id: Variant = m.get("id") if m.get("id") is String else ""
 	match kind:
 		"ask":
 			_on_ask(from, id, m.get("what"), m.get("seal"), m.get("seal_back"))
@@ -392,15 +402,22 @@ func receive(from: int, m: Dictionary) -> void:
 
 
 func _on_ask(from: int, id: Variant, kind: Variant, seal: Variant, seal_back: Variant) -> void:
+	if not kind is String:
+		return
 	var good_id: bool = (kind == TRADE and TradeBook.is_trade_id(id) and TradeBook.is_hash(seal) and TradeBook.is_hash(seal_back) and seal != seal_back) \
 			or (kind == FIGHT and FightReferee.is_fight_id(id))
 	if not good_id or from == my_id:
 		return
 	if busy() and from == partner and id == deal_id:
 		return  # The same question twice.
-	if busy():
+	# Both asked each other at the same moment: the lower id's question stands and the other one is taken back.
+	var both_asked: bool = stage == Stage.ASKING and from == partner and from < my_id
+	if busy() and not both_asked:
 		send_to.call(from, {"k": "answer", "id": id, "yes": false, "busy": true})
 		return
+	var wanted_too: bool = both_asked and kind == what
+	if both_asked:
+		_send({"k": "cancel"})
 	_reset()
 	what = kind
 	deal_id = id
@@ -410,7 +427,10 @@ func _on_ask(from: int, id: Variant, kind: Variant, seal: Variant, seal_back: Va
 	partner_seal_back = seal_back if kind == TRADE else ""
 	i_started = false
 	stage = Stage.ASKED
-	changed.emit()
+	if wanted_too:
+		answer(true)  # They asked for the same thing: that is a yes.
+	else:
+		changed.emit()
 
 
 func _on_deal_message(kind: String, m: Dictionary) -> void:
@@ -418,31 +438,41 @@ func _on_deal_message(kind: String, m: Dictionary) -> void:
 		"answer":
 			if stage != Stage.ASKING:
 				return
-			if m.get("yes") == true:
+			if _is_true(m.get("yes")):
 				stage = Stage.PICKING if what == TRADE else Stage.FIGHT_PICK
 				changed.emit()
 			else:
-				_finish((BUSY if m.get("busy") == true else SAID_NO) % _name(partner))
+				_finish((BUSY if _is_true(m.get("busy")) else SAID_NO) % _name(partner))
 		"offer":
 			var theirs: Dictionary = TradeBook.clean_fighter(m.get("f"), titans)
-			if stage != Stage.PICKING or theirs.is_empty():
+			var number: int = TradeBook.whole(m.get("n"))
+			# (The starter also while it waits: an offer then says that their confirm no longer counts.)
+			if not (stage == Stage.PICKING or (stage == Stage.WAITING and i_started)) or theirs.is_empty() \
+					or (number > 0 and number <= their_offer_number):
 				return
+			stage = Stage.PICKING
 			their_offer = theirs
+			their_offer_number = maxi(0, number)
 			i_confirmed = false
 			they_confirmed = false
 			changed.emit()
 		"confirm":
-			if stage != Stage.PICKING:
+			if stage != Stage.PICKING and (stage != Stage.WAITING or i_started):
 				return
-			# Their confirm counts only for exactly the two fighters this side shows.
+			# Their confirm counts only for exactly the two fighters this side shows, and for my last offer.
+			if m.has("n") and TradeBook.whole(m["n"]) != my_offers:
+				return
 			if TradeBook.clean_fighter(m.get("mine"), titans) == their_offer and TradeBook.clean_fighter(m.get("yours"), titans) == my_offer \
 					and not their_offer.is_empty() and not my_offer.is_empty():
+				if stage == Stage.WAITING:
+					_send({"k": "prepared"})  # An older game let the first one go by.
+					return
 				they_confirmed = true
 				changed.emit()
 				_maybe_both_confirmed()
 		"cancel":
 			if stage == Stage.WAITING and not i_started:
-				# The starter could not save: my hold gives the fighter back.
+				# The starter stopped or could not save: my hold gives the fighter back.
 				_give_back_hold(STOPPED_BY_THEM % _name(partner))
 			elif stage != Stage.WAITING or i_started:
 				_finish(STOPPED_BY_THEM % _name(partner))
@@ -455,6 +485,10 @@ func _on_deal_message(kind: String, m: Dictionary) -> void:
 				else:
 					_send({"k": "cancel"})
 					_finish(NOT_SAVED)
+			elif i_started and stage == Stage.PICKING:
+				# They wrote on a confirm of mine that no longer counts (an older game): they get their fighter back.
+				_send({"k": "cancel"})
+				_finish(MIXED_UP)
 
 
 ## A "prepared" that came again after the trade finished: say "commit" again (the first may be lost).
@@ -554,7 +588,7 @@ func _on_hold_answer(from: int, id: Variant, finished: Variant, proof: Variant) 
 
 
 func _from_referee(m: Dictionary) -> void:
-	if what != FIGHT or m.get("id") != deal_id or not busy():
+	if what != FIGHT or not m.get("id") is String or m["id"] != deal_id or not busy():
 		return
 	match m["k"]:
 		"fstart":
@@ -677,12 +711,18 @@ func _reset() -> void:
 	their_offer = {}
 	i_confirmed = false
 	they_confirmed = false
+	my_offers = 0
+	their_offer_number = 0
 	fighters = []
 	lead_uid = ""
 	my_side = -1
 	fight_lines = PackedStringArray()
 	move_sent = false
 	result = ""
+
+
+static func _is_true(value: Variant) -> bool:
+	return value is bool and value
 
 
 func _send(m: Dictionary) -> void:

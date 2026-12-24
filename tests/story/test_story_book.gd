@@ -42,6 +42,9 @@ func goal_follows_flags(book: StoryBook) -> void:
 	check(book.goal(asker(["met_rowan", "first_catch", "beat_juno"])).contains("Hazel"), "then Hazel")
 	check(book.goal(asker(["met_rowan", "first_catch", "beat_juno", "badge:first"])).contains("Rowan"), "then back to Rowan")
 	check(book.goal(asker(["met_rowan", "first_catch", "badge:first"])).contains("Rowan"), "the badge without Juno's fight skips her step")
+	check(book.goal(asker(["met_rowan", "badge:first"])).contains("Rowan"), "and without a catch the catching step")
+	check(book.goal(asker(["met_rowan", "first_catch", "beat_juno", "badge:first", "ch2_arrived", "badge:tide", "ch2_done"])).contains("Cinder Hollow"),
+			"the Tide Badge won without showing Rowan the first one: on to Cinder Hollow, not back to him")
 	check(book.goal(asker(["met_rowan", "first_catch", "beat_juno", "badge:first", "ch1_done"])).contains("Shellport"),
 			"and at the end the road to Shellport")
 	var flags: Array = ["met_rowan", "first_catch", "beat_juno", "badge:first", "ch1_done"]
@@ -66,6 +69,10 @@ func lines_follow_flags(book: StoryBook) -> void:
 	check(not before.has("then"), "Rowan only gives advice before the badge")
 	check(str(badge.get("then", "")) == "closing", "with the badge Rowan leads to the closing talk")
 	check(not done.has("then") and str(done.get("say", [""])[0]).contains("Shellport"), "after it he talks of Shellport")
+	var thistle: Array = book.talk_of("thistle", asker(["badge:first", "badge:tide"]))["say"]
+	check(not str(thistle).contains("flickering"), "Old Thistle knows the harbour lamp is mended after the Tide Badge (%s)" % [thistle])
+	var nova: Array = book.talk_of("nova", asker(["badge:star"]))["say"]
+	check(not str(nova).contains("fight you"), "Nova does not send a Star Badge winner to Juno, who no longer comes (%s)" % [nova])
 	var said: Array[Dictionary] = book.lines(["Hi!", {"who": "juno", "text": "Hey!"}], "bramble")
 	check(said.size() == 2 and said[0]["who"] == "Bramble" and said[1]["who"] == "Juno" and said[1]["text"] == "Hey!",
 			"lines name their speaker, a line may name another")

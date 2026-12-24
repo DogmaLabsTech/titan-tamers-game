@@ -15,6 +15,7 @@ extends RefCounted
 ##   swap(a, b) / rename(i, name) / use_item(id, i)   the pause menu's team changes (false: refused)
 ##   take_fighter(uid)                   takes a fighter away (a trade); it stays away when persist() merges
 ##   persist_with(put_more)              persist(), with put_more(save) setting more fields into the same write
+## "kinds_had" lists every species the player ever had, for the Titan-dex (DexBook.caught_ids).
 ## "bag" is {item id: count} and "flags" a list of names. Neither is written until it holds something
 ## (or the save already had it). Two copies of the game writing the save keep both copies' changes
 ## (persist() merges): flags add up, each item's count moves by what this copy used or got.
@@ -35,6 +36,8 @@ var bag: Dictionary[String, int] = {}
 ## Where the tamer stood when the game was left (GamePlaces.clean's shape), {} for none or a bad one.
 ## The "place" field is written once there is one; a bad one stays in the file until then.
 var place: Dictionary = {}
+## Every species the player ever had, as a set (DexBook.HAD_FIELD): only ever grows, for the Titan-dex.
+var kinds_had: Dictionary[String, bool] = {}
 ## Fighter entries this version cannot use, written back unchanged.
 var _unreadable: Array = []
 ## What the file held when it was last read or written, to merge another copy's changes.
@@ -70,6 +73,7 @@ func read() -> void:
 	fighters.clear()
 	badges.clear()
 	_unreadable.clear()
+	kinds_had = DexBook.caught_ids(save, titans)
 	_read_bag_and_flags()
 	coins = _count("coins", BattleRules.START_COINS)
 	balls = _count("balls", BattleRules.START_BALLS)
@@ -437,6 +441,7 @@ func put() -> void:
 
 
 func _put() -> void:
+	_put_kinds_had()
 	var list: Array = []
 	for f: Fighter in fighters:
 		list.append(f.to_dict())
@@ -465,3 +470,21 @@ func _put() -> void:
 		save.set_field("bag", items)
 	if _put_more.is_valid():
 		_put_more.call(save)
+
+
+## Adds what the save holds (before this write changes it) and what the fighters are and were to the list of kinds.
+## An entry this version does not know stays in it; a field that is not a list stays as it was.
+func _put_kinds_had() -> void:
+	kinds_had.merge(DexBook.caught_ids(save, titans))
+	for f: Fighter in fighters:
+		kinds_had[f.id] = true
+		for id: String in f.grown_from:
+			kinds_had[id] = true
+	var raw: Variant = save.get_field(DexBook.HAD_FIELD, [])
+	if not raw is Array:
+		return
+	var list: Array = (raw as Array).duplicate()
+	for id: String in kinds_had:
+		if not list.has(id):
+			list.append(id)
+	save.set_field(DexBook.HAD_FIELD, list)

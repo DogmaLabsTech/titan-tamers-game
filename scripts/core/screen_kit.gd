@@ -47,6 +47,18 @@ static func back_button() -> Button:
 	return b
 
 
+## A list that scrolls up and down with a finger, the wheel, and the controller's or keyboard's highlight. What is in it must
+## let a drag through that starts on it: its mouse_filter is MOUSE_FILTER_PASS (a button takes a tap all the same).
+static func scroll_list(node_name: String) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = node_name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	# A small wobble of a finger is still a tap.
+	scroll.scroll_deadzone = 16
+	return scroll
+
+
 ## A large outlined title centred at the top.
 static func title(text: String) -> Label:
 	var l := Label.new()

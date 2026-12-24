@@ -58,6 +58,15 @@ const BOX_WAIT: float = 0.04
 const BOX_TIME: float = 0.14
 ## How long a move's own line stands alone once its hit has landed, before the hit is told (s).
 const MOVE_STANDS: float = 0.3
+## A told line stands long enough for a new reader before another takes its place: READ_LEAST and READ_LETTER
+## more for each letter, READ_MOST at most (s). The last FOE_UNDER of that passes while the foe already winds up
+## (its move's name is big on the screen then) and its ring starts; a line that follows a hit, a level-up and the
+## buttons come after FOLLOWS of it, as the hit stays above what follows.
+const READ_LEAST: float = 1.2
+const READ_LETTER: float = 0.045
+const READ_MOST: float = 2.8
+const FOE_UNDER: float = 0.9
+const FOLLOWS: float = 0.5
 const FIRST_LETTERS: int = 3
 ## What the box says as the ball flies and with each rock (BallThrow.ROCKS), and a throw's grade
 ## (BattleRules.calm_word) in words that are plainly about the throw.
@@ -159,7 +168,7 @@ var _settle: float = 0.0
 var _on_cancel := Callable()
 var _stage: Node3D
 ## Where the fight stands (FightPlaces.where(); set before begin(), {} is Hearthfield's wild area)
-## and the stage's live parts it built (FightStage: ring, particles, spotlights, backdrop).
+## and the stage's live parts it built (FightStage: ring, particles, spotlights).
 var where: Dictionary = {}
 var stage_set: FightSet
 var _shown: Array = ["", ""]
@@ -183,8 +192,17 @@ var _let_go_pressed: bool = false
 var _end_waiting: bool = false
 var _end_shown: bool = false
 var _lines: Array[String] = []
-## Lines still to be told: [text, the titan it is about, seconds to wait after the one before].
+## Lines still to be told: [text, the titan it is about, seconds to wait after the one before, whether that one
+## has all its time first]. One that waits no seconds of its own waits until the one before could be read.
 var _later: Array[Array] = []
+## The foe's turn is being said: its line waits until the box's newest could be read, whatever the foe does.
+var _foe_acts: bool = false
+## Our hit is a combo: its line says so (COMBO stands big on the screen too).
+var _combo: bool = false
+## Lines put off until the level-up scenes are over ("The leader sends the next one!").
+var _after_growth: Array[Array] = []
+## How long the newest line has stood told in the open box (s).
+var _stood: float = 0.0
 ## How much longer a hit's line stands before the buttons may come (s).
 var _hold: float = 0.0
 ## How long the box of lines has been coming, and going (below 0: it is not).
@@ -201,7 +219,8 @@ var _card_age: float = 0.0
 var _low: bool = false
 ## The dizzy question waits for the last hit to be told and its bar to run down.
 var _asking: bool = false
-## Seconds left in which the buttons that a tap just brought take no press (a double tap is one tap).
+## Seconds left in which what a press just brought (the buttons, a card and its choices) takes no press: a
+## double tap is one tap.
 var _deaf: float = 0.0
 var _done: bool = false
 
@@ -423,8 +442,6 @@ func _move_card(step: float) -> void:
 func _build_stage() -> void:
 	camera = FightCamera.new()
 	camera.current = true
-	# The cutscene backdrop (FightSet) is for a cutscene camera only.
-	camera.cull_mask &= ~FightSet.BACKDROP_LAYER
 	# The style's field, light and sky round two earth pads (FightStage): only what the fight's shots
 	# (measured for the biggest titans, whose shots stand furthest back) and the level-up scene's
 	# close-ups see of it.
@@ -513,8 +530,9 @@ func _set_up_shots() -> void:
 func _say_line(text: String, who: Fighter = null, wait: float = 0.0) -> void:
 	if who == null:
 		who = battle.foe()
-	if wait > 0.0 or not _later.is_empty():
-		_later.append([text, who, wait])
+	var whole: bool = _foe_acts and _later.is_empty() and log_box.visible and not _newest_read()
+	if wait > 0.0 or whole or not _later.is_empty():
+		_later.append([text, who, wait, whole])
 	else:
 		_show_line(text, who)
 
@@ -524,7 +542,7 @@ func _show_line(text: String, who: Fighter) -> void:
 	FightHud.show_face(log_face, who)
 	# The turn's last line, told in the open box, stands a moment before the buttons come.
 	if battle.phase == Battle.Phase.CHOOSE and log_box.visible:
-		_hold = HOLD
+		_hold = maxf(HOLD, read_time(text) * FOLLOWS)
 	(log_box.get_node("LogSlab") as HudSlab).paint(HudArt.paint_of(who.species.type), 0.24, false, HudArt.stroke_of(who.species.type))
 	while _lines.size() > LINES:
 		_lines.pop_front()
@@ -541,6 +559,7 @@ func _show_line(text: String, who: Fighter) -> void:
 	message.text = "\n".join(told)
 	# The first letters stand at once, with the face they are about.
 	_told = float(mini(before + FIRST_LETTERS, before + _lines[-1].length()))
+	_stood = 0.0
 	message.visible_characters = int(_told)
 
 
@@ -568,16 +587,46 @@ static func line_colour(text: String) -> Color:
 	return HudArt.WORDS
 
 
+## How long `text` stands once told, to be read (s).
+static func read_time(text: String) -> float:
+	return minf(READ_MOST, READ_LEAST + READ_LETTER * text.length())
+
+
+## Whether every line has been told and the newest could be read (a box that is not shown holds no turn up).
+func lines_read() -> bool:
+	return _later.is_empty() and (not log_box.visible or _newest_read())
+
+
+## The newest line has stood `share` of its time, `less` some seconds.
+func _newest_read(share: float = 1.0, less: float = 0.0) -> bool:
+	return _lines.is_empty() or (_told < 0.0 and _stood >= read_time(_lines[-1]) * share - less)
+
+
+## Whether the foe's turn may come: the start of it still leaves the newest line in the box.
+func foe_may_go() -> bool:
+	return _later.is_empty() and (not log_box.visible or _newest_read(1.0, FOE_UNDER if shows_on() else 0.0))
+
+
+## Whether a level-up or the end may be shown: the hit before it has been told, and stood as long as before any line that
+## follows it (it stays above the scene's own words).
+func _hit_was_told() -> bool:
+	return _landed_lines() and (not log_box.visible or _newest_read(FOLLOWS))
+
+
 ## Tells more of the newest line.
 func _tell(step: float) -> void:
 	while not _later.is_empty():
+		var follows: bool = _later[0][2] <= 0.0
 		_later[0][2] -= step
-		if _later[0][2] > 0.0:
+		if _later[0][2] > 0.0 or (follows and not _newest_read(1.0 if _later[0][3] else FOLLOWS)):
 			break
 		var line: Array = _later.pop_front()
 		_show_line(line[0], line[1])
-		_hold = HOLD
-	if _told < 0.0 or not log_box.visible:
+		_hold = maxf(HOLD, read_time(line[0]) * FOLLOWS)
+	if not log_box.visible:
+		return
+	if _told < 0.0:
+		_stood += step
 		return
 	_told += step * TELL_SPEED
 	message.visible_characters = int(_told)
@@ -657,8 +706,12 @@ func _take_news(news: Array) -> void:
 		var text: String = entry[0]
 		line_shown.emit(text, who)
 		if who.is_empty():
+			if text.begins_with("Combo!"):
+				_combo = true
+				continue
 			_say_line(text, _who_of_line(entry))
 			if entry.size() > 2:
+				_combo = false
 				var side: int = 0 if entry[2] == "me" else 1
 				var move: GameTitans.Move = _note_move(text, side)
 				if side == 0 and move != null and _is_power(move) and shows_on() and _show == null:
@@ -669,12 +722,17 @@ func _take_news(news: Array) -> void:
 		var f: Fighter = battle.mine() if who == "me" else battle.foe()
 		var about: int = 0 if who == "me" else 1
 		_show_news(text, about)
+		var told: String = told_as(f.title(), text)
+		if _combo and about == 1 and text.begins_with("-"):
+			_combo = false
+			told = told.replace("Super hit!", "Super combo!") if told.begins_with("Super hit!") else "Combo! " + told
 		# The box tells a hit as the bar falls: not before it lands, and once its move could be read.
-		_say_line(told_as(f.title(), text), f, _bar_wait[about] + MOVE_STANDS if text.begins_with("-") else 0.0)
+		_say_line(told, f, _bar_wait[about] + MOVE_STANDS if text.begins_with("-") else 0.0)
 
 
 ## Which titan a line that names no speaker is about: whose move it is, else whose name it says (the
-## foe's, or one of our team's, on the bench too), else the foe.
+## foe's, or one of our team's, on the bench too), else the foe. Who sends the next one comes with the face of
+## the one that is coming, not of the one that is down.
 func _who_of_line(entry: Array) -> Fighter:
 	if entry.size() > 2:
 		return battle.mine() if entry[2] == "me" else battle.foe()
@@ -684,6 +742,8 @@ func _who_of_line(entry: Array) -> Fighter:
 	for f: Fighter in [battle.mine()] + battle.party.team():
 		if text.contains(f.title()):
 			return f
+	if battle.phase == Battle.Phase.NEXT and text.contains(" sends ") and battle.foe_index + 1 < battle.foes.size():
+		return battle.foes[battle.foe_index + 1]
 	return battle.mine() if text.begins_with("You") else battle.foe()
 
 
@@ -739,10 +799,10 @@ func _update_view() -> void:
 	_left = hud.leaving()
 	if buttons.visible and choosing and not were and GameInput.of(self).wants_highlight():
 		_focus_a_button()
-	# A scene with words of its own (the entrance, a cutscene, the victory) shows no box of lines, nor
-	# does an open card.
+	# A scene with words of its own (the entrance, a cutscene until its move has landed, the victory)
+	# shows no box of lines, nor does an open card.
 	var told: bool = log_box.visible
-	log_box.visible = not choosing and not popup.visible and (_show == null or _show.kind == "windup" or _show.kind == "send_out")
+	log_box.visible = not choosing and not popup.visible and (_show == null or _show.tells)
 	if log_box.visible and not told:
 		_box_in = 0.0
 		_move_box(0.0)
@@ -814,7 +874,7 @@ func _run_bars(step: float) -> void:
 
 ## Shows the end card if the fight waits for it and nothing is left to play; whether it did.
 func _end_when_still() -> bool:
-	if not _end_waiting or _show != null or not _held_news.is_empty() or _growth_pending() or _ball_busy() or fx.acting() or not _bars_still():
+	if not _end_waiting or _show != null or not _held_news.is_empty() or _growth_pending() or _ball_busy() or fx.acting() or not _bars_still() or not _later.is_empty() or not _hit_was_told():
 		return false
 	var word: String = {"won": "VICTORY!", "badge": "VICTORY!", "caught": "GOTCHA!"}.get(battle.outcome, "")
 	if shows_on() and not _victory_done and not word.is_empty():
@@ -974,16 +1034,32 @@ func _growth_pending() -> bool:
 	return not battle.growth_events.is_empty() or not _growth.is_empty() or _scene != null
 
 
-## Keeps the highlight on a button the player can press; the first move unless they moved it.
+## Keeps the highlight on a button the player can press; the turn's best one unless they moved it.
 func _focus_a_button() -> void:
 	var owner_now: Control = root.get_viewport().gui_get_focus_owner()
 	if owner_now is Button and buttons.is_ancestor_of(owner_now) and not (owner_now as Button).disabled \
 			and owner_now != run_button and owner_now != swap_button and owner_now != bag_button:
 		return
-	for b: Button in move_buttons:
-		if b.visible and not b.disabled:
-			b.grab_focus.call_deferred()
-			return
+	var start: Button = _best_button()
+	if start != null:
+		start.grab_focus.call_deferred()
+
+
+## Where the highlight starts: the button the cue bubble points at (FightCues), else our best attack, else
+## the first move that can be pressed.
+func _best_button() -> Button:
+	var from: Array[Button] = []
+	var cues: FightCues = root.get_node_or_null("FightCues") as FightCues
+	if cues != null:
+		from.append(cues.advised())
+	var best: int = battle.best_attack()
+	if best >= 0:
+		from.append(move_buttons[best])
+	from.append_array(move_buttons)
+	for b: Button in from:
+		if b != null and b.visible and not b.disabled:
+			return b
+	return null
 
 
 func _on_move(index: int) -> void:
@@ -1069,8 +1145,8 @@ func _process(delta: float) -> void:
 		return
 	if _go_home():
 		return
-	# A growth scene waits until the last hit, sink or run-off has played.
-	if _scene != null or (not _growth.is_empty() and not _ball_busy() and not fx.acting() \
+	# A growth scene waits until the last hit, sink or run-off has played and been read.
+	if _scene != null or (not _growth.is_empty() and not _ball_busy() and not fx.acting() and _hit_was_told() \
 			and (battle.phase == Battle.Phase.NEXT or battle.phase == Battle.Phase.OVER)):
 		_play_growth(step)
 		return
@@ -1107,12 +1183,16 @@ func _process(delta: float) -> void:
 	match battle.phase:
 		Battle.Phase.ENEMY:
 			_wait -= step
-			if _wait <= 0.0:
+			if _wait <= 0.0 and foe_may_go():
 				battle.foe_turn()
+				_foe_acts = true
 				_after_action()
+				_foe_acts = false
 		Battle.Phase.NEXT:
 			_wait -= step
-			if _wait <= 0.0:
+			# The last line stands on under the send-out, but not before a level-up or evolution has played: it
+			# waits for that line to be read, and is only shown while nobody new stands there.
+			if _wait <= 0.0 and _later.is_empty() and not _growth_pending():
 				battle.send_next()
 				_after_action()
 		Battle.Phase.DODGE:
@@ -1147,7 +1227,12 @@ func _play_growth(step: float) -> void:
 				figure.set_meta(&"was_shown", figure.visible)
 				figure.visible = false
 		_stage.add_child(_scene)
-		_say_line(_scene.title, next["fighter"])
+		_after_growth.append_array(_later)
+		_later.clear()
+		_say_line(_scene.before if _scene.evolving else _scene.title, next["fighter"])
+		if _scene.evolving:
+			# What it turns into, name and face, is told as it is seen.
+			FightHud.show_species(log_face, battle.titans.get_titan(str(next["from"])))
 		_update_view()
 		if not _scene.evolving:
 			var s: Vector2 = screen_fx.screen_size()
@@ -1157,6 +1242,7 @@ func _play_growth(step: float) -> void:
 	if _scene.evolving and before < GrowthScene.FLASH_AT and _scene_t >= GrowthScene.FLASH_AT:
 		var s: Vector2 = screen_fx.screen_size()
 		screen_fx.flash(Color.WHITE, 0.5, 0.9)
+		_show_line(_scene.title, _scene.event["fighter"])
 		screen_fx.slam("EVOLVED!", FightFx.SUPER, Vector2(s.x * 0.5, s.y * 0.2), 120, 1.6, -6.0)
 	_scene.pose(minf(_scene_t, _scene.length()))
 	if _scene_t < _scene.length():
@@ -1176,6 +1262,8 @@ func _play_growth(step: float) -> void:
 			mine_figure.queue_free()
 			mine_figure = null
 		refresh()
+		_later.append_array(_after_growth)
+		_after_growth.clear()
 		if mine_figure != null:
 			fx.finish_all()
 	else:
@@ -1286,6 +1374,13 @@ func show_playing() -> FightShow:
 	return _show
 
 
+## The rest of the scene playing now needs the screen less: the box of lines stands under it.
+func tell_under_show() -> void:
+	if _show != null and not _show.tells:
+		_show.tells = true
+		_update_view()
+
+
 ## Skips the scene playing now (what the fight needs of it still happens).
 func skip_show() -> void:
 	if _show != null and _show.skippable:
@@ -1293,7 +1388,7 @@ func skip_show() -> void:
 
 
 func _on_skip_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+	if CatchGame.is_tap(event):
 		_skip_area.accept_event()
 		skip_show()
 
@@ -1427,7 +1522,7 @@ func _ball_busy() -> bool:
 
 
 func _on_overlay_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+	if CatchGame.is_tap(event):
 		overlay.accept_event()
 		_press()
 
@@ -1447,6 +1542,25 @@ func _tell_waiting() -> void:
 	_later.clear()
 
 
+## Between turns only the box's newest line, told and stood a moment, keeps the next thing waiting.
+func _between_turns() -> bool:
+	return (battle.phase == Battle.Phase.ENEMY or battle.phase == Battle.Phase.NEXT) and log_box.visible \
+		and not popup.visible and _show == null and _scene == null and not _ball_busy() and not hud.leaving() \
+		and _landed_lines() and _told < 0.0 and _stood >= FightShow.SETTLE
+
+
+## No line still waits for its hit to land; one that only follows another may.
+func _landed_lines() -> bool:
+	return _later.all(func(line: Array) -> bool: return line[2] <= 0.0)
+
+
+## The newest line has been read: the next one comes, or the next turn once nothing moves.
+func _read_on() -> void:
+	_stood = READ_MOST
+	if _later.is_empty() and not fx.acting() and _bars_still():
+		_wait = 0.0
+
+
 ## Tells what is still to be told now and brings the buttons.
 func _hurry() -> void:
 	if not _reading():
@@ -1464,25 +1578,38 @@ func _press() -> void:
 		catch_game.tap()
 
 
+## Any press a button would take: also the copy Godot makes of a tap (as a click) or a click (as a touch).
+static func _is_press(event: InputEvent) -> bool:
+	return event.is_pressed() and (event is InputEventMouseButton or event is InputEventScreenTouch or event.is_action("ui_accept"))
+
+
 func _input(event: InputEvent) -> void:
-	if battle == null or _done or popup.visible:
+	if battle == null or _done:
+		return
+	if _deaf > 0.0 and (buttons.visible or popup.visible) and _is_press(event):
+		get_viewport().set_input_as_handled()
+		return
+	if popup.visible:
 		return
 	if _show != null:
 		if _show.skippable and event.is_action_pressed("ui_accept") and not event.is_echo():
 			get_viewport().set_input_as_handled()
 			skip_show()
 		return
-	if _deaf > 0.0 and buttons.visible and ((event is InputEventMouseButton and event.pressed) or event.is_action_pressed("ui_accept")):
-		get_viewport().set_input_as_handled()
-		return
 	if _reading():
 		# A press or a tap while the last line stands: the buttons come at once (it presses none of them).
-		var tap: bool = event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
-		# Not before the hit has landed: a late dodge tap would tell it early.
-		if (tap or (event.is_action_pressed("ui_accept") and not event.is_echo())) and _later.is_empty():
+		var tap: bool = CatchGame.is_tap(event)
+		# Not before the hit has landed: a late dodge tap would tell it early. What only follows it may be hurried.
+		if (tap or (event.is_action_pressed("ui_accept") and not event.is_echo())) and _landed_lines():
 			get_viewport().set_input_as_handled()
 			_hurry()
 			_deaf = DEAF
+		return
+	if _between_turns():
+		# The same between turns: nobody has to wait for a line they have read.
+		if CatchGame.is_tap(event) or (event.is_action_pressed("ui_accept") and not event.is_echo()):
+			get_viewport().set_input_as_handled()
+			_read_on()
 		return
 	if battle.phase != Battle.Phase.DODGE and battle.phase != Battle.Phase.THROWN:
 		return
@@ -1528,6 +1655,7 @@ func _open_popup(title: String, text: String, choices: Array, cancel: Callable, 
 		b.disabled = by_itself
 		if by_itself:
 			b.set_meta(&"settling", true)
+		b.pressed.connect(func() -> void: _deaf = DEAF)
 		b.pressed.connect(choice[2])
 		b.arrive(0.03 * b.get_index())
 	_on_cancel = cancel
@@ -1538,6 +1666,7 @@ func _open_popup(title: String, text: String, choices: Array, cancel: Callable, 
 	popup.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	root.get_viewport().gui_release_focus()
 	_settle = SETTLE if by_itself else 0.0
+	_deaf = 0.0 if by_itself else DEAF
 	if not by_itself:
 		_arm_popup()
 
@@ -1776,7 +1905,7 @@ func _show_end() -> void:
 	_end_shown = true
 	changed.emit()
 	var title: String = {
-		"won": "You won!", "badge": "You won the badge!", "lost": "Your titans are worn out",
+		"won": "You won!", "badge": "You won!" if battle.had_badge else "You won the badge!", "lost": "Your titans are worn out",
 		"fled": "You got away", "caught": "You caught %s!" % battle.foe().title(),
 	}.get(battle.outcome, "Done")
 	var lines: Array[String] = []

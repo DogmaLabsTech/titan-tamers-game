@@ -22,6 +22,7 @@ const SCENES: Dictionary[String, MenuScene.Kind] = {
 ## The cards are this wide together at most: on a wide screen the titan's picture gets the rest.
 const CARDS_WIDE: float = 760.0
 const CARDS_SHARE: float = 0.525
+const NAME_SIZE: int = 38
 
 var menu: PauseMenu
 var party: Party
@@ -174,9 +175,10 @@ func _build_front() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 10)
 	column.add_child(top)
-	front_name = MenuLook.rounded(MenuLook.ink("Name", "", 38))
+	front_name = MenuLook.rounded(MenuLook.ink("Name", "", NAME_SIZE))
 	front_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	front_name.clip_text = true
+	front_name.resized.connect(_fit_name)
 	top.add_child(front_name)
 	type_pill = MenuLook.pill("Type", "")
 	level_pill = MenuLook.pill("Level", "")
@@ -248,11 +250,17 @@ func refresh() -> void:
 	var tint: Color = GameTheme.TYPE_COLORS.get(front.species.type, MenuLook.CATCHING)
 	stage.show_titan(front.species)
 	front_name.text = front.title()
+	_fit_name()
 	MenuLook.say(type_pill, front.species.type.capitalize())
 	MenuLook.dye(type_pill, tint.darkened(0.38))
 	MenuLook.say(level_pill, "Lv %d" % front.level)
 	health.show_share(front.health_share())
 	health_words.text = "%d / %d" % [front.hp(), front.max_hp()] if front.is_up() else "Worn out"
+
+
+## A long name is a little smaller, never cut off.
+func _fit_name() -> void:
+	MenuLook.fit(front_name, NAME_SIZE)
 
 
 func first_focus() -> Control:

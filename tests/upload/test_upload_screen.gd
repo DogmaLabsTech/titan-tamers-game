@@ -77,13 +77,20 @@ func open_upload() -> void:
 	await pass_after(0)
 
 
-## Waits until the screen has finished more than `count` sending passes (at most 10 s).
+## Waits until the screen has finished more than `count` sending passes.
 func pass_after(count: int) -> void:
-	for i: int in 600:
-		if screen() != null and screen().passes > count:
-			return
+	var done: bool = await until(func() -> bool: return screen() != null and screen().passes > count)
+	check(done, "a sending pass finished in time")
+
+
+## Waits until `ready` says true, at most 30 seconds (by the clock: a count of frames is short on a fast computer).
+func until(ready: Callable) -> bool:
+	var end: int = Time.get_ticks_msec() + 30000
+	while not ready.call():
+		if Time.get_ticks_msec() > end:
+			return false
 		await process_frame
-	check(false, "a sending pass finished in time")
+	return true
 
 
 func made_up_photo() -> PackedByteArray:
@@ -155,12 +162,14 @@ func send_by_finger() -> void:
 
 func send_by_mouse_while_away() -> void:
 	server.stop()
+	screen().sender.client.base_url = FakeHomeServer.AWAY
 	await fill_and_send("mouse", "Fire", "Blob", "Small")
 	await pass_after(mark)
 	check(_row_status(0) == "Waiting to send", "mouse, server away: the drawing waits (got '%s')" % _row_status(0))
 	check((screen().node("Home/Status") as Label).text.contains("when it's on"), "the status says it goes when the home computer is on")
 	check(screen().get_node("RetryTimer").time_left > 0.0, "it will try again by itself")
-	screen().sender.client.base_url = server.start()
+	UploadScreen.server_url = server.start()
+	screen().sender.client.base_url = UploadScreen.server_url
 	mark = screen().passes
 	screen().kick()
 	await pass_after(mark)
@@ -373,10 +382,7 @@ func back_while_sending_still_records_it() -> void:
 	screen().submit()
 	var id: String = str(screen().queue.drawings[screen().queue.drawings.size() - 1]["id"])
 	router.back()
-	for i: int in 600:
-		if server.received.size() > before and sender_before.queue.find(id).get("status") == DrawingQueue.SENT:
-			break
-		await process_frame
+	await until(func() -> bool: return server.received.size() > before and sender_before.queue.find(id).get("status") == DrawingQueue.SENT)
 	await settle()
 	check(router.current == GameRouter.MENU, "Back left the screen at once")
 	check(server.received.size() == before + 1, "the drawing still reached the home server")
