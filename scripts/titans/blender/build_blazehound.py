@@ -5,9 +5,10 @@ Run from the repo root:
       --out assets/titans/blazehound.glb --blend-dir <scratch folder> [--overrides knobs.json] [--parts-out blazehound.parts.json]
 The shared steps are in titan_kit.py; the recipe is docs/titan-bar.md.
 
-From the card: a sturdy orange dog with a tan muzzle, chest, belly and paws, pointed ears, a smirk
-with half-shut eyes and dark brows, a mane of flames round its neck and a flame for a tail.
-About 1.42 m to the top of the flames and 1.79 m long; front faces -Y.
+From the card: a copper dog with a gold muzzle, chest, belly and paws, pointed ears, amber eyes
+under sloping black lids and gold brow spots, and a grin curling into the cheeks. Red flames
+with orange hearts sweep back from the neck and curl up into a hooked tail plume.
+About 1.42 m to the top of the flames and 1.9 m long; front faces -Y.
 
 The look follows docs/art-style.md: the card's sturdy build (a big head and
 muzzle, fluffy cheeks, thick legs, big paws), a smooth relaxed skin with soft shade baked into the
@@ -22,6 +23,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -40,33 +42,32 @@ KNOBS = [
 ]
 K = k.knob_values(TITAN_ID, KNOBS)
 PALETTE = {  # name: (linear colour, roughness, metallic, emission)
-    "M_Fur": ((0.55, 0.13, 0.03), 0.8, 0.0, 0.0),  # the ears (flat fur colour)
-    "M_EarInner": ((0.88, 0.42, 0.13), 0.8, 0.0, 0.0),
-    "M_Dark": ((0.03, 0.012, 0.008), 0.6, 0.0, 0.0),
-    "M_Eye": ((0.12, 0.035, 0.01), 0.15, 0.0, 0.0),
-    "M_Glint": ((1.0, 1.0, 1.0), 0.2, 0.0, 1.0),
+    "M_Fur": ((0.32, 0.031, 0.004), 0.8, 0.0, 0.0),
+    "M_EarInner": ((0.68, 0.205, 0.018), 0.8, 0.0, 0.0),
+    "M_Dark": ((0.006, 0.0006, 0.001), 0.8, 0.0, 0.0),
+    "M_Nose": ((0.036, 0.008, 0.004), 0.45, 0.0, 0.0),
+    k.EYE_STILL_MATERIAL: ((1, 1, 1), 0.85, 0.0, 0.0),
+    "M_Glint": ((1.0, 0.92, 0.72), 0.7, 0.0, 0.5),
 }
-FUR = Vector((0.66, 0.17, 0.04))
-FUR_BACK = Vector((0.47, 0.095, 0.02))
-TAN = (0.88, 0.42, 0.13)
+FUR = Vector((0.35, 0.03, 0.001))
+FUR_LOW = Vector((0.235, 0.014, 0.001))
+TAN = (0.64, 0.163, 0.006)
+FIRE_RED = (0.25, 0.0001, 0.0001)
+FIRE_ORANGE = (0.46, 0.047, 0.0)
 
-HEAD = Vector((0.0, -0.50, 1.00))
-MUZZLE = Vector((0.0, -0.69, 0.925))
+HEAD = Vector((0.0, -0.535, 0.98))
+MUZZLE = Vector((0.0, -0.712, 0.916))
 TAIL = [((0.0, 0.42, 0.66), 0.095), ((0.0, 0.53, 0.76), 0.085), ((0.0, 0.61, 0.88), 0.075), ((0.0, 0.65, 0.98), 0.065)]
 TAIL = [(k.stretched(TAIL[0][0], p, K["tail_length"]), r) for p, r in TAIL]  # the knob stretches it from its root
 FRONT = [(0.14, -0.26, 0.56), (0.145, -0.24, 0.31), (0.14, -0.27, 0.11)]  # shoulder, elbow, wrist (+X side)
 HIND = [(0.15, 0.31, 0.57), (0.16, 0.39, 0.33), (0.15, 0.42, 0.15)]  # hip, knee, hock
-MANE = [  # (centre, half-sizes) of the mane's blobs: a collar, the crest behind the head, the chest ruff
-    ((0, -0.32, 0.87), (0.27, 0.21, 0.26)),
-    ((0, -0.35, 1.06), (0.17, 0.15, 0.16)),
-    ((0, -0.43, 0.67), (0.19, 0.13, 0.17)),
+MANE = [
+    ((0, -0.29, 0.88), (0.295, 0.22, 0.31)),
+    ((0, -0.30, 1.08), (0.235, 0.165, 0.19)),
+    ((0, -0.421, 0.687), (0.247, 0.157, 0.196)),
 ]
-FIRE_RED = (0.72, 0.035, 0.005)
-FIRE_ORANGE = (0.95, 0.26, 0.012)
-FIRE_YELLOW = (1.0, 0.62, 0.08)
-TRI_BUDGET_BODY = 11500
-VOXEL = 0.009
-## Rounds of volume-keeping smoothing on the sculpt (titan_kit.remesh_and_sole), as Diamondknite.
+TRI_BUDGET_BODY = 16200
+VOXEL = 0.008
 RELAX = 14
 
 
@@ -75,20 +76,66 @@ def sx(p, s: int) -> Vector:
 
 
 # ---- 1. the soft body ------------------------------------------------------------------------
+def flames() -> list:
+    """Cubic curves from the neck and tail. Stretch each from its own root so the
+    forked tips stay together at both ends of the knobs' ranges."""
+    paths = []
+
+    def curl(a, b, c, d, radius, tail=False):
+        root = Vector(a)
+        length = K["tail_flame_length" if tail else "mane_flame_length"]
+        path = []
+        for i in range(11):
+            t = i / 10
+            u = 1 - t
+            p = root * u**3 + Vector(b) * (3*u*u*t) + Vector(c) * (3*u*t*t) + Vector(d) * t**3
+            r = radius * u**0.98 * (0.67 + 0.42 * math.sin(math.pi * t)) + 0.014
+            path.append((tuple(root.lerp(p, length)), r, t))
+        paths.append(("Tail flame" if tail else "Mane", path))
+
+    # A windswept crest with a low notch between the two high points.
+    curl((-0.048, -0.32, 1.12), (-0.125, -0.33, 1.30), (0.062, -0.278, 1.261), (0.03, -0.118, 1.408), 0.125)
+    curl((0.08, -0.28, 1.10), (0.14, -0.21, 1.30), (0.236, -0.175, 1.24), (0.234, -0.055, 1.394), 0.106)
+    curl((-0.117, -0.30, 1.09), (-0.24, -0.22, 1.24), (-0.165, -0.19, 1.27), (-0.183, -0.134, 1.377), 0.096)
+    for s in (-1, 1):
+        # The side flames turn up away from the cheeks and trail over the shoulder.
+        curl((0.18*s, -0.32, 0.98), (0.35*s, -0.31, 1.12), (0.27*s, -0.16, 1.12), (0.356*s, -0.064, 1.259), 0.106)
+        curl((0.22*s, -0.32, 0.852), (0.365*s, -0.315, 0.90), (0.407*s, -0.225, 0.906), (0.408*s, -0.153, 1.102), 0.097)
+        curl((0.196*s, -0.321, 0.747), (0.313*s, -0.26, 0.714), (0.301*s, -0.15, 0.862), (0.385*s, -0.064, 0.842), 0.081)
+        curl((0.12*s, -0.427, 0.639), (0.216*s, -0.466, 0.595), (0.209*s, -0.435, 0.51), (0.211*s, -0.438, 0.438), 0.07)
+    curl((0, -0.46, 0.685), (0, -0.59, 0.542), (-0.081, -0.524, 0.467), (0.037, -0.508, 0.357), 0.114)
+
+    # One full plume with a curling outline, a hooked tip and a smaller fork at its heel.
+    tip = Vector(TAIL[-1][0])
+
+    def plume(b, c, d, radius):
+        # Sweep away from the mane. The plume still sprouts from the last tail bone.
+        sweep = Vector((0.072, 0.06, -0.022))
+        curl(tip, tip + Vector(b) + 0.64*sweep, tip + Vector(c) + sweep, tip + Vector(d) + sweep, radius, tail=True)
+
+    plume((0, 0.196, 0.053), (0, 0.308, 0.202), (0, 0.162, 0.391), 0.118)
+    plume((0.031, 0.234, -0.097), (0.0, 0.303, 0.028), (0.015, 0.364, 0.112), 0.085)
+    plume((-0.015, 0.012, 0.076), (-0.023, 0.127, 0.125), (-0.02, 0.05, 0.253), 0.073)
+    return paths
+
+
+FLAMES = flames()
+
+
 def body_blobs() -> list:
-    paw = k.scaled((0.075, 0.10, 0.05), K["paw_size"])
+    paw = k.scaled((0.087, 0.112, 0.062), K["paw_size"])
     blobs: list = k.labelled("Chest", [((0, -0.25, 0.62), (0.24, 0.26, 0.26))])
     blobs += [((0, 0.02, 0.61), (0.21, 0.31, 0.21))]  # torso
     blobs += k.labelled("Rump", [((0, 0.31, 0.62), (0.21, 0.21, 0.22))])
-    blobs += k.labelled("Head", [(tuple(HEAD), (0.19, 0.18, 0.17))])
-    blobs += k.labelled("Muzzle", [(tuple(MUZZLE), (0.095, K["muzzle_length"], 0.075))])
-    blobs += k.labelled("Jaw", [((0, -0.62, 0.87), (0.085, 0.11, 0.06))])
+    blobs += k.labelled("Head", [(tuple(HEAD), (0.228, 0.204, 0.209))])
+    blobs += k.labelled("Muzzle", [(tuple(MUZZLE), (0.144, K["muzzle_length"], 0.099))])
+    blobs += k.labelled("Jaw", [((0, -0.675, 0.849), (0.133, 0.13, 0.073))])
     blobs += k.labelled("Head", [((0, -0.45, 1.10), (0.13, 0.12, 0.08))])  # brow and crown
     blobs += k.labelled("Neck", k.chain((0, -0.31, 0.74), (0, -0.43, 0.93), 0.17, 0.15, 3))
     blobs += k.labelled("Mane", [(c, h) for c, h in MANE])  # the fluffy mane the flames grow from
     for s in (1, -1):
         front, back, paws = f"{k.side(s)} front leg", f"{k.side(s)} back leg", "Paws"
-        blobs += k.labelled(f"{k.side(s)} cheek", [(tuple(sx((0.12, -0.57, 0.94), s)), (0.09, 0.09, 0.085))], "Cheeks")  # fluffy
+        blobs += k.labelled(f"{k.side(s)} cheek", [(tuple(sx((0.146, -0.595, 0.924), s)), (0.104, 0.114, 0.091))], "Cheeks")  # fluffy
         blobs += k.labelled(back, [(tuple(sx(HIND[0], s) + Vector((0, 0.02, -0.04))), (0.13, 0.17, 0.19))], "Legs")  # thigh
         blobs += k.labelled(f"{k.side(s)} front paw", [(tuple(sx((0.14, -0.31, 0.05), s)), paw)], paws)
         blobs += k.labelled(f"{k.side(s)} back paw", [(tuple(sx((0.15, 0.37, 0.05), s)), paw)], paws)
@@ -98,147 +145,277 @@ def body_blobs() -> list:
         blobs += k.labelled(back, k.chain(sx(HIND[1], s), sx(HIND[2], s), 0.09, 0.062, 2), "Legs")
         blobs += k.labelled(f"{k.side(s)} back paw", k.chain(sx(HIND[2], s), sx((0.15, 0.38, 0.055), s), 0.062, 0.068, 2), paws)
     blobs += k.labelled("Tail", k.path_chain(TAIL, steps=4))
-    for part, path in lock_paths():
-        # a lengthened flame needs more blobs along it, or its thin tip breaks off the sculpt
-        grow = K["tail_flame_length" if part == "Tail flame" else "mane_flame_length"]
-        steps = 3 if grow <= 1 else math.ceil(3 * grow ** 2)
+    for part, path in FLAMES:
+        steps = 3 if K["tail_flame_length" if part == "Tail flame" else "mane_flame_length"] > 1 else 2
         blobs += k.labelled(part, k.path_chain([(p, r) for p, r, _ in path], steps=steps))
     return blobs
 
 
-# ---- flames: soft locks in the sculpt, painted red at the root to yellow at the tip -------------
-def lock(root: Vector, out: Vector, length: float, radius: float, curl: float, side: Vector,
-         steps: int = 6) -> list:
-    """One lock of flame like a big lock of hair: [(centre, radius, t along it)], swelling a little
-    past the root, tapering to a soft rounded tip that curls towards `side` (an S-bend on the way)."""
-    out = out.normalized()
-    side = (side - out * side.dot(out)).normalized()
-    path = []
-    for i in range(steps + 1):
-        t = i / steps
-        p = root + out * (length * t) + side * (curl * length * (t * t - 0.3 * math.sin(math.pi * t)))
-        r = radius * (1.0 - t) ** 0.85 * (1.0 + 0.3 * math.sin(math.pi * t * 0.9)) + 0.014
-        path.append((tuple(p), r, t))
-    return path
-
-
-def lock_paths() -> list:
-    """Every flame lock, as (part, path): the mane (over the collar, the crest behind the ears, the
-    chest ruff) and the plume at the tail's tip ("Tail flame"). Rise bends a mane lock up and back,
-    the way fire leans off a running dog."""
-    paths = []
-    mane, plume = K["mane_flame_length"], K["tail_flame_length"]
-    collar = Vector(MANE[0][0])
-    for i in range(5):  # over the top and sides of the collar
-        a = math.radians(-100 + 200 * i / 4)
-        d = Vector((math.sin(a), 0.35, math.cos(a) + 0.5))
-        root = collar + Vector((math.sin(a) * 0.17, 0.05, math.cos(a) * 0.16))
-        paths.append(("Mane", lock(root, d, (0.36 - 0.05 * abs(math.sin(a))) * mane, 0.08, 0.35, Vector((0, 1, 0.3)) + Vector((-math.sin(a), 0, 0)))))
-    crest = Vector(MANE[1][0])
-    for i in range(3):  # the crest behind the ears, the tallest
-        a = math.radians(-28 + 28 * i)
-        root = crest + Vector((math.sin(a) * 0.1, 0.04, 0.08))
-        paths.append(("Mane", lock(root, Vector((math.sin(a) * 0.8, 0.5, 1.0)), (0.36 - 0.05 * abs(i - 1)) * mane, 0.075, 0.4,
-                                   Vector((math.sin(a) * 2.0 + (0.6 if i == 1 else 0), 1.0, 0)))))
-    ruff = Vector(MANE[2][0])
-    for i in range(3):  # the chest ruff, licking down and forward
-        a = math.radians(-35 + 35 * i)
-        root = ruff + Vector((math.sin(a) * 0.12, -0.08, -0.06))
-        paths.append(("Mane", lock(root, Vector((math.sin(a) * 0.6, -0.55, -0.8)), 0.2 * mane, 0.06, 0.3, Vector((-math.sin(a), 0, 1)))))
-    tip = Vector(TAIL[-1][0])
-    for d, length, side in ((Vector((0, 0.35, 1.0)), 0.42, Vector((0, 1, 0))), (Vector((0.6, 0.5, 0.8)), 0.3, Vector((1, 0, 0))),
-                            (Vector((-0.6, 0.5, 0.8)), 0.3, Vector((-1, 0, 0))), (Vector((0, 1.0, 0.4)), 0.28, Vector((0, 0, 1)))):
-        paths.append(("Tail flame", lock(tip + d.normalized() * 0.02, d, length * plume, 0.075, 0.4, side)))
-    return paths
-
-
-LOCK_SAMPLES: list = []  # (centre, radius, t) along every lock, for the paint masks
-
-
-def fire_at(co: Vector) -> tuple:
-    """(how much a point is in a flame lock 0..1 with the edge at 0.5, how far along it 0..1)."""
-    if not LOCK_SAMPLES:
-        LOCK_SAMPLES.extend((Vector(p), r, t) for _, path in lock_paths() for p, r, t in path)
-    best, along = 0.0, 0.0
-    for p, r, t in LOCK_SAMPLES:
-        m = min(1.0, max(0.0, 0.5 + (r + 0.03 - (co - p).length) * 10.0))
-        best = max(best, m)
-        if m >= 0.5:  # inside this sample: the furthest one along the lock sets the tip colour
-            along = max(along, t)
-    return best, along
+def clean_sculpt(body):
+    """A voxel at the point of a curl can leave a tiny disconnected scrap
+    after decimation. Keep the continuous sculpt before unwrapping or skinning."""
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    stack = [min(bm.verts, key=lambda v: (v.co - HEAD).length_squared)]
+    skin = set(stack)
+    while stack:
+        v = stack.pop()
+        for edge in v.link_edges:
+            other = edge.other_vert(v)
+            if other not in skin:
+                stack.append(other)
+                skin.add(other)
+    scraps = [v for v in bm.verts if v not in skin]
+    if scraps:
+        bmesh.ops.delete(bm, geom=scraps, context="VERTS")
+    bm.to_mesh(body.data)
+    bm.free()
+    k.iron_folds(body)
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    # Relax the tightly spaced faces at the points of the flames.
+    tips = [v for v in bm.verts if v.co.z > 1.24 or (abs(v.co.x) > 0.32 and v.co.z > 0.72)]
+    for _ in range(3):
+        bmesh.ops.smooth_vert(bm, verts=tips, factor=0.52, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.to_mesh(body.data)
+    bm.free()
 
 
 # ---- 2. paint --------------------------------------------------------------------------------
 def base_colour(co: Vector, n: Vector) -> tuple:
-    return tuple(FUR.lerp(FUR_BACK, k.smoothstep(0.1, 0.9, n.z) * k.smoothstep(0.6, 0.75, co.z) * 0.7))
+    # Warm shoulders and forehead, copper under the haunches and low on the legs.
+    light = 0.24 + 0.54 * k.smoothstep(0.22, 0.84, co.z) + 0.22 * n.z
+    return tuple(FUR_LOW.lerp(FUR, light))
 
 
 def masks(co: Vector, n: Vector) -> tuple:
-    """R: the tan parts (muzzle and lower face, throat and chest, belly, paws); G: the fiery mane."""
-    muzzle = k.smoothstep(-0.53, -0.60, co.y) * k.smoothstep(0.985, 0.95, co.z)
-    throat = k.smoothstep(-0.37, -0.48, co.y + 0.25 * (co.z - 0.8)) * k.smoothstep(0.42, 0.5, co.z) * \
-        k.smoothstep(0.19, 0.09, abs(co.x))
-    belly = k.smoothstep(0.47, 0.42, co.z) * k.smoothstep(0.17, 0.11, abs(co.x)) * k.smoothstep(0.33, 0.23, co.y)
-    paws = k.smoothstep(0.14, 0.10, co.z)
-    tan = max(muzzle, throat, belly, paws)
+    x, y, z = abs(co.x), co.y, co.z
+    # The gold patch arches up over the bridge and each cheek but stops below the eyes.
+    line = 0.95 + 0.055 * math.exp(-(x / 0.077)**2) + 0.029 * math.exp(-((x - 0.16) / 0.057)**2)
+    face = k.smoothstep(-0.54, -0.627, y) * k.smoothstep(line + 0.04, line - 0.04, z)
+    belly = k.smoothstep(0.552, 0.402, z) * k.smoothstep(0.216, 0.147, x)
+    belly *= k.smoothstep(0.32, 0.18, y) * k.smoothstep(0.32, 0.39, z) * k.smoothstep(-0.235, -0.134, y)
+    sock = 0.132 + 0.20 * (x - 0.14) + 0.009 * math.sin(23*y)
+    tan = max(face, belly, k.smoothstep(sock + 0.05, sock - 0.05, z))
+
+    # A red mantle surrounds the gold bib. Give it a scalloped inner edge.
+    bib = k.smoothstep(0.22, 0.11, x + 0.25 * (0.77 - z) + 0.023 * math.sin(35*z + 12*x))
+    bib *= k.smoothstep(-0.455, -0.56, y) * k.smoothstep(0.408, 0.594, z) * k.smoothstep(0.88, 0.80, z)
     fire = 0.0
     for c, h in MANE:
-        d = Vector(((co.x - c[0]) / h[0], (co.y - c[1]) / h[1], (co.z - c[2]) / h[2])).length
-        fire = max(fire, min(1.0, max(0.0, 0.5 + (1.2 - d) * 4.0)))
-    fire *= 1.0 - k.smoothstep(-0.49, -0.56, co.y) * k.smoothstep(0.82, 0.88, co.z)  # not the face
-    in_lock, along = fire_at(co)
-    fire = max(fire, in_lock)
-    return (tan * (1.0 - fire), fire, along * k.smoothstep(0.3, 0.6, in_lock))
+        dist = math.sqrt(sum(((co[i] - c[i]) / h[i])**2 for i in range(3)))
+        fire = max(fire, k.smoothstep(1.42, 1.0, dist))
+    # Draw a narrower tongue along each path, tapering to a point short of its tip.
+    # Project along the thickness of the lock so the orange flows over the surface.
+    core = 0.0
+    for part, path in FLAMES:
+        tail = part == "Tail flame"
+        flank = abs(path[0][0][0]) > 0.15
+        for p, radius, t in path:
+            dx, dy, dz = co - Vector(p)
+            d = math.sqrt(dx*dx + dy*dy + dz*dz)
+            fire = max(fire, k.smoothstep(radius * 1.65 + 0.062, radius * 1.25, d))
+            if d > 2.1 * radius + 0.04:
+                continue
+            if tail:
+                # The middle forks up the plume, leaving a deep red rim on both sides.
+                across = dy + 0.012 * math.sin(9*t)
+            elif flank:
+                across = 0.84 * dx * (1 if p[0] > 0 else -1) + 0.54 * dy
+            else:
+                across = dx
+            width = radius * (1.04 - 0.97 * t) - 0.01
+            gap = math.sqrt(across*across + dz*dz) - width
+            core = max(core, k.smoothstep(0.042, -0.042, gap))
+    face_limit = k.smoothstep(-0.398, -0.536, y) * k.smoothstep(0.758, 0.835, z) * k.smoothstep(0.289, 0.218, x)
+    fire *= 1.0 - face_limit
+    return max(tan, bib), fire * (1.0 - bib), core
 
 
 def shade(sh: k.Shader) -> None:
-    sh.region(0, TAN, width=0.3)
-    flicker = sh.node("ShaderNodeTexNoise", noise_dimensions="3D")
-    flicker.inputs["Detail"].default_value = 2.0
-    sh.link(sh.scaled_pos((1 / 0.08, 1 / 0.08, 1 / 0.25)), flicker.inputs["Vector"])  # tall soft streaks of flame
-    red_orange = sh.mix(FIRE_RED, FIRE_ORANGE, sh.ramp(flicker.outputs["Fac"], 0.35, 0.6))
-    tip = sh.math("ADD", sh.masks[2], sh.math("MULTIPLY", sh.math("SUBTRACT", flicker.outputs["Fac"], 0.5), 0.5))
-    fire = sh.mix(red_orange, FIRE_YELLOW, sh.ramp(tip, 0.5, 0.85))  # red at a lock's root, yellow at its tip
-    sh.colour = sh.mix(sh.colour, fire, sh.edge(1, 0.3))
-    sh.noise(1.0, size=0.045, amount=0.1, stretch=(1.0, 1.0, 0.3), depth=0.001)  # soft fur streaks
-    sh.noise(1.0, size=0.3, amount=0.07)
+    sh.region(0, TAN, width=0.16)
+    fire = sh.edge(1, 0.18)
+    sh.noise(sh.math("SUBTRACT", 1, fire), size=0.034, amount=0.07, stretch=(1, 1, 0.36), depth=0.00035)
+    flame = sh.mix(FIRE_RED, FIRE_ORANGE, sh.edge(2, 0.15))
+    sh.colour = sh.mix(sh.colour, flame, fire)
+    sh.add_glow(fire, sh.mix((0.54, 0, 0), (0.84, 0.095, 0), sh.edge(2, 0.18)))
+    sh.add_glow(sh.edge(0, 0.16), (0.24, 0.052, 0.001))
+    # A faint warm reflection of the collar on the shaded flanks.
+    sh.add_glow(sh.ramp(sh.comp(2), 0.15, 0.46), (0.065, 0.006, 0))
+    for s in (-1, 1):
+        brow = sh.oval((0.091*s, -0.68, 1.085), (0.52*s, -1, 0), (0.046, 0.023), turn=24*s, soft=0.18)
+        sh.tint(brow, TAN)
+        # Two short grooves follow the round front of each paw.
+        size = K["paw_size"]
+        for x, y in [(0.14, -0.31), (0.15, 0.37)]:
+            front = sh.ramp(sh.comp(1), y - 0.04 * size, y - 0.075 * size)
+            for toe in (-1, 1):
+                crease = sh.oval((s*x + toe*0.029*size, y, 0.024), (0, -1, 0),
+                                 (0.0067, 0.047*size), soft=0.4, bend=0.46*toe)
+                groove = sh.math("MULTIPLY", crease, front)
+                sh.tint(groove, (0.052, 0.009, 0.002))
+                sh.add_height(groove, -0.0012)
+    sh.noise(1.0, size=0.18, amount=0.06, stretch=(1, 1, 0.6))
 
 
 # ---- 3. hard parts ---------------------------------------------------------------------------
+def eye_parts(bvh, mats, s):
+    """A domed gold half-moon with a pupil cut off by the upper lid. Both follow
+    the cheek around the side of the head, including the raised corner of the lid."""
+    eye = {"label": f"{k.side(s)} eye", "group": "Eyes", "smooth": True}
+    ink = (0.004, 0.0004, 0.0007)
+    out = Vector((0.56*s, -1, 0)).normalized()
+    across = Vector((0, 0, s)).cross(out)
+
+    def at(u, z, lift):
+        origin = Vector((0, HEAD.y, z)) + across * (u * 0.061)
+        p, _ = k.surface(bvh, origin, out)
+        return p + out * lift
+
+    def lid(u):
+        return 1.057 + 0.009 * u + 0.002 * u*u
+
+    bm = bmesh.new()
+    colours = {}
+    strips = []
+    for i in range(33):
+        u = math.sin(math.radians(-87 + i * 174 / 32))
+        h = math.sqrt(1 - u*u)
+        top = lid(u)
+        base = top - 0.053 * h
+        pu = (u + 0.09) / 0.415
+        pupil = max(0, 1 - pu*pu)**0.5
+        border = max(0.19, 1 - 0.86 * pupil)
+        gold = (0.88, 0.425, 0.024)
+        dark = ink if pupil else (0.46, 0.115, 0.004)
+        rows = [(0, ink), (0.07, ink), (0.105, gold), (border - 0.04, gold),
+                (border, dark), ((border + 1.02) / 2, dark), (1.025, dark)] if pupil else [
+                    (0, ink), (0.07, ink), (0.105, gold), (0.34, gold), (0.62, gold), (0.89, dark), (1.025, dark)]
+        strip = []
+        for a, colour in rows:
+            bulge = 0.004 + h * (0.011 - 0.022 * (a - 0.65)**2)
+            v = bm.verts.new(at(u, base + a * (top - base), bulge))
+            colours[v] = colour
+            strip.append(v)
+        for z in (top, base):
+            v = bm.verts.new(at(u, z, -0.012))
+            colours[v] = ink
+            strip.append(v)
+        strips.append(strip)
+    for a, b in zip(strips, strips[1:]):
+        for i in range(len(a)):
+            bm.faces.new((a[i - 1], a[i], b[i], b[i - 1]))
+    bm.faces.new(strips[0])
+    bm.faces.new(strips[-1][::-1])
+    parts = [k.part(f"Eye{s}", bm, mats[k.EYE_STILL_MATERIAL], colours=colours, facing=out, **eye)]
+    glint = at(-0.23, lid(-0.23) - 0.02, 0.015)
+    parts.append(k.part(f"Glint{s}", k.ellipsoid(glint, Vector((0.0075,)*3), (10, 5)), mats["M_Glint"], **eye))
+    arc = [i / 10 for i in range(-12, 13)]
+    line = [at(u, lid(u), 0.004 + 0.008 * max(0, 1 - u*u)**0.5) for u in arc]
+    widths = [0.0105 - 0.006 * (abs(u)/1.2)**6 for u in arc]
+    parts.append(k.part(f"Lid{s}", k.tube(line, widths, 8), mats["M_Dark"], **eye))
+    return parts
+
+
 def build_face(body, mats: dict) -> dict:
-    """Eyes, glints, brows, nose, smirk and ears: they all ride the head."""
     bvh = k.body_bvh(body)
     parts = []
     for s in (1, -1):
-        loc, nrm = k.surface(bvh, HEAD, Vector((0.42 * s, -1.0, 0.2)))
-        rot = k.frame_to(nrm, Vector((0, 0, 0))).to_3x3()
-        eye = {"label": f"{k.side(s)} eye", "group": "Eyes", "smooth": True}
+        parts += eye_parts(bvh, mats, s)
         ear = {"label": f"{k.side(s)} ear", "group": "Ears", "smooth": True}
-        parts.append(k.part(f"Eye{s}", k.ellipsoid(loc, Vector((0.038, 0.022, 0.014)), (16, 8), rot), mats["M_Eye"], **eye))
-        parts.append(k.part(f"Glint{s}", k.ellipsoid(loc + nrm * 0.013 + Vector((0.01 * s, 0, 0.005)), Vector((0.008,) * 3), (8, 4)),
-                            mats["M_Glint"], **eye))
-        brow = []  # the half-shut lid: a bold dark line over the eye, slanting down to the nose
-        for p in (loc + Vector((0.048 * s, 0.0, 0.024)), loc + Vector((0.0, -0.01, 0.026)), loc + Vector((-0.04 * s, -0.012, 0.012))):
-            hit, n2 = k.surface(bvh, HEAD, p - HEAD)
-            brow.append(hit + n2 * 0.002)
-        parts.append(k.part(f"Brow{s}", k.tube(brow, [0.007, 0.011, 0.007], 8), mats["M_Dark"], **eye))
-        ear_root = HEAD + Vector((0.11 * s, 0.04, 0.11))
-        ear_dir = Vector((0.3 * s, 0.12, 1.0))
-        ear_length = K["ear_length"]
-        parts.append(k.part(f"Ear{s}", k.tongue(ear_root, ear_dir, Vector((s, 0, 0)), ear_length, 0.13, curl=0.04, thin=0.42,
-                                                 steps=5, sides=10), mats["M_Fur"], **ear))
-        parts.append(k.part(f"EarInner{s}", k.tongue(ear_root + Vector((0, -0.026, 0.02)), ear_dir, Vector((s, 0, 0)),
-                                                      0.14 * (ear_length / k.default(KNOBS, "ear_length")), 0.08, curl=0.04, thin=0.3, steps=5, sides=8),
-                            mats["M_EarInner"], **ear))
-    loc, nrm = k.surface(bvh, MUZZLE, Vector((0, -1.0, 0.25)))
-    parts.append(k.part("Nose", k.ellipsoid(loc + nrm * 0.004, Vector((0.04, 0.028, 0.028)), (16, 8)), mats["M_Dark"], smooth=True, label="Nose"))
-    smirk = []
-    for i in range(9):
-        t = -1 + 2 * i / 8
-        hit, n2 = k.surface(bvh, MUZZLE + Vector((0, 0.02, -0.045)), Vector((0.75 * t, -1.0, -0.3 + 0.35 * t * t + 0.12 * t)))
-        smirk.append(hit + n2 * 0.002)
-    parts.append(k.part("Smirk", k.tube(smirk, 0.007, 8), mats["M_Dark"], smooth=True, label="Mouth"))
+        root = HEAD + Vector((0.143*s, -0.023, 0.108))
+        direction = Vector((0.21*s, 0.17, 1.0))
+        length = K["ear_length"]
+        for inner, mat in [(False, "M_Fur"), (True, "M_EarInner")]:
+            start = root + Vector((0, -0.031, 0.018)) if inner else root
+            shape = k.tongue(start, direction, Vector((s, 0, 0)), length * (0.68 if inner else 1),
+                             0.108 if inner else 0.177, curl=0.035, thin=0.35 if inner else 0.49, steps=8, sides=14)
+            parts.append(k.part(f"Ear{s}{inner}", shape, mats[mat], **ear))
+
+    loc, nrm = k.surface(bvh, MUZZLE, Vector((0, -1.0, 0.28)))
+    nose = k.ellipsoid(loc + nrm * 0.004, Vector((0.058, 0.036, 0.042)), (20, 10))
+    for v in nose.verts:
+        v.co.x *= 1 + 0.38 * (v.co.z - loc.z) / 0.042
+    parts.append(k.part("Nose", nose, mats["M_Nose"], smooth=True, label="Nose"))
+
+    # Carry the grin all the way around the muzzle, with one corner higher.
+    def lip(t, rise=0):
+        z = 0.857 + 0.066 * t*t + 0.01 * t + 0.014 * math.exp(-54*t*t) + rise
+        direction = Vector((math.sin(1.22*t), -math.cos(1.22*t), 0))
+        p, n = k.surface(bvh, (0, MUZZLE.y, z), direction)
+        return p + n * 0.0025
+
+    smile = [lip(i/20) for i in range(-20, 21)]
+    parts.append(k.part("Smirk", k.tube(smile, 0.009, 9), mats["M_Dark"], smooth=True, label="Mouth"))
+    for s in (1, -1):
+        corner = [lip(s*t, rise) for t, rise in [(0.911, 0.013), (1, 0.002), (1.096, -0.022)]]
+        parts.append(k.part(f"Dimple{s}", k.tube(corner, [0.004, 0.01, 0.004], 9),
+                            mats["M_Dark"], smooth=True, label="Mouth"))
+    for part in parts:
+        face_uvs(part)
     return {"head": parts}
+
+
+def face_uvs(part):
+    """The facial pieces use solid or vertex colour. Project each face along
+    its dominant axis so the two identical glints need no automatic UV packing.
+    Blender can otherwise swap their UV islands between builds."""
+    mesh = part.data
+    uv = mesh.uv_layers.new(name="UVMap")
+    centre = sum((v.co for v in mesh.vertices), Vector()) / len(mesh.vertices)
+    scale = 0.45 / max((v.co - centre).length for v in mesh.vertices)
+    for face in mesh.polygons:
+        axis = max(range(3), key=lambda i: abs(face.normal[i]))
+        sign = 1 if face.normal[axis] > 0 else -1
+        for i in face.loop_indices:
+            p = (mesh.vertices[mesh.loops[i].vertex_index].co - centre) * scale
+            uv.data[i].uv = (0.5 + sign * p[(axis + 1) % 3], 0.5 + p[(axis + 2) % 3])
+
+
+def skin_locks_and_face(body):
+    """Keep the muzzle and forehead under the drawn features during the pounce."""
+    for v in body.data.vertices:
+        x, y, z = v.co
+        head = k.smoothstep(-0.392, -0.536, y) * k.smoothstep(0.74, 0.804, z)
+        # The shoulder curls pass near the spine. Carry their ends with the mane
+        # to keep the hit pose from pinching a tip between the two bones.
+        mane = k.smoothstep(0.185, 0.327, abs(x)) * k.smoothstep(0.58, 0.76, z)
+        mane *= k.smoothstep(0.14, -0.025, y) * (1 - head)
+        if head or mane:
+            for g in v.groups:
+                g.weight *= 1 - head - mane
+            if head:
+                body.vertex_groups["head"].add([v.index], head, "ADD")
+            if mane:
+                body.vertex_groups["mane"].add([v.index], mane, "ADD")
+        # Let the spine carry the back of the collar when the forelegs reach.
+        back = k.smoothstep(0.61, 0.76, z) * k.smoothstep(-0.26, -0.08, y)
+        back *= k.smoothstep(0.29, 0.20, abs(x)) * k.smoothstep(0.23, 0.095, y)
+        if back:
+            for g in v.groups:
+                name = body.vertex_groups[g.group].name
+                if name.startswith("upperarm"):
+                    share = back * g.weight
+                    g.weight -= share
+                    body.vertex_groups["spine"].add([v.index], share, "ADD")
+                    break
+
+
+def skin_knees(body):
+    """Blend the bend across the back leg. Heat weights alone fold the skin
+    on the inside of the knee when the hound crouches for the pounce."""
+    for v in body.data.vertices:
+        x, y, z = v.co
+        if y < 0.15 or not 0.13 < z < 0.51:
+            continue
+        side = "L" if x > 0 else "R"
+        blend = k.smoothstep(0.13, 0.215, z) * k.smoothstep(0.51, 0.39, z)
+        blend *= k.smoothstep(0.15, 0.255, y) * k.smoothstep(0.01, 0.072, abs(x))
+        thigh = max(0, min(1, (z - 0.15) / 0.34))
+        for g in v.groups:
+            g.weight *= 1 - blend
+        body.vertex_groups["thigh." + side].add([v.index], thigh * blend, "ADD")
+        body.vertex_groups["shin." + side].add([v.index], (1 - thigh) * blend, "ADD")
 
 
 # ---- 4. skeleton -----------------------------------------------------------------------------
@@ -407,13 +584,18 @@ def main() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats = k.materials(PALETTE)
     body = k.soft_body("Blazehound", body_blobs(), VOXEL, TRI_BUDGET_BODY, relax=RELAX)
+    clean_sculpt(body)
     k.paint_fields(body, base_colour, masks)
-    k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=0.75, ao=0.5, top=0.08)
+    k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=0.8, ao=0.46, top=0.06, rich=0.2, keep_paint=True)
+    k.bake_glow(body, TITAN_ID, shade, a.blend_dir, a.texture_size, strength=0.18)
     face = build_face(body, mats)
     rig = k.build_rig("Blazehound", bone_specs())
     k.skin_body(body, rig)
+    skin_locks_and_face(body)
+    skin_knees(body)
     k.attach_parts(body, face)
     clips(rig)
+    k.ground_soles(rig, body, ["walk", "attack", "hit", "idle"], LEGS)
     k.finish(TITAN_ID, a, body, rig, face["head"])
 
 
