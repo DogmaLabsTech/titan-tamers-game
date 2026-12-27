@@ -17,7 +17,7 @@ How a move is fitted (every step a script, so a rebuild gives the same moves):
    Bot's) is what touches. In and out of each contact the pin eases over PIN_EASE frames.
 4. The travel is taken out (the game moves the body): a walk or run loses its steady forward
    speed (so a planted foot moves back at exactly the ground speed), a stop loses the game's own
-   braking (Take.brake), a turn loses its turn about the hips (the game turns the body).
+   braking (Take.brake).
 5. A cycle is closed (its last frame is its first), put so the left foot lands at 0 and the right
    at 0.5 (time warped between), and resampled to the frames the game's speed asks for.
 6. The cartoon push (PUSH): each bone's swing about its average is a little bigger (arms swing
@@ -43,7 +43,6 @@ SOURCES = {
     "walk": ("Action-Adventure-Pack", "walking.fbx", 1, 32),
     "run": ("Action-Adventure-Pack", "running.fbx", 1, 22),
     "stop": ("Action-Adventure-Pack", "run to stop.fbx", 1, 21),
-    "turn": ("Male-Locomotion-Pack", "left turn 90.fbx", 1, 28),
     "jump": ("Male-Locomotion-Pack", "jump.fbx", 1, 66),
 }
 
@@ -540,24 +539,13 @@ def still_loop(fit: Fitter, src: Source, gains: dict, bounce: float) -> Take:
     return Take(loop + [loop[0].copy()], contacts, 0.0, facing)
 
 
-def one_shot(fit: Fitter, src: Source, frames_out: int, root: str = "still", facing: float = 0.0) -> Take:
-    """A move played once, first turned `facing` degrees: the travel taken out as `root` says
-    ("still": the hips' first ground spot stays the origin; "turn": also the turn about the hips),
+def one_shot(fit: Fitter, src: Source, frames_out: int, facing: float = 0.0) -> Take:
+    """A move played once, first turned `facing` degrees, on the spot (the hips' first ground spot stays the origin),
     resampled to frames_out + 1 frames."""
     frames = [turn_about(fr, facing, Vector()) for fr in fit.fit(src)]
     pinned, contacts = fit.pin(frames)
     origin = Vector((pinned[0].hips.x, pinned[0].hips.y, 0.0))
     out = [shift(fr, -origin) for fr in pinned]
-    if root == "turn":
-        start = hips_heading(out[0])
-        heads = [hips_heading(fr) - start for fr in out]
-        # The turn's own steady part (a few frames' average), so the hips' sway stays in.
-        smooth = []
-        for i in range(len(heads)):
-            window = heads[max(i - 3, 0):i + 4]
-            smooth.append(sum(window) / len(window))
-        smooth = [s - smooth[0] for s in smooth]
-        out = [turn_about(fr, -smooth[i], Vector()) for i, fr in enumerate(out)]
     n = len(out)
     resampled = [sample(out, i * (n - 1) / frames_out, False) for i in range(frames_out + 1)]
     return Take(fit.keep_in_reach(resampled, False), contacts)
@@ -592,6 +580,24 @@ def eased_landing(frames: list, upto: int) -> list:
     return out
 
 
+## The captured stop drops into its knees within three frames, which looks like a pop: the hips go down only this share of it,
+## spread over DIP_SPREAD frames either side.
+DIP_SHARE = 0.62
+DIP_SPREAD = 2
+
+
+def softer_dip(frames: list) -> list:
+    """`frames` with the hips' dip under where they end DIP_SHARE as deep, and its corners rounded off."""
+    out = [fr.copy() for fr in frames]
+    top = frames[-1].hips.z
+    deep = [top - max(top - fr.hips.z, 0.0) * DIP_SHARE if fr.hips.z < top else fr.hips.z for fr in frames]
+    for i, fr in enumerate(out):
+        reach = min(i, len(out) - 1 - i, DIP_SPREAD)  # the ends stay as they are
+        near = deep[i - reach:i + reach + 1]
+        fr.hips.z = sum(near) / len(near)
+    return out
+
+
 def braked(fit: Fitter, src: Source, speed: float) -> tuple:
     """A stop from a run at `speed`: played faster (up to MAX_STOP_SPEEDUP) so it starts near the
     game's speed, the game's own braking taken out (so a planted foot stays put whatever the
@@ -613,7 +619,7 @@ def braked(fit: Fitter, src: Source, speed: float) -> tuple:
         fr = sample(pinned, i * ratio, False)
         body = speed / rate * (1.0 - math.exp(-rate * t))
         out.append(shift(fr, -origin - Vector((0.0, body, 0.0))))
-    out = eased_landing(out, LAND_EASE)
+    out = softer_dip(eased_landing(out, LAND_EASE))
     return Take(fit.keep_in_reach(out, False), contacts), rate
 
 

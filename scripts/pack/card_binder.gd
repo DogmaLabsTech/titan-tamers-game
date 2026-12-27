@@ -583,6 +583,11 @@ func _arrow_or_self(arrow: Button, fallback: Control) -> Control:
 
 
 func _on_slot_pressed(id: String) -> void:
+	if _turning != null and not GameInput.of(self).wants_highlight():
+		# The page is still coming over, and hides what lies there: a finger's or mouse's press only lays it flat.
+		# (A controller's or keyboard's goes to the highlight, which the player moved there.)
+		_drop_leaf()
+		return
 	if owned.get(id, 0) <= 0:
 		note.text = MISSING_TEXT
 		return

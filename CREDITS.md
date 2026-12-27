@@ -10,6 +10,8 @@ What you may do with this repository is in `NOTICE.md`. The things under "Made e
 |---|---|---|---|
 | Inter (font) | `assets/ui/fonts/` | The Inter Project Authors | SIL Open Font License 1.1, kept beside it in `inter-license.txt` |
 | The tamer's body moves | baked into `assets/story/tamer/tamer.glb` | Mixamo (Adobe) | free to use inside games; the raw files may not be passed on |
+| The opening film's orchestra | baked into `assets/story/opening/opening.ogv` | the FluidR3 GM sound font by Frank Wen | MIT |
+| The tamer's base shape (head, shirt, joggers, shoes) | in `assets/story/tamer/tamer.glb` | made with Tripo Studio, an AI tool, then remodelled and painted for this game | the base model itself is not in this repository |
 | The cover picture in `README.md` | `docs/media/hero.jpg` | drawn by OpenAI's GPT-6.3 Astra from a picture of the game's own models; an illustration, not a screenshot | made for this game; it is not part of the game or its downloads |
 | Four pictures in `README.md` | `docs/media/readme/` | made with Kling AI from pictures of the game's own models | not for business use, and Kling's mark stays on them; they are not part of the game or its downloads |
 | Godot Engine 4.7 | runs the game; not in this repository | Godot Engine contributors | MIT; every download carries its licence text (`tools/make_release.sh`) |
@@ -19,9 +21,11 @@ What you may do with this repository is in `NOTICE.md`. The things under "Made e
 | What | How | Written down in |
 |---|---|---|
 | Music, jingles, cries, fight sounds | from code, no recordings or samples | `assets/audio/game/SOURCES.md` |
+| Glim's voice in the Titan-dex | spoken by Kokoro v1.0 (hexgrad), an open speech model, Apache License 2.0 | `assets/dex/guide/SOURCES.md` |
 | Story Mode sounds | from code | `assets/story/audio/SOURCES.md`, and `sound/SOURCES.md` in two of the places |
 | Models: titans, people, buildings, props, items | Blender scripts in this repository | `docs/how-it-works.md`, `assets/titans/README.md` |
 | Painted ground, map, dex and effect pictures | Python scripts in this repository | `docs/how-it-works.md` |
+| The opening film | drawn by the scripts in `scripts/story/film/` from the game's own models | `scripts/story/film/README.md` |
 | The game's icon | the game's own Tamer Ball model on a painted sky | `assets/icon/` |
 | The pack's card back and silver crest | `scripts/pack/art/render.py` | the script |
 
@@ -29,6 +33,8 @@ The card art of all 39 titans, in `assets/cards/` (fronts, backs and cut-outs): 
 up with Codex, an AI tool. The 3D models were made after the art. The drawings themselves are not in this repository.
 `from_drawing` in `data/titans.json` is a mark the game uses on nine of them (the Titan-dex's "Began as a drawing" line);
 it does not say who drew the others.
+The two titans of the Fusion Lab, Sizzlet and Hailjaw, have cards painted by a script from their own 3D models
+(`scripts/fusion/paint_cards.py`).
 
 ## Stand-ins
 Some pieces are plain stand-ins, made by scripts in this repository until better ones are made. A new one goes in under

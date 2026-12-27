@@ -13,6 +13,8 @@ var router: GameRouter
 
 
 func run() -> void:
+	# Checks the distances and shadows as the places are built: the low camera changes them while it is on.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	router = GameRouter.of(root)
 	await router.go("story")
 	await settle()
@@ -347,6 +349,7 @@ func blockers() -> Array[Array]:
 		out.append(["a house", TownLayout.house_box(i)])
 	for spot: Array in TownLayout.prop_spots():
 		out.append(["a %s" % spot[0], TownLayout.prop_box(spot[0], spot[1], spot[2])])
+	out.append(["the Fusion Lab", ground_box(LabDoor.SPOT, Vector2.ONE * LabDoor.ROUND * 2.0, 0.0)])
 	return out
 
 

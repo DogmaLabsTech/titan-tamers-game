@@ -62,6 +62,9 @@ func _process(_delta: float) -> void:
 	if fights != null and fights.fight != null:
 		return
 	var story: StoryLife = screen.get_node_or_null("StoryLife") as StoryLife
+	if story != null and story.quiet:
+		audio.music("")
+		return
 	if story != null and not story.music_now.is_empty():
 		audio.music(story.music_now)
 		return

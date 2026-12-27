@@ -3,6 +3,8 @@ extends SectionScreen
 ## The Titan-dex, a field book: every titan in the game, in the titan data's order. Titans in the player's save
 ## show a photo of them in their home (DexCard); the others a shape in ink and "???". Opening a card shows the detail
 ## view (scripts/dex/dex_detail.gd).
+## Once the player has titans of their own it opens on Glimmerland (TitanLand), where they all live; "All titans" there turns
+## to the book, and "Glimmerland" in the book back again. A titan's page has the button that puts it on the team (TeamSwap).
 ## Works by touch (drag the grid to scroll, tap a card), mouse (wheel, click) and controller or keys
 ## (move the highlight, A or Enter opens, B or Escape closes the detail view, then goes back).
 
@@ -38,6 +40,17 @@ var _wake_in: int = 0
 var _hints: MenuHints
 var _meter: MenuMeter
 var _rim: ColorRect
+## The player's titans, coins and all (the same save fields Story Mode reads when it comes back).
+var party: Party
+## Where they live (null while they have none), over the grid.
+var land: TitanLand
+## The page of one of theirs, open over Glimmerland, and what stands over its hologram; the same in the book.
+var own_page: DexDetail
+var own_spot: DexTeamSpot
+var _book_spot: DexTeamSpot
+## The question who trades places, while it is open.
+var swap: TeamSwap
+var _to_land: Button
 
 @onready var scroll: ScrollContainer = $Scroll
 @onready var grid: DexGrid = $Scroll/Margin/Grid
@@ -53,14 +66,14 @@ func _ready() -> void:
 	detail.setup(_caught, DexBook.stat_maxes(titans))
 	detail.closed.connect(_on_detail_closed)
 	var caught_count: int = 0
-	for t: GameTitans.Titan in titans.all():
+	for t: GameTitans.Titan in titans.all_with(_caught):
 		var cell: DexCard = DexCard.make(t, _caught.has(t.id), CELL_SIZE, cells.size() + 1)
 		cell.name = "Cell_" + t.id
 		cell.pressed.connect(_on_cell_pressed.bind(cell))
 		cell.focus_entered.connect(_on_cell_focus.bind(cell))
 		grid.add_child(cell)
 		cells.append(cell)
-		if _caught.has(t.id):
+		if _caught.has(t.id) and t.fused_from.is_empty():  # nobody catches a fusion
 			caught_count += 1
 	(find_child("Count", true, false) as Label).text = "Caught %d / %d" % [caught_count, titans.count()]
 	_meter.fill_to(float(caught_count) / float(maxi(1, titans.count())), 0.05, 0.7)
@@ -76,8 +89,141 @@ func _ready() -> void:
 	_settle.call_deferred()
 	# Connected after SectionScreen's highlight for Back, so the card wins (see _on_input_kind_changed).
 	GameInput.of(self).kind_changed.connect(_on_input_kind_changed)
-	if GameInput.of(self).wants_highlight() and not cells.is_empty():
+	_move_in()
+	if land == null and GameInput.of(self).wants_highlight() and not cells.is_empty():
 		ScreenKit.focus_soon(cells[0])
+
+
+# ---- the player's own titans ----
+
+## Opens on Glimmerland once there is somebody living there: the save has fighters (a game that never began has only
+## the starter it will be given).
+func _move_in() -> void:
+	party = Party.open(GameSave.of(self), GameTitans.of(self))
+	var saved: Variant = GameSave.of(self).get_field("fighters")
+	if not saved is Array or (saved as Array).is_empty():
+		return
+	land = TitanLand.make(party, titans_caught(), GameTitans.of(self).count())
+	detail.add_sibling(land)
+	move_child(land, detail.get_index())
+	land.picked.connect(open_own)
+	land.left.connect(func() -> void: GameRouter.of(self).back())
+	land.book_wanted.connect(show_book)
+	_to_land = Button.new()
+	_to_land.name = "ToLand"
+	_to_land.text = TeamSwap.LAND
+	_to_land.theme_type_variation = &"SunButton"
+	_to_land.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_to_land.offset_left = -40.0 - 306.0 - 20.0 - 280.0
+	_to_land.offset_right = -40.0 - 306.0 - 20.0
+	_to_land.offset_top = 30.0
+	_to_land.offset_bottom = 114.0
+	_to_land.add_theme_font_size_override("font_size", 30)
+	_to_land.add_theme_stylebox_override("focus", DexLook.dark_ring())
+	_to_land.pressed.connect(show_land)
+	$BackButton.add_sibling(_to_land)
+	($BackButton as Button).focus_neighbor_right = $BackButton.get_path_to(_to_land)
+	_to_land.focus_neighbor_left = _to_land.get_path_to($BackButton)
+	_to_land.focus_neighbor_bottom = _to_land.get_path_to(cells[0])
+	_book_spot = DexTeamSpot.put(detail, party, Callable(), _find_in_land)
+	detail.shown.connect(func(id: String) -> void: _book_spot.show_kind(id, _caught.has(id)))
+	show_land()
+
+
+func titans_caught() -> int:
+	var count: int = 0
+	for cell: DexCard in cells:
+		count += 1 if _caught.has(cell.species.id) and cell.species.fused_from.is_empty() else 0
+	return count
+
+
+func in_land() -> bool:
+	return land != null and land.visible
+
+
+func show_land() -> void:
+	if land == null:
+		return
+	land.visible = true
+	_rest_grid()
+	land.come_back()
+	_show_hints()
+
+
+## The book: every titan there is.
+func show_book() -> void:
+	if land != null:
+		land.visible = false
+	_rest_grid()
+	_wake_cards()
+	_deal()
+	_show_hints()
+	if GameInput.of(self).wants_highlight():
+		ScreenKit.focus_soon(_last_opened if _last_opened != null else cells[0])
+
+
+## Opens the page of one of the player's own over Glimmerland, with its hologram and the button for the team. Before and After go
+## on through all of theirs, corner by corner.
+func open_own(uid: String) -> void:
+	var at: int = party.index_of(uid)
+	if at < 0 or own_page != null:
+		return
+	own_page = DexDetail.open_over(self, party.fighters[at], land.all_in_order())
+	DexLook.reach(own_page.first_button())
+	own_spot = DexTeamSpot.put(own_page, party, ask_swap)
+	own_spot.show_fighter(own_page.fighter)
+	own_page.shown.connect(func(_id: String) -> void:
+		if own_page.fighter != null:
+			own_spot.show_fighter(own_page.fighter))
+	own_page.closed.connect(_on_own_closed)
+	land.rest(true)
+	# What one came for.
+	if GameInput.of(self).wants_highlight() and own_spot.button.visible:
+		ScreenKit.focus_soon(own_spot.button)
+
+
+## Back in Glimmerland, at the titan shown last.
+func _on_own_closed() -> void:
+	var uid: String = own_spot.uid
+	# (The highlight goes to the one shown last, not back to where it was.)
+	own_page._highlighted = null
+	own_page = null
+	own_spot = null
+	land.rest(false)
+	land.go_to_titan(uid)
+
+
+## Asks who trades places with titan `uid`, over everything else.
+func ask_swap(uid: String) -> void:
+	if swap != null or not TeamSwap.can_swap(party, uid):
+		return
+	swap = TeamSwap.make(party, uid)
+	swap.done.connect(_on_swapped)
+	# Over the page, on its layer.
+	(own_page if own_page != null else self as Control).add_child(swap)
+
+
+func _on_swapped(swapped: bool) -> void:
+	var said: String = swap.said
+	swap = null
+	if swapped:
+		land.refresh()
+	if own_page == null:
+		return
+	if own_page.fighter != null:
+		own_spot.show_fighter(own_page.fighter)
+	if swapped:
+		TeamLook.sparkle(own_spot)
+		own_page.guide().say([DexTalk.unspoken(said)] as Array[DexTalk.Line], 0.1)
+	if GameInput.of(self).wants_highlight():
+		ScreenKit.focus_soon(own_spot.button)
+
+
+## From a kind's page in the book to the player's own one of it.
+func _find_in_land(uid: String) -> void:
+	detail.close()
+	show_land()
+	land.go_to_titan(uid)
 
 
 ## The book's look: cover, page, the bar under the count and the line at the bottom.
@@ -154,8 +300,15 @@ func _process(_delta: float) -> void:
 
 ## Under an open page the grid is still there (its highlight, its place) but not drawn: that is most of the drawing.
 func _rest_grid() -> void:
+	var covered: bool = detail.visible or in_land()
 	for part: CanvasItem in [$Backdrop, $Page, $Title, $CountPlate, $BackButton, scroll, _rim]:
-		part.modulate.a = 0.0 if detail.visible else 1.0
+		part.modulate.a = 0.0 if covered else 1.0
+	if land == null:
+		return
+	_to_land.modulate.a = 0.0 if covered else 1.0
+	# Under Glimmerland the highlight cannot go to the book's cards.
+	for part: Control in [$BackButton, _to_land, scroll]:
+		part.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if in_land() else Control.FOCUS_BEHAVIOR_INHERITED
 
 
 ## Makes the pictures of the cards that are on the page, or nearly.
@@ -179,7 +332,10 @@ func _show_hints(_kind: String = "") -> void:
 	var tip: String = "Tap a titan to read about it."
 	if detail.visible:
 		acts = [["pick", "Pick"], ["back", "Close"], ["before", "Before"], ["after", "Next"]]
-		tip = "Tap the arrows to turn the page."
+		tip = "Tap a tab to learn more, or an arrow for the next titan."
+	elif in_land():
+		acts = [["pick", "See it"], ["back", "Back"], ["before", "Before"], ["after", "Next place"]]
+		tip = "Tap a titan to see it. Swipe to go to the next place."
 	_hints.show_for(GameInput.of(self).last_kind, acts, tip)
 
 
@@ -278,7 +434,7 @@ func _on_cell_focus(cell: DexCard) -> void:
 
 
 func _on_cell_pressed(cell: Button) -> void:
-	if _dragging or detail.visible:
+	if _dragging or detail.visible or in_land():
 		# The finger was scrolling the grid, not choosing a card.
 		return
 	open_titan(str(cell.get_meta("titan")))
@@ -293,6 +449,8 @@ func _on_page_turned(id: String) -> void:
 
 
 func _on_detail_closed() -> void:
+	if in_land():
+		return
 	if GameInput.of(self).wants_highlight() and _last_opened != null:
 		ScreenKit.focus_soon(_last_opened)
 
@@ -302,9 +460,11 @@ func _on_detail_closed() -> void:
 ## first). This press only shows the highlight. (ScreenKit.highlight_when_wanted, used for Back,
 ## covers only the first pick-up, and only when the screen opened under touch or a mouse.)
 func _on_input_kind_changed(_kind: String) -> void:
-	if not GameInput.of(self).wants_highlight() or get_viewport().gui_get_focus_owner() != null:
+	if not GameInput.of(self).wants_highlight() or get_viewport().gui_get_focus_owner() != null or swap != null or own_page != null:
 		return
-	if detail.visible:
+	if in_land():
+		land.take_highlight()
+	elif detail.visible:
 		ScreenKit.focus_soon(detail.first_wanted())
 	elif _last_opened != null:
 		ScreenKit.focus_soon(_last_opened)
@@ -334,7 +494,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch: InputEventScreenTouch = event as InputEventScreenTouch
-		if touch.pressed and _touch_index < 0 and not detail.visible and scroll.get_global_rect().has_point(touch.position):
+		if touch.pressed and _touch_index < 0 and not detail.visible and not in_land() and scroll.get_global_rect().has_point(touch.position):
 			_touch_index = touch.index
 			_touch_start = touch.position
 			_scroll_start = scroll.scroll_vertical

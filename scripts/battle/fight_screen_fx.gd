@@ -19,13 +19,13 @@ const TYPE_COLOURS: Dictionary[String, Color] = {
 ## The villain's colour (glitch, the name slam).
 const VILLAIN: Color = Color(0.65, 0.25, 1.0)
 const OUTLINE: Color = Color(0.05, 0.03, 0.1)
+## The widest a slammed text may be (a share of the screen).
+const SLAM_WIDEST: float = 0.9
 ## How long a slammed word takes to crash in and to slide away (s).
 const SLAM_IN: float = 0.12
 const SLAM_OUT: float = 0.18
 ## Half the width VS takes in the middle of the versus slam (px).
 const VS_ROOM: float = 150.0
-## What the dodge ring asks.
-const DODGE_LINE: String = "DODGE! Tap or press when the rings meet"
 
 const SPEED_SHADER: String = """
 shader_type canvas_item;
@@ -103,7 +103,7 @@ var texts: Control
 var bars: Array[Polygon2D] = []
 ## Drawn shapes alive now: {kind, at, colour, size, u (0..1)}; their jobs move u.
 var shapes: Array[Dictionary] = []
-## The dodge ring while it shows ({} when not): {at, left (0..1), ready, pressed, colour}.
+## The dodge ring while it shows ({} when not): what DuelRing paints.
 var dodge: Dictionary = {}
 var _speed: ShaderMaterial
 var _glitch: ShaderMaterial
@@ -298,6 +298,12 @@ func _lay_bars() -> void:
 ## A big word that slams in (from huge, tilted), holds `hold` s and slides away. Returns its label.
 func slam(text: String, colour: Color, at: Vector2, font_size: int = 120, hold: float = 0.9, tilt: float = -7.0) -> Label:
 	var label := _text(text, colour, font_size)
+	# A long name ("A WILD NIGHTDUST FROSTFANG!") is written smaller, so a narrow screen shows all of it.
+	var most: float = screen_size().x * SLAM_WIDEST
+	if label.size.x > most:
+		var smaller: int = int(font_size * most / label.size.x)
+		label.free()
+		label = _text(text, colour, smaller)
 	label.name = "Slam"
 	label.position = _inside(at - label.size / 2.0, label.size)
 	label.pivot_offset = label.size / 2.0
@@ -452,10 +458,9 @@ func versus(left: String, right: String, left_colour: Color, right_colour: Color
 		flash(Color.WHITE, 0.2, 0.6), 0.22)
 
 
-## Shows the dodge ring at `at`: `left` is the share of the time still to go (it closes as it falls),
-## `ready` once a press counts, `pressed` once it was pressed.
-func show_dodge(at: Vector2, left: float, ready: bool, pressed: bool, colour: Color) -> void:
-	dodge = {"at": at, "left": clampf(left, 0.0, 1.0), "ready": ready, "pressed": pressed, "colour": colour}
+## Shows the dodge ring as `ring` says (DuelRing).
+func show_dodge(ring: Dictionary) -> void:
+	dodge = ring
 	painter.queue_redraw()
 
 
@@ -481,36 +486,7 @@ func _paint() -> void:
 				_star(at, 1.15, 0.88, 18, Color(Color.WHITE, a), 0.2, reach)
 				_star(at, 1.05, 0.8, 18, Color(colour.lightened(0.55), a), 0.2, reach)
 	if not dodge.is_empty():
-		_paint_dodge()
-
-
-## The dodge ring: a gold target round our titan and a ring closing on it; green once a press
-## counts, blue once pressed.
-func _paint_dodge() -> void:
-	var at: Vector2 = dodge["at"]
-	var left: float = dodge["left"]
-	var colour: Color = dodge["colour"]
-	if dodge["pressed"]:
-		colour = Color(0.6, 0.9, 1.0)
-	elif dodge["ready"]:
-		colour = Color(0.4, 1.0, 0.45)
-	var target: float = 90.0
-	var radius: float = target + left * 170.0
-	painter.draw_arc(at, target, 0.0, TAU, 64, Color(1.0, 0.9, 0.3, 0.95), 8.0, true)
-	painter.draw_arc(at, target - 10.0, 0.0, TAU, 64, Color(1.0, 1.0, 1.0, 0.35), 3.0, true)
-	painter.draw_arc(at, radius + 10.0, 0.0, TAU, 64, Color(1.0, 1.0, 1.0, 0.5), 3.0, true)
-	painter.draw_arc(at, radius, 0.0, TAU, 64, colour, 14.0, true)
-	var font: Font = GameTheme.font()
-	var tap: Vector2 = at + Vector2(-150.0, target + 70.0)
-	painter.draw_string_outline(font, tap, "TAP!", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 64, 14, OUTLINE)
-	painter.draw_string(font, tap, "TAP!", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 64, Color(1.0, 0.95, 0.4))
-	var line: Vector2 = Vector2(0.0, screen_size().y - 300.0)
-	painter.draw_string_outline(font, line, DODGE_LINE, HORIZONTAL_ALIGNMENT_CENTER, screen_size().x, 40, 14, OUTLINE)
-	painter.draw_string(font, line, DODGE_LINE, HORIZONTAL_ALIGNMENT_CENTER, screen_size().x, 40, Color(1.0, 0.98, 0.93))
-	# Four ticks on the closing ring, turning, so it reads as moving even when it is near.
-	for k: int in 4:
-		var a: float = _clock * 3.0 + TAU * k / 4.0
-		painter.draw_line(at + Vector2(cos(a), sin(a)) * (radius - 18.0), at + Vector2(cos(a), sin(a)) * (radius + 18.0), colour, 6.0, true)
+		DuelRing.paint(painter, dodge, _clock)
 
 
 ## Brush dashes flying out round `at` (their middle left clear: the hit itself is there), `t` of the

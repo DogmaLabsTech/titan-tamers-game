@@ -1,7 +1,7 @@
-"""Parts and paint for the nature titans (Mossling, Thornbeast, Grovecolossus, Pebblump, Boulderback,
-Vinelet), on top of titan_kit.py.
+"""Parts and paint for the nature titans (Mossling, Thornbeast, Grovecolossus, Pebblump, Vinelet),
+on top of titan_kit.py.
 
-Moss, bark and stone paint for the baked body (`moss`, `bark`, `stone`), eyes with a white
+Moss and bark paint for the baked body (`moss`, `bark`), eyes with a white
 (`white_eye`), and the hard parts the cards show: flowers, an acorn, a sprout of two leaves, leaf
 clusters, thorns, mushrooms, vines along the skin. Front faces -Y, +X is the titan's own left, as in
 titan_kit. The recipe is docs/titan-bar.md.
@@ -66,13 +66,6 @@ def bark(sh: k.Shader, weight: Weight, size: float, dark: float, depth: float, s
     sh.colour = sh.mix(sh.colour, sh.grey(sh.math("SUBTRACT", 1.0, sh.math("MULTIPLY", gw, dark))), 1.0, "MULTIPLY")
     sh.add_height(sh.math("MULTIPLY", sh.math("SUBTRACT", sh.math("MULTIPLY", sh.ramp(band, 0.1, 0.5), 0.5), groove), w), depth)
     sh.noise(w, size=size * 0.6, amount=0.12, stretch=(1.0, 1.0, 1.0 / stretch))
-
-
-def stone(sh: k.Shader, weight: Weight, size: float, dark: float, depth: float) -> None:
-    """Rock skin: facets with thin dark cracks between them (voronoi cells of `size` metres) and a
-    speckle, so a stone part of the body reads as stone, not as fur."""
-    sh.scales(weight, size=size, dark=dark, depth=depth, jitter=0.18, groove=0.05)
-    sh.noise(weight, size=size * 0.08, amount=0.1)
 
 
 # ---- eyes ---------------------------------------------------------------------------------------
@@ -418,7 +411,7 @@ def vine_tube(points: list, radius: float | list, sides: int = 8) -> bmesh.types
 
 
 def pin_region(body: bpy.types.Object, share_fn: Callable[[Vector], float], bone: str) -> int:
-    """Hands a region of the skin to one bone after the heat weights (Boulderback's boulder rides the
+    """Hands a region of the skin to one bone after the heat weights (a canopy that rides the
     chest, so a raised arm never drags it): share_fn(co) gives 0..1 per vertex; that share of the
     vertex's weight moves to `bone`, the rest keeps its heat weights. Returns the vertices changed."""
     groups = body.vertex_groups
@@ -482,7 +475,7 @@ def drop_bones(ob: bpy.types.Object, prefixes: tuple, fallback: str) -> int:
 
 def grin(bvh: BVHTree, inside: Point, out: Point, mats: dict, width: float, height: float, teeth: tuple = (6, 5), mouth: str = "M_Mouth",
          tooth: str = "M_Tooth", lip: str = "M_Dark", lip_width: float = 0.005, curl: float = 0.3) -> list:
-    """A wide, smug grin showing its teeth (Boulderback's, Thornbeast's): a dark opening `width` by
+    """A wide, smug grin showing its teeth (Thornbeast's): a dark opening `width` by
     `height` (half sizes) laid on the skin where a ray from `inside` towards `out` leaves it, rows of
     square-ish tooth tiles over it (teeth[0] on top, teeth[1] below) with dark gaps between them, so
     the teeth read at fight size (titan_kit's pointed cones read as specks there), and a lip line

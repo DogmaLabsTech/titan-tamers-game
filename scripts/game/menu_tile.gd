@@ -243,7 +243,8 @@ func show_asleep(on: bool) -> void:
 		_sleep.visible = on
 
 
-## A heart after the health bar: this titan's health is full.
+## A heart after the health bar: this titan's health is full. Without one its room stays, see-through, so the bar
+## keeps its length when the heart comes.
 func show_heart(on: bool) -> void:
 	if meter_row == null:
 		return
@@ -251,13 +252,13 @@ func show_heart(on: bool) -> void:
 		heart = TextureRect.new()
 		heart.name = "Heart"
 		heart.texture = MenuLook.heart()
-		heart.modulate = MenuLook.HEART
 		heart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		heart.custom_minimum_size = Vector2(26.0, 26.0)
 		heart.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		heart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		meter_row.add_child(heart)
-	heart.visible = on
+	heart.modulate = MenuLook.HEART if on else Color(MenuLook.HEART, 0.0)
+	heart.visible = meter.visible  # A worn-out titan has no bar: its line has the room.
 
 
 ## A count on the card's upper right corner, clear of its picture; the picture goes pale when there are none.

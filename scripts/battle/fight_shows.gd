@@ -9,7 +9,7 @@ extends RefCounted
 ##   in a low tilted close-up, the move's name slams in, a cut, and it flies. Full the first time each
 ##   move is used in a fight, short after. Tap to skip to the hit.
 ## - The foe's wind-up before the dodge ring, a titan sent out after another (the ring lights up for a
-##   leader's strongest), the victory pose.
+##   leader's strongest), the victory pose and the kid's cheer.
 
 ## The lines the scenes say.
 const TAMER_CALL: String = "Go, %s!"
@@ -23,6 +23,14 @@ const WINDUP: float = 0.7
 const SEND_OUT: float = 1.3
 ## Seconds the ring lights up for a leader's strongest before it comes.
 const LAST_ONE: float = 1.4
+## Seconds from our tamer's call to our titan stepping out of the ball it threw: at the start, for the next titan, and
+## when one is called back first (the kid calls it for CALL_BACK of that).
+const OURS_LANDS: float = 0.8
+const NEXT_LANDS: float = 0.45
+const SWAP_LANDS: float = 0.75
+const CALL_BACK: float = 0.34
+## Seconds into the win at which the camera turns to our tamer cheering: the word is gone by then, never over its face.
+const KID_CHEERS: float = 0.8
 ## The grass's green round a hiding wild titan.
 const GRASS: Color = Color(0.45, 0.8, 0.3)
 ## When a wild titan bursts out (s), and how far into the "entrance" sound its boom is (s of the sound).
@@ -55,6 +63,8 @@ static func _hide_all(screen: BattleScreen) -> void:
 		if figure != null:
 			figure.visible = false
 	screen.hud.visible = false
+	if screen.tamer != null:
+		screen.tamer.run_in()
 	screen.camera.cut("establish")
 	screen.camera.drift(0.3)
 
@@ -175,12 +185,16 @@ static func _villain(screen: BattleScreen, show: FightShow) -> float:
 	return 3.0
 
 
-## A titan out of its ball at `side` from `t`, then its close-up. Returns when it is done.
-static func _send_out_into(screen: BattleScreen, show: FightShow, t: float, side: int) -> float:
+## A titan out of its ball at `side` from `t`, then its close-up (`after` seconds later; `near` false: it cries out seen
+## from where the camera is). Returns when it is done.
+static func _send_out_into(screen: BattleScreen, show: FightShow, t: float, side: int, after: float = 0.45, near: bool = true) -> float:
 	show.at(t, func() -> void:
 		var f: Fighter = screen.battle.mine() if side == 0 else screen.battle.foe()
 		var colour: Color = FightScreenFx.type_colour(f.species.type)
-		screen.camera.cut("over_mine" if side == 1 else "side")
+		if side == 1:
+			screen.camera.cut("over_mine")
+		elif screen.camera.shot_name != "swap":  # which has room for our tamer beside the titan
+			screen.camera.cut("side")
 		screen.fx.arrival(screen.spot_of(side), colour)
 		screen.screen_fx.flash(colour.lightened(0.5), 0.25, 0.7)
 		screen.camera.shake(0.8, 0.25)
@@ -190,20 +204,21 @@ static func _send_out_into(screen: BattleScreen, show: FightShow, t: float, side
 		if figure != null:
 			screen.fx.pop_in(figure)
 	, true)
-	_close_up(screen, show, t + 0.45, side)
+	_close_up(screen, show, t + after, side, near)
 	return t + 1.4
 
 
 ## The posing close-up: a low tilted shot, the attack pose, speed lines in its colour, its cry and a
 ## jagged shout bubble with the cry written out.
-static func _close_up(screen: BattleScreen, show: FightShow, t: float, side: int) -> void:
+static func _close_up(screen: BattleScreen, show: FightShow, t: float, side: int, near: bool = true) -> void:
 	show.at(t, func() -> void:
 		var f: Fighter = screen.battle.mine() if side == 0 else screen.battle.foe()
 		var figure: TitanFigure = screen.figure_of(side)
 		if figure == null:
 			return
 		var colour: Color = FightScreenFx.type_colour(f.species.type)
-		screen.camera.cut("mine_low" if side == 0 else "foe_low")
+		if near:
+			screen.camera.cut("mine_low" if side == 0 else "foe_low")
 		screen.camera.drift(0.1)
 		screen.camera.punch(6.0, 0.4)
 		figure.act("attack")
@@ -218,11 +233,14 @@ static func _close_up(screen: BattleScreen, show: FightShow, t: float, side: int
 static func _ours(screen: BattleScreen, show: FightShow, t: float) -> float:
 	show.at(t, func() -> void:
 		var s: Vector2 = screen.screen_fx.screen_size()
-		screen.camera.cut("over_mine")
+		screen.camera.cut("tamer" if screen.tamer != null else "over_mine")
 		screen.camera.drift(0.15)
+		if screen.tamer != null:
+			screen.tamer.settle()
+			screen.tamer.send_out(screen.spot_of(0), OURS_LANDS)
 		screen.screen_fx.shout(TAMER_CALL % screen.battle.mine().title(), Vector2(s.x * 0.3, s.y * 0.7), Color(0.4, 0.75, 1.0), 0.9, 56)
 		FightSound.shout())
-	return _send_out_into(screen, show, t + 0.8, 0)
+	return _send_out_into(screen, show, t + OURS_LANDS, 0)
 
 
 ## VERSUS (the ring flares), the music, the camera home and the buttons in.
@@ -261,7 +279,7 @@ static func power_move(screen: BattleScreen, side: int, move: GameTitans.Move, f
 		screen.camera.cut(("mine_low" if side == 0 else "foe_low") if full else ("mine_close" if side == 0 else "foe_close"))
 		screen.camera.drift(0.6 if full else 0.3)
 		if full:
-			screen.fx.show_backdrop(screen.camera.position, screen.chest_of(side), colour, screen.camera.fov, 0.62 if str(screen.where.get("setting", "")) == FightPlaces.VILLAIN else 1.0)
+			screen.fx.show_backdrop(screen.camera.position, screen.chest_of(side), colour, screen.camera.fov, 0.62 if FightPlaces.is_night(str(screen.where.get("setting", ""))) else 1.0)
 		screen.screen_fx.flash(colour.lightened(0.6), 0.25, 0.6)
 		screen.fx.charge(screen.chest_of(side), colour, fly_at)
 		if figure != null:
@@ -335,14 +353,22 @@ static func windup(screen: BattleScreen, move: GameTitans.Move) -> FightShow:
 	return show
 
 
-## A titan sent out after another (the leader's next one, ours after a swap or a knock-out), after
-## `wait` s (the one called back shrinks away first).
-static func send_out(screen: BattleScreen, side: int, wait: float = 0.0) -> FightShow:
+## A titan sent out after another (the leader's next one, ours after a swap or a knock-out). Ours comes out of the ball the
+## kid throws, called back first (`called`) when it is a swap. However it starts, it takes as long.
+static func send_out(screen: BattleScreen, side: int, called: bool = false) -> FightShow:
 	var show := FightShow.new("send_out")
 	show.tells = true
-	if side == 1 and screen.battle.foe_is_ace():
-		wait = _last_one(screen, show, wait)
-	var t: float = _send_out_into(screen, show, wait, side)
+	var kid: FightTamer = screen.tamer if side == 0 else null
+	var lands: float = 0.0 if kid == null else (SWAP_LANDS if called else NEXT_LANDS)
+	if kid != null:
+		var throws: float = CALL_BACK if called else 0.0
+		show.at(0.0, func() -> void:
+			screen.camera.cut("swap")
+			if called:
+				kid.call_back())
+		show.at(throws, func() -> void: kid.send_out(screen.spot_of(0), lands - throws))
+	var wait: float = _last_one(screen, show, 0.0) if side == 1 and screen.battle.foe_is_ace() else 0.0
+	var t: float = _send_out_into(screen, show, wait + lands, side, 0.45 if kid == null else 0.3, not called) - lands
 	show.at(t - 0.3, func() -> void: screen.camera.glide("wide", 0.3))
 	show.at(t, func() -> void: screen.camera.home(), true)
 	return show
@@ -376,15 +402,22 @@ static func victory(screen: BattleScreen, word: String) -> FightShow:
 			screen.mine_figure.act("attack")
 		screen.cry(0)
 		screen.screen_fx.speed_burst(Color(1.0, 0.85, 0.3), screen.share_on_screen(screen.chest_of(0)), 1.2)
-		screen.screen_fx.slam(word, Color(1.0, 0.85, 0.25), Vector2(s.x * 0.5, s.y * 0.28), 140, 1.0, -8.0)
+		screen.screen_fx.slam(word, Color(1.0, 0.85, 0.25), Vector2(s.x * 0.5, s.y * 0.28), 140, 1.0 if screen.tamer == null else KID_CHEERS - FightScreenFx.SLAM_IN - FightScreenFx.SLAM_OUT, -8.0)
 		screen.fx.spray(screen.chest_of(0), FightScreenFx.type_colour(mine.species.type), 60, 5.0))
+	if screen.tamer != null:
+		show.at(0.0, func() -> void:
+			screen.tamer.turn_to_player(true)
+			screen.tamer.play(FightTamer.CHEER))
+		show.at(KID_CHEERS, func() -> void:
+			screen.camera.cut("tamer_end")
+			screen.camera.drift(0.2))
 	show.at(1.5, func() -> void: screen.camera.home(), true)
 	return show
 
 
 ## The written cry: the titan's name, its last vowel stretched, shouted.
 static func cry_word(f: Fighter) -> String:
-	var n: String = f.species.name.to_upper()
+	var n: String = f.species.name.trim_prefix(NightDust.NAME % "").to_upper()
 	var vowel: int = -1
 	for i: int in n.length():
 		if "AEIOU".contains(n[i]):

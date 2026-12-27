@@ -405,10 +405,20 @@ func _figure_near(at: Vector3) -> TitanFigure:
 
 # --- a titan's own reactions ---------------------------------------------------------------------
 
+## The words still rising go at once: the next move has begun, and its shot may have somebody's face there.
+func hush() -> void:
+	for label: Node in find_children("*", "Label3D", false, false):
+		if label.has_meta(&"rises") and (label as Label3D).visible:
+			label.set_meta(&"hushed", true)
+			(label as Label3D).visible = false
+
+
 ## Words that rise off `at` and fade (a number, "Dodged!").
 func rise(at: Vector3, text: String, colour: Color, wait: float = 0.0) -> Label3D:
 	var label := Label3D.new()
 	label.name = "Rise"
+	# Its name changes when there is one already.
+	label.set_meta(&"rises", true)
 	label.text = text
 	label.font = GameTheme.font()
 	label.font_size = NUMBER_SIZE
@@ -431,7 +441,7 @@ func rise(at: Vector3, text: String, colour: Color, wait: float = 0.0) -> Label3
 	label.position = at
 	add_child(label)
 	_job(NUMBER_TIME, func(u: float) -> void:
-		label.visible = u < 1.0
+		label.visible = u < 1.0 and not label.has_meta(&"hushed")
 		# The same size on the screen however close the lens is.
 		label.pixel_size = NUMBER_PIXEL * _lens_size()
 		label.offset.x = _on_screen_offset(label.global_position, shoulder, half)
@@ -563,6 +573,11 @@ func _spiral(feet: Vector3, tall: float, kind: String, time: float, start: float
 		_tune(ribbon, &"head", minf(u * 1.5, 1.05))
 		_tune(ribbon, &"tail", maxf(u * 1.5 - 0.5, 0.0))
 	, wait, func() -> void: ribbon.queue_free())
+
+
+## Dust under feet at `feet` that brake along `way`.
+func skid(feet: Vector3, way: Vector3) -> void:
+	_kick_dust(feet, way, 16)
 
 
 ## Dust kicked up from a titan's feet along `way`.
@@ -723,8 +738,9 @@ func _from_light(figure: TitanFigure, colour: Color, wait: float = 0.0, time: fl
 	, wait)
 
 
-## A titan is called back: it turns to light and is drawn up and away (then freed).
-func call_back(figure: TitanFigure) -> void:
+## A titan is called back: it turns to light and is drawn up and away (then freed), or into the ball that `into` tells
+## the place of.
+func call_back(figure: TitanFigure, into: Callable = Callable()) -> void:
 	var held: WeakRef = weakref(figure)
 	var home: Vector3 = rest_of(figure)
 	var tall: float = figure.height
@@ -732,6 +748,8 @@ func call_back(figure: TitanFigure) -> void:
 		var go: float = smoothstep(0.35, 1.0, u)
 		grow(f, Vector3(1.0 - go, 1.0 + 0.25 * sin(go * PI) - go * 0.999, 1.0 - go).max(Vector3.ONE * 0.001))
 		f.position = home + Vector3(0.0, tall * 0.6 * go, 0.0)
+		if into.is_valid():
+			f.position = home.lerp(into.call() as Vector3, go * go) + Vector3(0.0, tall * 0.35 * sin(go * PI), 0.0)
 	, 0.0, func() -> void:
 		if held.get_ref() != null:
 			(held.get_ref() as TitanFigure).queue_free())
@@ -1695,10 +1713,14 @@ func _follow_ball() -> void:
 	match now:
 		"flying":
 			_ball_landed = false
-			# A perfect catch game sends it off in gold.
+			# A perfect catch game sends it off in gold. Not while the kid still winds up with it in its hand.
+			var held: float = BallThrow.FLY * BallThrow.WIND_UP if throw.in_hand else 0.0
 			_ball_trail = _puff("gold" if throw.golden else "water", throw.ball.position, {"cell": "glint", "amount": 52 if throw.golden else 34, "life": 0.55, "size": 0.24, "reach": 0.16, "speed": [0.1, 0.6], "gravity": -0.6,
-				"look": {"additive": 0.75, "gain": 1.3}}, 0.0, BallThrow.FLY)
-			_look_at_throw(throw._hit_at(), THROW_LEAN, BallThrow.FLY * 0.9)
+				"look": {"additive": 0.75, "gain": 1.3}}, held, BallThrow.FLY - held)
+			# The camera closes in once the ball is on its way: the kid's hand is near the picture's edge.
+			_job(held, func(_u: float) -> void: pass, 0.0, func() -> void:
+				if is_instance_valid(throw) and _ball_stage == "flying":
+					_look_at_throw(throw._hit_at(), THROW_LEAN, BallThrow.FLY * 0.9 - held))
 		"taking in":
 			_ball_titan = weakref(titan) if titan != null else null
 			_ball_takes_in(throw, titan)
@@ -1803,7 +1825,8 @@ func pop_in(figure: TitanFigure, time: float = 0.3, wait: float = 0.0) -> void:
 		var k: float = FightScreenFx._back_out(u)
 		grow(f, Vector3.ONE * (1.0 if u >= 1.0 else maxf(k, 0.001)))
 	, wait)
-	_from_light(figure, Color(1.0, 0.94, 0.72), wait, time + 0.35)
+	# (A dark titan comes out of the night, not out of a warm light.)
+	_from_light(figure, NightDust.LIGHT if figure.has_node(^"Dust") else Color(1.0, 0.94, 0.72), wait, time + 0.35)
 
 
 ## A titan falls from `high` m above its spot onto it (a villain's drop-in).

@@ -74,6 +74,7 @@ func _ready() -> void:
 	tamer = get_parent().get_node_or_null("Tamer") as Tamer
 	if tamer != null:
 		tamer.footstep.connect(func(foot: int, _at: Vector3) -> void: foot_landed(foot))
+		_warm_up.call_deferred()
 	_town_ground = get_parent().get_node_or_null("Ground")
 	_marks = _make_marks()
 	add_child(_marks)
@@ -90,6 +91,12 @@ func _ready() -> void:
 	_puff_at.resize(PUFFS)
 	_puff_drift.resize(PUFFS)
 	_puff_size.resize(PUFFS)
+
+
+## Asks what is underfoot once while the screen still opens: the first answer takes some 50 ms, which would freeze the first step
+## of the first walk (tests/story/test_moves.gd, the start).
+func _warm_up() -> void:
+	GroundKind.at(tamer.global_position)
 
 
 func _make_marks() -> MultiMeshInstance3D:

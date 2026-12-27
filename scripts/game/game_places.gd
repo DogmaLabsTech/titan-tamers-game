@@ -46,6 +46,16 @@ const MILES: Dictionary[String, Dictionary] = {
 ## How a signpost says a distance: the place's name and its miles.
 const MILES_WORDS: String = "%s, about %d miles"
 
+## The small places behind the star gates (StarGate): what is left to explore once the story is done. They are at no
+## signpost and have no town, no gym and no spot of their own on the map. home: the place whose wild area the gate
+## stands in (the map shows the tamer there); opens: the story flag that opens the gate for good. What stands in one
+## is its own file (PlaceMaps.BEYOND). docs/after-the-ending.md tells how they work.
+const BEYOND: Dictionary[String, Dictionary] = {
+	"lantern-hollow": {"name": "Lantern Hollow", "home": HEARTHFIELD, "opens": "game_complete"},
+}
+## Why a star gate is still shut.
+const GATE_SHUT: String = "The star gate opens for the Island Champion."
+
 ## What a closed signpost says; %s is the badge's name (GameGyms).
 const CLOSED: String = "The road is closed. Win the %s first."
 
@@ -73,16 +83,30 @@ const WORLD_REACH: float = 500.0
 
 
 static func has(id: String) -> bool:
-	return PLACES.has(id)
+	return PLACES.has(id) or BEYOND.has(id)
 
 
 static func title(id: String) -> String:
+	if BEYOND.has(id):
+		return str(BEYOND[id]["name"])
 	return str(PLACES[id]["name"]) if PLACES.has(id) else id
+
+
+## The name of place `id`'s wild area (a place behind a star gate is all wild: its own name).
+static func wild_name(id: String) -> String:
+	return str(PLACES[id]["wild"]) if PLACES.has(id) else title(id)
+
+
+## The place of the map that `id` belongs to: itself, or where the star gate to it stands.
+static func on_map(id: String) -> String:
+	return str(BEYOND[id]["home"]) if BEYOND.has(id) else id
 
 
 ## True when place `id` is open for a player with these badges and story flags: Hearthfield always;
 ## another place with its road flag, or the badge before it.
 static func is_open(id: String, badges: Array[String] = [], flags: Array[String] = []) -> bool:
+	if BEYOND.has(id):
+		return flags.has(str(BEYOND[id]["opens"]))
 	if not PLACES.has(id):
 		return false
 	var road: String = PLACES[id]["road"]
@@ -94,6 +118,15 @@ static func is_open(id: String, badges: Array[String] = [], flags: Array[String]
 static func opened(badges: Array[String], flags: Array[String]) -> Array[String]:
 	var out: Array[String] = []
 	for id: String in ORDER:
+		if is_open(id, badges, flags):
+			out.append(id)
+	return out
+
+
+## Every place the tamer may stand in: the open ones, and those behind an open star gate.
+static func reachable(badges: Array[String], flags: Array[String]) -> Array[String]:
+	var out: Array[String] = opened(badges, flags)
+	for id: String in BEYOND:
 		if is_open(id, badges, flags):
 			out.append(id)
 	return out
@@ -114,8 +147,10 @@ static func miles_words(from: String, to: String) -> String:
 
 ## Why place `id` is closed, in words a child reads ("" for an open one or one that is not a place).
 static func why_closed(id: String, badges: Array[String] = [], flags: Array[String] = []) -> String:
-	if not PLACES.has(id) or is_open(id, badges, flags):
+	if not has(id) or is_open(id, badges, flags):
 		return ""
+	if BEYOND.has(id):
+		return GATE_SHUT
 	var gym: Dictionary = GameGyms.of(str(PLACES[id]["opens_with"]))
 	return CLOSED % str(gym.get("badge_name", "badge"))
 
@@ -126,7 +161,8 @@ static func gym_of(id: String) -> String:
 
 
 static func map_spot(id: String) -> Vector2:
-	return PLACES[id]["map"] if PLACES.has(id) else Vector2(0.5, 0.5)
+	var at: String = on_map(id)
+	return PLACES[at]["map"] if PLACES.has(at) else Vector2(0.5, 0.5)
 
 
 ## What to do next, from the badges the player has.
@@ -171,7 +207,7 @@ static func clean(raw: Variant, open: Array[String] = [HEARTHFIELD]) -> Dictiona
 	var d: Dictionary = raw
 	var area: Variant = d.get("area")
 	var room: Variant = d.get("room", "")
-	if not area is String or not PLACES.has(area) or not open.has(area):
+	if not area is String or not has(area) or not open.has(area):
 		return {}
 	if not room is String or (not (room as String).is_empty() and not BuildingList.NAMES.has(room)):
 		return {}

@@ -3,30 +3,32 @@
 Run from the repo root:
   blender -b --factory-startup --python-exit-code 1 -P scripts/titans/blender/build_driplet.py -- \
       --out assets/titans/driplet.glb --blend-dir <scratch folder>
-The shared steps are in titan_kit.py, the water parts' colours in water_kit.py; the recipe is docs/titan-bar.md.
+The shared steps are in titan_kit.py, its shapes in driplet_shapes.py; the recipe is docs/titan-bar.md.
 
-From the card: a glossy sky-blue raindrop, fullest a little below its middle, one clean curve up into a
-soft point that leans and curls at its tip; a deep blue band round its foot with a bright line of light
-over it; big shiny brown eyes and a small closed smile; two small flippers hanging from narrow
-shoulders; two little feet peeking out under a round belly; and a splash frozen round the base of its
-point: one thick ring of water, tall at the sides and low over the face, running down the forehead in
-scallops, long fingers leaning out of it that pinch to a neck and end in a bead. About 0.77 m tall to
-the tip (Splashfin, its next stage, is taller by more than 1.3 times); front faces -Y.
+From the card: a glossy sky-blue raindrop, an egg fullest a little below its middle, up into a broad soft
+tip that leans; the water deeper in a soft band round its foot; big shiny brown eyes set wide apart and
+a small closed smile; two short teardrop flippers held low; two little feet close together; and a splash
+of paler water lying round its head: a low, thick, wavy ring caught in motion, leaning to one side and
+running down on the forehead in soft drips, with two broad tongues curling out of it, a drop hanging free
+beside each, and foam that fades down into clear water. About 0.77 m tall to the tip (Splashfin, its next
+stage, is taller by more than 1.3 times); front faces -Y.
 
 Water must read as water, so nothing here is made of lumps: the body and the splash are smooth fields
-(section 1: distances to a raindrop, flippers, feet, a leaning wall of water and its fingers, melted
+(driplet_shapes.py: distances to a raindrop, flippers, feet, a wall of water and its tongues, melted
 together), and their skins are laid exactly on them (`skin_of`). A glossy skin shows every wobble.
 
 Moves with weight, sampled on every frame, feet held where they stand. The whole drop squashes and
 stretches on one bone (`jelly`, wider as it gets shorter), the point and the splash follow late, and the
-beads throw off drops (`fly_drops`), which rest hidden inside them. The face acts too (`act_face`): brows,
-squeezed eyes and an open mouth wait under the skin and come up when a move needs them.
+splash throws off drops (`fly_drops`): two hang free beside its tongues, four rest hidden inside it. The face acts too (`act_face`): brows,
+squeezed eyes and two other mouths wait as specks in the skin and grow out of it when a move needs them.
 `idle` (4 s): breathes, looks to one side and to the other, then a happy wobble that tosses up two drops.
-`attack` (1.3 s): sinks and spreads, springs off the ground and throws its water forward in one jet, lands
-in a squash and wobbles home. `hit` (1 s): knocked flat and back, eyes squeezed shut, drops flying off.
-`walk` (0.73 s): a bouncy waddle, rolling over the standing foot.
+`attack` (1.2 s): sinks and gathers, springs up and heaves its splash over the front just as the game's strike lands (0.28 to
+0.30 s: the game draws the jet to the other titan itself); its drops fall to the ground before it; lands forward in a squash, and one rebound
+carries it back to its place. `hit` (31 frames, 1.03 s): knocked back off its feet, eyes squeezed shut, drops flying off to the ground; shakes itself and hops back.
+`walk` (0.73 s): a bouncy waddle leaning into where it goes, rolling over the standing foot, its water streaming behind.
 """
 
+import atexit
 import math
 import os
 import sys
@@ -35,216 +37,82 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
-from mathutils.kdtree import KDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import titan_kit as k  # noqa: E402  (found next to this script)
-import water_kit as w  # noqa: E402
+import driplet_shapes as shapes  # noqa: E402
+from driplet_shapes import arm_level, drop, ease, flipper_field, lean, melt, skin_at, splash_field, splash_level, tube, wall_at  # noqa: E402
 
 TITAN_ID = "driplet"
+WET = 0.13  # how rough its water is, body and splash alike (their surface picture says it to the game)
 PALETTE = {  # name: (linear colour, roughness, metallic, emission)
     "M_Iris": ((0.16, 0.05, 0.01), 0.3, 0.0, 0.0),
     "M_Pupil": ((0.03, 0.012, 0.006), 0.3, 0.0, 0.0),
     "M_Glint": ((1.0, 1.0, 1.0), 0.2, 0.0, 1.0),
     "M_Dark": ((0.012, 0.03, 0.09), 0.6, 0.0, 0.0),  # INK, for the eyes' lid lines
-    "M_Splash": ((1.0, 1.0, 1.0), 0.2, 0.0, 0.0),  # its picture is painted by paint_splash
+    "M_Splash": ((1.0, 1.0, 1.0), WET, 0.0, 0.0),  # its picture is painted by paint_splash
     "M_Face": ((1.0, 1.0, 1.0), 0.6, 0.0, 0.0),  # painted by vertex: the mouths and the squeezed eyes
-    "M_Sparkle": ((1.0, 0.56, 0.04), 0.3, 0.0, 0.45),  # deeper than the kit's: a strong glow washes gold out
+    "M_Sparkle": ((1.0, 0.56, 0.04), 0.3, 0.0, 0.45),  # deeper than water_kit's: a strong glow washes gold out
     "M_Foam": ((1.0, 1.0, 1.0), 0.25, 0.0, 0.0),  # painted by vertex: the bubbles and the loose drops
 }
 INK = (0.012, 0.03, 0.09)  # the lines of its face
 MOUTH, TONGUE = (0.05, 0.012, 0.05), (0.62, 0.13, 0.17)
 # The skin, deeper than the card: the game's light lifts it back to sky blue.
-WATER_TOP = Vector((0.035, 0.45, 0.95))
-WATER = Vector((0.014, 0.25, 0.86))
-WATER_LOW = Vector((0.006, 0.10, 0.56))
-BAND = (0.004, 0.065, 0.46)  # the deep band round its foot
-TIP = Vector((0.13, 0.66, 1.0))
+WATER_TOP = Vector((0.015, 0.29, 0.87))
+WATER = Vector((0.004, 0.110, 0.66))
+WATER_LOW = Vector((0.003, 0.050, 0.42))
+BAND = (0.002, 0.034, 0.36)  # the deep band round its foot
+TIP = Vector((0.07, 0.50, 0.98))
 LIGHT_LINE = (0.10, 0.72, 1.0)  # the light pooled over the band
 GLOSS = (0.86, 0.96, 1.0)
 WEB = (0.12, 0.62, 1.0)
 BLUSH = (0.45, 0.2, 0.72)
 EYE_WHITE = (0.9, 0.95, 1.0)
-EYE_SIZE = (0.058, 0.069)
-EYE_WAY = Vector((0.45, -1.0, 0.09))  # from FACE, the left eye's (+X)
-EYE_FAR = 0.25  # how far from FACE the skin is there (m)
+EYE_SIZE = (0.055, 0.062)
+EYE_WAY = Vector((0.50, -1.0, 0.05))  # from FACE, the left eye's (+X)
+EYE_FAR = 0.265  # how far from FACE the skin is there, a hair over (m): the skin itself is looked up
 FACE = Vector((0.0, 0.0, 0.30))
-# The splash's paint: deep at its foot, pale where it is thin, foam where it breaks: an icy blue, as the sun turns white to cream.
-SPLASH_DEEP = (0.008, 0.21, 0.84)
-SPLASH = (0.03, 0.42, 0.95)
-SPLASH_PALE = (0.20, 0.70, 1.0)
-FOAM = (0.62, 0.89, 1.0)
-SPLASH_GLOW = (0.0, 0.07, 0.17)  # light comes through it: its shade is never grey
+# The splash's paint: the same clear water as the body, paler where it is thin, and foam on its crests alone (more of it looks like icing);
+# an icy blue, as the sun turns white to cream.
+SPLASH_DEEP = (0.005, 0.135, 0.74)
+SPLASH = (0.026, 0.36, 0.92)
+SPLASH_PALE = (0.09, 0.52, 0.98)
+FOAM = (0.36, 0.80, 1.0)  # aqua, not white: white foam in shade is grey
+CREAM = (0.80, 0.91, 0.86)  # and the very edge of the foam, as on the card: a thin broken line, too thin to grey in the shade
+SPLASH_GLOW = (0.0, 0.06, 0.16)  # light comes through it: its shade is never grey
 
-ARM = [(0.205, -0.01, 0.286), (0.272, -0.02, 0.247), (0.314, -0.034, 0.200), (0.338, -0.045, 0.142)]  # shoulder, elbow, wrist, tip (+X)
-LEG = [(0.092, 0.0, 0.135), (0.098, -0.008, 0.092), (0.1, 0.0, 0.045), (0.1, -0.085, 0.02)]  # hip, knee, ankle, toe
-CELL_BODY = 0.0172  # metres between the points of the skin
+ARM = [(0.222, -0.045, 0.300), (0.255, -0.055, 0.250), (0.283, -0.065, 0.205), (0.312, -0.075, 0.135)]  # shoulder, elbow, wrist, tip (+X)
+LEG = [(0.088, 0.0, 0.135), (0.092, -0.008, 0.092), (0.094, 0.0, 0.045), (0.094, -0.085, 0.02)]  # hip, knee, ankle, toe
+CELL_BODY = 0.0177  # metres between the points of the skin
 CELL_SPLASH = 0.0092
-TRIS_SPLASH = 7600  # the splash is thinned out to this where it bends least
+TRIS_SPLASH = 7100  # the splash is thinned out to this where it bends least
 
 
 # ---- 1. the shapes, as fields ----------------------------------------------------------------
-# A field takes an (n, 3) array of points and gives each one's distance to a surface, negative inside.
-class Curve:
-    """A smooth curve through (x, y) knots, going on straight past its ends."""
-
-    def __init__(self, knots: list):
-        self.x, self.y = (np.array(c, dtype=float) for c in zip(*knots))
-        self.m = np.gradient(self.y, self.x)
-
-    def at(self, x: np.ndarray) -> tuple:
-        """(value, slope) at each x."""
-        i = np.clip(np.searchsorted(self.x, x) - 1, 0, len(self.x) - 2)
-        h = self.x[i + 1] - self.x[i]
-        u = np.clip((x - self.x[i]) / h, 0.0, 1.0)
-        y0, y1, m0, m1 = self.y[i], self.y[i + 1], self.m[i] * h, self.m[i + 1] * h
-        y = (2 * u ** 3 - 3 * u ** 2 + 1) * y0 + (u ** 3 - 2 * u ** 2 + u) * m0 + (3 * u ** 2 - 2 * u ** 3) * y1 + (u ** 3 - u ** 2) * m1
-        dy = ((6 * u ** 2 - 6 * u) * (y0 - y1) + (3 * u ** 2 - 4 * u + 1) * m0 + (3 * u ** 2 - 2 * u) * m1) / h
-        past = x - np.clip(x, self.x[0], self.x[-1])
-        return y + past * dy, dy
-
-
-def melt(a: np.ndarray, b: np.ndarray, soft) -> np.ndarray:
-    """Two shapes run together, the seam filled `soft` metres wide."""
-    h = np.clip(0.5 + 0.5 * (b - a) / soft, 0.0, 1.0)
-    return b * (1 - h) + a * h - soft * h * (1 - h)
-
-
-def bumps(theta: np.ndarray, base: float, at: list) -> np.ndarray:
-    """A value round the splash: `base` plus soft bumps (degrees from the front towards its own left, height, half width)."""
-    out = np.full(np.shape(theta), base, dtype=float)
-    for deg, height, half in at:
-        d = (theta - math.radians(deg) + math.pi) % math.tau - math.pi
-        out = out + height * np.exp(-(d / math.radians(half)) ** 2)
-    return out
-
-
-def tube(p: np.ndarray, path: list, radii: list, steps: int = 18) -> np.ndarray:
-    """The distance to a rope along a smooth path through the points, its radius going through `radii`."""
-    share = np.linspace(0.0, 1.0, len(path))
-    t = np.linspace(0.0, 1.0, steps + 1)
-    line = np.stack([Curve(list(zip(share, [q[i] for q in path]))).at(t)[0] for i in range(3)], axis=1)
-    thick = Curve(list(zip(np.linspace(0.0, 1.0, len(radii)), radii))).at(t)[0]
-    best = np.full(len(p), np.inf)
-    for a, b, ra, rb in zip(line, line[1:], thick, thick[1:]):
-        ab = b - a
-        u = np.clip((p - a) @ ab / (ab @ ab), 0.0, 1.0)
-        best = np.minimum(best, np.linalg.norm(p - a - u[:, None] * ab, axis=1) - (ra + (rb - ra) * u))
-    return best
-
-
-# The raindrop: its half width at each height (squared below, which keeps both its ends round).
-PROFILE = [(0.055, 0.0), (0.075, 0.112), (0.11, 0.177), (0.16, 0.225), (0.215, 0.253), (0.27, 0.261), (0.33, 0.249), (0.39, 0.219),
-           (0.45, 0.178), (0.51, 0.136), (0.57, 0.101), (0.63, 0.073), (0.68, 0.052), (0.725, 0.035), (0.757, 0.0215), (0.774, 0.0)]
-WIDTH2 = Curve([(z, r * r) for z, r in PROFILE])
-DEEP = 0.94  # how deep the drop is from front to back, a share of its width
-
-
-def lean(z) -> tuple:
-    """Where the drop's middle runs at a height: straight up, then the point leans to its own left and back."""
-    s = np.clip((z - 0.47) / 0.30, 0.0, 1.3)
-    return 0.062 * s ** 2.4, 0.046 * s ** 2
-
-
-def drop(p: np.ndarray) -> np.ndarray:
-    ox, oy = lean(p[:, 2])
-    rho2 = (p[:, 0] - ox) ** 2 + ((p[:, 1] - oy) / DEEP) ** 2
-    wide2, slope = WIDTH2.at(p[:, 2])
-    return (rho2 - wide2) / np.sqrt(4 * rho2 + slope ** 2 + 1e-4)
-
-
-def skin_at(theta: np.ndarray, z: np.ndarray) -> np.ndarray:
-    """How far from the upright axis the drop's skin is, at an angle (0 the front, + its own left) and a height."""
-    wide2, _ = WIDTH2.at(z)
-    return np.sqrt(np.maximum(wide2, 1e-6) / (np.sin(theta) ** 2 + (np.cos(theta) / DEEP) ** 2))
-
-
 def limbs(p: np.ndarray) -> tuple:
     """(the flippers, the feet), both sides at once: the +X side's shapes, mirrored."""
     q = np.stack([np.abs(p[:, 0]), p[:, 1], p[:, 2]], axis=1)
-    flat = q * np.array([1.0, 1.06, 1.0])  # a flipper is a little flat
-    arm = tube(flat, [(a[0], a[1] * 1.06, a[2]) for a in ((0.186, -0.008, 0.296), (0.256, -0.016, 0.262), (0.302, -0.03, 0.218), (0.326, -0.038, 0.180))],
-               [0.040, 0.044, 0.053, 0.056]) / 1.03
-    leg = tube(q, [LEG[0], (0.098, -0.004, 0.09), (0.1, -0.012, 0.05)], [0.04, 0.044, 0.05], steps=8)
-    toe = np.linalg.norm((q - np.array([0.102, -0.03, 0.036])) / np.array([0.056, 0.066, 0.042]), axis=1)
+    leg = tube(q, [LEG[0], (0.092, -0.006, 0.09), (0.094, -0.014, 0.05)], [0.052, 0.050, 0.040], steps=8)
+    toe = np.linalg.norm((q - np.array([0.095, -0.040, 0.032])) / np.array([0.046, 0.072, 0.038]), axis=1)
     foot = melt(leg, (toe - 1.0) * 0.05, 0.03)
-    return arm, foot
+    return flipper_field(p), foot
 
 
 def body_field(p: np.ndarray) -> np.ndarray:
     arm, foot = limbs(p)
     shoulder = np.linalg.norm(np.stack([np.abs(p[:, 0]) - 0.225, p[:, 1], p[:, 2] - 0.285], axis=1), axis=1)
-    d = melt(drop(p), arm, 0.006 + 0.060 * np.exp(-(shoulder / 0.075) ** 2))  # melted at the shoulder, free at the hand
+    d = melt(drop(p), arm, 0.006 + 0.074 * np.exp(-(shoulder / 0.080) ** 2))  # melted at the shoulder, free at the hand
     d = melt(d, foot, 0.02)
     return -melt(-d, p[:, 2], 0.01)  # flat soles, their rim rounded
 
 
-# The splash: a wall of water leaning out all round the base of the point, and its fingers.
-FOOT = [(24, -0.010, 30), (-98, 0.008, 34), (150, -0.010, 32), (75, 0.004, 24)]
-LIP = [(4, -0.024, 30), (-72, 0.060, 24), (80, 0.050, 24), (132, 0.020, 18), (-138, 0.034, 20), (180, -0.012, 18)]
-OUT = [(-72, 0.036, 28), (80, 0.040, 28), (-138, 0.018, 20), (132, 0.018, 20)]
-# Where it runs down the skin below its foot: degrees round, how far (m), how thick.
-RUNS = [(27, 0.042, 0.0215), (-46, 0.050, 0.0225), (147, 0.046, 0.022), (-147, 0.036, 0.0205), (88, 0.034, 0.020)]
-# Each finger: degrees round, out, up and sideways to its bead (m), its neck's and its bead's radius.
-FINGERS = [(-76, 0.050, 0.094, 0.006, 0.0135, 0.027), (-50, 0.030, 0.046, -0.010, 0.0125, 0.0185), (84, 0.076, 0.104, 0.010, 0.0115, 0.0235),
-           (60, 0.074, 0.040, -0.012, 0.0110, 0.019), (128, 0.040, 0.078, 0.008, 0.0115, 0.0205), (-139, 0.046, 0.088, -0.010, 0.0120, 0.0225)]
-STUBS = [(28, 0.012, 0.024, 0.0, 0.014, 0.0155), (-18, 0.008, 0.02, 0.0, 0.014, 0.015), (178, 0.02, 0.034, 0.0, 0.013, 0.0165), (106, 0.012, 0.03, 0.0, 0.013, 0.015),
-         (-108, 0.016, 0.03, 0.0, 0.013, 0.0155)]
-
-
-def wall_at(theta: np.ndarray) -> tuple:
-    """The wall's middle line at an angle: its foot, a bend and its lip, each (how far out, how high)."""
-    low, high = bumps(theta, 0.482, FOOT), bumps(theta, 0.546, LIP)
-    foot_out = skin_at(theta, low) + 0.003
-    out, tall = bumps(theta, 0.060, OUT), high - low
-    return (foot_out, low), (foot_out + 0.30 * out + 0.014, low + 0.56 * tall), (foot_out + out, high)
-
-
 def round_the_axis(theta: float, out: float, up: float, side: float = 0.0) -> Vector:
-    return Vector((math.sin(theta) * out + math.cos(theta) * side, -math.cos(theta) * out + math.sin(theta) * side, up))
+    return Vector(shapes.round_the_axis(theta, out, up, side))
 
 
-def finger_path(finger: tuple) -> list:
-    """From inside the lip, up and out along the wall's own lean, to the middle of its bead."""
-    theta = math.radians(finger[0])
-    _, _, (out, high) = (tuple(float(c[0]) for c in q) for q in wall_at(np.array([theta])))
-    _, o, u, s = finger[:4]
-    return [round_the_axis(theta, out - 0.004, high - 0.012), round_the_axis(theta, out + 0.30 * o, high + 0.42 * u, 0.15 * s),
-            round_the_axis(theta, out + 0.62 * o, high + 0.76 * u, 0.5 * s), round_the_axis(theta, out + o, high + u, s)]
-
-
-def splash_field(p: np.ndarray) -> np.ndarray:
-    theta = np.arctan2(p[:, 0], -p[:, 1])
-    rho, z = np.hypot(p[:, 0], p[:, 1]), p[:, 2]
-    foot, bend, lip = wall_at(theta)
-    d = np.full(len(p), np.inf)
-    steps = 20
-    points = []
-    roll = 1.0 + 0.5 * np.sin(3 * theta + 0.7) + 0.25 * np.sin(5 * theta + 2.0)  # its lip rolls over fatter here and thinner there
-    for i in range(steps + 1):  # a bent line from foot to lip, thick at its foot, swelling again in the lip
-        t = i / steps
-        a, b, c = (1 - t) ** 2, 2 * t * (1 - t), t * t
-        points.append((a * foot[0] + b * bend[0] + c * lip[0], a * foot[1] + b * bend[1] + c * lip[1],
-                       0.0265 * (1 - t) ** 1.5 + 0.0135 + 0.006 * t ** 3 * roll))
-    for (x0, y0, r0), (x1, y1, r1) in zip(points, points[1:]):
-        dx, dy = x1 - x0, y1 - y0
-        u = np.clip(((rho - x0) * dx + (z - y0) * dy) / (dx * dx + dy * dy), 0.0, 1.0)
-        d = np.minimum(d, np.hypot(rho - x0 - u * dx, z - y0 - u * dy) - (r0 + (r1 - r0) * u))
-    for finger in FINGERS + STUBS:
-        path = np.array([tuple(q) for q in finger_path(finger)])
-        neck, bead = finger[4:]
-        near = ((p > path.min(axis=0) - 0.06) & (p < path.max(axis=0) + 0.06)).all(axis=1)
-        q = p[near]
-        rope = tube(q, path, [0.02, neck * 1.1, neck, neck], steps=12)
-        ball = np.linalg.norm(q - path[-1], axis=1) - bead
-        d[near] = melt(d[near], melt(rope, ball, 0.012), 0.022)
-    for deg, long_, thick in RUNS:
-        angle = np.array([math.radians(deg)])
-        high = float(bumps(angle, 0.482, FOOT)[0])
-        path = np.array([tuple(round_the_axis(float(angle[0]), float(skin_at(angle, np.array([z]))[0]) - 0.001, z)) for z in (high + 0.02, high - 0.4 * long_, high - long_)])
-        near = ((p > path.min(axis=0) - 0.07) & (p < path.max(axis=0) + 0.07)).all(axis=1)
-        d[near] = melt(d[near], tube(p[near], path, [thick * 0.8, thick * 0.8, thick], steps=8), 0.036)
-    return d
+def beads() -> list:
+    """Where each loose drop rests, deep inside the splash, and its radius."""
+    return [(Vector(q[:3]), q[3]) for q in shapes.DROP_HOMES]
 
 
 def towards(field, p: np.ndarray, rounds: int = 1) -> np.ndarray:
@@ -300,11 +168,11 @@ def skin_of(name: str, field, lo: tuple, hi: tuple, cell: float, settle: int = 1
     """A closed, even skin on a field: a net of points `cell` metres apart, spread evenly along the surface and laid
     exactly on it. Where two folds of the surface share a cell the net tears: then it is laid a little finer and a
     little to the side."""
-    for i in range(20):
-        p, faces, edges, torn = net(field, np.array(lo) - cell * np.array([0.37, 0.61, 0.23]) * (i % 5), hi, cell)
+    for i in range(60):
+        p, faces, edges, torn = net(field, np.array(lo) - cell * (np.array([0.37, 0.61, 0.23]) * i % 1.0), hi, cell)
         if not torn:
             break
-        cell *= 0.996
+        cell *= 0.9985
     else:
         raise RuntimeError(f"{name}: its skin is not one closed surface ({torn} bad edges at a cell of {cell:.4f} m)")
     print(f"{name}: {len(faces)} faces at a cell of {cell:.5f} m")
@@ -336,13 +204,32 @@ def true_normals(me: bpy.types.Mesh, field) -> None:
     me.normals_split_custom_set_from_vertices((g / np.linalg.norm(g, axis=1)[:, None]).tolist())
 
 
+def smooth_the_hollows(body) -> None:
+    """Lights the skin where each eye lies as the plain round drop faces there: with its eyes shut, the light would bend in their hollows
+    and draw a pale disc round each. And under the splash's edge as if it turned up to it, like water that climbs a wall: the sun's
+    spot then lies lower and smaller, whole, and is not cut by that edge. Everywhere else the mesh keeps its own (a zero says so)."""
+    normals = []
+    for v in body.data.vertices:
+        rel = [(v.co - (FACE + k.mirror(EYE_WAY, s).normalized() * EYE_FAR)).length for s in (1, -1)]
+        share = k.smoothstep(2.4, 1.7, min(rel) / max(EYE_SIZE))
+        foot = float(wall_at(np.array([math.atan2(v.co.x, -v.co.y)]))[0][1][0])
+        climbs = 0.65 * k.smoothstep(foot - 0.085, foot - 0.010, v.co.z) * k.smoothstep(foot + 0.08, foot + 0.04, v.co.z)
+        if share <= 0.0 and climbs <= 0.0:
+            normals.append((0.0, 0.0, 0.0))
+            continue
+        h = 5e-3
+        way = Vector([one(drop, v.co + h * e) - one(drop, v.co - h * e) for e in (Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))]).normalized()
+        normals.append(tuple((v.normal.lerp(way, share).normalized() + Vector((0, 0, climbs))).normalized()))
+    body.data.normals_split_custom_set_from_vertices(normals)
+
+
 def body_blobs() -> list:
     """Rough blobs that say which part a point of the skin belongs to (the part map)."""
     blobs = k.labelled("Body", [((0, 0, 0.27), (0.26, 0.245, 0.215)), ((0, 0, 0.42), (0.2, 0.19, 0.12))])
     blobs += k.labelled("Point", [((0.004, 0.004, 0.56), (0.11, 0.105, 0.06)), ((0.02, 0.02, 0.65), (0.065, 0.06, 0.06)), ((0.04, 0.038, 0.74), (0.03, 0.03, 0.04))])
     for s in (1, -1):
-        blobs += k.labelled(f"{k.side(s)} arm", k.chain(k.mirror((0.22, -0.01, 0.27), s), k.mirror((0.326, -0.038, 0.180), s), 0.036, 0.055, 3), "Arms")
-        blobs += k.labelled(f"{k.side(s)} foot", [(tuple(k.mirror((0.102, -0.025, 0.036), s)), (0.056, 0.066, 0.042))], "Feet")
+        blobs += k.labelled(f"{k.side(s)} arm", k.chain(k.mirror((0.235, -0.045, 0.30), s), k.mirror((0.300, -0.070, 0.175), s), 0.030, 0.052, 3), "Arms")
+        blobs += k.labelled(f"{k.side(s)} foot", [(tuple(k.mirror((0.095, -0.037, 0.034), s)), (0.048, 0.072, 0.040))], "Feet")
     return blobs
 
 
@@ -381,18 +268,20 @@ def one(field, co: Vector) -> float:
 
 def base_colour(co: Vector, n: Vector) -> tuple:
     """One clean fall of colour, as on the card: light at the top of the drop, deep at its foot and under the splash."""
-    c = WATER_LOW.lerp(WATER, k.smoothstep(0.03, 0.24, co.z)).lerp(WATER_TOP, k.smoothstep(0.25, 0.46, co.z) * 0.9)
+    c = WATER_LOW.lerp(WATER, k.smoothstep(0.04, 0.26, co.z)).lerp(WATER_TOP, k.smoothstep(0.27, 0.47, co.z) * 0.9)  # its middle dark and full of colour: the game's inner light shows on that, at noon too
     c = c.lerp(WATER_LOW, 0.55 * k.smoothstep(0.60, 0.51, co.z) * k.smoothstep(0.45, 0.50, co.z))  # deep where the point stands in the splash
     c = c.lerp(TIP, 0.8 * k.smoothstep(0.62, 0.765, co.z))  # and light runs up it to its end
-    foot = float(bumps(np.array([math.atan2(co.x, -co.y)]), 0.482, FOOT)[0])
+    if co.z > 0.1:
+        c = c.lerp(TIP, 0.55 * k.smoothstep(0.02, 0.10, one(drop, co)))  # the flippers are thin: light comes through their ends
+    foot = float(wall_at(np.array([math.atan2(co.x, -co.y)]))[0][1][0])
     under = k.smoothstep(foot - 0.062, foot - 0.02, co.z) * k.smoothstep(foot + 0.13, foot + 0.05, co.z)
     return tuple(c.lerp(WATER_LOW, 0.62 * under))  # the splash's own soft shade on the skin
 
 
 def masks(co: Vector, n: Vector) -> tuple:
     """(the drop itself, not its limbs; where the water's web shows: low, at the sides and the back; not used)."""
-    on_drop = k.smoothstep(0.02, 0.004, one(drop, co))
-    face = k.smoothstep(-0.05, -0.16, co.y) * k.smoothstep(0.2, 0.12, abs(co.x)) * k.smoothstep(0.14, 0.2, co.z)
+    on_drop = k.smoothstep(0.052, 0.002, one(drop, co))  # wider than two of the skin's cells: a narrower edge shows as a jagged dark patch behind the flipper
+    face = k.smoothstep(-0.02, -0.10, co.y) * k.smoothstep(0.25, 0.19, abs(co.x)) * k.smoothstep(0.11, 0.17, co.z)
     return (on_drop, on_drop * (1.0 - face) * k.smoothstep(0.44, 0.3, co.z), 0.0)
 
 
@@ -404,44 +293,39 @@ BUBBLES = [(-58, 0.20, 0.0135), (-66, 0.235, 0.008), (-49, 0.165, 0.0065), (52, 
 
 
 def shade(sh: k.Shader) -> None:
-    glow = hasattr(sh, "glow")  # only the third bake paints light of its own (k.bake_glow)
+    glow = hasattr(sh, "glow")  # only the glow's own bake paints light of its own (k.bake_glow)
     on_drop = sh.masks[0]
+    sh.clear(1.0, amount=0.50)  # water: the game looks into it and lays its own wet shine on it. Not more: its net of moving lines would look like cracks across the face
+    sh.rough(1.0, WET)  # both one even value all over: the splash wears this picture too (light_the_splash)
 
-    # Light bent through the drop: a deep band round its foot with a crisp edge, a line of light lying along it.
-    shell = sh.node("ShaderNodeVectorMath", operation="SUBTRACT")
-    sh.link(sh.pos, shell.inputs[0])
-    shell.inputs[1].default_value = (0.0, 0.0, 0.318)
-    size = sh.node("ShaderNodeVectorMath", operation="DIVIDE")
-    sh.link(shell.outputs[0], size.inputs[0])
-    size.inputs[1].default_value = (0.268, 0.252, 0.225)
-    length = sh.node("ShaderNodeVectorMath", operation="LENGTH")
-    sh.link(size.outputs[0], length.inputs[0])
-    out = length.outputs["Value"]
-    low = sh.ramp(sh.comp(2), 0.27, 0.17)
-    band = sh.math("MULTIPLY", sh.math("MULTIPLY", sh.ramp(out, 0.985, 1.03), low), on_drop)
-    line = sh.math("MULTIPLY", sh.math("MULTIPLY", sh.ramp(out, 0.86, 0.975), sh.ramp(out, 1.012, 0.985)), sh.math("MULTIPLY", low, on_drop))
-    sh.tint(line, LIGHT_LINE, 0.62)
-    sh.tint(band, BAND, 0.66)
+    # Deeper water low down, as on the card: one broad soft band round its foot, a little aslant as if it still moved, and light
+    # resting on it, softer still. No hard edge anywhere: a crisp one looks like a ring painted on.
+    wave = sh.math("MULTIPLY", sh.math("SINE", sh.math("ADD", sh.math("MULTIPLY", sh.comp(0), 17.0), sh.math("MULTIPLY", sh.comp(1), 11.0))), 0.010)
+    level = sh.math("SUBTRACT", sh.math("ADD", sh.comp(2), wave), sh.math("MULTIPLY", sh.comp(0), 0.09))
+    band = sh.math("MULTIPLY", sh.ramp(level, 0.235, 0.155), on_drop)
+    line = sh.math("MULTIPLY", sh.math("MULTIPLY", sh.ramp(level, 0.185, 0.240), sh.ramp(level, 0.345, 0.240)), on_drop)
+    sh.tint(band, BAND, 0.78)
+    sh.tint(line, LIGHT_LINE, 0.52)
 
-    # The web of light the sun draws through water, in slow broken lines, off the face.
+    # The web of light the sun draws through water, in a few slow broad lines, off the face (the game moves finer ones inside it).
     warp = sh.node("ShaderNodeTexNoise", noise_dimensions="3D")
     warp.inputs["Detail"].default_value = 1.0
-    sh.link(sh.scaled_pos(1 / 0.12), warp.inputs["Vector"])
+    sh.link(sh.scaled_pos(1 / 0.17), warp.inputs["Vector"])
     bent = sh.node("ShaderNodeVectorMath", operation="ADD")
-    sh.link(sh.scaled_pos(1 / 0.085), bent.inputs[0])
+    sh.link(sh.scaled_pos(1 / 0.135), bent.inputs[0])
     sh.link(warp.outputs["Color"], bent.inputs[1])
     web = sh.node("ShaderNodeTexVoronoi", voronoi_dimensions="3D", feature="SMOOTH_F1")
     web.inputs["Smoothness"].default_value = 0.35
     sh.link(bent.outputs[0], web.inputs["Vector"])
-    lines = sh.math("MULTIPLY", sh.ramp(web.outputs["Distance"], 0.5, 0.86), sh.masks[1])
-    sh.tint(lines, WEB, 0.46)
+    lines = sh.math("MULTIPLY", sh.ramp(web.outputs["Distance"], 0.25, 0.88), sh.masks[1])
+    sh.tint(lines, WEB, 0.24)
 
     # Light that came in at the top gathers low on every side but the face: it glows there, as in any drop of water.
     for at, way, half in (((0.0, 0.24, 0.190), (0.0, 1.0, -0.2), (0.150, 0.050)), ((0.235, 0.05, 0.180), (1.0, 0.2, -0.2), (0.085, 0.040)), ((-0.235, 0.05, 0.180), (-1.0, 0.2, -0.2), (0.085, 0.040))):
         pool = sh.math("MULTIPLY", sh.oval(at, way, half, soft=1.0, bend=0.25), on_drop)
         sh.tint(pool, LIGHT_LINE, 0.5)
         if glow:
-            sh.add_glow(pool, (0.004, 0.07, 0.12))
+            sh.add_glow(pool, (0.002, 0.03, 0.055))
 
     # Little bubbles hanging in it: a thin bright ring, light at its foot, a glint at its top.
     for deg, z, r in BUBBLES:
@@ -455,29 +339,39 @@ def shade(sh: k.Shader) -> None:
 
     for s in (1, -1):
         way = k.mirror(EYE_WAY, s).normalized()
-        sh.tint(sh.oval(FACE + way * EYE_FAR, way, (EYE_SIZE[0] * 1.34, EYE_SIZE[1] * 1.3), soft=0.45), WATER_LOW, 0.3)  # each eye sits in a soft shade
-        sh.tint(sh.oval((0.168 * s, -0.2, 0.232), (0.7 * s, -1.0, 0.0), (0.036, 0.021), soft=0.8), BLUSH, 0.72)  # cheeks
-        # the flippers: a soft light down the outside and a glint
-        sh.tint(sh.oval((0.318 * s, -0.085, 0.226), (0.55 * s, -1.0, 0.35), (0.010, 0.022), turn=24 * s, soft=0.55), GLOSS, 0.72)
-    # the card's gloss marks: a long crescent and a dot at the upper left of the face as you look at it, one up the
-    # point, a small one low on the other side, the card's
-    # little star on the point; on its back a long one down one shoulder, one up the point, and a dot under each
-    marks = [((-0.150, -0.155, 0.405), (-0.62, -1.0, 0.45), (0.0165, 0.040), -40, 0.35), ((-0.196, -0.135, 0.342), (-0.8, -1.0, 0.25), (0.0105, 0.012), 0, 0.0),
-             ((-0.030, -0.045, 0.640), (-0.55, -1.0, 0.2), (0.0085, 0.036), -20, 0.2), ((0.158, -0.16, 0.168), (0.7, -1.0, -0.4), (0.026, 0.0075), 32, 0.4),
-             ((0.140, 0.17, 0.392), (0.6, 1.0, 0.45), (0.0155, 0.040), -38, 0.35), ((0.188, 0.14, 0.322), (0.8, 1.0, 0.2), (0.0105, 0.012), 0, 0.0),
-             ((0.066, 0.062, 0.632), (0.62, 1.0, 0.2), (0.0085, 0.034), -14, 0.2), ((0.082, 0.045, 0.578), (0.8, 1.0, 0.2), (0.0065, 0.008), 0, 0.0),
-             ((0.047, -0.045, 0.645), (0.55, -1.0, 0.2), (0.0034, 0.0185), 0, 0.0), ((0.047, -0.045, 0.645), (0.55, -1.0, 0.2), (0.0125, 0.0034), 0, 0.0)]
-    for at, way, half, turn, bend in marks:
-        mark = sh.oval(at, way, half, turn=turn, soft=0.42, bend=bend)
-        sh.tint(mark, GLOSS, 0.88)
+        sh.tint(sh.oval(FACE + way * EYE_FAR, way, (EYE_SIZE[0] * 1.34, EYE_SIZE[1] * 1.3), soft=0.45), WATER_LOW, 0.14)  # each eye sits in a soft shade: a faint one, it stays when the eyes shut
+        sh.tint(sh.oval((0.168 * s, -0.2, 0.232), (0.7 * s, -1.0, 0.0), (0.034, 0.021), soft=0.5), BLUSH, 0.62)  # cheeks
+    way = round_the_axis(0.45, 1.0, 0.35)
+    at = round_the_axis(0.45, float(skin_at(np.array([0.45]), np.array([0.645]))[0]), 0.645) + Vector((*(float(c) for c in lean(np.array(0.645))), 0.0))
+    for half in ((0.0040, 0.0220), (0.0150, 0.0040)):  # the card's little star on the point; the game draws the wet shine itself
+        mark = sh.oval(at, way, half, soft=0.42)
+        sh.tint(mark, GLOSS, 0.8)
         if glow:
-            sh.add_glow(mark, (0.30, 0.36, 0.42))
+            sh.add_glow(mark, (0.12, 0.17, 0.21))
     if glow:  # the light it holds: soft in the day, there when the sun is gone
-        sh.add_glow(line, (0.006, 0.10, 0.17))
-        sh.add_glow(lines, (0.003, 0.045, 0.085))
+        sh.add_glow(line, (0.003, 0.060, 0.10))
 
 
 # ---- 3. hard parts ---------------------------------------------------------------------------
+def light_the_splash(body, mats: dict) -> None:
+    """The game looks into the splash as into the drop: both wear the body's surface picture. That is one even value, clear wet
+    water (shade), so it is filled out over the gaps between the body's islands too: then the splash's own UVs may fall anywhere."""
+    surface = next(n.image for n in body.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.image.name.endswith("-surface"))
+    dots = np.empty(len(surface.pixels), dtype=np.float32)
+    surface.pixels.foreach_get(dots)
+    dots = dots.reshape(-1, 4)
+    dots[:] = dots[np.argmin(dots[:, 0])]
+    surface.pixels.foreach_set(dots.ravel())
+    surface.save()
+    tree = mats["M_Splash"].node_tree
+    bsdf = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    tex, channels = tree.nodes.new("ShaderNodeTexImage"), tree.nodes.new("ShaderNodeSeparateColor")
+    tex.image = surface
+    tree.links.new(tex.outputs["Color"], channels.inputs[0])
+    tree.links.new(channels.outputs["Green"], bsdf.inputs["Roughness"])
+    tree.links.new(channels.outputs["Blue"], bsdf.inputs["Metallic"])
+
+
 def on_face(bvh, a: float, b: float) -> tuple:
     """Where a line from FACE meets the skin, a across (to its own left) and b up for every 1 forward: (point, normal)."""
     return k.surface(bvh, FACE, Vector((a, -1.0, b)))
@@ -486,21 +380,26 @@ def on_face(bvh, a: float, b: float) -> tuple:
 def build_face(body, mats: dict) -> tuple:
     """(its face's parts by the bone each rides, where each bone sits and which way it faces). Big shiny brown eyes set wide apart
     and a small closed smile; and what it changes them for in a move, kept SUNK under the skin until then (act_face):
-    eyes squeezed shut, brows and a wide open mouth."""
+    eyes squeezed shut, brows, a wide open mouth and a sad one."""
     bvh = k.body_bvh(body)
     parts, seats = {}, {}
     for s, side_ in ((1, "L"), (-1, "R")):
         way = k.mirror(EYE_WAY, s)
-        parts[f"eye.{side_}"] = k.cartoon_eye(bvh, FACE, way, mats, s, size=EYE_SIZE, lid_width=0.006, white=EYE_WHITE, iris_share=(0.86, 0.92), look=(-0.06, 0.05))
+        parts[f"eye.{side_}"] = k.cartoon_eye(bvh, FACE, way, mats, s, size=EYE_SIZE, bulge=0.2, lid_width=0.006, white=EYE_WHITE, iris_share=(0.86, 0.92), look=(-0.06, 0.05))
         seats[f"eye.{side_}"] = k.surface(bvh, FACE, way)
+        for ob in parts[f"eye.{side_}"]:  # a hair (1.2 mm) out: flush with the skin, its rim and the skin could flicker
+            for v in ob.data.vertices:
+                v.co += seats[f"eye.{side_}"][1] * 0.0012
+        for v in parts[f"eye.{side_}"][-1].data.vertices:  # its lid line 1 mm more, or its thin inner end lies in one plane with the rim of the same colour
+            v.co += seats[f"eye.{side_}"][1] * 0.0010
         # squeezed shut: one stroke bent like an arrowhead, its point towards the nose
         a0, b0 = s * EYE_WAY.x, EYE_WAY.z - 0.01
         path = []
         for i in range(15):
             t = i / 7 - 1.0  # -1 its lower end, 0 its point, 1 its upper end
-            path.append((a0 + s * 0.17 * (math.sqrt(t * t + 0.02) - 0.5), b0 + 0.13 * t))
+            path.append((a0 + s * 0.245 * (math.sqrt(t * t + 0.02) - 0.5), b0 + 0.187 * t))  # built as big as it shows: a part blown up by its bone lifts its ends off the round skin
         line = [q + n * 0.0015 for q, n in (on_face(bvh, *q) for q in path)]
-        parts[f"shut.{side_}"] = [inked(f"Shut{side_}", k.tube(line, [0.0092 * (1 - (i / 7 - 1) ** 4 * 0.75) for i in range(15)], 6), INK, mats, f"{k.side(s)} eye", "Eyes")]
+        parts[f"shut.{side_}"] = [inked(f"Shut{side_}", k.tube(line, [0.0125 * (1 - (i / 7 - 1) ** 4 * 0.75) for i in range(15)], 6), INK, mats, f"{k.side(s)} eye", "Eyes")]
         seats[f"shut.{side_}"] = on_face(bvh, a0, b0)
         # a brow over the eye, low and thick at its inner end
         brow = [q + n * 0.0015 for q, n in (on_face(bvh, a0 + s * (-0.17 + 0.34 * i / 12), EYE_WAY.z + 0.385 + 0.035 * math.sin(math.pi * i / 12)) for i in range(13))]
@@ -511,9 +410,12 @@ def build_face(body, mats: dict) -> tuple:
     radii = [0.0066 * max(0.012, math.sin(math.pi * i / 24)) ** 0.55 for i in range(25)]  # tapering to its ends
     parts["smile"] = [inked("Smile", k.tube(k.curve_on(bvh, FACE, smile, lift=0.0002), radii, 8), INK, mats, "Mouth")]
     seats["smile"] = on_face(bvh, 0.0, -0.24)
+    line = [q + n * 0.0015 for q, n in (on_face(bvh, 0.0190 * i, -0.195 - 0.140 * (i / 10) ** 2 + 0.005 * math.sin(math.pi * i / 5)) for i in range(-10, 11))]
+    parts["ouch"] = [inked("Ouch", k.tube(line, [0.0105 * (1 - (i / 10) ** 4 * 0.75) for i in range(-10, 11)], 6), INK, mats, "Mouth")]  # one plain bow, a hair uneven, its ends down: a thick wavy one looks like a moustache
+    seats["ouch"] = on_face(bvh, 0.0, -0.235)
     parts["shout"] = [open_mouth(bvh, mats)]
     seats["shout"] = on_face(bvh, 0.0, -0.235)
-    for bone in ("shut.L", "shut.R", "brow.L", "brow.R", "shout"):
+    for bone in (b for b in parts if b.split(".")[0] in WAITING):
         for ob in parts[bone]:
             for v in ob.data.vertices:
                 v.co -= seats[bone][1] * SUNK
@@ -531,7 +433,7 @@ def open_mouth(bvh, mats: dict):
 
     def spot(t: float, r: float, lift: float) -> Vector:
         x, y = math.cos(t), math.sin(t)
-        q, n = on_face(bvh, 0.155 * r * x, -0.215 + r * (0.045 * y if y > 0 else 0.165 * y))
+        q, n = on_face(bvh, 0.209 * r * x, -0.220 + r * (0.061 * y if y > 0 else 0.218 * y))
         return q + n * lift
 
     def ring(r: float, lift: float, colour) -> list:
@@ -544,8 +446,8 @@ def open_mouth(bvh, mats: dict):
             out.append(v)
         return out
 
-    rows = [ring(0.3, 0.0022, None), ring(0.55, 0.0024, None), ring(0.86, 0.0026, None), ring(0.90, 0.0034, INK), ring(1.0, 0.0032, INK), ring(1.03, -0.006, INK)]
-    front, back = bm.verts.new(spot(0.0, 0.0, 0.0022)), bm.verts.new(spot(0.0, 0.0, -0.016))
+    rows = [ring(0.3, 0.0032, None), ring(0.55, 0.0033, None), ring(0.86, 0.0034, None), ring(0.90, 0.0042, INK), ring(1.0, 0.0038, INK), ring(1.03, -0.006, INK)]
+    front, back = bm.verts.new(spot(0.0, 0.0, 0.0032)), bm.verts.new(spot(0.0, 0.0, -0.016))
     colours[front], colours[back] = MOUTH, INK
     for i in range(segs):
         j = (i + 1) % segs
@@ -554,18 +456,6 @@ def open_mouth(bvh, mats: dict):
         for a, b in zip(rows, rows[1:]):
             bm.faces.new((a[i], b[i], b[j], a[j]))
     return k.part("Shout", bm, mats["M_Face"], smooth=True, label="Mouth", colours=colours)
-
-
-def up_the_wall(p: np.ndarray) -> tuple:
-    """(angle round the splash, how far up its wall: 0 at its foot, 1 at its lip, more on a finger) of each point."""
-    theta = np.arctan2(p[:, 0], -p[:, 1])
-    (_, low), _, (_, high) = wall_at(theta)
-    return theta, (p[:, 2] - low) / (high - low)
-
-
-def ease(lo: float, hi: float, x: np.ndarray) -> np.ndarray:
-    t = np.clip((x - lo) / (hi - lo), 0.0, 1.0)
-    return t * t * (3 - 2 * t)
 
 
 def scatter(cell: np.ndarray, salt: float) -> np.ndarray:
@@ -602,12 +492,12 @@ def specks(p: np.ndarray, size: float, keep: float, salt: float) -> np.ndarray:
 
 def splash_paint(p: np.ndarray) -> np.ndarray:
     """The splash's colour (linear) at points on it: clear and deep at its foot, paler as it thins, a broken line of foam along
-    its crest with bubbles under it, a bright edge where it lies on the skin, light caught in every bead."""
-    theta, u = up_the_wall(p)
+    its crest with bubbles under it, a bright edge where it lies on the skin."""
+    theta, u = splash_level(p)
     rho = np.hypot(p[:, 0], p[:, 1])
-    foot, bend, lip = wall_at(theta)
+    foot, _, lip = wall_at(theta)
     t = np.clip(u, 0.0, 1.0)
-    outside = ease(-0.004, 0.004, rho - ((1 - t) ** 2 * foot[0] + 2 * t * (1 - t) * bend[0] + t * t * lip[0]))
+    outside = ease(-0.004, 0.004, rho - (foot[0] + t * (lip[0] - foot[0])))
     slow, fine = cloudy(p * 11.0), cloudy(p * 30.0, 5.0)
     off = drop(p)
 
@@ -621,19 +511,21 @@ def splash_paint(p: np.ndarray) -> np.ndarray:
     c = mix(c, SPLASH_PALE, 0.55 * web * ease(1.0, 0.6, u) * ease(-0.3, 0.1, u))
     c = mix(c, SPLASH_DEEP, 0.75 * (1 - outside) * ease(0.055, 0.012, off))  # deep down in the hollow round the point
     c = mix(c, SPLASH_PALE, 0.85 * ease(0.0075, 0.0025, off) * ease(0.3, 0.1, u) * outside)  # its edge on the skin
-    crest = ease(0.86, 0.95, u + 0.30 * (slow - 0.5) + 0.16 * (fine - 0.5)) * ease(1.75, 1.25, u + 0.4 * (fine - 0.5))
-    c = mix(c, FOAM, 0.95 * crest)
-    c = mix(c, FOAM, 0.9 * specks(p, 0.019, 0.55, 1.0) * ease(0.2, 0.55, u) * ease(1.5, 1.2, u))
-    c = mix(c, FOAM, 0.8 * specks(p, 0.0105, 0.5, 2.0) * ease(0.5, 0.8, u + 0.3 * (slow - 0.5)) * ease(1.3, 1.1, u))
-    for deg, at, long_, wide in ((-27, 0.50, 0.24, 0.045), (-20.5, 0.30, 0.07, 0.035), (50, 0.52, 0.20, 0.040), (-88, 0.45, 0.22, 0.045), (118, 0.5, 0.2, 0.045), (172, 0.46, 0.2, 0.045)):  # glints
+    arm, up, side = arm_level(p)
+    c = mix(c, SPLASH, 0.75 * arm * ease(0.55, 0.0, up) * ease(1.0, 0.5, side) * ease(0.5, 0.9, u))  # clear water runs up out of the roll into each arm
+    # The foam goes along the roll's crest, and where an arm stands on it, up the arm's two edges and out at its end: never across its foot, that would cut it off.
+    broken = 0.36 * (slow - 0.5) + 0.14 * (fine - 0.5)
+    roll = ease(0.90, 1.10, u + broken) * (1 - arm * ease(1.05, 0.70, side))
+    edge = arm * ease(0.80, 1.0, side + 0.5 * broken) * ease(0.9, 1.1, u) * ease(0.85, 0.30, up + broken)
+    end = arm * ease(0.80, 1.0, up + 0.5 * broken)
+    crest = np.maximum(np.maximum(roll, 0.65 * edge), 0.45 * end) * (0.45 + 0.55 * np.maximum(outside, ease(0.0, 0.25, up)))  # inside the hollow, in the shade, foam would be grey: less of it there
+    c = mix(c, FOAM, 0.85 * crest)
+    c = mix(c, CREAM, (0.25 + 0.70 * outside) * (1 - arm) * ease(0.45, 0.85, roll) * ease(1.24, 1.10, u + 0.5 * broken) + 0.30 * outside * ease(0.5, 0.9, edge))
+    c = mix(c, CREAM, 0.85 * specks(p, 0.022, 0.60, 1.0) * ease(0.15, 0.5, u) * outside)  # the card's white bubbles, more of them the nearer the crest
+    c = mix(c, CREAM, 0.75 * specks(p, 0.0125, 0.62, 2.0) * ease(0.35, 0.75, u + 0.3 * (slow - 0.5)) * outside)
+    for deg, at, long_, wide in ((-27, 0.50, 0.22, 0.045), (62, 0.52, 0.20, 0.040), (-100, 0.45, 0.20, 0.045), (165, 0.46, 0.2, 0.045)):  # glints
         d = np.hypot(((theta - math.radians(deg) + math.pi) % math.tau - math.pi + 0.22 * (u - at)) / wide, (u - at) / long_)
-        c = mix(c, (0.9, 0.98, 1.0), 0.85 * ease(1.0, 0.72, d) * outside)
-    for middle, r in beads():
-        way = (p - np.array(tuple(middle))) / r
-        near = ease(1.35, 1.1, np.linalg.norm(way, axis=1))
-        c = mix(c, SPLASH, near * 0.75)
-        c = mix(c, SPLASH_PALE, near * ease(-0.2, -0.8, way[:, 2]))  # light gathers low in it
-        c = mix(c, (0.95, 0.99, 1.0), near * ease(0.86, 0.93, way @ np.array([-0.42, -0.55, 0.722])))
+        c = mix(c, (0.50, 0.88, 1.0), 0.85 * ease(1.0, 0.72, d) * outside)
     return c
 
 
@@ -692,15 +584,10 @@ def paint_splash(ob: bpy.types.Object, mats: dict, blend_dir: str, size: int) ->
     bsdf.inputs["Emission Strength"].default_value = 1.0
 
 
-def beads() -> list:
-    """The middle and the radius of each finger's bead."""
-    return [(finger_path(f)[-1], f[5]) for f in FINGERS]
-
-
 def build_splash(mats: dict, blend_dir: str, size: int) -> tuple:
     """(the splash, its loose drops). The splash is one closed skin with a picture of its own, small bubbles and gold sparkles half sunk in it."""
     m = {"label": "Splash crown", "smooth": True}
-    ob = skin_of("SplashSkin", splash_field, (-0.38, -0.33, 0.39), (0.38, 0.33, 0.79), CELL_SPLASH, settle=6)
+    ob = skin_of("SplashSkin", splash_field, (-0.38, -0.33, 0.34), (0.38, 0.33, 0.79), CELL_SPLASH, settle=6)
     k.decimate(ob, TRIS_SPLASH)
     bvh = k.body_bvh(ob)
 
@@ -724,18 +611,18 @@ def build_splash(mats: dict, blend_dir: str, size: int) -> tuple:
         r = 0.0024 + 0.0036 * ((i * 0.41) % 1.0) ** 2
         bm = k.ellipsoid(at - nrm * r * 0.3, Vector((r, r, r)), (8, 5))
         parts.append(k.part(f"SplashBubble{i}", bm, mats["M_Foam"], colours={v: FOAM for v in bm.verts}, **m))
-    for j, (deg, u, size) in enumerate([(19, 0.42, 0.032), (-53, 0.52, 0.021), (147, 0.45, 0.024), (-117, 0.5, 0.018)]):
+    for j, (deg, u, wide) in enumerate([(19, 0.42, 0.032), (-53, 0.52, 0.021), (147, 0.45, 0.024), (-117, 0.5, 0.018)]):
         at, nrm = on_wall(deg, u)
         up = (Vector((0, 0, 1)) - nrm * nrm.z).normalized()
         across = up.cross(nrm)
         star = bmesh.new()
         rim = []
         for i in range(8):  # its points lie along the wall, however it bends
-            a, r = math.pi * i / 4, size * (0.27 if i % 2 else 1.0)
+            a, r = math.pi * i / 4, wide * (0.27 if i % 2 else 1.0)
             spot = at + across * (0.8 * r * math.cos(a)) + up * (r * math.sin(a))
             hit, hn, _, _ = bvh.find_nearest(spot)
             rim.append(star.verts.new(hit + hn * 0.0012))
-        front, back = star.verts.new(at + nrm * size * 0.2), star.verts.new(at - nrm * size * 0.55)
+        front, back = star.verts.new(at + nrm * wide * 0.2), star.verts.new(at - nrm * wide * 0.55)
         for i in range(8):
             star.faces.new((front, rim[i - 1], rim[i]))
             star.faces.new((back, rim[i], rim[i - 1]))
@@ -743,8 +630,11 @@ def build_splash(mats: dict, blend_dir: str, size: int) -> tuple:
 
     drops = []
     for i, (at, r) in enumerate(beads()):
-        bm = k.ellipsoid(at, Vector((1, 1, 1)) * (r - 0.004), (10, 7))
-        colours = {v: tuple(Vector(SPLASH).lerp(Vector(FOAM), 0.8 * k.smoothstep(-0.2, 0.9, (v.co.z - at.z) / r))) for v in bm.verts}
+        bm = k.ellipsoid(at, Vector((1, 1, 1)) * r, (10, 7))
+        for v in bm.verts:  # a drop: its tail, which points up at rest and behind it in flight, runs to a soft point
+            t = k.smoothstep(-0.1, 1.0, (v.co.z - at.z) / r)
+            v.co = Vector((at.x + (v.co.x - at.x) * (1 - 0.6 * t), at.y + (v.co.y - at.y) * (1 - 0.6 * t), v.co.z + 0.55 * r * t))
+        colours = {v: tuple(Vector(SPLASH).lerp(Vector(FOAM), 0.45 * k.smoothstep(-0.2, 0.9, (v.co.z - at.z) / r))) for v in bm.verts}
         drops.append(k.part(f"Drop{i}", bm, mats["M_Foam"], colours=colours, smooth=True, label="Splash drops"))
     return parts, drops
 
@@ -756,20 +646,25 @@ FLOOR = 0.02
 SIDES = {"F": 0.0, "L": 90.0, "B": 180.0, "R": -90.0}  # the splash's four bones, degrees round
 
 
-SUNK = 0.090  # how deep under the skin the squeezed eyes and the open mouth wait (m)
-FACE_AT = Vector((0.0, -0.24, 0.29))  # the face rides the skin here
+SUNK = 0.090  # the parts of the face that wait their turn are built this deep under the skin (m), so the model at rest shows its smile
+WAITING = ("shut", "brow", "shout", "ouch")  # those; every move holds them up at their place, and only their size changes (act_face)
+UNDER = 0.001  # a part of the face grows out of a point this far under the skin (m): put away, it is a speck in there
 
 
 def bones(seats: dict) -> tuple:
-    """(the bones, the legs' names). seats: build_face's, a bone each, standing up along the skin on the face's own bone."""
-    extra = [("tip", SPINE[-1], (0.05, 0.046, 0.78), "head"), ("face", tuple(FACE_AT), tuple(FACE_AT + Vector((0, 0, 0.05))), "spine")]
+    """(the bones, the legs' names). seats: build_face's, a bone each, standing up along the skin."""
+    extra = [("tip", SPINE[-1], (0.05, 0.046, 0.78), "head")]
     for name, (at, nrm) in seats.items():
         up = (Vector((0, 0, 1)) - nrm * nrm.z).normalized()
-        extra.append((name, tuple(at), tuple(at + up * 0.03), "face"))
+        at = at - nrm * (UNDER + (SUNK if name.split(".")[0] in WAITING else 0.0))
+        extra.append((name, tuple(at), tuple(at + up * 0.03), "spine"))
     for name, deg in SIDES.items():
         theta = np.array([math.radians(deg)])
         foot, _, lip = wall_at(theta)
         extra.append((f"splash.{name}", tuple(round_the_axis(theta[0], foot[0][0], foot[1][0])), tuple(round_the_axis(theta[0], lip[0][0], lip[1][0])), "head"))
+    for name, which in shapes.TONGUES.items():
+        line = shapes.tongue_line(which)
+        extra.append((name, tuple(line[1]), tuple(line[-1]), f"splash.{name[-1]}"))
     for i, (at, _) in enumerate(beads()):
         extra.append((f"drop.{i}", tuple(at), tuple(at + Vector((0, 0, 0.03))), "root"))
     specs, legs = k.biped_bones(SPINE, ARM, LEG, extra=extra)
@@ -781,13 +676,19 @@ def bones(seats: dict) -> tuple:
 
 def splash_weights(co) -> dict:
     """The splash rides the head at its foot and, higher up, the two of its four bones it stands between."""
-    theta, u = (float(c[0]) for c in up_the_wall(np.array([tuple(co)])))
+    theta, u = (float(c[0]) for c in splash_level(np.array([tuple(co)])))
     loose = k.smoothstep(0.05, 1.1, u)
     out = {"head": 1.0 - loose}
     for name, deg in SIDES.items():
         d = abs((theta - math.radians(deg) + math.pi) % math.tau - math.pi)
         if d < math.pi / 2:
             out[f"splash.{name}"] = loose * math.cos(d) ** 2
+    for name, which in shapes.TONGUES.items():  # the end of a big tongue rides its own bone, more and more towards its end
+        line, p = shapes.tongue_line(which), np.array(tuple(co))
+        near = min(float(np.linalg.norm(p - (a + (b - a) * min(1.0, max(0.0, float((p - a) @ (b - a) / ((b - a) @ (b - a)))))))) for a, b in zip(line, line[1:]))
+        much = 0.95 * k.smoothstep(line[1][2] - 0.01, line[3][2], p[2]) * k.smoothstep(0.085, 0.05, near)
+        out = {b: x * (1.0 - much) for b, x in out.items()}
+        out[name] = much
     return {b: x for b, x in out.items() if x > 0.004}
 
 
@@ -799,14 +700,28 @@ def free_the_belly(body) -> None:
     p = np.array([tuple(v.co) for v in body.data.vertices])
     on_drop = ease(0.020, 0.003, drop(p))
     for v, share in zip(body.data.vertices, on_drop):
-        for g in list(v.groups):
-            name = names[g.group]
+        for group, weight in [(g.group, g.weight) for g in v.groups]:  # copied: add() moves them in memory
+            name = names[group]
             limb = name.split(".")[0]
             if limb in ("thigh", "shin", "foot", "upperarm", "forearm", "hand") and share > 0.0:
-                much = share * (1.0 if limb in ("thigh", "shin", "foot") else 0.75) * g.weight
-                left = g.weight - much
-                groups[g.group].add([v.index], left, "REPLACE")
+                much = share * (1.0 if limb in ("thigh", "shin", "foot") else 0.75) * weight
+                left = weight - much
+                groups[group].add([v.index], left, "REPLACE")
                 groups["jelly" if limb in ("thigh", "shin", "foot") else "spine"].add([v.index], much, "ADD")
+
+
+def steady_the_brow(body, face: dict, seats: dict) -> None:
+    """The skin under the brows rides the drop alone, not a little of the head too, more at their inner ends than at their
+    outer: a stiff brow cannot follow that, and would stand off the skin when the drop twists."""
+    brows = np.array([tuple(v.co + seats[b][1] * SUNK) for b in face if b.startswith("brow") for ob in face[b] for v in ob.data.vertices])
+    groups = {g.name: g for g in body.vertex_groups}
+    for v in body.data.vertices:
+        much = 1.0 - k.smoothstep(0.025, 0.075, math.sqrt(((brows - np.array(tuple(v.co))) ** 2).sum(axis=1).min()))
+        for group, there in [(g.group, g.weight) for g in v.groups]:
+            if much > 0.0 and group == groups["head"].index:
+                moved = there * much
+                groups["head"].add([v.index], there - moved, "REPLACE")
+                groups["spine"].add([v.index], moved, "ADD")
 
 
 def ride_splash(parts: list) -> None:
@@ -824,9 +739,14 @@ def ride_splash(parts: list) -> None:
 
 
 # ---- 5. clips --------------------------------------------------------------------------------
+def full(share: float) -> dict:
+    """How big the splash is, a share of its rest: less when its water has just left it."""
+    return {f"splash.{n}": share for n in SIDES}
+
+
 def splash_pose(open_: float, side: float = 0.0, front: float = 0.0) -> dict:
     """The splash's four bones: spread open by `open_` degrees, swung `side` to its own left and `front` forward."""
-    return {"splash.L": (front, open_ + side, 0), "splash.R": (front, -open_ + side, 0), "splash.F": (open_ + front, side, 0), "splash.B": (-open_ + front, side, 0)}
+    return {"splash.L": (0.6 * front, open_ + side, 0), "splash.R": (0.6 * front, -open_ + side, 0), "splash.F": (open_ + front, side, 0), "splash.B": (-open_ + front, side, 0)}
 
 
 IDLE_FRAMES = 120
@@ -842,73 +762,98 @@ def idle_pose(t: float) -> tuple:
     that shakes two drops loose; the point and the splash follow late."""
     wv = 2 * math.pi * t
     b = 2 * wv  # the breath
-    look = 1.0 * swell(t, 0.08, 0.20, 0.32, 0.44) - 0.85 * swell(t, 0.42, 0.54, 0.64, 0.76)  # to one side, holds, to the other
-    u = min(1.0, max(0.0, (t - 0.77) / 0.23))
-    joy = math.sin(6 * math.pi * u) * (1 - u) * min(1.0, 6 * u)  # then a happy wobble
-    late = math.sin(6 * math.pi * u - 1.1) * (1 - u) * min(1.0, 3 * u) if 0 < u < 1 else 0.0
+    look = 1.0 * swell(t, 0.03, 0.14, 0.26, 0.38) - 0.85 * swell(t, 0.36, 0.48, 0.58, 0.70)  # to one side, holds, to the other
+    u = min(1.0, max(0.0, (t - 0.66) / 0.34))
+    joy = math.sin(6 * math.pi * u) * (1 - u ** 2) ** 1.2 * min(1.0, 6 * u)  # then a happy wobble
+    late = math.sin(6 * math.pi * u - 1.1) * (1 - u ** 2) ** 1.2 * min(1.0, 3 * u) if 0 < u < 1 else 0.0
     flap = 44 * math.sin(math.pi * u) * (0.6 + 0.4 * math.sin(6 * math.pi * u))
     rot = {
-        "spine": (1.2 * math.sin(b + 0.5) - 2.0 * abs(look), 2.2 * math.sin(wv) + 2.5 * look, 10.0 * look),
-        "chest": (-1.2 * math.sin(b + 1.0), -2.4 * math.sin(wv - 0.5) + 2.0 * look, 6.0 * look),
+        "spine": (1.8 * math.sin(b + 0.5) + 3.0 * abs(look), 2.2 * math.sin(wv) + 5.0 * look, 14.0 * look),
+        "chest": (-1.8 * math.sin(b + 1.0), -2.4 * math.sin(wv - 0.5) + 3.0 * look, 8.0 * look),
         "head": (1.6 * math.sin(b - 0.8), 2.6 * math.sin(wv - 0.9), 0),
         "tip": (4.0 * math.sin(b - 1.5) + 14 * late, 7.0 * math.sin(wv - 1.4) + 2.0 * math.sin(b - 1.0), 0),
-        "upperarm.L": (3 * math.sin(b - 0.8), -5 + 6 * math.sin(b - 1.0) - flap, 0), "upperarm.R": (3 * math.sin(b - 0.9), 5 - 6 * math.sin(b - 1.1) + flap, 0),
+        "upperarm.L": (3 * math.sin(b - 0.8), -14 + 6 * math.sin(b - 1.0) - flap, 0), "upperarm.R": (3 * math.sin(b - 0.9), 14 - 6 * math.sin(b - 1.1) + flap, 0),
         "forearm.L": (0, 5 * math.sin(b - 1.7), 0), "forearm.R": (0, -5 * math.sin(b - 1.8), 0),
     }
-    rot.update(splash_pose(2.5 * math.sin(b - 1.2) - 22 * late, side=2.5 * math.sin(wv - 1.7), front=1.5 * math.sin(b - 2.2)))
-    return rot, {"hips": (0.006 * math.sin(wv), 0, -0.003 * (1 - math.cos(b)) / 2)}, {"jelly": 1.0 + 0.03 * math.cos(b) - 0.19 * joy}
+    for side_, s in (("L", 1), ("R", -1)):  # the big tongues wave after it
+        rot[f"tongue.{side_}"] = (8 * math.sin(b - 2.4), s * (10 * math.sin(b - 2.0) - 24 * late) + 5 * math.sin(wv - 2.4), 0)
+    rot.update(splash_pose(4.0 * math.sin(b - 1.2) - 22 * late, side=4.0 * math.sin(wv - 1.7), front=2.5 * math.sin(b - 2.2)))
+    return rot, {"hips": (0.006 * math.sin(wv), 0, -0.003 * (1 - math.cos(b)) / 2)}, {"jelly": 1.0 + 0.045 * math.cos(b) - 0.19 * joy}
 
 
-ATTACK_FRAMES = 40
-ATTACK_KEYS = [  # sink and spread; spring up and forward; the water leaves; land in a squash; wobble home
+ATTACK_FRAMES = 36
+ATTACK_KEYS = [  # sinks back and gathers; springs up; heaves the whole splash over the front as the game's strike lands (0.28 to 0.30 s);
+    # lands far forward in a squash; one strong rebound carries it back to its place, and it is done
     (0, {}, {}, {}),
-    (8, {"spine": (-9, 0, 0), "chest": (-6, 0, 0), "upperarm.L": (38, 12, 10), "upperarm.R": (38, -12, -10), "forearm.L": (14, 0, 0), "forearm.R": (14, 0, 0),
-         **splash_pose(17, front=-9)}, {"hips": (0, 0.012, -0.014)}, {"jelly": 0.74}),
-    (12, {"spine": (4, 0, 0), "chest": (3, 0, 0), "upperarm.L": (-35, 8, 0), "upperarm.R": (-35, -8, 0), **splash_pose(-7, front=-12)},
-     {"hips": (0, -0.004, -0.003)}, {"jelly": 1.2}),
-    (16, {"spine": (13, 0, 0), "chest": (7, 0, 0), "upperarm.L": (-92, -8, -14), "upperarm.R": (-92, 8, 14), "forearm.L": (-16, 0, 0), "forearm.R": (-16, 0, 0),
-          **splash_pose(3, front=13)}, {"hips": (0, -0.018, 0)}, {"jelly": 1.13}),
-    (21, {"spine": (12, 0, 0), "chest": (6, 0, 0), "upperarm.L": (-84, -14, -12), "upperarm.R": (-84, 14, 12), **splash_pose(0, front=11)},
-     {"hips": (0, -0.016, 0)}, {"jelly": 1.06}),
-    (24, {"spine": (3, 0, 0), "chest": (2, 0, 0), "upperarm.L": (-14, -28, 0), "upperarm.R": (-14, 28, 0), **splash_pose(20, front=3)},
-     {"hips": (0, -0.006, -0.014)}, {"jelly": 0.77}),
-    (29, {"spine": (-3, 0, 0), "chest": (-2, 0, 0), "upperarm.L": (8, 4, 0), "upperarm.R": (8, -4, 0), **splash_pose(-8, front=-4)},
-     {"hips": (0, 0, 0.002)}, {"jelly": 1.09}),
-    (34, {"spine": (1, 0, 0), "upperarm.L": (-3, -3, 0), "upperarm.R": (-3, 3, 0), **splash_pose(5)}, {"hips": (0, 0, -0.003)}, {"jelly": 0.96}),
-    (40, {}, {}, {}),
+    (4, {"spine": (-15, 0, 0), "chest": (-9, 0, 0), "upperarm.L": (44, 14, 10), "upperarm.R": (44, -14, -10), "forearm.L": (16, 0, 0), "forearm.R": (16, 0, 0),
+         **splash_pose(18, front=-16)}, {"hips": (0, 0.014, -0.020)}, {"jelly": 0.72}),
+    (7, {"spine": (8, 0, 0), "chest": (6, 0, 0), "upperarm.L": (-50, 4, 0), "upperarm.R": (-50, -4, 0), **splash_pose(-4, front=6)},
+     {"hips": (0, -0.006, 0)}, {"jelly": 1.17}),
+    (9, {"spine": (20, 0, 0), "chest": (10, 0, 0), "upperarm.L": (-56, -46, -8), "upperarm.R": (-56, 46, 8), "forearm.L": (-10, 0, 0), "forearm.R": (-10, 0, 0),
+         **splash_pose(2, front=34)}, {"hips": (0, -0.010, 0)}, {"jelly": 1.13, **full(1.14)}),
+    (13, {"spine": (15, 0, 0), "chest": (7, 0, 0), "upperarm.L": (-46, -52, -6), "upperarm.R": (-46, 52, 6), **splash_pose(0, front=20)},
+     {"hips": (0, -0.010, 0)}, {"jelly": 1.04, **full(0.80)}),
+    (16, {"spine": (5, 0, 0), "chest": (3, 0, 0), "upperarm.L": (-14, -30, 0), "upperarm.R": (-14, 30, 0), **splash_pose(20, front=5)},
+     {"hips": (0, -0.006, -0.014)}, {"jelly": 0.82, **full(0.78)}),
+    (20, {"spine": (-3, 0, 0), "chest": (-2, 0, 0), "upperarm.L": (10, 4, 0), "upperarm.R": (10, -4, 0), **splash_pose(-9, front=-4)},
+     {"hips": (0, 0, 0.001)}, {"jelly": 1.08, **full(0.90)}),
+    (24, {"spine": (6, 0, 0), "chest": (3, 0, 0), "upperarm.L": (-26, -34, 0), "upperarm.R": (-26, 34, 0), **splash_pose(-8, front=8)}, {}, {"jelly": 1.12}),
+    (28, {"spine": (-6, 0, 0), "chest": (-2, 0, 0), "upperarm.L": (6, -18, 0), "upperarm.R": (6, 18, 0), **splash_pose(16, front=-6)}, {"hips": (0, 0.003, -0.010)}, {"jelly": 0.82}),
+    (32, {"spine": (3, 0, 0), "upperarm.L": (-3, 5, 0), "upperarm.R": (-3, -5, 0), **splash_pose(-7, front=3)}, {"hips": (0, 0, 0.001)}, {"jelly": 1.07}),
+    (36, {}, {}, {}),
 ]
 HIT_FRAMES = 31
-HIT_KEYS = [  # knocked back and flat (not sooner: the game blends a move in over 9 frames), up in a stretch, two wobbles
+HIT_KEYS = [  # knocked back off its feet, flat by the time the game has blended the move in (TitanModel.blend_of, 0.12 s); lands; shakes itself like a wet dog; hops back to its place
     (0, {}, {}, {}),
-    (5, {"spine": (-12, 0, 8), "chest": (-6, 0, 5), "upperarm.L": (-28, -34, 0), "upperarm.R": (-28, 34, 0), **splash_pose(19, front=12)},
-     {"hips": (0, 0.014, -0.014)}, {"jelly": 0.74}),
-    (11, {"spine": (-5, 0, -3), "chest": (-2, 0, -2), "upperarm.L": (-10, -20, 0), "upperarm.R": (-10, 20, 0), **splash_pose(5, front=-3)},
-     {"hips": (0, 0.012, 0.002)}, {"jelly": 1.09}),
-    (16, {"spine": (5, 0, 2), "chest": (3, 0, 0), "upperarm.L": (6, 5, 0), "upperarm.R": (6, -5, 0), **splash_pose(8, front=5)},
-     {"hips": (0, 0.004, -0.006)}, {"jelly": 0.91}),
-    (22, {"spine": (-2, 0, -1), "upperarm.L": (-2, -3, 0), "upperarm.R": (-2, 3, 0), **splash_pose(-4)}, {"hips": (0, 0.001, 0.001)}, {"jelly": 1.05}),
+    (4, {"spine": (-18, 0, 9), "chest": (-9, 0, 5), "upperarm.L": (-40, -38, 0), "upperarm.R": (-40, 38, 0), **splash_pose(19, front=4)},
+     {"hips": (0, 0.008, -0.006)}, {"jelly": 0.82}),
+    (7, {"spine": (-13, 0, 4), "chest": (-6, 0, 2), "upperarm.L": (-52, -30, 0), "upperarm.R": (-52, 30, 0), **splash_pose(4, front=10)}, {"hips": (0, 0.006, 0)}, {"jelly": 1.10}),
+    (10, {"spine": (6, 0, 0), "chest": (4, 0, 0), "upperarm.L": (8, -24, 0), "upperarm.R": (8, 24, 0), **splash_pose(18, front=-8)}, {"hips": (0, 0.004, -0.014)}, {"jelly": 0.82}),
+    (13, {"spine": (4, 6, 15), "chest": (2, 3, 8), "upperarm.L": (0, -42, 0), "upperarm.R": (0, 42, 0), **splash_pose(8, side=-9)}, {"hips": (0, 0, -0.002)}, {"jelly": 1.04}),
+    (15, {"spine": (4, -6, -15), "chest": (2, -3, -8), "upperarm.L": (0, -46, 0), "upperarm.R": (0, 46, 0), **splash_pose(10, side=10)}, {"hips": (0, 0, -0.004)}, {"jelly": 0.97}),
+    (17, {"spine": (3, 4, 11), "chest": (1, 2, 6), "upperarm.L": (0, -36, 0), "upperarm.R": (0, 36, 0), **splash_pose(8, side=-8)}, {"hips": (0, 0, -0.002)}, {"jelly": 1.02}),
+    (19, {"spine": (2, -2, -5), "chest": (0, 0, -2), "upperarm.L": (4, -16, 0), "upperarm.R": (4, 16, 0), **splash_pose(6, side=5)}, {"hips": (0, 0, -0.008)}, {"jelly": 0.90}),
+    (22, {"spine": (-4, 0, 0), "upperarm.L": (-8, -26, 0), "upperarm.R": (-8, 26, 0), **splash_pose(-4, front=-5)}, {}, {"jelly": 1.08}),
+    (26, {"spine": (3, 0, 0), "upperarm.L": (3, -8, 0), "upperarm.R": (3, 8, 0), **splash_pose(9, front=4)}, {"hips": (0, 0, -0.006)}, {"jelly": 0.90}),
+    (29, {**splash_pose(-4)}, {}, {"jelly": 1.03}),
     (31, {}, {}, {}),
 ]
 LOOSE = {"head": (2, 0.4, 0.6), "tip": (4, 0.5, 1.2)}  # what follows the spine: frames late, share of its lean, of its turn
 
 
-HOP = (11, 21, 0.1)  # the attack leaves the ground at a frame, is back on it at another, and is this high between (m)
+DRAG = (3, 0.6)  # the splash stays behind what carries it: this many frames, and this share of how far that has turned since
+WHIP = (4, 0.9, 26.0)  # and the ends of its big tongues more: frames late, the share, the most (degrees)
+# Its hops: off the ground at a frame, back on it at another, how high between (m), and how far back from its place it then stands (m).
+ATTACK_HOPS = [(6, 14, 0.085, -0.13), (20, 27, 0.05, 0.0)]
+HIT_HOPS = [(2, 9, 0.055, 0.11), (20, 25, 0.03, 0.0)]
 
 
-def keyed_move(keys: list, frames: int, hop: tuple | None = None):
-    """The key poses as a smooth move, sampled on every frame, the loose parts following late. A `hop` is thrown on
-    top of them: a real arc (a curve through poses would drag the feet off the ground), the feet tucked up in it."""
+def keyed_move(keys: list, frames: int, hops: list):
+    """The key poses as a smooth move, sampled on every frame, the loose parts following late. The `hops` are thrown on
+    top of them: real arcs (a curve through poses would drag the feet off the ground), the feet tucked up in them."""
     def pose(t: float) -> tuple:
-        rot, loc, scale = k.keyed(keys, t * frames)
-        rot = k.follow(rot, keys, t * frames, "spine", LOOSE)
-        if hop:
-            u = min(1.0, max(0.0, (t * frames - hop[0]) / (hop[1] - hop[0])))
-            up = 4.0 * u * (1.0 - u)
-            x, y, z = loc["hips"]
-            loc["hips"] = (x, y, z + hop[2] * up)
-            tuck = min(1.0, 2.2 * up)  # at once: a foot still near the ground counts as standing (k.plant_feet)
-            for side_ in "LR":
-                rot[f"thigh.{side_}"], rot[f"shin.{side_}"], rot[f"foot.{side_}"] = (-26 * tuck, 0, 0), (44 * tuck, 0, 0), (-45 * tuck, 0, 0)
+        frame = t * frames
+        rot, loc, scale = k.keyed(keys, frame)
+        before, fade = k.keyed(keys, max(0.0, frame - DRAG[0]))[0], k.settled(keys, frame)
+        for side_ in SIDES:
+            behind = [DRAG[1] * fade * sum(before[b][i] - rot[b][i] for b in ("spine", "chest")) for i in range(3)]
+            rot[f"splash.{side_}"] = tuple(x + y for x, y in zip(rot[f"splash.{side_}"], behind))
+        rot = k.follow(rot, keys, frame, "spine", LOOSE)
+        whole = lambda pose_, side_: [sum(pose_[b][i] for b in ("spine", "chest", f"splash.{side_}")) for i in range(3)]
+        late = k.keyed(keys, max(0.0, frame - WHIP[0]))[0]
+        for name in shapes.TONGUES:  # their ends whip after all that
+            rot[name] = tuple(WHIP[2] * math.tanh(WHIP[1] * fade * (a - b) / WHIP[2]) for a, b in zip(whole(late, name[-1]), whole(k.keyed(keys, frame)[0], name[-1])))
+        stands, high = 0.0, 0.0
+        for start, end, height, there in hops:
+            u = min(1.0, max(0.0, (frame - start) / (end - start)))
+            stands += (there - stands) * k.smoothstep(0.08, 0.85, u)
+            high = max(high, 4.0 * u * (1.0 - u) * height)
+            tuck = min(1.0, 8.8 * u * (1.0 - u))  # at once: a foot still near the ground counts as standing (k.plant_feet)
+            if tuck > 0.0:
+                for side_ in "LR":
+                    rot[f"thigh.{side_}"], rot[f"shin.{side_}"], rot[f"foot.{side_}"] = (-26 * tuck, 0, 0), (44 * tuck, 0, 0), (-45 * tuck, 0, 0)
+        x, y, z = loc["hips"]
+        loc["hips"] = (x, y + stands, z + high)
         return rot, loc, scale
     return k.sampled(pose, frames)
 
@@ -919,76 +864,117 @@ WALK_FRAMES = 22
 def walk_pose(t: float) -> tuple:
     """A bouncy waddle: short steps, the whole drop rolling over the standing foot and squashing as each
     foot lands, flippers out for balance, the point and the splash swinging after it."""
-    rot, loc, scale = k.biped_walk(t, swing=33, fold=66, bob=0.016, sink=0.0, arm_swing=20, sway=0.034)
+    rot, loc, scale = k.biped_walk(t, swing=46, fold=80, bob=0.016, sink=0.0, arm_swing=44, sway=0.040)
     wv = 2 * math.pi * t
-    rot["hips"] = (0, -12.0 * math.cos(wv), rot["hips"][2])  # over the standing foot: the other hip comes up with its foot
-    rot["spine"] = (2, 2.0 * math.cos(wv - 0.2), rot["spine"][2])
+    loc["jelly"] = (0, -0.006, 0.036 + 0.012 * math.cos(2 * wv))  # the drop rides a little higher on its feet, so that the steps show, and bounces on them
+    for side_, up in (("L", max(0.0, math.cos(wv)) ** 2), ("R", max(0.0, -math.cos(wv)) ** 2)):
+        x, y, z = rot[f"foot.{side_}"]
+        rot[f"foot.{side_}"] = (x - 24 * up, y, z)  # its toe comes up as it swings through
+    rot["hips"] = (0, -15.0 * math.cos(wv), rot["hips"][2])  # over the standing foot: the other hip comes up with its foot
+    rot["spine"] = (10, 2.0 * math.cos(wv - 0.2), rot["spine"][2])  # leaning into where it goes
     rot["chest"] = (rot["chest"][0], 3.0 * math.cos(wv - 0.4), rot["chest"][2])
     rot["head"] = (rot["head"][0], 4.0 * math.cos(wv - 0.6), rot["head"][2])
-    rot["tip"] = (3 * math.cos(2 * wv - 1.6), 11.0 * math.cos(wv - 1.1), 0)
+    rot["tip"] = (-12 + 6 * math.cos(2 * wv - 1.6), 11.0 * math.cos(wv - 1.1), 0)
     flap = 9 * math.cos(2 * wv - 0.7)
-    rot["upperarm.L"] = (rot["upperarm.L"][0], -16 + flap, 0)
-    rot["upperarm.R"] = (rot["upperarm.R"][0], 16 - flap, 0)
-    rot.update(splash_pose(4 - 6 * math.cos(2 * wv - 0.5), side=6 * math.cos(wv - 0.9)))
-    scale["jelly"] = 1.0 + 0.05 * math.cos(2 * wv + 0.2)
+    rot["upperarm.L"] = (16 + rot["upperarm.L"][0], -16 + flap, 0)  # they stream behind, as the splash and the tip do
+    rot["upperarm.R"] = (16 + rot["upperarm.R"][0], 16 - flap, 0)
+    for side_, s in (("L", 1), ("R", -1)):  # the big tongues lie back in the wind of it and flap
+        rot[f"tongue.{side_}"] = (-14 + 9 * math.cos(2 * wv - 2.2), s * 8 * math.cos(2 * wv - 1.6) + 9 * math.cos(wv - 1.6), 0)
+    rot.update(splash_pose(4 - 7 * math.cos(2 * wv - 0.5), side=7 * math.cos(wv - 0.9), front=-10 + 5 * math.cos(2 * wv - 1.3)))
+    scale["jelly"] = 1.0 + 0.09 * math.cos(2 * wv + 0.2)
     return rot, loc, scale
 
 
-FALL = -4.6  # m/s2: a little slower than real, to be seen
-HIDDEN = 0.7  # a drop's size while it rests inside its bead (and all through idle: a move may start at any moment)
-# Each clip's throws: (drop, the frame it leaves, its speed in m/s to its own left, back and up).
+FALL = -9.8  # m/s2
+HIDDEN = 0.7  # a drop's size while it rests inside the splash (and all through idle: a move may start at any moment)
+FLYING = 1.5  # how big it gets in the air; one that hangs free has a size of its own (driplet_shapes.HANGING)
+# Each clip's throws: (drop, the frame it leaves, its speed in m/s to its own left, back and up). All but idle's must reach the
+# ground with SPLAT and REFILL to spare before the clip ends: fly_drops stops the build where one does not.
 THROWS = {
-    "idle": [(2, 98, (0.02, 0.0, 0.66)), (0, 99, (-0.02, 0.0, 0.60))],
-    "attack": [(0, 14, (0.22, -2.9, 0.62)), (2, 14, (-0.24, -2.95, 0.58)), (1, 15, (0.10, -3.1, 0.50)), (3, 15, (-0.22, -2.8, 0.52)), (4, 16, (-0.16, -2.75, 0.72)),
-               (5, 16, (0.16, -2.8, 0.68))],  # all to one spot in front of it: a jet, not a spray
-    "hit": [(0, 4, (-1.15, 0.65, 0.85)), (1, 5, (-1.0, -0.65, 0.9)), (2, 4, (1.2, 0.6, 0.8)), (3, 5, (1.25, -0.4, 0.6)), (4, 4, (0.6, 1.3, 0.9)), (5, 4, (-0.55, 1.35, 0.85))],
+    "idle": [(1, 87, (0.0, 0.0, 1.25)), (3, 88, (0.0, 0.0, 1.1))],
+    "attack": [(1, 5, (-0.80, -3.4, 0.95)), (3, 5, (0.80, -3.1, 1.00)), (0, 6, (-1.30, -2.6, 0.90)), (2, 6, (0.45, -3.0, 0.95)), (4, 7, (1.70, -1.5, 1.10)),
+               (5, 7, (-1.70, -1.5, 1.10))],  # forward in one heave and wide of its middle: one that flies over the face lays its shadow on it
+    "hit": [(0, 4, (-1.35, 0.35, 0.85)), (1, 5, (-1.84, -0.52, 0.9)), (2, 4, (1.35, 0.3, 0.8)), (3, 5, (1.84, -0.40, 0.75)), (4, 4, (0.8, 1.1, 0.9)), (5, 4, (-0.55, 1.35, 0.85))],
     "walk": [],
 }
-REFILL = 5  # the last frames of a throw: gone, back in its bead, growing
+SPLAT = [(1.4, 0.42), (2.0, 0.20), (2.4, 0.11), (2.2, 0.07), (1.5, 0.04), (0.7, 0.03), (0.02, 0.02)]  # landed: its width and its height on each frame, till it is gone
+REFILL = 5  # frames it takes to fill up again inside the splash
+
+
+def drawn_out(size: float, way: Vector) -> tuple:
+    """(how wide, how long) a drop of a size is while it flies this fast: longer along its way, and as much thinner."""
+    long_ = 1.0 + 0.16 * min(3.2, way.length)
+    return size * long_ ** -0.5, size * long_
+
+
+FOLLOWS = {"attack": (0.6, 1.0), "hit": (0.4, 0.4)}  # until it is thrown, how much of the body's first move a drop goes along with: one that hangs free, one in the splash
+
+SWAYS = 0.6  # and how much of idle's sway a free one goes along with: a move may start at its far end, and has to bring it back in 0.12 s
 
 
 def fly_drops(rig) -> None:
-    """Keys every drop on every frame. Resting, it sits inside its bead however the splash bends; thrown, it flies
-    a real arc and is gone where it lands (idle's hop falls back into its bead), then fills up again inside it."""
+    """Keys every drop on every frame. Resting, it sits inside the splash however that bends; thrown, it flies a real arc
+    all the way to the ground, spreads out flat there and sinks away (idle's hop falls back into the splash); then a
+    speck, too small to see, goes home and fills up again. No clock cuts a flight short."""
     scene, bones_ = bpy.context.scene, rig.pose.bones
     rides = [(at, splash_weights(at)) for at, _ in beads()]
+    free = {i: (Vector(at), splash_weights(at)) for i, (at, _, _) in shapes.HANGING.items()}
+    off = {i: Vector(come) - Vector(at) for i, (at, come, _) in shapes.HANGING.items()}  # from there to the arm's end it comes off
     for clip, throws in THROWS.items():
         rig.animation_data.action = bpy.data.actions[clip]
         last = int(rig.animation_data.action.frame_range[1])
-        home = []
+        home, out = [], {i: [] for i in free}
         for f in range(last + 1):
             scene.frame_set(f)
-            turned = {b: bones_[b].matrix @ rig.data.bones[b].matrix_local.inverted() for b in {b for _, ride in rides for b in ride}}
+            turned = {b: bones_[b].matrix @ rig.data.bones[b].matrix_local.inverted() for b in {b for _, ride in [*rides, *free.values()] for b in ride}}
             home.append([sum(((turned[b] @ at) * x for b, x in ride.items()), Vector()) / sum(ride.values()) for at, ride in rides])
-        for i in range(len(rides)):
-            place, streak = [(home[f][i], HIDDEN) for f in range(last + 1)], {}
+            for i, (at, ride) in free.items():
+                bob = 0.010 * math.sin(math.tau * f / last * max(1, round(last / 60)) + i)
+                there = sum(((turned[b] @ at) * x for b, x in ride.items()), Vector()) / sum(ride.values())
+                out[i].append((at.lerp(there, SWAYS) if clip == "idle" else there) + Vector((0, 0, bob)))
+        for i, (_, radius) in enumerate(beads()):
+            rest_at, whole = (out[i], shapes.HANGING[i][2]) if i in free else ([h[i] for h in home], HIDDEN)
+            place = [(rest_at[f], (whole,) * 2, None) for f in range(last + 1)]  # where, how wide and how tall, which way it flies
             for _, start, speed in (th for th in throws if th[0] == i):
-                here, gone = home[start][i], None
-                for f in range(start, last + 1):
+                for f in range(start + 1) if clip in FOLLOWS else ():  # water is heavy: the body moves off from under it
+                    at = rest_at[0] + (rest_at[f] - rest_at[0]) * FOLLOWS[clip][i not in free]
+                    rest_at[f], place[f] = at, (at, place[f][1], None)
+                here, landed = rest_at[start], None
+                for f in range(start + 1, last + 1):
                     t = (f - start) / 30.0
                     at = here + Vector(speed) * t + Vector((0, 0, FALL / 2 * t * t))
                     if clip == "idle":
-                        if t > 0 and at.z < home[f][i].z:  # back in
+                        if at.z < rest_at[f].z:  # back in
                             break
-                        place[f] = (Vector((home[f][i].x, home[f][i].y, at.z)), HIDDEN)
+                        place[f] = (Vector((rest_at[f].x, rest_at[f].y, at.z)), (whole,) * 2, None)
                         continue
-                    if gone is None and (at.z < 0.03 or f >= last - 2 * REFILL):
-                        gone, spot = f, Vector((at.x, at.y, max(0.03, at.z)))
-                    if gone is None:
-                        place[f] = (at, min(1.05, HIDDEN + 0.2 * (f - start)))
-                        streak[f] = Vector(speed) + Vector((0, 0, FALL * t))
-                    elif f - gone < 3:
-                        place[f] = (spot, (1.0, 0.4, 0.02)[f - gone])
-                    else:  # a speck, too small to see, on its way home; then it fills up
-                        place[f] = (home[f][i], max(0.02, HIDDEN * k.smoothstep(gone + 3, gone + 3 + REFILL, f)))
+                    if landed is None:
+                        size, way = min(FLYING, whole + 0.25 * (f - start)), Vector(speed) + Vector((0, 0, FALL * t))
+                        wide, tall = drawn_out(size, way)
+                        down = abs(way.normalized().z)
+                        if at.z < radius * math.hypot(tall * down, wide * math.sqrt(1.0 - down * down)):  # its lowest point touches the ground
+                            landed, spot = f, at
+                    if landed is None:
+                        place[f] = (at, (size, size), way)
+                    elif f - landed < len(SPLAT):
+                        wide, tall = SPLAT[f - landed]
+                        place[f] = (Vector((spot.x, spot.y, radius * tall * FLYING + 0.001)), (wide * FLYING, tall * FLYING), None)
+                    else:
+                        full_ = k.smoothstep(landed + len(SPLAT), landed + len(SPLAT) + REFILL, f)
+                        place[f] = (rest_at[f] + off.get(i, Vector()) * (1.0 - full_), (max(0.02, whole * full_),) * 2, None)  # one that hangs free comes off its arm
+                if clip != "idle" and (landed is None or landed + len(SPLAT) + REFILL > last):
+                    raise RuntimeError(f"{clip}: drop {i} lands at frame {landed}, too late to be home by frame {last}")
+                if landed is not None:
+                    print(f"{clip}: drop {i} leaves at frame {start}, lands at {landed}, {-spot.y:.2f} m in front")
             pb = bones_[f"drop.{i}"]
             rest = pb.bone.matrix_local
-            for f, (at, size) in enumerate(place):
+            for f, (at, (wide, tall), way) in enumerate(place):
                 pb.location = rest.to_quaternion().inverted() @ (at - rest.translation)
-                fast = streak.get(f, Vector((0, 0, 0)))
-                long_ = 1.0 + 0.24 * min(3.2, fast.length)  # drawn out along its way (the bone's y), as thin as that takes
-                pb.scale = (size * long_ ** -0.5, size * long_, size * long_ ** -0.5)
-                turn = Vector((0, 0, 1)).rotation_difference(fast) if fast.length > 0 else Quaternion()
+                turn = Quaternion()
+                if way:  # drawn out along its way (the bone's y), as thin as that takes; its tail up; as it lands it is upright at once, flat on the ground
+                    wide, tall = drawn_out(wide, way)
+                    turn = Vector((0, 0, 1)).rotation_difference(-way)
+                pb.scale = (wide, tall, wide)
                 pb.rotation_quaternion = rest.to_quaternion().inverted() @ turn @ rest.to_quaternion()
                 for path in ("location", "rotation_quaternion", "scale"):
                     pb.keyframe_insert(path, frame=f, group=pb.name)
@@ -996,51 +982,78 @@ def fly_drops(rig) -> None:
 
 # What its face does in a move: (from, to, eyes, how tall they are, how far their inner corners tip down in degrees, mouth, its size,
 # its brows' tip: down at the nose is +, None for no brows).
-# Eyes: "open" or "shut" (squeezed); mouth: "smile" or "shout" (open). Between them: open eyes and the smile.
+# Eyes: "open" or "shut" (squeezed); mouth: "smile", "shout" (open) or "ouch" (a bow, its ends down). Between them: open eyes and the smile.
+# An open eye stays above 0.92 tall: the game's blink moves its lid a set way, and would turn a flatter eye inside out.
+# The attack's is determined and playful, never angry: Driplet is a baby titan.
 LOOKS = {
-    "attack": [(3, 6, "open", 0.85, 8, "smile", 1.0, None), (6, 12, "open", 0.80, 11, "smile", 1.0, 20), (12, 25, "open", 0.95, 9, "shout", 1.4, 20),
-               (25, 28, "open", 1.0, 0, "shout", 0.8, None)],
-    "hit": [(2, 5, "open", 0.55, 0, "smile", 0.8, None), (5, 19, "shut", 1.0, 0, "shout", 0.8, -20), (19, 21, "open", 0.45, 0, "shout", 0.55, -20), (21, 23, "open", 0.85, 0, "smile", 0.9, None)],
+    "attack": [(1, 6, "open", 0.94, 9, "shout", 0.8, 18), (6, 19, "open", 0.94, 9, "shout", 1.0, 18), (19, 27, "open", 0.97, 6, "shout", 0.67, 14)],
+    "idle": [(83, 112, "open", 1.0, 0, "shout", 0.80, None)],
+    "hit": [(1, 20, "shut", 1.0, 0, "ouch", 1.0, None), (20, 25, "open", 1.0, 0, "ouch", 0.76, -16),
+            (25, 29, "open", 1.0, 0, "ouch", 0.70, None)],
 }
-AWAY = 0.2  # the size of a part of the face while it is under the skin
-BLEND_IN = 9  # frames: the game fades a move in from the one before it (TitanModel.BLEND)
+WORRIED = 0.0015  # how much deeper a worried brow lies (m): tipped that way, its ends lie where the forehead falls away, and it would stand higher than an angry one
+SPECK = 0.02  # the size of a part put away (never 0, which has no normals)
+DOWN = {"eye": 0.022, "smile": 0.0}  # and how far it goes in (m): an eye deep, for the shader's blink still draws it out to a line
 
 
-def act_face(rig, body, seats: dict) -> None:
-    """Keys the face on every frame: its bone follows the skin it lies on (which bends with several bones), the parts a look needs
-    come up out of the skin and the ones it does not need go under it, small, within one frame."""
-    kd = KDTree(len(body.data.vertices))
-    for v in body.data.vertices:
-        kd.insert(v.co, v.index)
-    kd.balance()
-    ride = k.weights_of(body, kd, FACE_AT)
-    posed, data = rig.pose.bones, rig.data.bones
-    face, rest = posed["face"], data["face"].matrix_local
-    carried = data["face"].parent.matrix_local.inverted() @ rest
+def ridden(body, parts: dict) -> dict:
+    """What the skin under each part of the face rides: {its bone: (points of the part, as they lie on the skin; how much of
+    each bone the skin at each of them follows)}."""
+    names = {g.index: g.name for g in body.vertex_groups}
+    skin = np.array([tuple(v.co) for v in body.data.vertices])
+    out = {}
+    for bone, (obs, nrm) in parts.items():
+        up = nrm * (SUNK if bone.split(".")[0] in WAITING else 0.0)
+        points = np.array([tuple(v.co + up) for ob in obs for v in ob.data.vertices])
+        points = points[::max(1, len(points) // 40)]
+        shares: dict = {}
+        for i, p in enumerate(points):
+            for v in np.argsort(((skin - p) ** 2).sum(axis=1))[:4]:
+                for g in body.data.vertices[int(v)].groups:
+                    shares.setdefault(names[g.group], np.zeros(len(points)))[i] += g.weight
+        whole = sum(shares.values())
+        out[bone] = (points, {b: x / whole for b, x in shares.items()})
+    return out
+
+
+def best_fit(points: np.ndarray, to: np.ndarray) -> Matrix:
+    """The one move and turn, without stretching, that brings the points nearest to where they should go."""
+    a, b = points.mean(axis=0), to.mean(axis=0)
+    u, _, vt = np.linalg.svd((points - a).T @ (to - b))
+    turn = vt.T @ np.diag([1.0, 1.0, np.sign(np.linalg.det(vt.T @ u.T))]) @ u.T
+    return Matrix.Translation(Vector(b)) @ Matrix(turn.tolist()).to_4x4() @ Matrix.Translation(-Vector(a))
+
+
+def act_face(rig, seats: dict, rides: dict) -> None:
+    """Keys the face on every frame. Every part stays at its place on the skin and only its size changes: a speck when
+    it is away, whole when a look needs it. So however the game blends one move into another, a part grows out of the
+    skin or goes back into it and never floats off it. (Pushed out farther while a move blends in, it would.)
+    rides: what the skin under each part rides (ridden); the part goes along with all of it, as well as a stiff thing can."""
+    posed = rig.pose.bones
     for clip in THROWS:
         rig.animation_data.action = bpy.data.actions[clip]
         for f in range(int(rig.animation_data.action.frame_range[1]) + 1):
-            bpy.context.scene.frame_set(f)
-            skin = sum((posed[b].matrix @ data[b].matrix_local.inverted() * (x / sum(ride.values())) for b, x in ride.items()), Matrix() * 0.0)
-            at, turn, size = ((posed["spine"].matrix @ carried).inverted() @ skin @ rest).decompose()
-            face.location, face.rotation_quaternion, face.scale = at, turn, size
             look = next((x for x in LOOKS.get(clip, []) if x[0] <= f < x[1]), (0, 0, "open", 1.0, 0, "smile", 1.0, None))
             _, _, eyes, tall, angry, mouth, wide, frown = look
-            share = min(1.0, max(0.5, f / BLEND_IN))  # how much of this move shows yet: what comes up goes further, to be out in time
-            for bone, (_, nrm) in seats.items():
+            bpy.context.scene.frame_set(f)
+            for bone, (at, nrm) in seats.items():
                 pb = posed[bone]
                 kind, side_ = (bone.split(".") + [""])[:2]
                 on = kind == {"open": "eye", "shut": "shut"}[eyes] or kind == mouth or (kind == "brow" and frown is not None)
-                hidden = kind in ("shut", "shout", "brow")  # those are built under the skin
-                size_ = wide if kind == mouth else 1.0
-                move = nrm * (SUNK / share if on and hidden else 0.0 if on or hidden else -0.03)
-                pb.location = pb.bone.matrix_local.to_quaternion().inverted() @ move
-                full = (1.0 - AWAY * (1.0 - share)) / share if hidden else 1.0
-                pb.scale = (AWAY,) * 3 if not on else (1.0, tall, 1.0) if kind == "eye" else (size_ * full, size_ * full, full)
-                tip = {"eye": angry, "brow": frown or 0}.get(kind, 0) * (1 if side_ == "L" else -1)
                 local = pb.bone.matrix_local.to_quaternion()
-                pb.rotation_quaternion = local.inverted() @ Quaternion(nrm, math.radians(tip)) @ local
-            for pb in [face, *(posed[b] for b in seats)]:
+                points, shares = rides[bone]
+                hangs = (pb.parent.matrix @ pb.parent.bone.matrix_local.inverted()).inverted()
+                moved = np.zeros_like(points)  # where the skin takes each point of the part, seen from the bone the part hangs on
+                for b, x in shares.items():
+                    m = np.array(hangs @ posed[b].matrix @ posed[b].bone.matrix_local.inverted())
+                    moved += x[:, None] * (points @ m[:3, :3].T + m[:3, 3])
+                skin = best_fit(points, moved)
+                deep = (0.0 if kind == mouth and wide < 1.0 else UNDER) + (0.0 if on or kind in WAITING else DOWN[kind]) + (WORRIED if kind == "brow" and (frown or 0) < 0 else 0.0)
+                pb.location = local.inverted() @ (skin @ (at - nrm * deep) - pb.bone.head_local)
+                size = wide if kind == mouth else 1.0  # never over 1: each is built as big as it ever shows
+                pb.scale = (SPECK,) * 3 if not on else (1.0, tall, 1.0) if kind == "eye" else (size,) * 3
+                tip = {"eye": angry, "brow": frown or 0}.get(kind, 0) * (1 if side_ == "L" else -1)
+                pb.rotation_quaternion = local.inverted() @ skin.to_quaternion() @ Quaternion(nrm, math.radians(tip)) @ local
                 for path in ("location", "rotation_quaternion", "scale"):
                     pb.keyframe_insert(path, frame=f, group=pb.name)
 
@@ -1057,15 +1070,15 @@ def keep_volume(rig) -> None:
             pb.keyframe_insert("scale", frame=f, group=pb.name)
 
 
-def clips(rig, body, legs: list, seats: dict) -> None:
-    k.build_clips(rig, idle_pose, keyed_move(ATTACK_KEYS, ATTACK_FRAMES, HOP), idle_frames=IDLE_FRAMES, idle_step=1,
-                  extra={"hit": keyed_move(HIT_KEYS, HIT_FRAMES), "walk": k.sampled(walk_pose, WALK_FRAMES, loop=True)})
+def clips(rig, body, legs: list, seats: dict, rides: dict) -> None:
+    k.build_clips(rig, idle_pose, keyed_move(ATTACK_KEYS, ATTACK_FRAMES, ATTACK_HOPS), idle_frames=IDLE_FRAMES, idle_step=1,
+                  extra={"hit": keyed_move(HIT_KEYS, HIT_FRAMES, HIT_HOPS), "walk": k.sampled(walk_pose, WALK_FRAMES, loop=True)})
     keep_volume(rig)
     print("planted feet, out of reach (m):", k.plant_feet(rig, ["attack", "hit", "idle"], legs, GROUND, FLOOR, release=5))
     print("feet raised to the ground (m):", k.lift_feet(rig, ["walk", "attack", "hit", "idle"], legs, FLOOR))
     print("soles raised to the ground (m):", k.ground_soles(rig, body, ["walk", "attack", "hit", "idle"], legs))
     fly_drops(rig)
-    act_face(rig, body, seats)
+    act_face(rig, seats, rides)
     rig.animation_data.action = bpy.data.actions["idle"]
     bpy.context.scene.frame_set(0)
 
@@ -1073,14 +1086,17 @@ def clips(rig, body, legs: list, seats: dict) -> None:
 def main() -> None:
     a = k.args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    mats = k.materials({**w.WATER_PALETTE, **PALETTE})
+    mats = k.materials(PALETTE)
     body = build_body()
     splash, drops = build_splash(mats, a.blend_dir, a.texture_size // 2)
     for s in (1, -1):
         k.eye_rest(body, FACE, k.mirror(EYE_WAY, s), EYE_SIZE)
+        k.eye_socket(body, FACE, k.mirror(EYE_WAY, s), EYE_SIZE, depth=0.06, rim=0.0)  # a hint: when its eyes are shut the hollow lies open
+    smooth_the_hollows(body)
     k.paint_fields(body, base_colour, masks)
-    k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=0.24, ao=0.4, top=0.1, keep_paint=True, rich=0.6)
+    k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=WET, ao=0.4, top=0.1, keep_paint=True, rich=0.6)
     k.bake_glow(body, TITAN_ID, shade, a.blend_dir, a.texture_size)
+    light_the_splash(body, mats)
     face, seats = build_face(body, mats)
     looks = [ob for obs in face.values() for ob in obs]
     print("triangles: skin", len(body.data.polygons), "face", sum(len(o.data.polygons) for o in looks), "splash", sum(len(o.data.polygons) for o in splash),
@@ -1088,12 +1104,17 @@ def main() -> None:
     specs, legs = bones(seats)
     rig = k.build_rig("Driplet", specs)
     k.skin_body(body, rig)
-    k.merge_groups(body, {"hips": "jelly", **{b: "spine" for b in ("face", *seats)}, **{f"splash.{n}": "head" for n in SIDES}, **{f"drop.{i}": "head" for i in range(len(drops))}})
+    k.merge_groups(body, {"hips": "jelly", **{b: "spine" for b in seats}, **{f"splash.{n}": "head" for n in SIDES}, **{t: "head" for t in shapes.TONGUES}, **{f"drop.{i}": "head" for i in range(len(drops))}})
     free_the_belly(body)
+    steady_the_brow(body, face, seats)
     ride_splash(splash)
+    rides = ridden(body, {bone: (obs, seats[bone][1]) for bone, obs in face.items()})
     k.attach_parts(body, {**face, **{f"drop.{i}": [ob] for i, ob in enumerate(drops)}})
-    clips(rig, body, legs, seats)
+    clips(rig, body, legs, seats, rides)
     k.finish(TITAN_ID, a, body, rig, looks + splash + drops)
 
 
 main()
+atexit._run_exitfuncs()  # the kit's temporary folder goes
+sys.stdout.flush()
+os._exit(0)  # every file is saved: Blender sometimes hangs on its way out

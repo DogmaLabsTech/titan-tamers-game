@@ -42,6 +42,7 @@ const FACES: Dictionary[String, Vector3] = {
 	"skarn": Vector3(0.60, 0.20, 0.38), "sparkit": Vector3(0.64, 0.40, 0.54), "splashfin": Vector3(0.63, 0.24, 0.42),
 	"stormzilla": Vector3(0.78, 0.46, 0.42), "thornbeast": Vector3(0.28, 0.58, 0.46), "tsunamaw": Vector3(0.60, 0.27, 0.64),
 	"vinelet": Vector3(0.46, 0.29, 0.46), "voltjaw": Vector3(0.26, 0.36, 0.48), "zaplet": Vector3(0.33, 0.54, 0.54),
+	"sizzlet": Vector3(0.40, 0.48, 0.50), "hailjaw": Vector3(0.25, 0.33, 0.46),
 }
 ## A close-up's shape (width to height), the team strip's.
 const CLOSE: float = 88.0 / 68.0
@@ -151,13 +152,15 @@ static func move_paint(move: GameTitans.Move) -> Color:
 static func face(species: GameTitans.Titan, whole: bool = true) -> Texture2D:
 	if species == null or species.cutout.is_empty():
 		return null
-	var key: String = species.id + (" whole" if whole else "")
+	var key: String = species.look_id() + (" whole" if whole else "")
 	if _faces.has(key):
 		return _faces[key]
 	var made: Texture2D = null
 	if ResourceLoader.exists(species.cutout):
 		var card: Texture2D = load(species.cutout) as Texture2D
 		made = _fitted(card.get_image() if card != null else null, whole, FACES.get(species.id, Vector3(0.5, 0.3, 0.6)))
+		if species.dark and made != null:
+			made = NightDust.dusty_picture(made)
 	_faces[key] = made
 	return made
 

@@ -27,6 +27,8 @@ mm = None
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 TITANS_FILE = ROOT / "data" / "titans.json"
+## The Fusion Lab's titans: each has the voices of the two it is made of ("from"), one after the other.
+FUSIONS_FILE = ROOT / "data" / "fusions.json"
 ## The folder under the audio folder that holds the cries.
 FOLDER = "cries"
 
@@ -49,7 +51,7 @@ SHAPES: list[str] = ["shout", "yip", "ask", "growl"]
 
 
 def titans() -> list[dict]:
-    return json.loads(TITANS_FILE.read_text())["titans"]
+    return json.loads(TITANS_FILE.read_text())["titans"] + json.loads(FUSIONS_FILE.read_text())["titans"]
 
 
 def family_of(titan_id: str, all_titans: list[dict]) -> str:
@@ -112,6 +114,23 @@ def voice(f0: np.ndarray, vowel: tuple[float, float], brightness: float) -> np.n
 
 
 def make_cry(titan: dict, all_titans: list[dict]) -> np.ndarray:
+    if titan.get("from"):
+        return make_fused_cry(titan, all_titans)
+    return mm.finish_sfx(make_voice(titan, all_titans))
+
+
+def make_fused_cry(titan: dict, all_titans: list[dict]) -> np.ndarray:
+    """Both parents at once: the first calls, the second falls in before it is done, as big as the fused titan is."""
+    first, second = ({**next(t for t in all_titans if t["id"] == part), "stage": titan["stage"]} for part in titan["from"])
+    one, two = make_voice(first, all_titans), make_voice(second, all_titans)
+    late = mm.seconds(LENGTH_OF_SIZE[size_of(titan)] * 0.34)
+    out = np.zeros(max(one.size, two.size + late))
+    out[: one.size] += one / max(float(np.max(np.abs(one))), 1e-9)
+    out[late: late + two.size] += two / max(float(np.max(np.abs(two))), 1e-9)
+    return mm.finish_sfx(out)
+
+
+def make_voice(titan: dict, all_titans: list[dict]) -> np.ndarray:
     tid = titan["id"]
     kind = titan.get("type", "")
     family = family_of(tid, all_titans)
@@ -164,8 +183,7 @@ def make_cry(titan: dict, all_titans: list[dict]) -> np.ndarray:
     out = out * env
     if tid in VILLAINS:
         out = stutter(out)
-    tail = reverb(out, 0.08 + 0.07 * size)
-    return mm.finish_sfx(tail)
+    return reverb(out, 0.08 + 0.07 * size)
 
 
 def stutter(signal: np.ndarray) -> np.ndarray:

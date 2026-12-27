@@ -47,7 +47,7 @@ func _run() -> void:
 	RenderingServer.frame_post_draw.connect(_record)
 	var router: GameRouter = GameRouter.of(root)
 	router.fade_time = 0.0
-	_write_save(40, 2)
+	_write_save(290, 2)
 	await router.go("story")
 	await _wait(20)
 	story = current_scene as StoryScreen

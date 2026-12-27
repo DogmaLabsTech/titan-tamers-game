@@ -11,6 +11,7 @@ extends RefCounted
 ##   bunting, on the same ground in the place's town grass colours.
 ## - gym: the arena before the place's gym (FightArena: its own floor, posts, rails and showpieces), two
 ##   spotlights from its posts, the ring and bunting in the gym's colour.
+## - night: a villain's without the lightning, purple dust in the air (a dark titan's fight).
 ## - villain: the same place (its town or wild area, where the fight starts) at night under a purple
 ##   sky, the lamps lit, purple sparks and lightning far off.
 ## On every stage: the place's own landmarks (FightPlaces.backdrop_of: the nearest to where the fight
@@ -50,10 +51,19 @@ const SHADOW_REACH: float = 6.0
 ## seen from one height, where a thinner field reads the same. Picked evenly through the field.
 const THIN: Dictionary[String, float] = {"Flowers": 0.3}
 
-## Where each trainer stands, from their titan (the anime fight's entrance: our tamer behind and left
-## of ours, the leader behind and right of theirs). Kept clear of anything solid.
-const TAMER_FROM_MINE: Vector3 = Vector3(-1.7, 0.0, 1.8)
+## Where each trainer stands, from their titan: our tamer (FightTamer) behind ours and on the side away from the camera,
+## the leader behind and right of theirs. Kept clear of anything solid.
+const TAMER_FROM_MINE: Vector3 = Vector3(-1.6, 0.0, -0.85)
+## From its place, where our tamer stands while the camera looks at our titan from the front (FightCamera.BEHIND_OURS).
+const TAMER_ASIDE: Vector3 = Vector3(-0.60, 0.0, 0.95)
+## And this much further in the shot from below, where our titan spreads out as it cheers.
+const TAMER_ASIDE_LOW: Vector3 = Vector3(-0.10, 0.0, 0.35)
 const LEADER_FROM_FOE: Vector3 = Vector3(1.8, 0.0, -2.0)
+## The fight camera's two shots of our tamer (FightCamera), from its feet: [eye, look, fov]: throwing, and at the end.
+const TAMER_SHOTS: Dictionary[String, Array] = {
+	"tamer": [Vector3(2.02, 0.8, 2.02), Vector3(0.0, 1.05, 0.0), 42.0],
+	"tamer_end": [Vector3(-1.06, 0.75, 2.91), Vector3(0.0, 1.0, 0.0), 40.0],
+}
 ## Nothing solid stands within this of the ring's middle, a pad or a trainer (m).
 const CLEAR_RING: float = 5.0
 const CLEAR_PERSON: float = 1.4
@@ -128,6 +138,24 @@ static func add_to(to: Node3D, pad_spots: Array[Vector3], top: float, views: Arr
 	return b.set_node
 
 
+## A field with nobody's fight in it, for a place to look at (the Titan-dex's Glimmerland): place `place`'s kind of ground
+## in `own_look` (FightPlaces.LOOKS' keys), with `marks` for landmarks; no ring and no pads. Its solid boxes are the
+## stage's own (`solids`).
+static func add_field(to: Node3D, place: String, own_look: Dictionary, marks: Array[String], views: Array[Transform3D], fov: float) -> FightStage:
+	var b := FightStage.new()
+	b.stage = to
+	b.where = FightPlaces.where(place, true)
+	b.look = own_look
+	b._backdrop = marks
+	b._backdrop_known = true
+	var fovs: PackedFloat32Array = []
+	for v: Transform3D in views:
+		fovs.append(fov)
+	b._build(views, fovs)
+	b.set_node.ring.visible = false
+	return b
+
+
 func setting() -> String:
 	return str(where["setting"])
 
@@ -135,11 +163,16 @@ func setting() -> String:
 ## A town square (town, gym, or a villain met in town) or the wild field.
 func in_town() -> bool:
 	return setting() == FightPlaces.TOWN or setting() == FightPlaces.GYM \
-		or (setting() == FightPlaces.VILLAIN and not bool(where.get("wild", false)))
+		or (night() and not bool(where.get("wild", false)))
 
 
 func night() -> bool:
-	return setting() == FightPlaces.VILLAIN
+	return FightPlaces.is_night(setting())
+
+
+## Lit as at night: a villain's stage, and a place where it is always evening (its look's "evening").
+func dark() -> bool:
+	return night() or bool(look.get("evening", false))
 
 
 func _build(views: Array[Transform3D], fovs: PackedFloat32Array) -> void:
@@ -203,7 +236,7 @@ func _add_light() -> void:
 	if look.has("haze"):
 		env.fog_light_color = look["haze"]
 	LookLight.paint_sky(env, env.fog_light_color, sun.light_color)
-	if night():
+	if dark():
 		_make_night()
 
 
@@ -501,7 +534,7 @@ static func needs_room(at: Vector3, reach: float, pad_spots: Array[Vector3]) -> 
 	var middle: Vector3 = (pad_spots[0] + pad_spots[1]) / 2.0
 	if flat.distance_to(Vector2(middle.x, middle.z)) - reach < CLEAR_RING:
 		return true
-	for person: Vector3 in [pad_spots[0] + TAMER_FROM_MINE, pad_spots[1] + LEADER_FROM_FOE]:
+	for person: Vector3 in [pad_spots[0] + TAMER_FROM_MINE, pad_spots[0] + TAMER_FROM_MINE + TAMER_ASIDE, pad_spots[1] + LEADER_FROM_FOE]:
 		if flat.distance_to(Vector2(person.x, person.z)) - reach < CLEAR_PERSON:
 			return true
 	return false
@@ -719,7 +752,7 @@ static func _hang(from: Vector3, to: Vector3, t: float) -> Vector3:
 func _add_set() -> void:
 	var weather: Array = look["weather"]
 	if night():
-		weather = ["sparks", Color(0.8, 0.4, 1.0), Color(0.4, 0.9, 1.0)]
+		weather = ["sparks", Color(0.8, 0.4, 1.0), Color(0.4, 0.9, 1.0)] if setting() == FightPlaces.VILLAIN else ["embers", Color(0.52, 0.1, 1.0), Color(0.2, 0.05, 0.5)]
 	var middle: Vector3 = (pads[0] + pads[1]) / 2.0 if pads.size() >= 2 else Vector3.ZERO
 	var ring_y: float = maxf(pad_top, LookGround.surface_height(Vector2(middle.x, middle.z))) + 0.03
 	set_node = FightSet.make(pads[0] if pads.size() > 0 else Vector3.ZERO, pads[1] if pads.size() > 1 else Vector3.ZERO,
@@ -734,7 +767,9 @@ func _add_set() -> void:
 			lamps.append(FightArena.on_edge(FightArena.POST_AT[0] * side).origin + Vector3(0.0, FightArena.POST_CROWN, 0.0))
 		set_node.add_spotlights(lamps, ring_colour())
 	if night():
-		set_node.add_lightning(sun)
+		if setting() == FightPlaces.VILLAIN:
+			set_node.add_lightning(sun)
+	if dark():
 		_night_shade()
 
 
@@ -751,8 +786,8 @@ func _night_shade() -> void:
 	stage.child_entered_tree.connect(func(newcomer: Node) -> void:
 		# (A level-up's or an evolution's scene brings its titans with it.)
 		for one: Node in [newcomer] + newcomer.find_children("*", "", true, false):
-			if one is TitanFigure:
-				(one as TitanFigure).night_light(FightPlaces.NIGHT_SHADE, FightPlaces.NIGHT_BACK, FightPlaces.NIGHT_TITAN))
+			if one is TitanFigure or one is FightTamer:
+				TitanFigure.light_at_night(one, FightPlaces.NIGHT_SHADE, FightPlaces.NIGHT_BACK, FightPlaces.NIGHT_TITAN))
 
 
 # ---- models and solids ----
@@ -918,7 +953,6 @@ static func shots(mine: Vector3, foe: Vector3, k: float = 1.0) -> Array[Array]:
 	var f_face: Vector3 = Vector3(mine.x - foe.x, 0.0, mine.z - foe.z + 2.0).normalized()
 	var tamer: Vector3 = mine + TAMER_FROM_MINE
 	var leader: Vector3 = foe + LEADER_FROM_FOE
-	var t_face: Vector3 = Vector3(foe.x - tamer.x, 0.0, foe.z - tamer.z).normalized()
 	var l_face: Vector3 = Vector3(mine.x - leader.x, 0.0, mine.z - leader.z).normalized()
 	return [
 		["wide", Vector3(-0.4, 2.4, 7.2), mid + Vector3(0.2, 0.55, 0.0), 42.0],
@@ -933,7 +967,8 @@ static func shots(mine: Vector3, foe: Vector3, k: float = 1.0) -> Array[Array]:
 		["side", mid + Vector3(0.6, 1.0, 5.2), mid + Vector3(0.0, 0.6, 0.0), 44.0],
 		["foe_hit", foe + Vector3(0.6, 1.3 * k, 4.4 * k), foe + Vector3(-0.3, 0.7 * k, 0.0), 40.0],
 		["mine_hit", mine + m_face * 3.2 + Vector3(0.0, 1.3, 1.4), mine + Vector3(0.0, 0.6, 0.0), 40.0],
-		["tamer", tamer + t_face * 3.3 + Vector3(0.0, 1.3, 0.9), tamer + Vector3(0.0, 1.15, 0.0), 30.0],
+		["tamer", tamer + TAMER_SHOTS["tamer"][0], tamer + TAMER_SHOTS["tamer"][1], TAMER_SHOTS["tamer"][2]],
+		["tamer_end", tamer + TAMER_SHOTS["tamer_end"][0], tamer + TAMER_SHOTS["tamer_end"][1], TAMER_SHOTS["tamer_end"][2]],
 		["leader", leader + l_face * 3.4 + Vector3(-0.6, 1.2, 0.8), leader + Vector3(-0.5, 1.25, 0.0), 32.0],
 		["sky", foe + f_face * 5.0 * k + Vector3(0.0, 0.6, 0.0), foe + Vector3(0.0, 3.0, 0.0), 58.0],
 	]

@@ -3,13 +3,14 @@ extends Control
 ## The Titan-dex detail's 3D picture: a titan's 3D model (TitanModel) turning slowly on its own,
 ## spun by a finger or mouse dragging across it, or by a controller's right stick. Shown in place of
 ## the card for titans that have a model; DexDetail calls show_titan() and clear().
-## It stands on the ground of its type's painted home (show_home()), in that home's light. A tap on it, or hello(), makes
-## it call out and show off its attack.
+## It is a hologram (holo.gdshader): it is built from its feet up when it comes (`made`), over the lamp plate of the stage
+## behind it (`stage`: holo_stage.gdshader), in the light of its type's home (show_type()). A tap on it, or hello(), makes it
+## call out and show off its attack.
 ## Its own small 3D world (View: lights, camera, the titan on a pivot) and the Hint are built
 ## by scenes/dex/build_dex.gd. View ignores the pointer, so drags reach this node.
 
 ## Degrees a second it turns on its own.
-const AUTO_SPEED: float = 24.0
+const AUTO_SPEED: float = 34.0
 ## Degrees a pixel of dragging turns it.
 const DRAG_SPEED: float = 0.45
 ## Degrees a second the right stick turns it, pushed all the way.
@@ -22,11 +23,13 @@ const HINT_DRAG: String = "Drag to spin"
 const TAP: float = 14.0
 ## Where the titan's feet and the edge of the ground are in the picture (0 top, 1 bottom).
 const FEET: float = 0.845
-const HILL: float = 0.62
 ## How far down the camera looks (degrees), and the shares of the picture the titan fills at most.
-const PITCH: float = 9.0
-const TALLEST: float = 0.74
-const WIDEST: float = 1.06  # (Of its box's corners, which are empty: nothing goes over the edge.)
+const PITCH: float = 12.0
+const TALLEST: float = 0.70
+const WIDEST: float = 1.02  # (Of its box's corners, which are empty: nothing goes over the edge.)
+## Seconds until all of a hologram stands, and how wide its lamp plate may get (shares of the picture's height).
+const BUILD: float = 0.95
+const PLATE: Vector2 = Vector2(0.24, 0.37)
 ## How much finer than the screen it is drawn, and the most pixels it may be wide or tall.
 const FINER: float = 2.0
 const MOST_DRAWN: float = 1500.0
@@ -49,7 +52,10 @@ var _pause: float = 0.0
 ## The right stick's sideways push, per controller, from its move events while the view shows (a stick
 ## already held when the view opens counts once it moves).
 var _stick: Dictionary[int, float] = {}
-var _home: DexHome
+## The stage's look, for its light and the plate (DexDetail gives it).
+var stage: ShaderMaterial
+var _type: String = "nature"
+var _build: Tween
 var _pressed_at: Vector2 = Vector2.INF
 var _hop: Tween
 var _back: float = 1.0
@@ -60,6 +66,8 @@ var _cheer: DexCheer
 ## Models loaded ahead: path -> the scene, null while it is loading.
 var _ahead: Dictionary[String, Resource] = {}
 var _dropping: bool = false
+## The one on show is a dark one (NightDust).
+var _dark: bool = false
 
 @onready var _view: SubViewportContainer = $View
 @onready var _viewport: SubViewport = $View/Viewport
@@ -71,17 +79,15 @@ var _dropping: bool = false
 
 
 func _ready() -> void:
-	_home = DexHome.make(HILL, FEET, 16.0, true)
-	_home.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_home)
-	move_child(_home, 0)
 	_cheer = DexCheer.new()
 	_cheer.name = "Cheer"
 	_cheer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_cheer)
 	move_child(_cheer, _view.get_index() + 1)
 	_viewport.use_hdr_2d = MenuIcon.linear_views()
-	_view.material = DexLook.titan_look(true)
+	_view.material = DexLook.holo_look()
+	# (A hologram throws no shadow; the photos of scripts/dex/take_photos.gd do.)
+	_ground.visible = false
 	resized.connect(_fit)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -93,22 +99,41 @@ func _ready() -> void:
 
 
 ## Shows the titan's model, turning; false (and nothing shown) when it has none. The titan already
-## on show stays as it is (no reload, same turn).
-func show_titan(id: String) -> bool:
-	if visible and not id.is_empty() and _titan.titan_id == id:
+## on show stays as it is (no reload, same turn). A dark one is asked for by its look_id.
+func show_titan(look_id: String) -> bool:
+	if visible and not look_id.is_empty() and shown_id() == look_id:
 		return true
+	var id: String = look_id.trim_suffix(GameTitans.DARK_MARK)
+	_dark = id != look_id
 	if not TitanModel.has_model(id) or _titan.load_titan(id) != OK:
 		clear()
 		return false
 	LookToon.apply(_titan)
+	if _dark:
+		NightDust.put_on(_titan)
 	_stand()
 	_angle = START
 	_pause = 0.0
 	_apply()
 	visible = true
 	_frame()
+	_build_up()
 	set_process(true)
 	return true
+
+
+## It is drawn in light from its feet up.
+func _build_up() -> void:
+	if _build != null:
+		_build.kill()
+	_set_look(&"made", 0.0)
+	_build = create_tween()
+	_build.tween_method(func(to: float) -> void: _set_look(&"made", to), 0.0, 1.0, BUILD).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## True once all of it stands.
+func is_built() -> bool:
+	return _build == null or not _build.is_running()
 
 
 ## Loads these titans' models beside the game, so turning to them does not wait. Only the last ones asked for are kept.
@@ -146,11 +171,10 @@ func _exit_tree() -> void:
 	_ahead.clear()
 
 
-## The home it stands in, and that home's light on it.
-func show_home(type: String) -> void:
-	_home.show_type(type)
-	DexLook.light_stage($View/Viewport/Stage, _home.type)
-	DexLook.grow(_view.material as ShaderMaterial, _home.type)
+## The light of its type's home on it.
+func show_type(type: String) -> void:
+	_type = type
+	DexLook.light_stage($View/Viewport/Stage, type)
 
 
 func _set_look(what: StringName, value: Variant) -> void:
@@ -168,9 +192,11 @@ func hello() -> void:
 	var back: float = _back
 	var high: float = _pivot.position.y
 	var shape: Vector3 = _pivot.scale
+	var lean: float = _pivot.rotation.z
 	_stand()
 	_pivot.position.y = high
 	_pivot.scale = shape
+	_pivot.rotation.z = lean
 	_step_back(back)
 	# It looks at the player and jumps for joy, twice; the camera steps back a little, so it stays in the picture.
 	_hop = create_tween()
@@ -181,6 +207,7 @@ func hello() -> void:
 	_hop.parallel().tween_method(_step_back, back, STEP_BACK, turn).set_trans(Tween.TRANS_SINE)
 	_hop.parallel().tween_property(_pivot, "position:y", 0.0, turn).set_trans(Tween.TRANS_SINE)
 	_hop.parallel().tween_property(_pivot, "scale", Vector3.ONE, turn).set_trans(Tween.TRANS_SINE)
+	_hop.parallel().tween_property(_pivot, "rotation:z", 0.0, turn).set_trans(Tween.TRANS_SINE)
 	# Each time: down into its knees, up with a lean to one side, down flat, and up again.
 	for jump: Array in [[0.11, 7.0], [0.07, -6.0]]:
 		_hop.tween_property(_pivot, "scale", Vector3(1.08, 0.84, 1.08), CROUCH).set_trans(Tween.TRANS_SINE)
@@ -193,7 +220,7 @@ func hello() -> void:
 		_hop.tween_property(_pivot, "scale", Vector3.ONE, RECOVER).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_hop.tween_method(_step_back, STEP_BACK, 1.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var one: float = CROUCH + RISE + FALL
-	_cheer.burst(DexLook.colour_of(_home.type), [turn + one, turn + 2.0 * one + LAND + RECOVER], FEET)
+	_cheer.burst(DexLook.colour_of(_type), [turn + one, turn + 2.0 * one + LAND + RECOVER], FEET)
 
 
 ## Ends a jump at once, the titan back on its feet.
@@ -222,9 +249,9 @@ func clear() -> void:
 	_titan.titan_id = ""
 
 
-## The titan on show (empty when none).
+## The titan on show, by its look_id (empty when none).
 func shown_id() -> String:
-	return _titan.titan_id
+	return _titan.titan_id + (GameTitans.DARK_MARK if _dark and not _titan.titan_id.is_empty() else "")
 
 
 ## The model's turn in degrees (0 = facing the player).
@@ -307,7 +334,6 @@ func _frame() -> void:
 	for x: float in [_box.position.x, _box.end.x]:
 		for z: float in [_box.position.z, _box.end.z]:
 			_reach = maxf(_reach, Vector2(x, z).length())
-	_ground.fit(_box.position.y, _box.size.y, _reach)
 	_aim()
 
 
@@ -323,8 +349,11 @@ func _aim() -> void:
 	var middle := Vector3(0.0, _box.position.y + tall * (FEET - 0.5) / cos(down), 0.0)
 	_camera.position = middle + Vector3(0.0, sin(down), cos(down)) * away
 	_camera.look_at(middle, Vector3.UP)
-	_set_look(&"shadow_at", Vector2(0.5, FEET + 0.004))
-	_set_look(&"shadow_size", Vector2(clampf(_reach * 0.92 / tall / aspect, 0.08, 0.48), clampf(_reach * 0.92 / tall * 0.24, 0.025, 0.075)))
+	_set_look(&"span", Vector2(FEET - _box.size.y / tall * cos(down), FEET))
+	_set_look(&"aspect", aspect)
+	_set_look(&"tall", size.y)
+	if stage != null and is_equal_approx(_back, 1.0):
+		stage.set_shader_parameter(&"wide", clampf(_reach / tall * 0.92, PLATE.x, minf(PLATE.y, aspect * 0.40)))
 
 
 func _on_joy_connection_changed(device: int, _connected: bool) -> void:

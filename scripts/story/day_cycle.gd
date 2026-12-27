@@ -100,12 +100,14 @@ const NO_POOLS: Array[StringName] = [&"Places", &"Rooms", &"LampPools"]
 const SKY_STEPS: int = 720
 
 ## The shaders whose shade tone follows the time of day (shade_light): the toon shading and the leaves.
-const SHADE_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader",
+const SHADE_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
+	"res://assets/titans/look/look_toon_titan_dust.gdshader", "res://assets/titans/look/look_toon_flame.gdshader",
 	"res://assets/titans/look/look_toon_lod.gdshader", "res://assets/titans/look/look_leaves.gdshader",
 	"res://assets/titans/look/look_leaves_unshadowed.gdshader"]
 ## The toon shaders, which also draw the back light (back_light: the look test's rim light, drawn by
 ## the shader, as the key's `rim` times LookLight.RIM_COLOUR).
-const BACK_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader",
+const BACK_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
+	"res://assets/titans/look/look_toon_titan_dust.gdshader", "res://assets/titans/look/look_toon_flame.gdshader",
 	"res://assets/titans/look/look_toon_lod.gdshader"]
 ## The shade and back light only change the materials when one moved more than this (a few times a minute).
 const SHADE_STEP: float = 0.01
@@ -547,9 +549,14 @@ func advance(seconds: float) -> void:
 	apply()
 
 
+## The time of day the world outdoors is lit for: `time`, or the one hour a place keeps for ever (its light's "hour").
+func hour() -> float:
+	return float(_light_mood.get("hour", time))
+
+
 ## Lights the world for `time`.
 func apply() -> void:
-	var lit_at: float = INDOOR_TIME if indoors else time
+	var lit_at: float = INDOOR_TIME if indoors else hour()
 	_now = room_values() if indoors else moody(values_at(lit_at), lit_at, _sky_mood, _light_mood)
 	var now: Dictionary = _now
 	if _sun != null:
@@ -623,7 +630,7 @@ static func _far_from(a: Color, b: Color) -> float:
 
 ## Sets the sky's colours and its sun (or moon) for the sky step `time` is in, once per step.
 func _paint_sky() -> void:
-	var step: int = sky_step(time)
+	var step: int = sky_step(hour())
 	if _sky == null or step == _sky_step:
 		return
 	_sky_step = step

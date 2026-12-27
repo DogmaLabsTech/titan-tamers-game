@@ -10,6 +10,8 @@ const STEP: float = 1.0 / 30.0
 
 
 func run() -> void:
+	# Checks what stands between the high camera and the tamer, so it opens with that one.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	deer_spots_are_clear()
 	flocks_land_on_the_paths()
 	deer_never_run_at_the_tamer()

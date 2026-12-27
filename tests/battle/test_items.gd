@@ -32,7 +32,7 @@ func the_data() -> void:
 	for id: String in GameItems.ORDER:
 		prices[id] = GameItems.price(id)
 		check(ItemModel.has_model(id), "%s has its 3D model" % id)
-	check(prices == {"tamer-ball": 10, "potion": 15, "big-potion": 35, "wake-up-berry": 40, "lucky-charm": 50}, "the prices (got %s)" % [prices])
+	check(prices == {"tamer-ball": 100, "potion": 150, "big-potion": 300, "wake-up-berry": 50, "lucky-charm": 300}, "the prices (got %s)" % [prices])
 	check(GameItems.PACK_PRICE == 20, "a pack costs 20")
 	check(BattleRules.START_COINS >= GameItems.PACK_PRICE, "a new player can buy one pack")
 	check(not GameItems.bag_items().has(GameItems.TAMER_BALL), "the ball is thrown, not used from the bag")
@@ -56,11 +56,11 @@ func the_bag() -> void:
 
 func buying() -> void:
 	var p: Party = party()
-	p.coins = 64
-	check(p.buy(GameItems.LUCKY_CHARM) and p.coins == 14 and p.item_count(GameItems.LUCKY_CHARM) == 1, "a charm for 50")
-	check(not p.buy(GameItems.POTION) and p.coins == 14 and p.item_count(GameItems.POTION) == 0, "no potion without 15 coins")
-	check(p.buy(GameItems.TAMER_BALL) and p.coins == 4, "a ball for 10")
-	check(not p.buy("nothing-like-this") and not p.buy(GameItems.TAMER_BALL, 0) and p.coins == 4, "nothing that is not an item, nor none")
+	p.coins = 440
+	check(p.buy(GameItems.LUCKY_CHARM) and p.coins == 140 and p.item_count(GameItems.LUCKY_CHARM) == 1, "a charm for 300")
+	check(not p.buy(GameItems.POTION) and p.coins == 140 and p.item_count(GameItems.POTION) == 0, "no potion without 150 coins")
+	check(p.buy(GameItems.TAMER_BALL) and p.coins == 40, "a ball for 100")
+	check(not p.buy("nothing-like-this") and not p.buy(GameItems.TAMER_BALL, 0) and p.coins == 40, "nothing that is not an item, nor none")
 
 
 func potions() -> void:

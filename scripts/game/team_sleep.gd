@@ -1,7 +1,8 @@
 class_name TeamSleep
 extends SkeletonModifier3D
 ## Puts a titan to sleep: its eyes are shut (their parts pressed into one soft dark line each, the ends curving up), its
-## mouth is closed, and its head hangs. The models have no lids of their own.
+## mouth is closed, and its head hangs. The models have no lids of their own; one that blinks in its idle move (Voltjaw, say) is
+## kept from it.
 
 ## The head hangs this much (radians), the neck and the head half each.
 const BOW: float = 0.5
@@ -13,6 +14,9 @@ const NEVER: Array[String] = ["rockcor", "rockceen", "hackerlord", "hackeen", "d
 ## A sleeping copy of each mesh, kept: it is the same for every copy of a titan.
 static var _shut: Dictionary[Mesh, ArrayMesh] = {}
 static var _lash: StandardMaterial3D
+
+## How far this one's head hangs (radians).
+var bow: float = BOW
 
 
 ## Call it before the model gets its toon look (TeamStudio.dress).
@@ -27,6 +31,7 @@ static func put(model: Node3D, id: String) -> void:
 	for bones: Node in model.find_children("*", "Skeleton3D", true, false):
 		var nod := TeamSleep.new()
 		nod.name = "Sleep"
+		nod.bow = minf(BOW, TitanGaze.ALL_HEAD.get(id, BOW))
 		bones.add_child(nod)
 
 
@@ -38,9 +43,15 @@ func _process_modification_with_delta(_delta: float) -> void:
 		var at: int = bones.find_bone(part)
 		if at >= 0:
 			var pose: Transform3D = bones.get_bone_global_pose(at)
-			bones.set_bone_global_pose(at, Transform3D(Basis(Vector3.RIGHT, BOW / 2.0) * pose.basis, pose.origin))
+			bones.set_bone_global_pose(at, Transform3D(Basis(Vector3.RIGHT, bow / 2.0) * pose.basis, pose.origin))
 	if head >= 0:
 		TitanModel.carry_loose(bones, head, before)
+	for side: String in ["L", "R"]:
+		var lash: int = bones.find_bone("lash." + side)
+		if lash >= 0:  # the line it blinks with stays folded away, and the shut eye stays where it is
+			var eye: int = bones.find_bone("eye." + side)
+			bones.set_bone_pose(eye, bones.get_bone_rest(eye))
+			bones.set_bone_pose_scale(lash, Vector3.ONE * 0.01)
 
 
 static func _is_eye(name: String) -> bool:

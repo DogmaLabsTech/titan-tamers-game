@@ -8,10 +8,10 @@ const MARGIN: int = 40
 
 
 ## Gives `control` the highlight once the screen has settled (end of this frame). Skips it when the
-## player already left the screen by then, which grab_focus would log as an error.
+## player already left the screen by then, or it is resting under another one, which grab_focus would log.
 static func focus_soon(control: Control) -> void:
 	var focus_if_here: Callable = func() -> void:
-		if is_instance_valid(control) and control.is_inside_tree():
+		if is_instance_valid(control) and control.is_inside_tree() and control.get_focus_mode_with_override() != Control.FOCUS_NONE:
 			control.grab_focus()
 	focus_if_here.call_deferred()
 

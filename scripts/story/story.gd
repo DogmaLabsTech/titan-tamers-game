@@ -23,11 +23,22 @@ func _ready() -> void:
 	var walker: Tamer = tamer()
 	walker.stick = stick()
 	camera().target = walker
+	camera().ride_button = get_node_or_null("RideButton") as RideButton
+	var clear := ClearView.new()
+	clear.name = "ClearView"
+	clear.camera = camera()
+	clear.tamer = walker
+	clear.world = get_node("World") as Node3D
+	add_child(clear)
+	RoomShell.attach(self)
+	HearthEdges.attach(self)
 	walker.moved_to_start.connect(camera().snap)
 	walker.back_to_start()
 	BattleLife.attach(self)
 	PlaceTravel.attach(self)
+	StarGate.attach(self)
 	(get_node("RoomLife") as RoomLife).come_back()
+	LabDoor.attach(self)
 	StoryPlace.attach(self)
 	PauseMenu.attach(self)
 	if StoryLife.wanted():
@@ -45,12 +56,15 @@ func _ready() -> void:
 	fader.camera = camera()
 	fader.tamer = walker
 	fader.watch(get_node("World") as Node3D)
+	preload("res://scripts/story/low_view_cost.gd").attach(self)
 
 
 ## The tamer and its bike in the style's toon shading (LookToon, as in the look test); DayCycle
 ## lights their shade and back light. Returns how many materials it changed.
 static func dress_tamer(walker: Tamer) -> int:
-	return LookToon.apply(walker.get_node("Look"))
+	var count: int = LookToon.apply(walker.get_node("Look"))
+	Tamer.soften(walker.find_child("Skeleton3D", true, false) as Skeleton3D)
+	return count
 
 
 ## No Back button here: the pause menu leads out.

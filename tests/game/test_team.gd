@@ -311,9 +311,10 @@ func dragged_by_a_finger() -> void:
 	check(uids().slice(0, 3) == ["b2", "b7", "b0"], "a finger drags a card too (%s)" % [uids()])
 
 
-## A sleeping titan is the same model with its eyes shut: nothing of it is lost, and its head hangs.
+## A sleeping titan is the same model with its eyes shut: nothing of it is lost, and its head hangs. One that blinks in its
+## idle move does not blink in its sleep.
 func sleepers_keep_their_shape() -> void:
-	for id: String in ["cinderpup", "blazehound", "bubbo", "zaplet"]:
+	for id: String in ["cinderpup", "blazehound", "bubbo", "zaplet", "stormzilla"]:
 		var model := TitanModel.new()
 		root.add_child(model)
 		check(model.load_titan(id) == OK, "%s has a model" % id)
@@ -330,7 +331,23 @@ func sleepers_keep_their_shape() -> void:
 			shut = shut or (mesh.mesh.surface_get_material(s).resource_name == "TeamLash")
 		check(shut, "%s has its eyes shut" % id)
 		check(model.find_children("Sleep", "TeamSleep", true, false).size() == 1, "%s hangs its head" % id)
+		if id == "stormzilla":
+			_sleeps_through_its_blink(model, id)
 		model.free()
+
+
+func _sleeps_through_its_blink(model: TitanModel, id: String) -> void:
+	var bones := model.find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
+	var eye: int = bones.find_bone("eye.L")
+	var lash: int = bones.find_bone("lash.L")
+	var blinks: int = 0
+	var seen: int = 0
+	for frame: int in roundi(model.animation_player().get_animation(TitanModel.IDLE).length * 30.0):
+		model.hold(TitanModel.IDLE, frame / 30.0)
+		blinks += int(bones.get_bone_pose_scale(lash).y > 0.5)
+		(bones.get_node("Sleep") as TeamSleep)._process_modification_with_delta(0.0)
+		seen += int(bones.get_bone_pose_scale(lash).y > 0.1 or not bones.get_bone_pose(eye).is_equal_approx(bones.get_bone_rest(eye)))
+	check(blinks > 0 and seen == 0, "%s does not blink in its sleep (%d of its %d blinking frames show)" % [id, seen, blinks])
 
 
 ## A finger that starts on a card's body scrolls the list and picks nobody.
@@ -392,6 +409,10 @@ func a_flight_with_a_controller() -> void:
 	t._swap(1, 7)
 	await wait_frames(6)
 	check(not t._from.is_empty() and t.note.text.is_empty(), "the cards are on their way, and nothing is said yet")
+	var highest_passed: int = 0
+	for i: int in range(2, 7):
+		highest_passed = maxi(highest_passed, t.row(i).z_index)
+	check(mini(t.row(1).z_index, t.row(7).z_index) > highest_passed, "both cards that trade fly in front of the ones they pass (%d and %d, over %d)" % [t.row(7).z_index, t.row(1).z_index, highest_passed])
 	await landed(t)
 	check(uids()[7] == mover and t.note.text.contains("traded places"), "they are there, and it says so")
 	var at: Rect2 = t.row(7).get_global_rect()

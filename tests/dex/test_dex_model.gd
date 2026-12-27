@@ -34,6 +34,7 @@ func model_turns_in_place_of_the_card() -> void:
 	check(not is_equal_approx(view.angle(), before), "the model turns on its own (%.1f to %.1f)" % [before, view.angle()])
 	var rect: Rect2 = view.get_global_rect()
 	check((dex.detail.get_node("Panel") as Control).get_global_rect().encloses(rect) and rect.size.x > 300.0, "the model's view sits in the panel, big (%s)" % rect)
+	await tap(dex.detail.tab_button("grows"))
 	await tap(dex.detail.evolution_buttons()[0])
 	await wait_frames(2)
 	check(dex.detail.titan_id == "cinderpup" and not card_of(dex).visible and view.visible and view.shown_id() == "cinderpup",
@@ -244,7 +245,10 @@ func tap_says_hello() -> void:
 			break
 	var high: float = jumping.position.y
 	check(high > 0.02, "it is in the air (%.3f)" % high)
+	var lean: float = jumping.rotation.z
+	check(absf(lean) > 0.001, "and leaning (%.3f)" % lean)
 	view.hello()
+	check(is_equal_approx(jumping.rotation.z, lean), "said again, its lean does not snap upright (%.3f, was %.3f)" % [jumping.rotation.z, lean])
 	check(is_equal_approx(jumping.position.y, high), "said again, it goes on from there (%.3f, was %.3f)" % [jumping.position.y, high])
 	# The next page's titan does not go on with the jump, nor with the hearts.
 	await wait_frames(12)

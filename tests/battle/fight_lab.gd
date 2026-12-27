@@ -4,8 +4,9 @@ extends SceneTree
 ##   godot --headless --path . --audio-driver Dummy --script tests/battle/fight_lab.gd -- [--runs 200] [--only gym] [--journey]
 ##
 ## The players: "still" only taps the first move and never dodges; "masher" mostly taps the first move
-## and dodges one attack in four; "learner" picks a good move most of the time and dodges half;
-## "skilled" picks well, uses what the foe shows, dodges most.
+## and presses over and over at every attack; "learner" picks a good move most of the time, tries to dodge
+## most attacks and is off by TIMING; "skilled" picks well, uses what the foe shows, tries to counter often
+## and times it closely.
 ## Per row: how often they win, how much of the whole team's health it cost, rounds a fight, the share of our titan's health the hardest hit took,
 ## how often a healthy titan (over half) went down in one hit, close fights (won under 35% health),
 ## how often the player's best move was not simply their first one, and an estimate of the seconds.
@@ -19,8 +20,10 @@ const PLACES: Array = [
 	[["gustling", "zaplet", "sparkit", "galeforce", "voltjaw"], 14, 17],
 	[["pebblump", "frostfang", "galeforce", "magmaw", "thornbeast"], 18, 22],
 ]
-const DODGES: Dictionary[String, float] = {"still": 0.0, "masher": 0.25, "learner": 0.5, "skilled": 0.85}
-const COUNTERS: Dictionary[String, float] = {"still": 0.0, "masher": 0.05, "learner": 0.1, "skilled": 0.3}
+## How often they try to counter, and to dodge or counter at all; and how far off their press is, usually (s).
+const COUNTERS: Dictionary[String, float] = {"still": 0.0, "masher": 0.0, "learner": 0.15, "skilled": 0.5}
+const TRIES: Dictionary[String, float] = {"still": 0.0, "masher": 1.0, "learner": 0.8, "skilled": 0.95}
+const TIMING: Dictionary[String, float] = {"still": 0.0, "masher": 0.0, "learner": 0.12, "skilled": 0.05}
 
 ## [name, kind, our team [[species, level], ...], their team or gym id] ("rematch": that gym after the ending)
 var matches: Array = [
@@ -145,7 +148,7 @@ func _play(b: Battle, who: String, sums: Dictionary, turns: Dictionary) -> void:
 			Battle.Phase.DODGE:
 				var before: float = b.mine().health_share()
 				var us: Fighter = b.mine()
-				b.dodge(_dodge(who))
+				_answer(b, who)
 				secs += 1.1
 				hardest = maxf(hardest, before - us.health_share())
 				if before > 0.5 and not us.is_up():
@@ -219,11 +222,23 @@ func _journey(who: String, runs: int) -> void:
 	print("%-8s lead's level at each gym %s; losses %s; wild fights to catch up %.1f" % [who, levels, losses, wilds])
 
 
-func _dodge(who: String) -> float:
-	var roll: float = rng.randf()
-	if roll < COUNTERS[who]:
-		return 0.1
-	return 0.3 if roll < DODGES[who] else -1.0
+## The player's press at the attack that is coming (again for each round of a chain).
+func _answer(b: Battle, who: String) -> void:
+	if who == "masher":
+		b.stumble()
+		b.stumble()
+	if who == "masher" or rng.randf() >= TRIES[who]:
+		b.dodge(-1.0)
+		return
+	var gold: float = b.counter_window()
+	var blue: float = b.dodge_window()
+	# In a chain a dodge only gets out of it: they go on.
+	var aim: float = gold * 0.5 if rng.randf() < COUNTERS[who] or b.chain > 0 else (gold + blue) * 0.5
+	var at: float = rng.randfn(aim, TIMING[who])
+	# After the ring has closed is too late; far too early is a stumble.
+	if at > b.early_window():
+		b.stumble()
+	b.dodge(at if at >= 0.0 and at <= b.early_window() else -1.0)
 
 
 ## The titan a skilled player swaps in when a big move comes and the one in front has no answer (-1: none).

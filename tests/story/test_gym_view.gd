@@ -17,6 +17,8 @@ const MOST_TRIANGLES: int = 220000
 
 
 func run() -> void:
+	# Steers by the compass and checks what the high camera shows, so it opens with that one.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	place = GamePlaces.HEARTHFIELD
 	gym_id = GameGyms.FIRST
 	a_usual_room_is_framed_as_before()

@@ -17,6 +17,8 @@ var file: String
 
 
 func run() -> void:
+	# It checks how the high camera sees through buildings; the low one comes closer instead.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	router = GameRouter.of(root)
 	var checkout: String = ProjectSettings.globalize_path("res://").md5_text().substr(0, 12)
 	file = "user://tests/%s/place-return-save.json" % checkout
@@ -28,6 +30,7 @@ func run() -> void:
 	await a_spot_off_the_place_starts_at_home()
 	StoryPlace.force_on = false
 	await the_story_waits_for_the_travel_panel()
+	await left_while_someone_walks_up()
 	clear()
 
 
@@ -216,6 +219,28 @@ func the_story_waits_for_the_travel_panel() -> void:
 	await steps(2)
 	check(story.busy() == before, "and goes on after")
 	await leave()
+
+
+## Story Mode is left while someone is still on their way to the tamer: no one goes on walking or talking after it
+## (the check takes any error in the log for a failure).
+func left_while_someone_walks_up() -> void:
+	write(OLD)
+	StoryLife.in_scripts = true
+	await enter()
+	StoryLife.in_scripts = false
+	var story: StoryLife = screen().get_node("StoryLife") as StoryLife
+	for i: int in 300:
+		if is_instance_valid(story._comer):
+			break
+		await physics_frame
+	check(is_instance_valid(story._comer), "someone comes up to the tamer")
+	await steps(5)
+	# The router takes a scene out first and frees it a moment later: a physics step can fall in between.
+	var left: Node = current_scene
+	root.remove_child(left)
+	await steps(3)
+	left.free()
+	await router.go("menu")
 
 
 ## With only the first badge, Shellport is open and Cinder Hollow is closed: its button says so, and a

@@ -104,7 +104,7 @@ func throw_and_watch(fight: BattleScreen, throw: BallThrow, calm: float) -> Arra
 			"shown": throw.ball.visible, "foe": fight.foe_figure.visible, "swap_off": fight.swap_button.disabled, "foe_scale": fight.foe_figure.scale.x, "foe_y": fight.foe_figure.position.y,
 			"lit": lit_parts(fight.foe_figure), "in_picture": throw.ball.find_children("*", "MeshInstance3D", true, false).all(func(n: Node) -> bool: return (n as MeshInstance3D).layers != 0),
 			"shines": fight.foe_figure.has_meta(FxKit.SHINE), "puffs": throw._puffs, "told": throw._told,
-			"lens": fight.camera.fov, "ball_in_view": in_view(fight, throw.ball.position), "foe_in_view": in_view(fight, BattleScreen.FOE_AT + Vector3(0.0, 0.5, 0.0)),
+			"in_hand": throw.in_hand and fight._throw < BallThrow.FLY * BallThrow.WIND_UP, "lens": fight.camera.fov, "ball_in_view": in_view(fight, throw.ball.position), "foe_in_view": in_view(fight, BattleScreen.FOE_AT + Vector3(0.0, 0.5, 0.0)),
 			"domes": fight.fx.find_children("TakeIn*", "", true, false).size() + fight.fx.find_children("Breaks*", "", true, false).size(),
 			"says": fight.hud.plates[1].tag.word.text if fight.hud.plates[1].tag.visible else "",
 		})
@@ -126,7 +126,7 @@ func the_view(frames: Array) -> void:
 	var last: Dictionary = taking[-1]
 	check(last["lens"] < FightCamera.WIDE_FOV - 10.0, "the camera is close by the end of the take-in (lens %.1f)" % last["lens"])
 	check(frames.filter(func(f: Dictionary) -> bool: return f["stage"] == "rocking").back()["lens"] < last["lens"], "and closer at the last rock")
-	check(frames.filter(func(f: Dictionary) -> bool: return f["shown"] and f["stage"] in ["flying", "taking in", "dropping", "rocking", "caught"]).all(func(f: Dictionary) -> bool: return f["ball_in_view"]), "the ball is never off the screen")
+	check(frames.filter(func(f: Dictionary) -> bool: return f["shown"] and not f["in_hand"] and f["stage"] in ["flying", "taking in", "dropping", "rocking", "caught"]).all(func(f: Dictionary) -> bool: return f["ball_in_view"]), "the ball is never off the screen once it leaves the kid's hand (drawn back, the hand passes the edge of a narrow picture)")
 	check(taking.all(func(f: Dictionary) -> bool: return f["foe_in_view"]), "nor the titan as it is taken in")
 	check(frames.all(func(f: Dictionary) -> bool: return f["domes"] == 0), "no guard's dome lies over the ball")
 	for k: int in BattleScreen.ROCK_LINES.size():

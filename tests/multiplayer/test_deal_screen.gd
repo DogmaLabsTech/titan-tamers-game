@@ -17,6 +17,8 @@ var friend: LobbySession
 var friend_desk: DealDesk
 var friend_save: GameSave
 
+const LONG_HINT: String = "Brontosaurus Ben's game is too old for Nightdust Grovecolossus. Pick another titan!"
+
 
 func run() -> void:
 	MpTestKit.use_made_up_team(self)
@@ -227,6 +229,15 @@ func views_fit() -> void:
 	s.desk.offer(s.desk.party.fighters[0].uid)
 	await wait_frames(3)
 	await check_views_fit(s.trade_view, "trade view")
+	# The longest thing it says: a friend's game too old for a titan, with long names.
+	s.desk.hint = LONG_HINT
+	s._show_deal()
+	check(s.trade_status.text == LONG_HINT, "the trade view says whose game is too old")
+	s.desk.they_confirmed = true
+	s._show_deal()
+	check(s.trade_status.text == LONG_HINT, "also when the friend has pressed Confirm already")
+	s.desk.they_confirmed = false
+	await check_views_fit(s.trade_view, "trade view, a game too old")
 	s.desk.cancel()
 	await until(func() -> bool: return s.lobby_view.visible and friend_desk.stage == DealDesk.Stage.NONE)
 	friend_desk.ask(1, DealDesk.FIGHT)
@@ -234,6 +245,10 @@ func views_fit() -> void:
 	s.desk.answer(true)
 	await until(func() -> bool: return s.fight_view.visible)
 	await check_views_fit(s.fight_view, "fight view, picking")
+	s.desk.hint = LONG_HINT
+	s._show_deal()
+	check(s.fight_status.text == LONG_HINT, "the fight view says whose game is too old")
+	await check_views_fit(s.fight_view, "fight view, a game too old")
 	# The tallest the view gets while fighting: the lead with the most moves (the last such one: not
 	# the earlier fights' lead, so the move buttons must change), and a full log.
 	var most: Fighter = s.desk.party.team()[0]

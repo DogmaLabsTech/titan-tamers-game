@@ -89,6 +89,9 @@ static func make(growth: Dictionary, titans: GameTitans, feet: Vector3, camera: 
 	var to: GameTitans.Titan = titans.get_titan(str(growth["to"]))
 	scene.evolving = from != null and to != null and from.id != to.id
 	var fighter: Fighter = growth["fighter"]
+	if fighter.species.dark:
+		from = titans.dark_of(from.id) if from != null else null
+		to = titans.dark_of(to.id) if to != null else null
 	var who: String = fighter.nickname if not fighter.nickname.is_empty() else (from.name if from != null else fighter.title())
 	if scene.evolving:
 		scene.title = "%s evolved into %s!" % [who, to.name]

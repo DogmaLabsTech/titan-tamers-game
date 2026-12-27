@@ -27,6 +27,7 @@ func run() -> void:
 	await one_lean_goes_on_from_another()
 	await a_dodge_stays_in_the_picture()
 	await a_flash_is_gentle_and_words_stay_on_the_screen()
+	await rising_words_all_go_when_hushed()
 
 
 func same(got: Variant, want: Variant, what: String) -> void:
@@ -406,4 +407,20 @@ func a_flash_is_gentle_and_words_stay_on_the_screen() -> void:
 		var word: Label = screen.slam("SUPER!", Color.GOLD, Vector2(x, 300.0), 80)
 		check(word.position.x >= 0.0 and word.position.x + word.size.x <= wide, "a word at %d is not cut off" % int(x))
 	screen.queue_free()
+	await process_frame
+
+
+## Two numbers may be rising at once (the second gets another name): the next move sends both away.
+func rising_words_all_go_when_hushed() -> void:
+	await stage()
+	var words: Array[Label3D] = [fx.rise(Vector3.ZERO, "12", Color.WHITE), fx.rise(Vector3.ONE, "Dodged!", Color.WHITE)]
+	fx.advance(0.1)
+	for word: Label3D in words:
+		check(word.visible, "'%s' rises" % word.text)
+	fx.hush()
+	fx.advance(0.1)
+	for word: Label3D in words:
+		check(not is_instance_valid(word) or not word.visible, "hushed, it is gone and does not come back")
+	fx.finish_all()
+	fx.queue_free()
 	await process_frame

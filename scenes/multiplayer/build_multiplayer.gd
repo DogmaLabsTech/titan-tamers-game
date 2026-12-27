@@ -14,6 +14,7 @@ const VIEW_BOTTOM: float = 24.0
 const WIDE_BUTTON: Vector2 = Vector2(360.0, 120.0)
 ## The scroll boxes the fighter lists sit in (the lists themselves are filled by the screen).
 const LIST_SIZE: Vector2 = Vector2(1180.0, 360.0)
+const STATUS_LINE: float = 48.0
 
 
 func _initialize() -> void:
@@ -182,7 +183,9 @@ func _trade_view() -> VBoxContainer:
 	heading.theme_type_variation = "HeadingLabel"
 	v.add_child(heading)
 	v.add_child(_label("GiveLabel", "Pick a titan to give"))
-	v.add_child(_scroll_list("GiveScroll", "GiveList", 3))
+	var give: ScrollContainer = _scroll_list("GiveScroll", "GiveList", 3)
+	give.custom_minimum_size.y -= STATUS_LINE  # Room for a second line of TradeStatus (DealDesk.TOO_OLD with long names).
+	v.add_child(give)
 	var get_card: PanelContainer = _card("GetCard")
 	get_card.custom_minimum_size.x = CARD_WIDTH * 2.0
 	get_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

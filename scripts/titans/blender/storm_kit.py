@@ -1,28 +1,28 @@
 """Parts and paint for the storm family: lightning bolts, crackling arcs, wind
-swirls, a twisting funnel band, cogs and curly locks. (Painted lightning veins in the skin read as
-marble or a map: Stormzilla wears st.arc bolts laid on its skin instead.)
+swirls, a twisting funnel band, cogs and curly locks. (Lightning veins painted all over a skin read as
+marble or a map. A few big jagged strokes with a glow round them do not: Stormzilla.)
 
 A storm builder imports both this file and titan_kit.py,
 `import titan_kit as k` and `import storm_kit as st`. Front faces -Y, +X is the titan's own left.
 
 What each part is for, and what makes it read as itself and not as balls and sticks:
-- bolt(): a cartoon lightning bolt, the zigzag of the cards (Sparkit's whiskers, Zaplet's trail): a
+- bolt(): a cartoon lightning bolt, the zigzag of the cards (Zaplet's trail, Voltjaw's mouth): a
   flat solid ribbon with sharp corners, wide at its root and coming to a point, in two nested layers
   (a deep yellow outside, a pale hot core narrower but thicker across, so it shows on both faces and
   no faces lie on each other). A round tube along a zigzag reads as a bent stick; a flat one with
   width reads as a bolt.
 - arc(): a crackle of electricity: a thin glowing jagged tube, many short kinks, pointed at both ends.
-- swirl(): a wind curl (Gustling's): a flat ribbon wound into a spiral, light blue, with a yellow stripe
+- swirl(): a wind curl (Galeforce's): a flat ribbon wound into a spiral, light blue, with a yellow stripe
   down its middle the same nesting way as the bolt.
 - helix_band(): a streak wound round a funnel (Galeforce's tornado bands).
 - wind_blade(): a thick blade of wind peeling off a funnel to a point (Galeforce's layered wisps).
 - cog(): a small toothed wheel (the gears caught up in Galeforce's wind).
-- shell_plate(): a glossy armour plate hugging the skin (Voltjaw's): a thick curved slab with a
+- shell_plate(): a glossy armour plate hugging the skin (for plates that are part of the skin, as smooth
+  fields, see build_voltjaw.py): a thick curved slab with a
   rounded outline and softened edges, its underside sunk into the skin, riding one bone rigidly. Paint
   on the skin reads as a striped dog; plates standing off it read as armour. on_plate() bends a flat
   part (a bolt) onto a plate's curved top.
-- locks(): curly fur locks round a ring, grown in the sculpt (Sparkit's ruff and tail plume, Voltjaw's
-  tail): plain spikes read as thorns and round blobs melt away in the smoothing.
+- locks(): curly fur locks round a ring, grown in the sculpt (a ruff, a tail plume): plain spikes read as thorns and round blobs melt away in the smoothing.
 """
 
 import math
@@ -286,7 +286,7 @@ def shell_plate(bvh, inside, aim, across, half: tuple, thick: float, sink: float
     stands `thick` out (its rim lower, so the edge reads rounded) and its underside `sink` under the
     skin, so it never floats and its edge never shows a gap. The outline is a rounded rectangle
     (`roundness`: 2 an ellipse, higher squarer). Returns (bmesh, the top's grid point at (nu // 2, nv // 2), normal there): the middle only
-    when both grid counts are even (an odd count puts it one row off; Voltjaw's bolts sit there)."""
+    when both grid counts are even (an odd count puts it one row off)."""
     aim = Vector(aim).normalized()
     u = (Vector(across) - aim * aim.dot(Vector(across))).normalized()
     v = aim.cross(u).normalized()

@@ -1,13 +1,14 @@
 class_name WildLife
 extends Node3D
 ## Wild titans in the wild area: a few you can see wandering, and tall grass that rustles now and
-## then with one hiding in it. Walking into either meets it (`met`): a wanderer turns to the tamer
+## then with one hiding in it. At night the dust falls on one of the wanderers and it turns dark (NightDust), and some of
+## those in the grass are dark; by day the dust is gone. Walking into either meets it (`met`): a wanderer turns to the tamer
 ## and hops, a hidden one leaps out of the grass at the tamer, then the fight starts. Riding the
 ## bike slips past them. Added to Story Mode's World by BattleLife for Hearthfield's wild area
 ## (WildLayout); another place's (PlaceArea) sets `place` and its own homes, titans, levels and grass
 ## before it enters the tree, on flat ground.
 
-## The tamer walked into a wild titan: its species and level; `surprise` when it was in the grass.
+## The tamer walked into a wild titan: its species (a dark one's with GameTitans.DARK_MARK) and level; `surprise` when it was in the grass.
 signal met(species: String, level: int, surprise: bool)
 
 ## Where wanderers make their homes (x, z): open ground off the path, clear of the water, rocks,
@@ -36,7 +37,7 @@ const GOAL_TRIES: int = 8
 const SLOPE_SPAN: float = 0.35
 const TALL: float = 1.2
 ## How near (m, on the floor) starts a fight, for a tamer standing still: a moving tamer meets it
-## further off by the way it needs to stop (it is held still from then on, and brakes over that way).
+## further off by the way it needs to stop (it is startled, held still from then on, and brakes over that way).
 ## A hidden titan leaps out at a tamer coming near its grass, so it starts further off.
 const TOUCH_WANDERER: float = 1.1
 const TOUCH_GRASS: float = 2.0
@@ -90,6 +91,8 @@ var rng := RandomNumberGenerator.new()
 ## speed) are worked out the first time it walks: -1 until then.
 var wanderers: Array[Dictionary] = []
 var rustle: Node3D
+## Seconds until the night's dust falls on a wanderer, while none of them is dark.
+var _dust_wait: float = NightDust.FIRST
 ## The titan meeting the tamer now: {node, species, level, surprise, time, from, to}; empty when none.
 var meeting: Dictionary = {}
 var _rustle_left: float = 0.0
@@ -145,6 +148,8 @@ func grass_patches() -> Array[Array]:
 
 ## A level for a titan met here: a wanderer's or one in the grass (a rare one's: rare_levels).
 func level_for(in_grass: bool, species: String = "") -> int:
+	if species.ends_with(GameTitans.DARK_MARK):
+		return mini(level_for(in_grass, species.trim_suffix(GameTitans.DARK_MARK)) + NightDust.LEVELS_UP, BattleRules.MAX_LEVEL)
 	if rare.has(species) and rare_levels != Vector2i.ZERO:
 		return rng.randi_range(rare_levels.x, rare_levels.y)
 	if levels != Vector2i.ZERO:
@@ -167,8 +172,8 @@ func _spawn() -> void:
 
 
 ## A wanderer of `species` living at `home` (x, z), standing there now: its entry in wanderers.
-func place_wanderer(species: String, home: Vector2, level: int = 0) -> Dictionary:
-	var figure: TitanFigure = TitanFigure.make(titans.get_titan(species), TALL)
+func place_wanderer(species: String, home: Vector2, level: int = 0, tall: float = TALL) -> Dictionary:
+	var figure: TitanFigure = TitanFigure.make(titans.get_titan(species), tall)
 	figure.name = "Wild%d" % _made
 	_made += 1
 	figure.face_camera()
@@ -179,16 +184,100 @@ func place_wanderer(species: String, home: Vector2, level: int = 0) -> Dictionar
 		"node": figure, "species": species,
 		"level": level if level > 0 else level_for(false, species),
 		"home": home, "goal": home, "wait": rng.randf_range(0.5, 2.5), "yaw": rng.randf() * TAU,
-		"speed": -1.0, "rate": 1.0,
+		"speed": -1.0, "rate": 1.0, "reach": TOUCH_WANDERER * maxf(tall / TALL, 1.0),
 	}
 	wanderers.append(w)
 	_stand(w, home)
 	return w
 
 
+## The World's day (null: none, as in a test of its own).
+func _day() -> DayCycle:
+	return tamer.get_parent().get_node_or_null("DayCycle") as DayCycle if tamer != null and tamer.get_parent() != null else null
+
+
+## Night enough for the dark titans. (In a room the light is a day's: nobody is in the wild then.)
+func is_dark_out() -> bool:
+	var day: DayCycle = _day()
+	return day != null and day.night() >= NightDust.FROM
+
+
+## The kinds living here that the night turns dark.
+func dark_kinds() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(titans_here().filter(func(id: String) -> bool: return NightDust.KINDS.has(id)))
+	return out
+
+
+static func is_dark(w: Dictionary) -> bool:
+	return str(w["species"]).ends_with(GameTitans.DARK_MARK)
+
+
+## At night one wanderer is always a dark one: the dust falls on it a moment after nightfall, and on another a while after
+## the last one was met. At daybreak it blows off again.
+func _dust(delta: float) -> void:
+	if tamer == null or tamer.indoors or not meeting.is_empty():
+		return
+	var dark: Array[Dictionary] = []
+	dark.assign(wanderers.filter(is_dark))
+	if not is_dark_out():
+		_dust_wait = NightDust.FIRST
+		for w: Dictionary in dark:
+			w["level"] = maxi(1, int(w["level"]) - NightDust.LEVELS_UP)
+			_turn_into(w, str(w["species"]).trim_suffix(GameTitans.DARK_MARK))
+		return
+	if not dark.is_empty():
+		_dust_wait = NightDust.NEXT
+		return
+	_dust_wait -= delta
+	if _dust_wait > 0.0 or wanderers.is_empty():
+		return
+	var kinds: Array[String] = dark_kinds()
+	if kinds.is_empty():
+		return
+	# One that is of such a kind already, else the one furthest from the tamer becomes one.
+	var chosen: Dictionary = {}
+	for w: Dictionary in wanderers:
+		if kinds.has(w["species"]):
+			chosen = w
+	if chosen.is_empty():
+		# (Never a rare one, and never one that was put here, as a place's guardian: it would be gone.)
+		for w: Dictionary in wanderers:
+			if titans_here().has(w["species"]) and not rare.has(w["species"]) and (chosen.is_empty() or _from_tamer(w) > _from_tamer(chosen)):
+				chosen = w
+		if chosen.is_empty():
+			return
+		chosen["species"] = kinds[rng.randi() % kinds.size()]
+	chosen["level"] = mini(int(chosen["level"]) + NightDust.LEVELS_UP, BattleRules.MAX_LEVEL)
+	_turn_into(chosen, str(chosen["species"]) + GameTitans.DARK_MARK)
+
+
+func _from_tamer(w: Dictionary) -> float:
+	return (w["node"] as Node3D).position.distance_to(tamer.global_position)
+
+
+## Wanderer `w` is `species` from now on, where it stands, in a cloud of dust.
+func _turn_into(w: Dictionary, species: String) -> void:
+	var old: TitanFigure = w["node"]
+	var figure: TitanFigure = TitanFigure.make(titans.get_titan(species), TALL)
+	var own_name: StringName = old.name
+	remove_child(old)
+	old.queue_free()
+	figure.name = own_name
+	figure.face_camera()
+	figure.stand_on_ground(false)
+	add_child(figure)
+	_light(figure)
+	w["node"] = figure
+	w["species"] = species
+	w["speed"] = -1.0
+	_stand(w, Vector2(old.position.x, old.position.z))
+	DustCloud.burst(self, figure.position, TALL)
+
+
 ## The hour's light on a titan that has just come (DayCycle; a kind not here before would stand in noon's light at night).
 func _light(figure: TitanFigure) -> void:
-	var day: DayCycle = tamer.get_parent().get_node_or_null("DayCycle") as DayCycle if tamer != null and tamer.get_parent() != null else null
+	var day: DayCycle = _day()
 	if day != null:
 		day.light_newcomer(figure)
 
@@ -255,15 +344,13 @@ func _can_meet() -> bool:
 
 
 ## True when the tamer is within `reach` of `at` (on the floor), or will be by the time it stops:
-## held from now, it brakes to a stop over at most its speed / Tamer.STOP_BRAKE (its slowest brake,
-## letting go at a run). A walking tamer brakes harder, so the meeting starts a little further out
-## than it needs to and the tamer stops a little short of `reach`.
+## held from now and startled, it brakes to a stop over its speed / Tamer.STARTLE_BRAKE.
 func _near(at: Vector3, reach: float) -> bool:
 	var feet: Vector3 = tamer.global_position
 	var gap := Vector2(at.x - feet.x, at.z - feet.z)
 	var moving := Vector2(tamer.velocity.x, tamer.velocity.z)
 	var closing: float = maxf(0.0, moving.dot(gap.normalized())) if gap.length() > 0.01 else 0.0
-	return gap.length() <= reach + closing / Tamer.STOP_BRAKE
+	return gap.length() <= reach + closing / Tamer.STARTLE_BRAKE
 
 
 func _feet() -> Vector2:
@@ -274,6 +361,7 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	_calm = maxf(0.0, _calm - delta) if tamer != null and not tamer.held else _calm
 	_wander(delta)
+	_dust(delta)
 	_grass(delta)
 	if not meeting.is_empty():
 		_meet(delta)
@@ -282,12 +370,15 @@ func _physics_process(delta: float) -> void:
 		return
 	for i: int in wanderers.size():
 		var w: Dictionary = wanderers[i]
-		if _near((w["node"] as Node3D).position, TOUCH_WANDERER):
+		if _near((w["node"] as Node3D).position, w["reach"]):
 			wanderers.remove_at(i)
 			_start_meeting(w, false)
 			return
 	if rustle.visible and _near(rustle.position, TOUCH_GRASS):
 		var species: String = pick_species()
+		var dark: Array[String] = dark_kinds()
+		if is_dark_out() and not dark.is_empty() and rng.randf() < NightDust.SHARE:
+			species = dark[rng.randi() % dark.size()] + GameTitans.DARK_MARK
 		var figure: TitanFigure = TitanFigure.make(titans.get_titan(species), TALL)
 		figure.name = "Leaper"
 		figure.face_camera()
@@ -308,6 +399,8 @@ func _start_meeting(w: Dictionary, surprise: bool) -> void:
 	tamer.held = true
 	tamer.held_push = Vector2.ZERO
 	var node: TitanFigure = w["node"]
+	tamer.act(Tamer.STARTLE)
+	tamer.turn_to(node.global_position)
 	node.walk(false)
 	var from := Vector2(node.position.x, node.position.z)
 	meeting = {

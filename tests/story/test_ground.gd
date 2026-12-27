@@ -17,6 +17,8 @@ const ALONG_SLOPE: float = 0.995
 
 
 func run() -> void:
+	# Opens with the high camera: what it checks is that camera's, or it walks by its fixed north.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	if not await open_story():
 		return
 	path_edge_wanders_and_paths_read()

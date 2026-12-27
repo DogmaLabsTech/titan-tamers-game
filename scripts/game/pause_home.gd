@@ -5,7 +5,7 @@ extends HBoxContainer
 ## on a patch of grass, where the tamer is, what to do next, and the five badges.
 
 const LINES: Dictionary[String, String] = {
-	"Dex": "Every titan there is", "Binder": "The cards you own", "Settings": "Sound and buttons",
+	"Dex": "Where your titans live", "Binder": "The cards you own", "Settings": "Sound and buttons",
 	"MainMenu": "Your game is saved",
 }
 const PICTURES: Dictionary[String, String] = {

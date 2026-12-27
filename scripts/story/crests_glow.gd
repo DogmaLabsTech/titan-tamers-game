@@ -14,6 +14,10 @@ const SECONDS: float = 4.0
 const RING: float = 2.4
 const RISE: float = 4.0
 const BALL: float = 0.35
+## The low camera stands close behind the tamer: a smaller, lower ring, so all five are in its picture.
+const LOW_RING: float = 1.3
+const LOW_RISE: float = 2.3
+const LOW_BALL: float = 0.2
 ## When the flash starts and how long it takes (s).
 const FLASH_AT: float = 2.6
 const FLASH_TIME: float = 0.8
@@ -22,6 +26,9 @@ var balls: Array[MeshInstance3D] = []
 var lights: Array[OmniLight3D] = []
 var flash: ColorRect
 var time: float = 0.0
+var ring: float = RING
+var rise: float = RISE
+var size: float = BALL
 var _done: bool = false
 
 
@@ -33,6 +40,11 @@ static func make(camera: FollowCamera) -> CrestsGlow:
 	if camera.target != null:
 		middle = camera.target.global_position
 	glow.position = middle
+	if camera.rig != null:
+		glow.ring = LOW_RING
+		glow.rise = LOW_RISE
+		glow.size = LOW_BALL
+		camera.rig.look_level()
 	glow._build()
 	return glow
 
@@ -43,8 +55,8 @@ func _build() -> void:
 		var ball := MeshInstance3D.new()
 		ball.name = "Crest%d" % (i + 1)
 		var shape := SphereMesh.new()
-		shape.radius = BALL
-		shape.height = BALL * 2.0
+		shape.radius = size
+		shape.height = size * 2.0
 		ball.mesh = shape
 		var shine := StandardMaterial3D.new()
 		shine.albedo_color = colour
@@ -80,8 +92,8 @@ func _pose() -> void:
 	var eased: float = ease(share, -2.0)
 	for i: int in balls.size():
 		var angle: float = TAU * float(i) / float(balls.size()) + eased * PI
-		var reach: float = lerpf(RING * 1.6, RING, eased)
-		balls[i].position = Vector3(cos(angle) * reach, lerpf(0.4, RISE, eased), sin(angle) * reach)
+		var reach: float = lerpf(ring * 1.6, ring, eased)
+		balls[i].position = Vector3(cos(angle) * reach, lerpf(0.4, rise, eased), sin(angle) * reach)
 		lights[i].light_energy = 2.5 * eased
 	var into: float = (time - FLASH_AT) / FLASH_TIME
 	flash.color.a = clampf(1.0 - absf(into * 2.0 - 1.0), 0.0, 1.0) * 0.85 if into > 0.0 and into < 1.0 else 0.0

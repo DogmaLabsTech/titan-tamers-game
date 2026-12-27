@@ -8,13 +8,14 @@ extends EditorScenePostImport
 ## which Godot reads as white), so the texture shows as it is.
 ## A titan's hard parts (eyes, flames, claws, plates) can carry vertex colours too,
 ## times their material's colour (titan_kit.py, PART_PAINT): switched on wherever a surface has them.
-## The painted flames are unshaded, so they glow in any scene that shows a titan without the toon shader;
+## The painted flames and the fires are unshaded, so they glow in any scene that shows a titan without the toon shader;
 ## LookToon gives them their own glow.
 ## Godot writes a fresh .glb.import with no import script: set it for each new titan (the titan test
 ## fails on an unpainted body).
 
 const BODY_MATERIAL: String = "M_Body"
 const FLAME_MATERIAL: String = "M_FlamePaint"
+const FIRE_MATERIAL: String = "M_BurningFire"  # the start of it (fire_kit.py: FIRE)
 
 
 func _post_import(scene: Node) -> Object:
@@ -32,7 +33,7 @@ func _post_import(scene: Node) -> Object:
 				painted += 1
 			elif mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR:
 				mat.vertex_color_use_as_albedo = true
-			if mat.resource_name == FLAME_MATERIAL:
+			if mat.resource_name == FLAME_MATERIAL or mat.resource_name.begins_with(FIRE_MATERIAL):
 				mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	if painted == 0:
 		push_warning("titan_import: %s has no %s material to paint" % [get_source_file(), BODY_MATERIAL])

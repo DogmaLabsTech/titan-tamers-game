@@ -472,6 +472,8 @@ func _show_trade() -> void:
 		trade_status.text = "Both said yes! Swapping..."
 	elif desk.i_confirmed:
 		trade_status.text = "Waiting for %s to press Confirm..." % desk.partner_name
+	elif not desk.hint.is_empty():
+		trade_status.text = desk.hint
 	elif desk.they_confirmed:
 		trade_status.text = "%s pressed Confirm. Your turn!" % desk.partner_name
 	elif desk.my_offer.is_empty():
@@ -493,7 +495,7 @@ func _show_fight() -> void:
 	fight_done_button.visible = stage == DealDesk.Stage.OVER
 	match stage:
 		DealDesk.Stage.FIGHT_PICK:
-			fight_status.text = "Pick who fights for you."
+			fight_status.text = "Pick who fights for you." if desk.hint.is_empty() else desk.hint
 			give_up_button.text = "Stop"
 		DealDesk.Stage.FIGHT_WAIT:
 			fight_status.text = "Waiting for %s to pick..." % desk.partner_name

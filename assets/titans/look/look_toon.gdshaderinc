@@ -1,5 +1,5 @@
-// The toon shading itself (docs/art-style.md, "Toon shading"), shared by look_toon.gdshader (every
-// person and titan), look_toon_lod.gdshader (the trees' trunks, which also blend from their near
+// The toon shading itself (docs/art-style.md, "Toon shading"), shared by look_toon.gdshader (every person and
+// prop), look_toon_titan.gdshader (a titan's own model: LOOK_TITAN, look_titan.gdshaderinc), look_toon_lod.gdshader (the trees' trunks, which also blend from their near
 // to their far model by distance: LOOK_LOD, look_lod.gdshaderinc) and look_toon_faded.gdshader (a
 // faded copy: LOOK_FADED, `alpha` the share of its pixels drawn; Story Mode's props fading out of the tamer's way).
 #ifdef LOOK_FADED
@@ -14,7 +14,12 @@ varying flat float lod_fade;
 #endif
 
 #include "res://assets/titans/look/look_space.gdshaderinc"
+#ifdef LOOK_TITAN
 #include "res://assets/titans/look/look_titan.gdshaderinc"
+#endif
+#ifdef LOOK_DUST
+#include "res://assets/titans/look/look_dust.gdshaderinc"
+#endif
 
 uniform sampler2D albedo_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 // The original material's UV scale and offset (StandardMaterial3D uv1_scale, uv1_offset), for tiling.
@@ -69,9 +74,13 @@ uniform vec3 back_way = vec3(0.0, 0.31, -0.95);
 uniform float shine : hint_range(0.0, 1.0) = 0.0;
 
 void vertex() {
+#ifdef LOOK_TITAN
+	// Only here: a shader that moves its points gets a shadow pass of its own, which every prop and person would pay for.
+	spot = VERTEX;
 	if (blink + flame > 0.0) {
 		VERTEX = titan_move(VERTEX, BINORMAL, UV, TIME);
 	}
+#endif
 	UV = UV * uv_scale.xy + uv_offset.xy;
 #ifdef LOOK_LOD
 	float share = lod_share((MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz, CAMERA_POSITION_WORLD);
@@ -98,14 +107,34 @@ void fragment() {
 	paint.a *= albedo_colour.a;
 	if (use_vertex_colour) {
 		vec4 tint = COLOR;
+#ifdef LOOK_TITAN
+		// At a half covered pixel (MSAA) the paint is read beside its thin triangle, where it runs on past black or white.
+		tint = clamp(tint, 0.0, 1.0);
+#endif
 		if (vertex_colour_srgb) {
 			tint.rgb = mix(tint.rgb / 12.92, pow((tint.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, tint.rgb));
 		}
 		paint *= tint;
 	}
-	if (titan > 0.0) {
-		paint.rgb = titan_paint(paint.rgb, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), UV, TIME);
+#ifdef LOOK_TITAN
+	made = titan_surface(UV);
+	paint.rgb = titan_paint(paint.rgb, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), UV, TIME);
+#endif
+#ifdef LOOK_DUST
+	float dust_edge = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float dust_up = clamp(dot(NORMAL, VIEW_MATRIX[1].xyz) * 0.5 + 0.5, 0.0, 1.0);
+	made.y *= 0.25;  // the halo in light fur is grey: under the dust hardly any of it is left
+	float drift = dust_drift(spot, UV, dust_up, TIME);
+	vec3 dust_shine;
+	if (eye > 0.5) {
+		paint.rgb = dust_eye(paint.rgb);
+		dust_shine = paint.rgb * 0.35;
+	} else {
+		vec3 burning = dust_fire(paint.rgb, UV.y);
+		paint.rgb = mix(dust_paint(paint.rgb, drift), burning, titan_fire(UV.y));
+		dust_shine = dust_glow(UV, drift, dust_edge, dust_up, TIME);
 	}
+#endif
 	ALBEDO = LOOK_OUT(paint.rgb);
 	if (use_normal_map) {
 		NORMAL_MAP = texture(normal_texture, UV).rgb;
@@ -114,26 +143,39 @@ void fragment() {
 	// The shade tone, always there; the sun's tone is added over it in light(). The glow's picture
 	// is read only by glowing parts (a uniform branch costs nothing).
 	float up = clamp(dot(NORMAL, VIEW_MATRIX[1].xyz) * 0.5 + 0.5, 0.0, 1.0);
-	vec3 glow = paint.rgb * LOOK_IN(shade_colour) * shade_level * shade_light * mix(shade_bounce, shade_sky, up);
-	if (titan > 0.0) {
-		glow = titan_shade(paint.rgb, NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz,
-			LOOK_IN(shade_colour) * shade_level, shade_light, UV);
+#ifdef LOOK_TITAN
+	float depths = 0.0;
+	if (made.z > 0.0) {
+		vec3 to_eye = normalize((vec4((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, 0.0) * MODEL_MATRIX).xyz);
+		depths = titan_depths(spot, to_eye, clamp(dot(NORMAL, VIEW), 0.0, 1.0), TIME);
 	}
+	vec3 glow = titan_shade(paint.rgb, NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz,
+		LOOK_IN(shade_colour) * shade_level, shade_light, UV, made, depths);
+#else
+	vec3 glow = paint.rgb * LOOK_IN(shade_colour) * shade_level * shade_light * mix(shade_bounce, shade_sky, up);
+#endif
 	if (back_light.r + back_light.g + back_light.b > 0.0) {
 		float back_ndl = dot(NORMAL, normalize((VIEW_MATRIX * vec4(back_way, 0.0)).xyz));
 		float back_lit = smoothstep(band_at - band_soft, band_at + band_soft, back_ndl);
 		float back_shape = mix(1.0, clamp(back_ndl * 0.5 + 0.5, 0.0, 1.0) * 1.3, form);
 		float back_outline = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		float back_rim = smoothstep(1.0 - rim_width, 1.0 - rim_width + 0.06, back_outline) * smoothstep(-0.2, 0.25, back_ndl);
-		if (titan > 0.0) {
-			back_lit = titan_lit(back_lit, back_ndl, 1.0, UV);
-			back_rim = titan_rim(back_outline, UV) * smoothstep(-0.2, 0.25, back_ndl);
-		}
+#ifdef LOOK_TITAN
+		back_lit = titan_lit(back_lit, back_ndl, 1.0, UV, made.y, 1.0);
+		back_rim = titan_rim(back_outline, UV) * smoothstep(-0.2, 0.25, back_ndl);
+#endif
 		glow += paint.rgb * back_light / PI * (back_lit * back_shape * lit_level + back_rim * rim_amount);
 	}
 	if (emission_energy > 0.0) {
+#ifdef LOOK_DUST
+		dust_shine += eye > 0.5 ? vec3(0.0) : dust_burn(LOOK_IN(texture(emission_texture, UV).rgb) * LOOK_IN(emission_colour) * emission_energy);
+#else
 		glow += LOOK_IN(texture(emission_texture, UV).rgb) * LOOK_IN(emission_colour) * emission_energy;
+#endif
 	}
+#ifdef LOOK_DUST
+	glow += dust_shine;
+#endif
 	EMISSION = LOOK_OUT(glow);
 }
 
@@ -144,12 +186,12 @@ void light() {
 	// also holds its distance falloff, which must stay smooth.
 	float shadow = LIGHT_IS_DIRECTIONAL ? mix(1.0, smoothstep(0.2, 0.8, ATTENUATION), cast_share) : ATTENUATION;
 	float lit = smoothstep(band_at - band_soft, band_at + band_soft, ndl) * shadow;
-	if (titan > 0.0) {
-		// softer on a round body
-		shadow = LIGHT_IS_DIRECTIONAL ? mix(1.0, smoothstep(0.12, 0.88, ATTENUATION), cast_share) : ATTENUATION;
-		lit = titan_lit(smoothstep(band_at - band_soft, band_at + band_soft, ndl) * shadow, ndl,
-			LIGHT_IS_DIRECTIONAL ? mix(0.55, 1.0, shadow) : shadow, UV);
-	}
+#ifdef LOOK_TITAN
+	// softer on a round body
+	shadow = LIGHT_IS_DIRECTIONAL ? mix(1.0, smoothstep(0.12, 0.88, ATTENUATION), cast_share) : ATTENUATION;
+	lit = titan_lit(smoothstep(band_at - band_soft, band_at + band_soft, ndl) * shadow, ndl,
+		LIGHT_IS_DIRECTIONAL ? mix(0.55, 1.0, shadow) : shadow, UV, made.y, shadow);
+#endif
 	vec3 light_colour = LIGHT_COLOR / PI;
 	float shape = mix(1.0, clamp(ndl * 0.5 + 0.5, 0.0, 1.0) * 1.3, form);
 	// The sun's tone, added over the shade tone.
@@ -157,11 +199,17 @@ void light() {
 	float edge = lit * (1.0 - smoothstep(band_at + band_soft, band_at + band_soft * 4.0, ndl));
 	DIFFUSE_LIGHT += light_colour * LOOK_IN(edge_colour) * edge * edge_amount;
 	float outline = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float rim = titan > 0.0 ? titan_rim(outline, UV) : smoothstep(1.0 - rim_width, 1.0 - rim_width + 0.06, outline);
+#ifdef LOOK_TITAN
+	float rim = titan_rim(outline, UV);
+#else
+	float rim = smoothstep(1.0 - rim_width, 1.0 - rim_width + 0.06, outline);
+#endif
 	DIFFUSE_LIGHT += light_colour * rim * smoothstep(-0.2, 0.25, ndl) * shadow * rim_amount;
-	if (gloss > 0.0) {
-		SPECULAR_LIGHT += light_colour * titan_spot(dot(NORMAL, normalize(LIGHT + VIEW))) * lit;
+#ifdef LOOK_TITAN
+	if (made.x > 0.0) {
+		SPECULAR_LIGHT += light_colour * titan_spot(dot(NORMAL, normalize(LIGHT + VIEW)), made.x) * lit;
 	}
+#endif
 	if (shine > 0.0) {
 		float nh = dot(NORMAL, normalize(LIGHT + VIEW));
 		SPECULAR_LIGHT += light_colour * smoothstep(0.93, 0.96, nh) * lit * shine;

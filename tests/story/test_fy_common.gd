@@ -73,6 +73,8 @@ func fading_never_blends() -> void:
 ## stands now (its hole follows the tamer), and its own materials come back after.
 func roofs_are_cut_away() -> void:
 	write(SAVE)
+	# Opens with the high camera: what it checks is that camera's, or it walks by its fixed north.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	await router.go("story")
 	await settle()
 	var screen: StoryScreen = current_scene as StoryScreen

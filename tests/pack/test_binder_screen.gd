@@ -25,6 +25,7 @@ func run() -> void:
 	await from_the_pause_menu()
 	await an_empty_and_a_full_binder()
 	await new_cards_are_marked_until_seen()
+	await a_tap_during_a_turn()
 	await over_the_shop_after_a_pack()
 
 
@@ -235,6 +236,7 @@ func by_touch_and_mouse() -> void:
 		check(focused() == null, "%s: and shows no ring (%s)" % [how, focused()])
 		await press.call(binder.prev_button)
 		check(binder.page == 0, "%s: and back" % how)
+		await wait_until(func() -> bool: return binder._turning == null, 3.0)
 		await press.call(binder.slot_at(0))
 		check(binder.is_big_open(), "%s: a card opens big" % how)
 		await press.call(binder.versions_box.get_child(0))
@@ -347,6 +349,24 @@ func new_cards_are_marked_until_seen() -> void:
 	var before: String = FileAccess.get_file_as_string(file)
 	await click(binder.next_button)
 	check(FileAccess.get_file_as_string(file) == before, "with nothing new, looking writes nothing")
+	unmount(binder)
+	clear_save(file)
+
+
+## A press while a page is still turning lays the page flat; it does not open a card that could not yet be seen.
+func a_tap_during_a_turn() -> void:
+	var file: String = save_file("binder-turn")
+	var later: String = packs[BinderBook.PER_PAGE]
+	write(file, '{"version": 1, "titans": [%s]}' % card_entry(later))
+	var binder: CardBinder = await mount(file)
+	binder.turn(1)
+	binder.slot_of(later).pressed.emit()
+	check(not binder.is_big_open(), "a press during the turn opens nothing")
+	check(binder.get_node_or_null("Leaf") == null or binder.get_node("Leaf").is_queued_for_deletion(), "and the page lies flat")
+	binder.slot_of(later).pressed.emit()
+	check(binder.is_big_open(), "the next press opens the card")
+	# (The buttons just made get their click on the next frame: not after they are gone.)
+	await wait_frames(2)
 	unmount(binder)
 	clear_save(file)
 

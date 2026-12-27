@@ -2,7 +2,7 @@ class_name Tamer
 extends CharacterBody3D
 ## The player's tamer. Walks or runs where the keys, controller or on-screen stick point, slides
 ## along walls, turns smoothly to face the way it goes, and rides a bike.
-## The camera looks north (-z) and never turns, so "up" on the stick is always north.
+## "Up" on the stick is the way the view looks (view_yaw): north (-z) while the camera never turns.
 ##
 ## Speed: a stick pushed a little walks (WALK_SPEED, a calm kid's pace), pushed all the way runs
 ## (SPEED). Keys run; Shift (or the controller's left shoulder) held walks. Its look ("Look/Model", made in Blender by
@@ -14,7 +14,8 @@ extends CharacterBody3D
 ## round now and then (idle_look). Each pair of moves cross-fades for its own time (fade()).
 ## On top of the moves (TamerPose): the upper body leans by how fast the tamer speeds up, slows
 ## down and turns; the head turns a little towards where it is about to go; on a slope each foot
-## reaches the ground under it (the hips drop for the lower one). A foot landing at a walk or run
+## reaches the ground under it (the hips drop for the lower one); it breathes, glances and its shirt swings (TamerLife),
+## and so does its hair (TamerHair). A foot landing at a walk or run
 ## sends footstep (StorySound and GroundMarks listen).
 ##
 ## The bike ("Look/Bike", Bike): B, the controller's Y or the touch RideButton gets on (a short
@@ -22,7 +23,7 @@ extends CharacterBody3D
 ## On the bike it is faster, steers more slowly, always rolls the way it faces, leans into turns,
 ## its wheels turn at ground speed and the pedals, with the feet on them, turn with the wheels.
 ## It blocks with a longer shape ("BikeShape"); getting on is refused in a doorway or where that
-## shape would overlap something (ride_refused, and standing, a little hop on the spot).
+## shape would overlap something (ride_refused, and standing, the tamer shakes its head: NO).
 ##
 ## The body moves in physics steps (60 a second); screens draw at 60 or 120 frames a second. So
 ## what you see, the child node "Look", is drawn between the last two steps every frame. That keeps
@@ -75,6 +76,45 @@ const RIDE: StringName = &"ride"
 const RIDE_IDLE: StringName = &"ride_idle"
 const MOUNT: StringName = &"mount"
 const DISMOUNT: StringName = &"dismount"
+## The acts (tamer_acts.py): two ways to be bored, shoving at a wall, dropping, landing, and "the bike does not fit here".
+const STRETCH: StringName = &"stretch"
+const TAP: StringName = &"tap"
+const PUSH: StringName = &"push"
+const FALL: StringName = &"fall"
+const TOUCHDOWN: StringName = &"touchdown"
+const NO: StringName = &"no"
+## What the tamer does when it stands a while, one after the other.
+const BORED: Array[StringName] = [IDLE_LOOK, STRETCH, IDLE_LOOK, TAP]
+## What it does with people and things when it is asked to (act()).
+const NOD: StringName = &"nod"
+const TELL: StringName = &"tell"
+const WAVE: StringName = &"wave"
+const HOLD_UP: StringName = &"hold_up"
+const STARTLE: StringName = &"startle"
+const GIVE: StringName = &"give"
+const READ: StringName = &"read"
+const LOOK_MAP: StringName = &"look_map"
+const REACH: StringName = &"reach"
+## Glad with nothing to show for it (the fight's own jump for joy).
+const HOORAY: StringName = &"caught"
+## A small gesture or something to read (GESTURES) does not cut one of these short.
+const WEIGHTY: Array[StringName] = [HOLD_UP, HOORAY, STARTLE, GIVE]
+const GESTURES: Array[StringName] = [NOD, TELL, WAVE, READ, LOOK_MAP]
+## Turning to someone less than this far round (degrees), it just turns; further, it steps round (TURN).
+const TURN_TO_DEG: float = 50.0
+## No blink begins in these: they are over in a moment, and it would be all that is seen of the face.
+const WATCHFUL: Array[StringName] = [START, TURN, FALL, MOUNT, DISMOUNT, STARTLE]
+## It drops (FALL) after this many seconds without ground under it (a step or a bump is shorter), and bends its knees
+## when it lands again.
+const FALL_AFTER: float = 0.12
+## It shoves at what stands in its way after this many seconds of getting nowhere: something at least as high as the hands
+## (PUSH_HEIGHT; PUSH_HANDS to either side), no further off than they reach (PUSH_REACH), and nearly square ahead (the
+## cosine PUSH_SQUARE).
+const PUSH_AFTER: float = 0.35
+const PUSH_HEIGHT: float = 1.1
+const PUSH_REACH: float = 0.46
+const PUSH_HANDS: float = 0.17
+const PUSH_SQUARE: float = 0.8
 ## Metres of ground one walk cycle (two steps) covers, and one run cycle: WALK_STRIDE and
 ## RUN_STRIDE in build_tamer.py, measured from the motion capture at the kid's size (change both
 ## together; the build stops if the capture says otherwise, tests/story/test_tamer.gd fails on
@@ -99,22 +139,30 @@ const BLEND_TIME: float = 0.2
 ## (stopping, standing up from a look). The start always hands over to the walk (the run
 ## share is held at none while it plays), so "start>run" is only a fallback, never used in play.
 const FADES: Dictionary[String, float] = {
-	"idle>start": 0.05, "idle_look>start": 0.25, "turn>start": 0.12, "stop>start": 0.2,
+	"idle>start": 0.05, "idle_look>start": 0.25, "turn>start": 0.16, "stop>start": 0.2,
 	"start>walk": 0.0, "start>run": 0.06, "start>idle": 0.3, "start>turn": 0.15, "start>stop": 0.15,
-	"walk>idle": 0.3, "run>idle": 0.3, "walk>stop": 0.12, "run>stop": 0.12, "walk>turn": 0.15, "run>turn": 0.2,
+	"walk>idle": 0.3, "run>idle": 0.3, "walk>stop": 0.18, "run>stop": 0.18, "walk>turn": 0.15, "run>turn": 0.2,
 	"stop>idle": 0.25, "stop>turn": 0.18, "turn>idle": 0.2, "idle>turn": 0.12, "idle_look>turn": 0.2,
+	"idle>look_map": 0.3, "look_map>idle": 0.3, "idle>read": 0.3, "read>idle": 0.3,
 	"idle>idle_look": 0.3, "idle_look>idle": 0.4,
-	"ride>ride_idle": 0.35, "ride_idle>ride": 0.35, "mount>ride_idle": 0.12, "ride_idle>dismount": 0.15,
-	"ride>dismount": 0.25, "dismount>idle": 0.15, "idle>mount": 0.12,
+	"ride>ride_idle": 0.45, "ride_idle>ride": 0.35, "mount>ride_idle": 0.12, "mount>ride": 0.35, "ride_idle>dismount": 0.15,
+	"idle>stretch": 0.3, "stretch>idle": 0.3, "stretch>start": 0.25, "idle>tap": 0.3, "tap>idle": 0.3, "tap>start": 0.2,
+	"idle>push": 0.25, "push>idle": 0.3, "push>start": 0.2, "push>turn": 0.2,
+	"idle>fall": 0.10, "walk>fall": 0.10, "run>fall": 0.10, "start>fall": 0.10, "stop>fall": 0.10, "turn>fall": 0.10, "fall>touchdown": 0.06, "fall>start": 0.12, "touchdown>idle": 0.2,
+	"touchdown>start": 0.15, "idle>no": 0.12, "no>idle": 0.2,
+	"ride>dismount": 0.25, "dismount>idle": 0.15, "idle>mount": 0.09,
 }
 ## Pairs of moves whose arms ease over longer than the rest (seconds, "from>to"). Setting off while
 ## looking round, the hand comes down from shading the eyes into the walk's swing over this long
 ## rather than whipping down in the body's fade; setting off from standing, the quicker push-off
 ## (START_SPEED_UP) plays the start's first arm swing in a few frames, so its arms ease in too.
+## Coming to a stop at a walk, the arms swing out a little after the feet stand. Out of a turn on the spot the fists are
+## still half shut as the start begins: they open over this long. Off the bike, the arms come down from its grips; onto
+## it, they reach for them as softly.
 ## For these pairs _animate switches the Transition node at once (its fade is one time for every
 ## bone) and TamerPose eases the difference out instead: the legs over the pair's FADES time, the
 ## arms over this. A pair whose FADES time is 0 is not eased at all (it switches plainly).
-const ARM_FADES: Dictionary[String, float] = {"idle_look>start": 0.6, "idle>start": 0.25}
+const ARM_FADES: Dictionary[String, float] = {"idle_look>start": 0.6, "idle>start": 0.25, "turn>start": 0.3, "walk>idle": 0.55, "dismount>idle": 0.3, "idle>mount": 0.2}
 ## Where in its cycle the walk takes over from the start move, and the metres the start covers:
 ## START_PHASE and START_DISTANCE in build_tamer.py (change them together).
 const START_PHASE: float = 0.75
@@ -125,8 +173,25 @@ const START_DISTANCE: float = 0.7682
 const START_OVER: float = 1.1
 ## Pushing more than this far round from the way it faces (degrees) turns on the spot first.
 const TURN_FROM_DEG: float = 120.0
-## The turn on the spot lasts as long as its move (build_tamer.py TURN_FRAMES at 30 a second).
-const TURN_TIME: float = 0.5
+## The turn on the spot lasts as long as its move (build_tamer.py TURN_FRAMES at 30 a second). The body goes round eased, between
+## the shares TURN_BEGINS and TURN_ENDS of it: the clip's feet step round by the same numbers, so a planted one stays put.
+const TURN_TIME: float = 0.6
+const TURN_BEGINS: float = 0.04
+const TURN_ENDS: float = 0.86
+## Its three steps land at these shares of it (build_tamer.py TURN_OPENS, TURN_PASSES, TURN_CLOSES): the inside foot, the
+## outside one, the inside one again.
+const TURN_LANDS_1: float = 0.36
+const TURN_LANDS_2: float = 0.72
+const TURN_LANDS_3: float = 0.96
+## Pushing on, it sets off again this long (seconds) before the turn is over.
+const TURN_GOES: float = 0.16
+## A turn that begins while the last one still shows starts its move again, out of the pose it was in (seconds).
+const TURN_AGAIN: float = 0.12
+## Moving off at a run out of the turn, the start move takes over from it at this speed (metres a second), as far on as if it
+## had already gone START_GOT metres: it never stands between the two. The body leans PUSH_OFF_LEAN degrees into it.
+const START_TAKES_OVER: float = 0.3
+const START_GOT: float = 0.05
+const PUSH_OFF_LEAN: float = 11.0
 ## Letting go faster than this (metres a second) stops with the stop move, which lasts STOP_TIME
 ## (its frames in build_tamer.py at 30 a second). While it plays the body brakes at STOP_BRAKE a
 ## second (its speed falls as exp(-STOP_BRAKE * t)): the braking the build took out of the captured
@@ -134,6 +199,8 @@ const TURN_TIME: float = 0.5
 const STOP_FROM: float = 3.5
 const STOP_TIME: float = 0.933
 const STOP_BRAKE: float = 7.497
+## Startled at a run it stops this fast (per second), before its feet land from the jump.
+const STARTLE_BRAKE: float = 22.0
 ## Reversing faster than STOP_FROM first plants and brakes (the stop move, slowing at PLANT_BRAKE a
 ## second) until slower than TURN_BELOW, then turns: momentum, not an instant flip.
 const PLANT_BRAKE: float = 6.0
@@ -141,9 +208,9 @@ const TURN_BELOW: float = 1.5
 ## The upper body's lean on foot (degrees): LEAN_PER_ACCEL for each m/s² of speeding up (back when
 ## slowing), TURN_LEAN_SHARE of the lean a turn's sideways pull asks for, never more than
 ## MAX_BODY_LEAN; it follows at BODY_LEAN_RATE a second.
-const LEAN_PER_ACCEL: float = 0.8
+const LEAN_PER_ACCEL: float = 1.1
 const TURN_LEAN_SHARE: float = 0.4
-const MAX_BODY_LEAN: float = 10.0
+const MAX_BODY_LEAN: float = 14.0
 const BODY_LEAN_RATE: float = 8.0
 ## The head turns towards where the tamer is going, at most LOOK_AHEAD_MAX degrees, at LOOK_RATE.
 const LOOK_AHEAD_MAX: float = 40.0
@@ -175,6 +242,34 @@ const RIDE_STAND_BELOW: float = 0.15
 const MOUNT_TIME: float = 0.6
 ## How fast a stopped bike's crank is set to Bike.IDLE_CRANK (per second).
 const CRANK_SET_RATE: float = 8.0
+## But no faster than this (radians per second), or the feet would whirl.
+const CRANK_SET_MOST: float = 7.0
+## And stepping off, as fast as the body goes over into that move (per second).
+const CRANK_OFF_RATE: float = 14.0
+const CRANK_OFF_MOST: float = 7.0
+## Braking, the crank eases to there this fast (per second), never faster than the wheels would turn it.
+const CRANK_REST_RATE: float = 4.0
+## Riding, it stands on the pedals while it is this much (m/s) short of the speed it wants, and brakes on straight arms
+## while it is as much too fast; within HASTE_NEAR of the speed it wants it sits down. How fast it changes between them (per second).
+const HASTE_SPEED: float = 2.5
+const HASTE_NEAR: float = 0.6
+const HASTE_RATE: float = 5.0
+const BRAKE_RATE: float = 14.0
+const HASTE_DONE: float = 0.5
+## Braking at least this hard (a share of the whole pose) stops the feet; just easing off, they pedal on. Between the two
+## the crank slows.
+const FEET_STOP := Vector2(0.12, 0.5)
+## Speeding up, the bike rolls this far (degrees) to either side against the pedals.
+const HASTE_SWAY: float = 4.5
+## Braking tips the bike over its front wheel, as a spring: degrees for each m/s² of slowing, the most of it, the spring's
+## own swings a second and its damping, and the push (degrees a second) as a foot goes down, that it settles from.
+const DIP_PER_BRAKE: float = 0.16
+const DIP_MOST: float = 3.0
+const DIP_HZ: float = 1.9
+const DIP_DAMPING: float = 0.38
+const DIP_AT_STOP: float = 34.0
+## The nose this far up (degrees), the body is thrown all the way forward (TamerMoves.set_lurch()).
+const LURCH_DIP: float = 1.6
 ## Lean into a turn: this share of the lean a real bike needs, never more than MAX_LEAN degrees.
 const LEAN_SHARE: float = 0.5
 const MAX_LEAN: float = 14.0
@@ -183,6 +278,19 @@ const LEAN_RATE: float = 6.0
 const DOORWAY: float = 1.6
 ## Dust puffs at the feet from this share of a run.
 const DUST_FROM: float = 0.6
+## Landing after a drop puffs them for this long (seconds).
+const LANDING_DUST: float = 0.2
+## Braking from a run too, while the feet dig in.
+const BRAKING_DUST: float = 0.25
+## Where the puffs come from, ahead of the feet's middle (metres): behind the heels at a run, under the feet otherwise.
+const DUST_BEHIND: float = 0.24
+const DUST_UNDER: float = -0.06
+## Braking on the bike harder than this (_haste), the back wheel raises dust, this far behind the middle (metres).
+const DUST_SKID: float = 0.45
+const DUST_WHEEL: float = 0.55
+## See soften(): how soft the edge of the light is on the kid, and how warm.
+const SOFT_EDGE: float = 0.15
+const SOFT_BLUSH: float = 0.16
 ## The body's shadow comes from a copy of it that draws only the shadow, at a lighter level of
 ## detail (this lod_bias; the body on screen keeps its own). The body has 19.5k triangles,
 ## its copy draws about 5k of them at walking distance; at 0.5 it draws at most half, the soft shadow
@@ -205,6 +313,9 @@ var stick: TouchStick
 ## walks it through a doorway while the screen fades) and the bike button is ignored.
 var held: bool = false
 var held_push: Vector2 = Vector2.ZERO
+## Which way the player's view looks (radians, as rotation.y: 0 north): "up" on the stick walks that way
+## (FollowCamera sets it when its view turns; held_push stays the world's own way).
+var view_yaw: float = 0.0
 ## True inside a building: the bike stays outside, so getting on is refused.
 var indoors: bool = false
 ## Where the tamer starts, and goes back to after a fall.
@@ -229,17 +340,44 @@ var _riding: bool = false
 ## Braking to get off; once stopped, the dismount starts.
 var _getting_off: bool = false
 var _ride_asked: bool = false
-## Seconds left of getting on or off, of a turn on the spot, of a stop, of a look round.
+## Seconds left of getting on or off, of a turn on the spot, of a stop, of something to do while standing long (BORED).
 var _mount_left: float = 0.0
+var _mount_before: float = 0.0
 var _turn_left: float = 0.0
 var _turn_to: float = 0.0
+## Which way round (1 to the left, -1 to the right), and how much of the way it has gone (0 to 1).
+var _turn_way: float = 1.0
+var _turn_gone: float = 0.0
 var _stop_left: float = 0.0
-var _look_left: float = 0.0
+var _bored_left: float = 0.0
+var _bored_next: int = 0
+## The act asked for last (empty: none), seconds left of it (INF: until end_act()), and what it holds.
+var _act: StringName = &""
+## A turn on the spot has begun while the last one's move still showed.
+var _turns_again: bool = false
+var _act_left: float = 0.0
+var _act_gone: float = 0.0
+var _thing: TamerThing
+## The cloud of dust the bike pops out of, and goes away in.
+var _bike_puff: CPUParticles3D
+## Turning to someone without steps: where to (NAN: not).
+var _look_to: float = NAN
+## Seconds without ground, seconds of getting nowhere, and what is left of the landing.
+var _air_time: float = 0.0
+var _stuck_time: float = 0.0
+var _stuck_push: Vector2 = Vector2.ZERO
+## What it walked into is a wall to shove at.
+var _at_wall: bool = false
+var _touchdown_left: float = 0.0
+## How it pedals now (TamerMoves.set_haste()).
+var _haste: float = 0.0
+var _haste_before: float = 0.0
+var _haste_lead: float = 0.0
 var _idle_for: float = 0.0
 var _next_look: float = LOOK_EVERY
 var _rng := RandomNumberGenerator.new()
-## Seconds left of the little "no" hop when the bike does not fit (the turn move, on the spot).
-var _hop_left: float = 0.0
+## Seconds left of the "no" when the bike does not fit (NO).
+var _no_left: float = 0.0
 ## Braking before turning round at a run.
 var _planting: bool = false
 ## Metres covered since the start move began (drawn frames, like the gait's phase).
@@ -264,6 +402,9 @@ var _floor_steps: int = 0
 ## The speed on foot the player is asking for (metres a second).
 var _wanted_speed: float = 0.0
 var _pose: TamerPose
+var _life: TamerLife
+var _hair: TamerHair
+var _face: TamerFace
 ## The child nodes, looked up once (they are used every drawn frame).
 @onready var _look: Node3D = get_node("Look") as Node3D
 @onready var _bike: Bike = get_node("Look/Bike") as Bike
@@ -274,8 +415,11 @@ var _wheel_before: float = 0.0
 var _wheel_now: float = 0.0
 var _crank_before: float = Bike.IDLE_CRANK
 var _crank_now: float = Bike.IDLE_CRANK
-## Degrees the bike leans (positive to the left).
+## Degrees the bike leans (positive to the left) and dips over its front wheel, and how fast that changes.
 var _lean: float = 0.0
+var _dip: float = 0.0
+var _dip_before: float = 0.0
+var _dip_speed: float = 0.0
 
 
 func _ready() -> void:
@@ -287,7 +431,12 @@ func _ready() -> void:
 	_foot_ground_before = _foot_ground.duplicate()
 	_moves = TamerMoves.new(look().get_node("Model/AnimationPlayer") as AnimationPlayer)
 	_pose = TamerPose.new(look().find_child("Skeleton3D", true, false) as Skeleton3D)
-	_cheap_shadow(_pose.skeleton())
+	_life = TamerLife.new(_pose.skeleton())
+	_hair = TamerHair.new(_pose.skeleton())
+	_face = TamerFace.new(_pose.skeleton())
+	_thing = TamerThing.new(_pose.skeleton())
+	_bike_puff = Bike.puff(dust())
+	cheap_shadow(_pose.skeleton())
 	# The same look-round timings every run, so tests and videos repeat.
 	_rng.seed = LOOK_SEED
 	_next_look = _pick_look()
@@ -299,8 +448,22 @@ func look() -> Node3D:
 	return _look
 
 
+## A softer edge between light and shade on the kid than the style's crisp one (LookToon), as the titans have: a hard line across the
+## face reads as a stain. Call once its toon materials are on.
+static func soften(sk: Skeleton3D) -> void:
+	for node: Node in sk.get_children():
+		var body: MeshInstance3D = node as MeshInstance3D
+		if body == null or body.mesh == null:
+			continue
+		for i: int in body.mesh.get_surface_count():
+			var toon: ShaderMaterial = body.get_surface_override_material(i) as ShaderMaterial
+			if toon != null:
+				toon.set_shader_parameter(&"band_soft", SOFT_EDGE)
+				toon.set_shader_parameter(&"edge_amount", SOFT_BLUSH)
+
+
 ## Gives the skinned body a shadow-only copy at SHADOW_LOD_BIAS and stops it casting its own.
-func _cheap_shadow(sk: Skeleton3D) -> void:
+static func cheap_shadow(sk: Skeleton3D) -> void:
 	for node: Node in sk.get_children():
 		var body: MeshInstance3D = node as MeshInstance3D
 		if body == null or body.skin == null or body.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
@@ -325,12 +488,27 @@ func dust() -> CPUParticles3D:
 	return _dust
 
 
+## The breath, the glances and the shirt's swing on top of the moves.
+func life() -> TamerLife:
+	return _life
+
+
+func hair() -> TamerHair:
+	return _hair
+
+
+## The face that goes with the moves.
+func face() -> TamerFace:
+	return _face
+
+
 ## The model's moves (tests read the tree and the clips).
 func moves() -> TamerMoves:
 	return _moves
 
 
-## The move playing now: IDLE, IDLE_LOOK, START, WALK, RUN, TURN, STOP, RIDE, RIDE_IDLE, MOUNT or DISMOUNT.
+## The move playing now: IDLE, START, WALK, RUN, TURN, STOP, one of the acts (IDLE_LOOK, STRETCH, TAP, PUSH, FALL,
+## TOUCHDOWN, NO, and what act() plays: NOD to REACH, HOORAY), RIDE, RIDE_IDLE, MOUNT or DISMOUNT.
 func move() -> StringName:
 	return _move
 
@@ -409,8 +587,11 @@ func _process(delta: float) -> void:
 	var shown: Node3D = look()
 	shown.global_position = drawn_position()
 	# Leaning rolls the look about its forward axis (z), after it is turned to face its way.
-	shown.basis = Basis(Vector3.UP, drawn_yaw(fraction)) * Basis(Vector3.BACK, deg_to_rad(_lean))
 	var crank: float = drawn_crank_angle(fraction)
+	var haste: float = lerpf(_haste_before, _haste, fraction)
+	var dip: float = lerpf(_dip_before, _dip, fraction)
+	var sway: float = HASTE_SWAY * maxf(haste, 0.0) * sin(crank)
+	shown.basis = Basis(Vector3.UP, drawn_yaw(fraction)) * Basis(Vector3.BACK, deg_to_rad(_lean + sway)) * Basis(Vector3.RIGHT, deg_to_rad(-dip))
 	bike().turn_to(drawn_wheel_angle(fraction), crank)
 	if _move == WALK or _move == RUN:
 		var before: float = _phase
@@ -429,15 +610,31 @@ func _process(delta: float) -> void:
 		if _passed(_start_phase(went_before), _start_phase(_start_went), 0.5):
 			_step(RIGHT)
 	_moves.set_ride(fposmod(crank / TAU, 1.0))
+	_moves.set_haste(haste)
+	# The bike's nose comes up as it stands: that is when the body goes on.
+	_moves.set_lurch(-dip / LURCH_DIP if _move == RIDE_IDLE else 0.0)
 	if _move == MOUNT or _move == DISMOUNT:
-		# Only while it plays: fading out after getting off, it stays at the standing end.
-		var got: float = 1.0 - _mount_left / MOUNT_TIME
-		_moves.set_mount(1.0 - got if _move == DISMOUNT else got)
+		# Only while it plays: fading out after getting off, it stays at the standing end. Counted down in physics steps, but
+		# drawn in between them like the fade into it (else the two run by different clocks, and an arm jerks where they add up).
+		var got: float = 1.0 - lerpf(_mount_before, _mount_left, fraction) / MOUNT_TIME
+		var on: float = 1.0 - got if _move == DISMOUNT else got
+		_moves.set_mount(on)
+		bike().come_out(on)
+	else:
+		bike().come_out(1.0)
 	_moves.advance(delta)
 	_pose.carry_over(delta)
-	_pose.blink(delta)
+	_pose.shoulders()
+	_face.play(_state_of(_move))
+	_face.wander = _life.wandering()
+	_face.step(delta)
+	_pose.blink(delta, _face.shut(), _move in WATCHFUL or _face.holds_eyes())
 	_feel_ground()
 	_touch_up(delta)
+	if _move == _act:  # until then it waits, the thing not out yet
+		_thing.step(_move, _act_gone)
+	_life.step(delta, _run_share if _move == RUN or _move == WALK else 0.0, _move == IDLE or _move == RIDE_IDLE, _look_turn)
+	_hair.step(delta)
 
 
 ## Adds the lean, the look and the feet's reach to the ground on top of the pose the moves gave.
@@ -501,6 +698,9 @@ func _physics_process(delta: float) -> void:
 		_yaw_before = _yaw_now
 		_wheel_before = _wheel_now
 		_crank_before = _crank_now
+		_haste_before = _haste
+		_dip_before = _dip
+		_mount_before = _mount_left
 		_ground_speed = 0.0
 		_ride_asked = false
 		_animate(delta)
@@ -509,7 +709,7 @@ func _physics_process(delta: float) -> void:
 		_ride_asked = false
 		if not held:
 			_on_ride_pressed()
-	var push: Vector2 = held_push if held else StoryControls.walk_vector(stick.vector if stick != null else Vector2.ZERO)
+	var push: Vector2 = held_push if held else StoryControls.walk_vector(stick.vector if stick != null else Vector2.ZERO).rotated(-view_yaw)
 	_count_down(delta)
 	if _riding:
 		_ride(push, delta)
@@ -544,6 +744,7 @@ func _physics_process(delta: float) -> void:
 		run_to = 0.0
 	_run_share = move_toward(_run_share, run_to, RUN_BLEND_RATE * delta)
 	_turn_bike_parts(delta)
+	_feel_air_and_walls(delta, push)
 	_animate(delta)
 	_lean_into(delta, push)
 
@@ -563,6 +764,8 @@ func _lean_into(delta: float, push: Vector2) -> void:
 		# swing a hand hanging beside the thigh into it.
 		if _move == START and forward > 0.0:
 			forward = 0.0
+		if _wanted_speed > WALK_SPEED and _turn_left > 0.0:
+			forward = PUSH_OFF_LEAN * smoothstep(0.5, 0.8, 1.0 - _turn_left / TURN_TIME)
 		var yaw_rate: float = angle_difference(_yaw_before, _yaw_now) / delta
 		# Turning left (yaw growing) leans left, which is negative here.
 		side = clampf(-rad_to_deg(atan(_ground_speed * yaw_rate / GRAVITY)) * TURN_LEAN_SHARE, -MAX_BODY_LEAN, MAX_BODY_LEAN)
@@ -615,10 +818,25 @@ static func foot_tilt(normal: Vector3) -> Vector3:
 
 
 func _count_down(delta: float) -> void:
+	if _turn_left > 0.0:
+		_turn_steps(1.0 - _turn_left / TURN_TIME, 1.0 - maxf(_turn_left - delta, 0.0) / TURN_TIME)
 	_turn_left = maxf(_turn_left - delta, 0.0)
-	_hop_left = maxf(_hop_left - delta, 0.0)
 	_stop_left = maxf(_stop_left - delta, 0.0)
+	# An act waits its turn: it is over once it has been seen, not once something else has played in its place.
+	if _move == NO:
+		_no_left = maxf(_no_left - delta, 0.0)
+	if _move == TOUCHDOWN:
+		_touchdown_left = maxf(_touchdown_left - delta, 0.0)
+	if _move == _act and _act_left > 0.0:
+		_act_left = maxf(_act_left - delta, 0.0)
+		_act_gone += delta
+		if _act_left == 0.0:
+			end_act()
+	_mount_before = _mount_left
 	if _mount_left > 0.0:
+		var puffs_at: float = MOUNT_TIME * (Bike.PUFF_BACK if _getting_off else 1.0 - Bike.PUFF_AT)
+		if _mount_left > puffs_at and _mount_left - delta <= puffs_at:
+			_bike_puff.restart()
 		_mount_left = maxf(_mount_left - delta, 0.0)
 		if _mount_left == 0.0 and _getting_off:
 			_set_riding(false)
@@ -654,22 +872,21 @@ func _walk(push: Vector2, delta: float) -> void:
 			_stop_left = STOP_TIME
 	elif reversing:
 		# Right round: turn on the spot first.
-		_turn_left = TURN_TIME
-		_turn_to = aim
-		_stop_left = 0.0
-		_planting = false
+		_step_round(aim)
 	else:
 		_planting = false
 		if not pushing and _ground_speed >= STOP_FROM and is_on_floor():
 			_stop_left = STOP_TIME
 		elif pushing:
 			_stop_left = 0.0
-	var speed: float = 0.0 if _turn_left > 0.0 or _planting else foot_speed(push.length(), StoryControls.walk_held())
+	var speed: float = 0.0 if _turn_left > TURN_GOES or _planting else foot_speed(push.length(), StoryControls.walk_held())
 	_wanted_speed = speed if pushing else 0.0
 	var wanted: Vector3 = Vector3(push.x, 0.0, push.y).normalized() * speed if pushing and speed > 0.0 else Vector3.ZERO
 	var rate: float = ACCELERATION
 	if _planting:
 		rate = PLANT_BRAKE
+	elif _act == STARTLE and _act_left > 0.0 and not pushing:
+		rate = STARTLE_BRAKE
 	elif _stop_left > 0.0 and not pushing:
 		rate = STOP_BRAKE
 	elif wanted.length() > Vector2(velocity.x, velocity.z).length():
@@ -685,10 +902,20 @@ func _walk(push: Vector2, delta: float) -> void:
 	velocity.x = lerpf(velocity.x, wanted.x, blend)
 	velocity.z = lerpf(velocity.z, wanted.z, blend)
 	if _turn_left > 0.0:
-		# rotate_toward wraps angles, so this is the short way round (test_moves turns on a slant).
-		rotation.y = rotate_toward(rotation.y, _turn_to, PI / TURN_TIME * delta)
+		# The short way round (test_moves turns on a slant), but right behind it the way it has begun.
+		var left: float = angle_difference(rotation.y, _turn_to)
+		if absf(left) > PI - 0.1:
+			left = absf(left) * _turn_way
+		var gone: float = turned(1.0 - _turn_left / TURN_TIME)
+		rotation.y = wrapf(rotation.y + left * (gone - _turn_gone) / maxf(1.0 - _turn_gone, 0.0001), -PI, PI)
+		_turn_gone = gone
 	elif pushing and not _planting:
+		_look_to = NAN
 		rotation.y = lerp_angle(rotation.y, aim, 1.0 - exp(-TURN_RATE * delta))
+	elif not is_nan(_look_to):
+		rotation.y = lerp_angle(rotation.y, _look_to, 1.0 - exp(-TURN_RATE * delta))
+		if absf(angle_difference(rotation.y, _look_to)) < 0.005:
+			_look_to = NAN
 
 
 ## On the bike it rolls the way it faces and steers towards the push; getting off brakes first.
@@ -707,6 +934,15 @@ func _ride(push: Vector2, delta: float) -> void:
 		# Pushing against the way it rolls slows it while it swings round.
 		var along: float = forward.dot(Vector3(push.x, 0.0, push.y).normalized())
 		wanted = RIDE_SPEED * push.length() * clampf(0.5 + 0.5 * along, 0.35, 1.0)
+	var short: float = wanted - speed
+	var haste_to: float = clampf((maxf(short - HASTE_NEAR, 0.0) if short > 0.0 else short) / HASTE_SPEED, -1.0, 1.0) if _move == RIDE else 0.0
+	if haste_to < 0.0:  # sitting up again before it stands still, ready to put a foot down
+		haste_to *= smoothstep(HASTE_DONE, HASTE_SPEED * 0.7, speed)
+	# Eased twice, so the body starts to move as gently as it comes to rest.
+	var soft: float = 1.0 - exp(-2.0 * (BRAKE_RATE if haste_to < _haste and haste_to < 0.0 else HASTE_RATE) * delta)
+	_haste_lead = lerpf(_haste_lead, haste_to, soft)
+	_haste_before = _haste
+	_haste = lerpf(_haste, _haste_lead, soft)
 	var rate: float = RIDE_ACCELERATION if wanted > speed else RIDE_BRAKE
 	speed = lerpf(speed, wanted, 1.0 - exp(-rate * delta))
 	forward = Vector3(-sin(rotation.y), 0.0, -cos(rotation.y))
@@ -714,21 +950,23 @@ func _ride(push: Vector2, delta: float) -> void:
 	velocity.z = forward.z * speed
 	if _getting_off and _mount_left == 0.0 and _ground_speed < RIDE_STAND_BELOW and is_on_floor():
 		_mount_left = MOUNT_TIME
+		_mount_before = MOUNT_TIME
 
 
 func _on_ride_pressed() -> void:
-	if _mount_left > 0.0:
+	if _mount_left > 0.0 or _no_left > 0.0:
 		return
 	if _riding:
 		_getting_off = true
 	elif can_get_on():
 		_set_riding(true)
+		bike().come_out(0.0)
 		_mount_left = MOUNT_TIME
 	else:
-		# The bike does not fit here: standing, a little hop on the spot (the turn move, not
-		# turning) says no; on the move it just goes on.
+		# The bike does not fit here: standing, a shake of the head and the hand says no; on the move
+		# it just goes on.
 		if _ground_speed < WALK_FROM:
-			_hop_left = TURN_TIME
+			_no_left = _moves.length(NO)
 		ride_refused.emit()
 
 
@@ -760,7 +998,18 @@ func _set_riding(on: bool) -> void:
 	_crank_before = Bike.IDLE_CRANK
 	_crank_now = Bike.IDLE_CRANK
 	_lean = 0.0
+	_dip = 0.0
+	_dip_before = 0.0
+	_dip_speed = 0.0
 	_steer_rate = 0.0
+	_haste = 0.0
+	_haste_before = 0.0
+	_haste_lead = 0.0
+	_no_left = 0.0
+	_touchdown_left = 0.0
+	_turn_left = 0.0
+	_look_to = NAN
+	end_act()
 
 
 ## Wheels turn by the ground really covered; the crank with them while pedalling, else it is set
@@ -773,12 +1022,29 @@ func _turn_bike_parts(delta: float) -> void:
 		var travelled: float = Vector2(_step_now.x - _step_before.x, _step_now.z - _step_before.z).length()
 		_wheel_now += travelled / Bike.WHEEL_RADIUS
 		if _move == RIDE:
-			_crank_now += travelled / Bike.WHEEL_RADIUS / Bike.WHEEL_TURNS_PER_CRANK
+			var turn: float = travelled / Bike.WHEEL_RADIUS / Bike.WHEEL_TURNS_PER_CRANK
+			# Braking, the wheels roll on and the feet come to rest with the right pedal up, where it stops.
+			var rest: float = minf(turn, _crank_ahead() * CRANK_REST_RATE * delta)
+			_crank_now += lerpf(turn, rest, smoothstep(FEET_STOP.x, FEET_STOP.y, -_haste))
 			var yaw_rate: float = angle_difference(_yaw_before, _yaw_now) / delta
 			lean_to = clampf(rad_to_deg(atan(_ground_speed * yaw_rate / GRAVITY)) * LEAN_SHARE, -MAX_LEAN, MAX_LEAN)
+		elif _move == DISMOUNT:
+			# Stepping off, the pedals go the short way to where the move has the feet.
+			var most: float = CRANK_OFF_MOST * delta
+			_crank_now += clampf(angle_difference(_crank_now, Bike.IDLE_CRANK) * (1.0 - exp(-CRANK_OFF_RATE * delta)), -most, most)
 		else:
-			_crank_now = lerpf(_crank_now, _crank_now + _crank_ahead(), 1.0 - exp(-CRANK_SET_RATE * delta))
+			_crank_now += minf(_crank_ahead() * (1.0 - exp(-CRANK_SET_RATE * delta)), CRANK_SET_MOST * delta)
 	_lean = lerpf(_lean, lean_to, 1.0 - exp(-LEAN_RATE * delta))
+	_dip_bike(delta)
+
+
+## The bike's nose goes down as it brakes and comes back up, a little too far, as it stands.
+func _dip_bike(delta: float) -> void:
+	var brakes: float = maxf(_speed_before - _ground_speed, 0.0) / delta if _riding and _move == RIDE and is_on_floor() else 0.0
+	var w: float = TAU * DIP_HZ
+	_dip_speed += (w * w * (minf(brakes * DIP_PER_BRAKE, DIP_MOST) - _dip) - 2.0 * DIP_DAMPING * w * _dip_speed) * delta
+	_dip_before = _dip
+	_dip += _dip_speed * delta
 
 
 ## How far the crank still has to turn forward to Bike.IDLE_CRANK (a pedal never goes backwards
@@ -788,16 +1054,75 @@ func _crank_ahead() -> float:
 	return ahead - TAU if ahead > TAU - 0.05 else ahead
 
 
+## How long it has been without ground (landing after a drop bends the knees) and how long it has been walking into
+## something it can shove at.
+func _feel_air_and_walls(delta: float, push: Vector2) -> void:
+	if is_on_floor():
+		if _air_time > FALL_AFTER and not _riding:
+			_touchdown_left = _moves.length(TOUCHDOWN)
+		_air_time = 0.0
+	else:
+		_air_time += delta
+	var stuck: bool = not _riding and push.length() > 0.3 and _ground_speed < STAND_BELOW and _turn_left <= 0.0
+	# Another way pushed is another thing in the way.
+	if stuck and _stuck_time > 0.0 and absf(push.angle_to(_stuck_push)) > PI / 6.0:
+		_stuck_time = 0.0
+	if _stuck_time == 0.0:
+		_stuck_push = push
+	# Whether that is a wall is looked up once, as the time is up.
+	if stuck and _stuck_time <= PUSH_AFTER and _stuck_time + delta > PUSH_AFTER:
+		_at_wall = _wall_ahead()
+	_stuck_time = _stuck_time + delta if stuck else 0.0
+
+
+## True with something to lean on right in front: a wall that is really drawn, at hand height, within reach and square to
+## the way it faces, for both hands. What only blocks (the water's edge, a low counter's tall box) and people do not count.
+func _wall_ahead() -> bool:
+	if not is_on_wall():
+		return false
+	var ahead := Vector3(-sin(rotation.y), 0.0, -cos(rotation.y))
+	var from: Vector3 = global_position + Vector3(0.0, PUSH_HEIGHT, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, from + ahead * PUSH_REACH)
+	query.exclude = [get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty() or (hit.normal as Vector3).dot(-ahead) <= PUSH_SQUARE or hit.collider is StoryFigure:
+		return false
+	var aside: Vector3 = ahead.cross(Vector3.UP) * PUSH_HANDS
+	return _drawn_there(hit.collider as Node3D, from + aside, ahead) and _drawn_there(hit.collider as Node3D, from - aside, ahead)
+
+
+## Whether `body` draws something within PUSH_REACH of `from` the way `ahead`. (Asked once for each time the tamer walks
+## into something; a mesh keeps its triangles ready after the first time.)
+func _drawn_there(body: Node3D, from: Vector3, ahead: Vector3) -> bool:
+	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
+		var part: MeshInstance3D = node as MeshInstance3D
+		var into: Transform3D = part.global_transform.affine_inverse()
+		if part.mesh == null or not part.is_visible_in_tree() or not part.get_aabb().intersects_segment(into * from, into * (from + ahead * PUSH_REACH)):
+			continue
+		var triangles: TriangleMesh = part.mesh.generate_triangle_mesh()
+		if triangles != null and not triangles.intersect_segment(into * from, into * (from + ahead * PUSH_REACH)).is_empty():
+			return true
+	return false
+
+
 ## Picks the move for this step and shows it.
 func _animate(delta: float) -> void:
 	var before: StringName = _move
 	_move = _choose_move(delta)
-	if _move == before:
+	if _act_gone > 0.0 and _move != _act:
+		end_act()  # something else took its place (a turn, a wall, no room for the bike): what it held goes too
+	if before == RIDE and _move == RIDE_IDLE:
+		_dip_speed -= DIP_AT_STOP
+	if _move not in BORED:
+		_bored_left = 0.0
+	var again: bool = _turns_again and _move == TURN
+	_turns_again = false
+	if _move == before and not again:
 		_update_dust()
 		return
 	if _move == START:
-		_start_went = 0.0
-		_moves.set_start(0.0)
+		_start_went = START_GOT if before == TURN and _wanted_speed > WALK_SPEED else 0.0
+		_moves.set_start(_start_went / (START_DISTANCE * START_OVER))
 		# A start out of a stop let go early may still carry run share: it plays as a walk's step and
 		# hands over to the walk's stride (stride()), so the share starts again from none.
 		_run_share = 0.0
@@ -809,9 +1134,11 @@ func _animate(delta: float) -> void:
 	var seconds: float = fade(before, _move)
 	# Only with a body fade to carry the arms' along: without one the pair switches plainly.
 	var arm_seconds: float = ARM_FADES.get("%s>%s" % [before, _move], 0.0) if seconds > 0.0 else 0.0
-	if _moves.state() != _state_of(_move) and seconds > 0.0:
+	if again:
+		_pose.carry_from_last(TURN_AGAIN)
+	elif _moves.state() != _state_of(_move) and seconds > 0.0:
 		_pose.carry_from_last(seconds, arm_seconds)
-	_moves.show(_state_of(_move), 0.0 if arm_seconds > 0.0 else seconds)
+	_moves.show(_state_of(_move), 0.0 if arm_seconds > 0.0 else seconds, again)
 	_update_dust()
 
 
@@ -819,42 +1146,134 @@ func _choose_move(delta: float) -> StringName:
 	if _mount_left > 0.0:
 		return DISMOUNT if _getting_off else MOUNT
 	if _riding:
+		if _getting_off and _move == RIDE:
+			return RIDE  # until it steps off: no foot down in between
 		var limit: float = RIDE_STAND_BELOW if _move == RIDE else RIDE_FROM
 		return RIDE if _ground_speed >= limit else RIDE_IDLE
-	if _turn_left > 0.0 or _hop_left > 0.0:
+	if _air_time > FALL_AFTER:
+		return FALL
+	if _act == STARTLE and _act_left > 0.0 and _wanted_speed == 0.0:
+		_stop_left = 0.0
+		return STARTLE  # at once, whatever it was doing
+	if _turn_left > 0.0 and not _pushes_off():
 		return TURN
 	if _stop_left > 0.0:
 		return STOP
 	var gait: bool = _move == WALK or _move == RUN or _move == START
 	if next_move(WALK if gait else IDLE, _ground_speed) == WALK:
 		_idle_for = 0.0
-		_look_left = 0.0
+		_no_left = 0.0
+		_touchdown_left = 0.0
+		if _wanted_speed > 0.0:  # just rolling to a stop, what it was asked to do still comes
+			end_act()
 		if not gait or (_move == START and _start_went < START_DISTANCE):
 			return START
 		return RUN if _run_share >= 0.5 else WALK
 	return _stand(delta)
 
 
-## Standing: idle, and now and then a look round.
+## Coming out of a turn on the spot with the stick still pushed: under way before the turn is quite over.
+func _pushes_off() -> bool:
+	return _turn_left <= TURN_TIME * (1.0 - TURN_ENDS) and _wanted_speed > WALK_SPEED and _ground_speed >= START_TAKES_OVER
+
+
+## Standing: idle, and now and then something to do (BORED); or landing, saying no, or shoving at a wall.
 func _stand(delta: float) -> StringName:
-	if _look_left > 0.0:
-		_look_left = maxf(_look_left - delta, 0.0)
-		return IDLE_LOOK if _look_left > 0.0 else IDLE
+	if _touchdown_left > 0.0 or _no_left > 0.0 or _shoving():
+		_idle_for = 0.0
+		return TOUCHDOWN if _touchdown_left > 0.0 else NO if _no_left > 0.0 else PUSH
+	if _act_left > 0.0:
+		_idle_for = 0.0
+		return _act
+	if held:  # somebody is talking, or a door opens: no stretching or toe tapping at that
+		_idle_for = 0.0
+		return IDLE
+	if _bored_left > 0.0:
+		_bored_left = maxf(_bored_left - delta, 0.0)
+		return BORED[_bored_next - 1] if _bored_left > 0.0 else IDLE
 	_idle_for += delta
 	if _idle_for < _next_look:
 		return IDLE
 	_idle_for = 0.0
 	_next_look = _pick_look()
-	_look_left = _moves.length(IDLE_LOOK)
-	return IDLE_LOOK
+	var bored: StringName = BORED[_bored_next % BORED.size()]
+	_bored_next = _bored_next % BORED.size() + 1
+	_bored_left = _moves.length(bored)
+	return bored
+
+
+## Does `move` (NOD to REACH) as soon as it stands, with `item` in its hands (TamerThing.take(); "" nothing): a word with
+## someone, a wave, a gift held up (HOORAY when there is no model of it to hold). A STARTLE comes at once, even on the move.
+## READ and LOOK_MAP go on until end_act(). Walking on ends an act; asking again for one that is on changes nothing; on the bike
+## nothing happens.
+func act(move: StringName, item: String = "") -> void:
+	if move == HOLD_UP and not ItemModel.has_model(item):
+		move = HOORAY
+	var busy: bool = _act_left > 0.0 and (move == _act or move in GESTURES and _act in WEIGHTY)
+	if _riding or _mount_left > 0.0 or busy:
+		return
+	_act = move
+	_act_left = INF if move in [READ, LOOK_MAP] else _moves.length(move)
+	_act_gone = 0.0
+	_thing.take(item)
+
+
+func end_act() -> void:
+	_act = &""
+	_act_left = 0.0
+	_act_gone = 0.0
+	_thing.drop()
+
+
+## Turns on foot to look at `at`, stepping round when that is far (startled, it turns as it jumps).
+func turn_to(at: Vector3) -> void:
+	var to: Vector3 = at - global_position
+	if _riding or _mount_left > 0.0 or Vector2(to.x, to.z).length() < 0.05:
+		return
+	var yaw: float = atan2(-to.x, -to.z)
+	if absf(angle_difference(rotation.y, yaw)) > deg_to_rad(TURN_TO_DEG) and _act != STARTLE:
+		_step_round(yaw)
+	else:
+		_look_to = yaw
+
+
+## Starts a turn on the spot to face `yaw`.
+func _step_round(yaw: float) -> void:
+	_turns_again = _move == TURN
+	_turn_left = TURN_TIME
+	_turn_to = yaw
+	_turn_way = 1.0 if angle_difference(rotation.y, yaw) >= 0.0 else -1.0
+	_turn_gone = 0.0
+	_look_to = NAN
+	_stop_left = 0.0
+	_planting = false
+
+
+## Sends the footsteps of a turn on the spot that land as it goes from share `before` of its time to share `now`.
+func _turn_steps(before: float, now: float) -> void:
+	var inside: int = LEFT if _turn_way > 0.0 else RIGHT
+	for landing: Array in [[TURN_LANDS_1, inside], [TURN_LANDS_2, LEFT + RIGHT - inside], [TURN_LANDS_3, inside]]:
+		if before < landing[0] and landing[0] <= now:
+			_step(landing[1])
+
+
+## How much of a turn on the spot is done at `share` of its time: turned() in build_tamer.py.
+static func turned(share: float) -> float:
+	return smoothstep(TURN_BEGINS, TURN_ENDS, share)
+
+
+func _shoving() -> bool:
+	return _stuck_time > PUSH_AFTER and _at_wall
 
 
 func _pick_look() -> float:
 	return _rng.randf_range(LOOK_EVERY - LOOK_SPREAD, LOOK_EVERY + LOOK_SPREAD)
 
 
-static func _state_of(move: StringName) -> StringName:
+func _state_of(move: StringName) -> StringName:
 	match move:
+		TURN:
+			return TURN if _turn_way > 0.0 else &"turn_right"
 		WALK, RUN:
 			return &"gait"
 		DISMOUNT:
@@ -868,7 +1287,11 @@ static func fade(from: StringName, to: StringName) -> float:
 
 
 func _update_dust() -> void:
-	dust().emitting = _move == RUN and _run_share >= DUST_FROM and is_on_floor()
+	var landing: bool = _move == TOUCHDOWN and _touchdown_left > _moves.length(TOUCHDOWN) - LANDING_DUST
+	var braking: bool = _move == STOP and _stop_left > STOP_TIME - BRAKING_DUST
+	var skidding: bool = _move == RIDE and _haste < -DUST_SKID
+	dust().position.z = DUST_WHEEL if skidding else DUST_UNDER if landing or braking else DUST_BEHIND
+	dust().emitting = is_on_floor() and (landing or braking or skidding or _move == RUN and _run_share >= DUST_FROM)
 
 
 ## The move to play at `ground_speed`, given the one playing now (see WALK_FROM and STAND_BELOW):
@@ -896,14 +1319,24 @@ func place_at(feet: Vector3, yaw: float = 0.0) -> void:
 	_step_before = feet
 	_step_now = feet
 	look().global_position = feet
+	_hair.reset()
 	_ground_speed = 0.0
 	_run_share = 0.0
 	_ride_asked = false
 	_mount_left = 0.0
+	_mount_before = 0.0
 	_turn_left = 0.0
+	_look_to = NAN
 	_stop_left = 0.0
-	_hop_left = 0.0
-	_look_left = 0.0
+	_no_left = 0.0
+	_bored_left = 0.0
+	_bored_next = 0
+	_air_time = 0.0
+	_stuck_time = 0.0
+	_touchdown_left = 0.0
+	_haste = 0.0
+	_haste_before = 0.0
+	_haste_lead = 0.0
 	_idle_for = 0.0
 	_planting = false
 	_lean_forward = 0.0

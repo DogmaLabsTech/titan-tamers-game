@@ -1,0 +1,8278 @@
+{
+ "mouths_a_second": 20,
+ "hello": [
+  {
+   "line": "glim/hello-1"
+  }
+ ],
+ "titans": {
+  "cinderpup": {
+   "loves": "Naps by the campfire, and chasing sparks",
+   "fun": "Little flames pop off its ears when it is excited",
+   "about": [
+    {
+     "line": "cinderpup/about-1"
+    },
+    {
+     "line": "cinderpup/about-2"
+    },
+    {
+     "line": "cinderpup/about-3"
+    },
+    {
+     "line": "cinderpup/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "cinderpup/power-1"
+    },
+    {
+     "line": "cinderpup/power-2"
+    },
+    {
+     "line": "cinderpup/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "cinderpup/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "cinderpup/grows-1",
+     "when": [
+      "!caught:blazehound"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:blazehound"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-3",
+     "when": [
+      "caught:blazehound"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-4",
+     "when": [
+      "caught:blazehound",
+      "!caught:emberclaw"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-5",
+     "when": [
+      "caught:blazehound",
+      "caught:emberclaw"
+     ]
+    }
+   ]
+  },
+  "blazehound": {
+   "loves": "Long runs, and keeping friends warm",
+   "fun": "It can run around a volcano before lunch",
+   "about": [
+    {
+     "line": "blazehound/about-1"
+    },
+    {
+     "line": "blazehound/about-2"
+    },
+    {
+     "line": "blazehound/about-3"
+    },
+    {
+     "line": "blazehound/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "blazehound/power-1"
+    },
+    {
+     "line": "cinderpup/power-2"
+    },
+    {
+     "line": "cinderpup/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    },
+    {
+     "line": "blazehound/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "blazehound/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:cinder-hollow"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "blazehound/grows-1",
+     "when": [
+      "caught:cinderpup"
+     ]
+    },
+    {
+     "line": "blazehound/grows-2",
+     "when": [
+      "!caught:cinderpup"
+     ]
+    },
+    {
+     "line": "blazehound/grows-3",
+     "when": [
+      "!caught:emberclaw"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:emberclaw"
+     ]
+    },
+    {
+     "line": "blazehound/grows-5",
+     "when": [
+      "caught:emberclaw"
+     ]
+    }
+   ]
+  },
+  "emberclaw": {
+   "loves": "Making new friends, and a good laugh",
+   "fun": "Its mighty roar sounds like a happy laugh",
+   "about": [
+    {
+     "line": "emberclaw/about-1"
+    },
+    {
+     "line": "emberclaw/about-2"
+    },
+    {
+     "line": "emberclaw/about-3"
+    },
+    {
+     "line": "emberclaw/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "emberclaw/power-1"
+    },
+    {
+     "line": "cinderpup/power-2"
+    },
+    {
+     "line": "cinderpup/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    },
+    {
+     "line": "emberclaw/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "emberclaw/home-1"
+    },
+    {
+     "line": "emberclaw/home-2",
+     "when": [
+      "caught:blazehound"
+     ]
+    },
+    {
+     "line": "emberclaw/home-3",
+     "when": [
+      "!caught:blazehound"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "emberclaw/grows-1",
+     "when": [
+      "caught:blazehound"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-2",
+     "when": [
+      "!caught:blazehound"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "magmite": {
+   "loves": "Hugs, and humming a bubbly tune",
+   "fun": "It leaves warm little puddles behind",
+   "about": [
+    {
+     "line": "magmite/about-1"
+    },
+    {
+     "line": "magmite/about-2"
+    },
+    {
+     "line": "magmite/about-3"
+    },
+    {
+     "line": "magmite/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "magmite/power-1"
+    },
+    {
+     "line": "cinderpup/power-2"
+    },
+    {
+     "line": "cinderpup/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    },
+    {
+     "line": "magmite/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "magmite/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "magmite/home-3",
+     "when": [
+      "open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "magmite/home-4",
+     "when": [
+      "!open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "magmite/grows-1",
+     "when": [
+      "!caught:magmaw"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:magmaw"
+     ]
+    },
+    {
+     "line": "magmite/grows-3",
+     "when": [
+      "caught:magmaw"
+     ]
+    }
+   ]
+  },
+  "magmaw": {
+   "loves": "Naps in warm caves",
+   "fun": "When it snores, it blows tiny smoke rings",
+   "about": [
+    {
+     "line": "magmaw/about-1"
+    },
+    {
+     "line": "magmaw/about-2"
+    },
+    {
+     "line": "magmaw/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "magmaw/power-1"
+    },
+    {
+     "line": "cinderpup/power-2"
+    },
+    {
+     "line": "cinderpup/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "magmaw/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "magmaw/home-4",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "magmaw/home-5",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "magmaw/grows-1",
+     "when": [
+      "caught:magmite"
+     ]
+    },
+    {
+     "line": "magmaw/grows-2",
+     "when": [
+      "!caught:magmite"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "coalcub": {
+   "loves": "Sleeping in a cozy campfire",
+   "fun": "Its spots twinkle when it dreams",
+   "about": [
+    {
+     "line": "coalcub/about-1"
+    },
+    {
+     "line": "coalcub/about-2"
+    },
+    {
+     "line": "coalcub/about-3"
+    },
+    {
+     "line": "coalcub/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "coalcub/power-1"
+    },
+    {
+     "line": "cinderpup/power-2"
+    },
+    {
+     "line": "cinderpup/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "coalcub/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "magmite/home-3",
+     "when": [
+      "open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "magmite/home-4",
+     "when": [
+      "!open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "coalcub/grows-1"
+    },
+    {
+     "line": "coalcub/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "driplet": {
+   "loves": "Bouncing along puddles",
+   "fun": "It shares its umbrella, even when it is the rain",
+   "about": [
+    {
+     "line": "driplet/about-1"
+    },
+    {
+     "line": "driplet/about-2"
+    },
+    {
+     "line": "driplet/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "driplet/power-1"
+    },
+    {
+     "line": "driplet/power-2"
+    },
+    {
+     "line": "driplet/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "driplet/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "driplet/home-3",
+     "when": [
+      "open:shellport"
+     ]
+    },
+    {
+     "line": "driplet/home-4",
+     "when": [
+      "!open:shellport"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "driplet/grows-1",
+     "when": [
+      "!caught:splashfin"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:splashfin"
+     ]
+    },
+    {
+     "line": "driplet/grows-3",
+     "when": [
+      "caught:splashfin"
+     ]
+    },
+    {
+     "line": "driplet/grows-4",
+     "when": [
+      "caught:splashfin",
+      "!caught:tsunamaw"
+     ]
+    },
+    {
+     "line": "driplet/grows-5",
+     "when": [
+      "caught:splashfin",
+      "caught:tsunamaw"
+     ]
+    }
+   ]
+  },
+  "splashfin": {
+   "loves": "Flips, and splashing friends on hot days",
+   "fun": "It makes its own wave to surf on",
+   "about": [
+    {
+     "line": "splashfin/about-1"
+    },
+    {
+     "line": "splashfin/about-2"
+    },
+    {
+     "line": "splashfin/about-3"
+    },
+    {
+     "line": "splashfin/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "splashfin/power-1"
+    },
+    {
+     "line": "driplet/power-2"
+    },
+    {
+     "line": "driplet/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "splashfin/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:shellport"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:shellport"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "splashfin/grows-1",
+     "when": [
+      "caught:driplet"
+     ]
+    },
+    {
+     "line": "splashfin/grows-2",
+     "when": [
+      "!caught:driplet"
+     ]
+    },
+    {
+     "line": "blazehound/grows-3",
+     "when": [
+      "!caught:tsunamaw"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:tsunamaw"
+     ]
+    },
+    {
+     "line": "splashfin/grows-5",
+     "when": [
+      "caught:tsunamaw"
+     ]
+    }
+   ]
+  },
+  "tsunamaw": {
+   "loves": "Riding the biggest waves in the sea",
+   "fun": "Its gentle song guides lost boats home",
+   "about": [
+    {
+     "line": "tsunamaw/about-1"
+    },
+    {
+     "line": "tsunamaw/about-2"
+    },
+    {
+     "line": "tsunamaw/about-3"
+    },
+    {
+     "line": "tsunamaw/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "tsunamaw/power-1"
+    },
+    {
+     "line": "driplet/power-2"
+    },
+    {
+     "line": "driplet/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    },
+    {
+     "line": "tsunamaw/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "tsunamaw/home-1"
+    },
+    {
+     "line": "tsunamaw/home-2",
+     "when": [
+      "caught:splashfin"
+     ]
+    },
+    {
+     "line": "emberclaw/home-3",
+     "when": [
+      "!caught:splashfin"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "tsunamaw/grows-1",
+     "when": [
+      "caught:splashfin"
+     ]
+    },
+    {
+     "line": "tsunamaw/grows-2",
+     "when": [
+      "!caught:splashfin"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "frostnip": {
+   "loves": "Catching snowflakes on its tongue",
+   "fun": "It is made of dancing snowflakes",
+   "about": [
+    {
+     "line": "frostnip/about-1"
+    },
+    {
+     "line": "frostnip/about-2"
+    },
+    {
+     "line": "frostnip/about-3"
+    },
+    {
+     "line": "frostnip/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "frostnip/power-1"
+    },
+    {
+     "line": "driplet/power-2"
+    },
+    {
+     "line": "driplet/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "frostnip/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "driplet/home-3",
+     "when": [
+      "open:shellport"
+     ]
+    },
+    {
+     "line": "driplet/home-4",
+     "when": [
+      "!open:shellport"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "frostnip/grows-1",
+     "when": [
+      "!caught:frostfang"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:frostfang"
+     ]
+    },
+    {
+     "line": "frostnip/grows-3",
+     "when": [
+      "caught:frostfang"
+     ]
+    }
+   ]
+  },
+  "frostfang": {
+   "loves": "Racing across frozen lakes",
+   "fun": "Its breath sparkles like glitter",
+   "about": [
+    {
+     "line": "frostfang/about-1"
+    },
+    {
+     "line": "frostfang/about-2"
+    },
+    {
+     "line": "frostfang/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "frostfang/power-1"
+    },
+    {
+     "line": "driplet/power-2"
+    },
+    {
+     "line": "driplet/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "frostfang/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:shellport"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:shellport"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "frostfang/grows-1",
+     "when": [
+      "caught:frostnip"
+     ]
+    },
+    {
+     "line": "frostfang/grows-2",
+     "when": [
+      "!caught:frostnip"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "bubbo": {
+   "loves": "Bobbing along on the water",
+   "fun": "It giggles all the way down when it floats away",
+   "about": [
+    {
+     "line": "bubbo/about-1"
+    },
+    {
+     "line": "bubbo/about-2"
+    },
+    {
+     "line": "bubbo/about-3"
+    },
+    {
+     "line": "bubbo/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "bubbo/power-1"
+    },
+    {
+     "line": "driplet/power-2"
+    },
+    {
+     "line": "driplet/power-3"
+    },
+    {
+     "line": "bubbo/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "bubbo/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "driplet/home-3",
+     "when": [
+      "open:shellport"
+     ]
+    },
+    {
+     "line": "driplet/home-4",
+     "when": [
+      "!open:shellport"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "bubbo/grows-1"
+    },
+    {
+     "line": "coalcub/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "mossling": {
+   "loves": "Its favorite acorns",
+   "fun": "Tiny flowers grow where it sits",
+   "about": [
+    {
+     "line": "mossling/about-1"
+    },
+    {
+     "line": "mossling/about-2"
+    },
+    {
+     "line": "mossling/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "mossling/power-1"
+    },
+    {
+     "line": "mossling/power-2"
+    },
+    {
+     "line": "mossling/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "mossling/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "driplet/home-3",
+     "when": [
+      "open:shellport"
+     ]
+    },
+    {
+     "line": "driplet/home-4",
+     "when": [
+      "!open:shellport"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "mossling/grows-1",
+     "when": [
+      "!caught:thornbeast"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:thornbeast"
+     ]
+    },
+    {
+     "line": "mossling/grows-3",
+     "when": [
+      "caught:thornbeast"
+     ]
+    },
+    {
+     "line": "mossling/grows-4",
+     "when": [
+      "caught:thornbeast",
+      "!caught:grovecolossus"
+     ]
+    },
+    {
+     "line": "mossling/grows-5",
+     "when": [
+      "caught:thornbeast",
+      "caught:grovecolossus"
+     ]
+    }
+   ]
+  },
+  "thornbeast": {
+   "loves": "Being near its friends",
+   "fun": "Its flowers bloom best when friends are near",
+   "about": [
+    {
+     "line": "thornbeast/about-1"
+    },
+    {
+     "line": "thornbeast/about-2"
+    },
+    {
+     "line": "thornbeast/about-3"
+    },
+    {
+     "line": "thornbeast/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "thornbeast/power-1"
+    },
+    {
+     "line": "mossling/power-2"
+    },
+    {
+     "line": "mossling/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "thornbeast/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "thornbeast/grows-1",
+     "when": [
+      "caught:mossling"
+     ]
+    },
+    {
+     "line": "thornbeast/grows-2",
+     "when": [
+      "!caught:mossling"
+     ]
+    },
+    {
+     "line": "blazehound/grows-3",
+     "when": [
+      "!caught:grovecolossus"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:grovecolossus"
+     ]
+    },
+    {
+     "line": "thornbeast/grows-5",
+     "when": [
+      "caught:grovecolossus"
+     ]
+    }
+   ]
+  },
+  "grovecolossus": {
+   "loves": "The birds that live in its beard",
+   "fun": "It walks slowly, so no nest ever falls",
+   "about": [
+    {
+     "line": "grovecolossus/about-1"
+    },
+    {
+     "line": "grovecolossus/about-2"
+    },
+    {
+     "line": "grovecolossus/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "grovecolossus/power-1"
+    },
+    {
+     "line": "mossling/power-2"
+    },
+    {
+     "line": "mossling/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    },
+    {
+     "line": "grovecolossus/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "grovecolossus/home-1"
+    },
+    {
+     "line": "grovecolossus/home-2",
+     "when": [
+      "caught:thornbeast"
+     ]
+    },
+    {
+     "line": "emberclaw/home-3",
+     "when": [
+      "!caught:thornbeast"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "grovecolossus/grows-1",
+     "when": [
+      "caught:thornbeast"
+     ]
+    },
+    {
+     "line": "grovecolossus/grows-2",
+     "when": [
+      "!caught:thornbeast"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "pebblump": {
+   "loves": "Hide and seek, and hugs",
+   "fun": "It sits still and pretends to be an ordinary rock",
+   "about": [
+    {
+     "line": "pebblump/about-1"
+    },
+    {
+     "line": "pebblump/about-2"
+    },
+    {
+     "line": "pebblump/about-3"
+    },
+    {
+     "line": "pebblump/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "pebblump/power-1"
+    },
+    {
+     "line": "mossling/power-2"
+    },
+    {
+     "line": "mossling/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    },
+    {
+     "line": "pebblump/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "pebblump/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "pebblump/grows-1",
+     "when": [
+      "!caught:boulderback"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:boulderback"
+     ]
+    },
+    {
+     "line": "pebblump/grows-3",
+     "when": [
+      "caught:boulderback"
+     ]
+    }
+   ]
+  },
+  "boulderback": {
+   "loves": "Taking its time",
+   "fun": "Little critters climb on its mossy shell",
+   "about": [
+    {
+     "line": "boulderback/about-1"
+    },
+    {
+     "line": "boulderback/about-2"
+    },
+    {
+     "line": "boulderback/about-3"
+    },
+    {
+     "line": "boulderback/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "boulderback/power-1"
+    },
+    {
+     "line": "mossling/power-2"
+    },
+    {
+     "line": "mossling/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "boulderback/home-1"
+    },
+    {
+     "line": "boulderback/home-2",
+     "when": [
+      "caught:pebblump"
+     ]
+    },
+    {
+     "line": "emberclaw/home-3",
+     "when": [
+      "!caught:pebblump"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "boulderback/grows-1",
+     "when": [
+      "caught:pebblump"
+     ]
+    },
+    {
+     "line": "boulderback/grows-2",
+     "when": [
+      "!caught:pebblump"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "vinelet": {
+   "loves": "Snacks from the very top of trees",
+   "fun": "It yells its own name when it swings",
+   "about": [
+    {
+     "line": "vinelet/about-1"
+    },
+    {
+     "line": "vinelet/about-2"
+    },
+    {
+     "line": "vinelet/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "vinelet/power-1"
+    },
+    {
+     "line": "mossling/power-2"
+    },
+    {
+     "line": "mossling/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "vinelet/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "driplet/home-3",
+     "when": [
+      "open:shellport"
+     ]
+    },
+    {
+     "line": "driplet/home-4",
+     "when": [
+      "!open:shellport"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "vinelet/grows-1"
+    },
+    {
+     "line": "coalcub/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "sparkit": {
+   "loves": "Napping on warm gadgets",
+   "fun": "If you pet it, your hair stands up",
+   "about": [
+    {
+     "line": "sparkit/about-1"
+    },
+    {
+     "line": "sparkit/about-2"
+    },
+    {
+     "line": "sparkit/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "sparkit/power-1"
+    },
+    {
+     "line": "sparkit/power-2"
+    },
+    {
+     "line": "sparkit/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "sparkit/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "sparkit/home-3",
+     "when": [
+      "open:galecrest"
+     ]
+    },
+    {
+     "line": "sparkit/home-4",
+     "when": [
+      "!open:galecrest"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "sparkit/grows-1",
+     "when": [
+      "!caught:voltjaw"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:voltjaw"
+     ]
+    },
+    {
+     "line": "sparkit/grows-3",
+     "when": [
+      "caught:voltjaw"
+     ]
+    },
+    {
+     "line": "sparkit/grows-4",
+     "when": [
+      "caught:voltjaw",
+      "!caught:stormzilla"
+     ]
+    },
+    {
+     "line": "sparkit/grows-5",
+     "when": [
+      "caught:voltjaw",
+      "caught:stormzilla"
+     ]
+    }
+   ]
+  },
+  "voltjaw": {
+   "loves": "Playing in thunderstorms",
+   "fun": "Its glowing jaw is like a flashlight",
+   "about": [
+    {
+     "line": "voltjaw/about-1"
+    },
+    {
+     "line": "voltjaw/about-2"
+    },
+    {
+     "line": "voltjaw/about-3"
+    },
+    {
+     "line": "voltjaw/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "voltjaw/power-1"
+    },
+    {
+     "line": "sparkit/power-2"
+    },
+    {
+     "line": "sparkit/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    },
+    {
+     "line": "voltjaw/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "voltjaw/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:galecrest"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:galecrest"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "voltjaw/grows-1",
+     "when": [
+      "caught:sparkit"
+     ]
+    },
+    {
+     "line": "voltjaw/grows-2",
+     "when": [
+      "!caught:sparkit"
+     ]
+    },
+    {
+     "line": "blazehound/grows-3",
+     "when": [
+      "!caught:stormzilla"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:stormzilla"
+     ]
+    },
+    {
+     "line": "voltjaw/grows-5",
+     "when": [
+      "caught:stormzilla"
+     ]
+    }
+   ]
+  },
+  "stormzilla": {
+   "loves": "A big stretch under the stormy sky",
+   "fun": "Thunder is just Stormzilla clearing its throat",
+   "about": [
+    {
+     "line": "stormzilla/about-1"
+    },
+    {
+     "line": "stormzilla/about-2"
+    },
+    {
+     "line": "stormzilla/about-3"
+    },
+    {
+     "line": "stormzilla/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "stormzilla/power-1"
+    },
+    {
+     "line": "sparkit/power-2"
+    },
+    {
+     "line": "sparkit/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    },
+    {
+     "line": "stormzilla/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "stormzilla/home-1"
+    },
+    {
+     "line": "stormzilla/home-2",
+     "when": [
+      "caught:voltjaw"
+     ]
+    },
+    {
+     "line": "emberclaw/home-3",
+     "when": [
+      "!caught:voltjaw"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "stormzilla/grows-1",
+     "when": [
+      "caught:voltjaw"
+     ]
+    },
+    {
+     "line": "stormzilla/grows-2",
+     "when": [
+      "!caught:voltjaw"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "gustling": {
+   "loves": "Twirling leaves around and around",
+   "fun": "Its big puffs mostly just tickle",
+   "about": [
+    {
+     "line": "gustling/about-1"
+    },
+    {
+     "line": "gustling/about-2"
+    },
+    {
+     "line": "gustling/about-3"
+    },
+    {
+     "line": "gustling/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "gustling/power-1"
+    },
+    {
+     "line": "sparkit/power-2"
+    },
+    {
+     "line": "sparkit/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "gustling/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "sparkit/home-3",
+     "when": [
+      "open:galecrest"
+     ]
+    },
+    {
+     "line": "sparkit/home-4",
+     "when": [
+      "!open:galecrest"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "gustling/grows-1",
+     "when": [
+      "!caught:galeforce"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:galeforce"
+     ]
+    },
+    {
+     "line": "gustling/grows-3",
+     "when": [
+      "caught:galeforce"
+     ]
+    }
+   ]
+  },
+  "galeforce": {
+   "loves": "Swirling autumn leaves",
+   "fun": "It never loses at musical chairs",
+   "about": [
+    {
+     "line": "galeforce/about-1"
+    },
+    {
+     "line": "galeforce/about-2"
+    },
+    {
+     "line": "galeforce/about-3"
+    },
+    {
+     "line": "galeforce/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "galeforce/power-1"
+    },
+    {
+     "line": "sparkit/power-2"
+    },
+    {
+     "line": "sparkit/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    },
+    {
+     "line": "voltjaw/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "galeforce/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:galecrest"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:galecrest"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "galeforce/grows-1",
+     "when": [
+      "caught:gustling"
+     ]
+    },
+    {
+     "line": "galeforce/grows-2",
+     "when": [
+      "!caught:gustling"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "zaplet": {
+   "loves": "Playing tricks at the playground",
+   "fun": "The little zap on the slide? That was Zaplet",
+   "about": [
+    {
+     "line": "zaplet/about-1"
+    },
+    {
+     "line": "zaplet/about-2"
+    },
+    {
+     "line": "zaplet/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "zaplet/power-1"
+    },
+    {
+     "line": "sparkit/power-2"
+    },
+    {
+     "line": "sparkit/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    },
+    {
+     "line": "zaplet/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "zaplet/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "sparkit/home-3",
+     "when": [
+      "open:galecrest"
+     ]
+    },
+    {
+     "line": "sparkit/home-4",
+     "when": [
+      "!open:galecrest"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "zaplet/grows-1"
+    },
+    {
+     "line": "coalcub/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "rooktan": {
+   "loves": "A brave challenger",
+   "fun": "It can stand as still as a cliff",
+   "about": [
+    {
+     "line": "rooktan/about-1"
+    },
+    {
+     "line": "rooktan/about-2"
+    },
+    {
+     "line": "rooktan/about-3"
+    },
+    {
+     "line": "rooktan/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "rooktan/power-1"
+    },
+    {
+     "line": "mossling/power-2"
+    },
+    {
+     "line": "mossling/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "rooktan/home-1"
+    },
+    {
+     "line": "rooktan/home-2"
+    }
+   ],
+   "grows": [
+    {
+     "line": "rooktan/grows-1"
+    },
+    {
+     "line": "rooktan/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "gnashor": {
+   "loves": "A splashy battle",
+   "fun": "Its long tail wears armor",
+   "about": [
+    {
+     "line": "gnashor/about-1"
+    },
+    {
+     "line": "gnashor/about-2"
+    },
+    {
+     "line": "gnashor/about-3"
+    },
+    {
+     "line": "gnashor/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "gnashor/power-1"
+    },
+    {
+     "line": "driplet/power-2"
+    },
+    {
+     "line": "driplet/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "gnashor/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "gnashor/grows-1"
+    },
+    {
+     "line": "gnashor/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "skarn": {
+   "loves": "Flying high on storm cloud wings",
+   "fun": "It flies faster than its own thunder",
+   "about": [
+    {
+     "line": "skarn/about-1"
+    },
+    {
+     "line": "skarn/about-2"
+    },
+    {
+     "line": "skarn/about-3"
+    },
+    {
+     "line": "skarn/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "skarn/power-1"
+    },
+    {
+     "line": "sparkit/power-2"
+    },
+    {
+     "line": "sparkit/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    },
+    {
+     "line": "voltjaw/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "skarn/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "skarn/grows-1"
+    },
+    {
+     "line": "coalcub/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "abyssa": {
+   "loves": "The deep, dark sea",
+   "fun": "It glows where the sun cannot reach",
+   "about": [
+    {
+     "line": "abyssa/about-1"
+    },
+    {
+     "line": "abyssa/about-2"
+    },
+    {
+     "line": "abyssa/about-3"
+    },
+    {
+     "line": "abyssa/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "abyssa/power-1"
+    },
+    {
+     "line": "driplet/power-2"
+    },
+    {
+     "line": "driplet/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    },
+    {
+     "line": "tsunamaw/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "abyssa/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "abyssa/grows-1"
+    },
+    {
+     "line": "rooktan/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "obsidraan": {
+   "loves": "Only the bravest tamers",
+   "fun": "It has hot, glowing light inside",
+   "about": [
+    {
+     "line": "obsidraan/about-1"
+    },
+    {
+     "line": "obsidraan/about-2"
+    },
+    {
+     "line": "obsidraan/about-3"
+    },
+    {
+     "line": "obsidraan/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "obsidraan/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "obsidraan/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    },
+    {
+     "line": "obsidraan/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "obsidraan/home-1",
+     "when": [
+      "flag:game_complete"
+     ]
+    },
+    {
+     "line": "obsidraan/home-2",
+     "when": [
+      "!flag:game_complete"
+     ]
+    },
+    {
+     "line": "obsidraan/home-3"
+    }
+   ],
+   "grows": [
+    {
+     "line": "obsidraan/grows-1"
+    },
+    {
+     "line": "gnashor/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "crownadon": {
+   "loves": "Its one and only tamer",
+   "fun": "It has wings of starlight and a shining crown",
+   "about": [
+    {
+     "line": "crownadon/about-1"
+    },
+    {
+     "line": "crownadon/about-2"
+    },
+    {
+     "line": "crownadon/about-3"
+    },
+    {
+     "line": "crownadon/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "crownadon/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "crownadon/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    },
+    {
+     "line": "crownadon/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "crownadon/home-1",
+     "when": [
+      "flag:game_complete"
+     ]
+    },
+    {
+     "line": "crownadon/home-2",
+     "when": [
+      "flag:game_complete"
+     ]
+    },
+    {
+     "line": "crownadon/home-3",
+     "when": [
+      "!flag:game_complete"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "crownadon/grows-1"
+    },
+    {
+     "line": "coalcub/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "rockcor": {
+   "loves": "Snack time with its three buddies",
+   "fun": "It always stops to help",
+   "about": [
+    {
+     "line": "rockcor/about-1"
+    },
+    {
+     "line": "rockcor/about-2"
+    },
+    {
+     "line": "rockcor/about-3"
+    },
+    {
+     "line": "rockcor/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "rockcor/power-1"
+    },
+    {
+     "line": "mossling/power-2"
+    },
+    {
+     "line": "rockcor/power-3"
+    },
+    {
+     "line": "rockcor/power-4"
+    },
+    {
+     "line": "pebblump/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "rockcor/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "rockcor/grows-1"
+    },
+    {
+     "line": "rooktan/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "diamondhead": {
+   "loves": "Racing friends to the picnic",
+   "fun": "It runs in first, then asks for snacks",
+   "about": [
+    {
+     "line": "diamondhead/about-1"
+    },
+    {
+     "line": "diamondhead/about-2"
+    },
+    {
+     "line": "diamondhead/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "diamondhead/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "diamondhead/power-3"
+    },
+    {
+     "line": "diamondhead/power-4"
+    },
+    {
+     "line": "diamondhead/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "diamondhead/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:galecrest"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:galecrest"
+     ]
+    },
+    {
+     "line": "magmaw/home-4",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "magmaw/home-5",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "diamondhead/grows-1"
+    },
+    {
+     "line": "gnashor/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "diamondknite": {
+   "loves": "A clean sword and a shiny shield",
+   "fun": "Its helmet glows to guide friends home",
+   "about": [
+    {
+     "line": "diamondknite/about-1"
+    },
+    {
+     "line": "diamondknite/about-2"
+    },
+    {
+     "line": "diamondknite/about-3"
+    },
+    {
+     "line": "diamondknite/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "diamondknite/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "diamondknite/power-3"
+    },
+    {
+     "line": "diamondknite/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "diamondknite/home-1"
+    },
+    {
+     "line": "diamondknite/home-2"
+    }
+   ],
+   "grows": [
+    {
+     "line": "diamondknite/grows-1"
+    },
+    {
+     "line": "coalcub/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "rockceen": {
+   "loves": "Giving flowers to its friends",
+   "fun": "Flowers grow where it stops to snack",
+   "about": [
+    {
+     "line": "rockceen/about-1"
+    },
+    {
+     "line": "rockceen/about-2"
+    },
+    {
+     "line": "rockceen/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "rockceen/power-1"
+    },
+    {
+     "line": "mossling/power-2"
+    },
+    {
+     "line": "rockceen/power-3"
+    },
+    {
+     "line": "rockceen/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "rockceen/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "rockceen/grows-1"
+    },
+    {
+     "line": "rooktan/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "cristallord": {
+   "loves": "Gentle, floating hugs",
+   "fun": "It floats in circles to think hard",
+   "about": [
+    {
+     "line": "cristallord/about-1"
+    },
+    {
+     "line": "cristallord/about-2"
+    },
+    {
+     "line": "cristallord/about-3"
+    },
+    {
+     "line": "cristallord/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "cristallord/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "cristallord/power-3"
+    },
+    {
+     "line": "cristallord/power-4"
+    },
+    {
+     "line": "cristallord/power-5"
+    },
+    {
+     "line": "cristallord/power-6"
+    }
+   ],
+   "home": [
+    {
+     "line": "cristallord/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:galecrest"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:galecrest"
+     ]
+    },
+    {
+     "line": "magmaw/home-4",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "magmaw/home-5",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "cristallord/grows-1"
+    },
+    {
+     "line": "gnashor/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "darklord": {
+   "loves": "Finding the snack bag first",
+   "fun": "It has no eyes and no mouth",
+   "about": [
+    {
+     "line": "darklord/about-1"
+    },
+    {
+     "line": "darklord/about-2"
+    },
+    {
+     "line": "darklord/about-3"
+    },
+    {
+     "line": "darklord/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "darklord/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "darklord/power-3"
+    },
+    {
+     "line": "diamondknite/power-4"
+    },
+    {
+     "line": "darklord/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "darklord/home-1"
+    },
+    {
+     "line": "diamondknite/home-2"
+    }
+   ],
+   "grows": [
+    {
+     "line": "darklord/grows-1"
+    },
+    {
+     "line": "coalcub/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "hackerlord": {
+   "loves": "Drawing silly loops in the air",
+   "fun": "It hides snacks, then forgets where",
+   "about": [
+    {
+     "line": "hackerlord/about-1"
+    },
+    {
+     "line": "hackerlord/about-2"
+    },
+    {
+     "line": "hackerlord/about-3"
+    },
+    {
+     "line": "hackerlord/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "hackerlord/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "hackerlord/power-3"
+    },
+    {
+     "line": "hackerlord/power-4"
+    },
+    {
+     "line": "hackerlord/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "hackerlord/home-1"
+    },
+    {
+     "line": "diamondknite/home-2"
+    }
+   ],
+   "grows": [
+    {
+     "line": "hackerlord/grows-1"
+    },
+    {
+     "line": "rooktan/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "drageen": {
+   "loves": "Flying on a sunny day",
+   "fun": "Its tail flame gets dizzy when it flaps",
+   "about": [
+    {
+     "line": "drageen/about-1"
+    },
+    {
+     "line": "drageen/about-2"
+    },
+    {
+     "line": "drageen/about-3"
+    },
+    {
+     "line": "drageen/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "drageen/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "drageen/power-3"
+    },
+    {
+     "line": "diamondknite/power-4"
+    },
+    {
+     "line": "drageen/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "drageen/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "drageen/grows-1"
+    },
+    {
+     "line": "gnashor/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "hackeen": {
+   "loves": "Snacks, and more snacks",
+   "fun": "It can make a copy of a friend",
+   "about": [
+    {
+     "line": "hackeen/about-1"
+    },
+    {
+     "line": "hackeen/about-2"
+    },
+    {
+     "line": "hackeen/about-3"
+    },
+    {
+     "line": "hackeen/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "hackeen/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "hackeen/power-3"
+    },
+    {
+     "line": "hackerlord/power-4"
+    },
+    {
+     "line": "hackeen/power-5"
+    }
+   ],
+   "home": [
+    {
+     "line": "hackeen/home-1"
+    },
+    {
+     "line": "diamondknite/home-2"
+    }
+   ],
+   "grows": [
+    {
+     "line": "hackeen/grows-1"
+    },
+    {
+     "line": "coalcub/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  }
+ },
+ "lines": {
+  "glim/hello-1": {
+   "say": "Hi! I'm Glim. My light shows you titans!",
+   "seconds": 2.681,
+   "words": [
+    0.0,
+    0.435,
+    0.641,
+    1.26,
+    1.438,
+    1.696,
+    1.901,
+    1.999
+   ],
+   "mouth": "011222211222111221110000021221121113311312121211112100"
+  },
+  "cinderpup/about-1": {
+   "say": "This is Cinderpup, a bouncy fire puppy!",
+   "seconds": 2.463,
+   "words": [
+    0.0,
+    0.163,
+    0.25,
+    1.14,
+    1.247,
+    1.706,
+    1.91
+   ],
+   "mouth": "11212111121201110000001211122311112111101201110000"
+  },
+  "cinderpup/about-2": {
+   "say": "Its tail never stops wagging.",
+   "seconds": 1.643,
+   "words": [
+    0.0,
+    0.189,
+    0.468,
+    0.694,
+    0.948
+   ],
+   "mouth": "221111221112121111131112222111100"
+  },
+  "cinderpup/about-3": {
+   "say": "It loves naps by the campfire, and it loves to chase sparks.",
+   "seconds": 3.457,
+   "words": [
+    0.0,
+    0.127,
+    0.421,
+    0.658,
+    0.773,
+    0.841,
+    1.985,
+    2.155,
+    2.255,
+    2.485,
+    2.56,
+    2.767
+   ],
+   "mouth": "2211121111211111112112221021111110000001211121111111122111012210011100"
+  },
+  "cinderpup/about-4": {
+   "say": "When it gets excited, little flames pop off its ears!",
+   "seconds": 3.101,
+   "words": [
+    0.0,
+    0.2,
+    0.28,
+    0.46,
+    1.29,
+    1.678,
+    2.033,
+    2.224,
+    2.318,
+    2.402
+   ],
+   "mouth": "332111111111111111100000011121012111221011211311011112210011100"
+  },
+  "cinderpup/power-1": {
+   "say": "Cinderpup is a fire titan.",
+   "seconds": 1.775,
+   "words": [
+    0.0,
+    0.696,
+    0.781,
+    0.839,
+    1.023
+   ],
+   "mouth": "111211102110012110222121112221111100"
+  },
+  "cinderpup/power-2": {
+   "say": "Fire is strong against nature, but watch out for water!",
+   "seconds": 3.35,
+   "words": [
+    0.0,
+    0.382,
+    0.483,
+    0.762,
+    1.018,
+    2.13,
+    2.333,
+    2.586,
+    2.712,
+    2.818
+   ],
+   "mouth": "0022222121111131221112211222201111110000001122132111230313122110000"
+  },
+  "cinderpup/power-3": {
+   "say": "Flame Breath is its strongest move.",
+   "seconds": 2.012,
+   "words": [
+    0.0,
+    0.389,
+    0.65,
+    0.738,
+    0.861,
+    1.232
+   ],
+   "mouth": "00112221111210021111311111111122221110000"
+  },
+  "cinderpup/power-4": {
+   "say": "Mend helps it feel better.",
+   "seconds": 1.587,
+   "words": [
+    0.0,
+    0.345,
+    0.668,
+    0.748,
+    0.93
+   ],
+   "mouth": "11221111101111212001221222110000"
+  },
+  "cinderpup/home-1": {
+   "say": "Wild Cinderpups live on the Ash Trail, near Cinder Hollow.",
+   "seconds": 3.312,
+   "words": [
+    0.0,
+    0.258,
+    0.82,
+    0.972,
+    1.039,
+    1.132,
+    1.216,
+    2.29,
+    2.545,
+    2.832
+   ],
+   "mouth": "2222222211222112211122222221222221111111000001222222222212221111000",
+   "as": "Wild Cinderpups liv on the Ash Trail, near Cinder Hollow."
+  },
+  "cinderpup/home-2": {
+   "say": "Look in the tall grass!",
+   "seconds": 1.286,
+   "words": [
+    0.0,
+    0.286,
+    0.397,
+    0.545,
+    0.709
+   ],
+   "mouth": "22221222211222022111011100"
+  },
+  "cinderpup/home-3": {
+   "say": "The road there is not open yet.",
+   "seconds": 1.805,
+   "words": [
+    0.0,
+    0.133,
+    0.442,
+    0.593,
+    0.682,
+    0.889,
+    1.092
+   ],
+   "mouth": "1121133011111112113302121211111012000"
+  },
+  "cinderpup/home-4": {
+   "say": "You may find one in a card pack, too.",
+   "seconds": 1.945,
+   "words": [
+    0.0,
+    0.136,
+    0.299,
+    0.512,
+    0.625,
+    0.675,
+    0.71,
+    0.842,
+    1.435
+   ],
+   "mouth": "131121022112112210122211111100111333000"
+  },
+  "cinderpup/grows-1": {
+   "say": "At level five, Cinderpup can grow into a new titan!",
+   "seconds": 3.162,
+   "words": [
+    0.0,
+    0.141,
+    0.498,
+    1.19,
+    1.745,
+    1.865,
+    2.047,
+    2.204,
+    2.244,
+    2.347
+   ],
+   "mouth": "2211121110122111100000001121110110012111321131312112112211111100"
+  },
+  "cinderpup/grows-2": {
+   "say": "What will it be? Win fights and find out!",
+   "seconds": 2.392,
+   "words": [
+    0.0,
+    0.212,
+    0.323,
+    0.379,
+    0.99,
+    1.233,
+    1.535,
+    1.647,
+    1.841
+   ],
+   "mouth": "332112101121110000013322112221121112123221102100"
+  },
+  "cinderpup/grows-3": {
+   "say": "At level five, Cinderpup can grow into Blazehound!",
+   "seconds": 2.997,
+   "words": [
+    0.0,
+    0.141,
+    0.498,
+    1.17,
+    1.707,
+    1.82,
+    1.993,
+    2.14
+   ],
+   "mouth": "221112111012211111000001122112112012111321112113122111111100"
+  },
+  "cinderpup/grows-4": {
+   "say": "And Blazehound can grow, too!",
+   "seconds": 1.543,
+   "words": [
+    0.0,
+    0.178,
+    0.754,
+    0.845,
+    0.978
+   ],
+   "mouth": "2211112221123111111311212210000"
+  },
+  "cinderpup/grows-5": {
+   "say": "At level ten, Blazehound can grow into Emberclaw!",
+   "seconds": 3.036,
+   "words": [
+    0.0,
+    0.141,
+    0.493,
+    1.16,
+    1.767,
+    1.879,
+    2.049,
+    2.194
+   ],
+   "mouth": "2211121111121211100000021122211231111111321121113221022111000",
+   "as": "At level ten, Blazehound can grow into ember-claw!"
+  },
+  "blazehound/about-1": {
+   "say": "This is Blazehound, the fastest dog on fire!",
+   "seconds": 2.839,
+   "words": [
+    0.0,
+    0.195,
+    0.301,
+    1.335,
+    1.465,
+    1.942,
+    2.136,
+    2.227
+   ],
+   "mouth": "112121111221113111111000001102121112111121131112222111000"
+  },
+  "blazehound/about-2": {
+   "say": "It runs so fast that its paw prints burn.",
+   "seconds": 2.358,
+   "words": [
+    0.0,
+    0.124,
+    0.418,
+    0.621,
+    0.85,
+    0.968,
+    1.078,
+    1.212,
+    1.423
+   ],
+   "mouth": "221122111133302111110113110111101221102222111000"
+  },
+  "blazehound/about-3": {
+   "say": "It can run all the way around a volcano before lunch!",
+   "seconds": 3.043,
+   "words": [
+    0.0,
+    0.118,
+    0.288,
+    0.502,
+    0.699,
+    0.79,
+    0.965,
+    1.247,
+    1.299,
+    1.671,
+    1.857
+   ],
+   "mouth": "2211211121131012322221231212111233111121111001211222221012210"
+  },
+  "blazehound/about-4": {
+   "say": "On cold nights, its glowing mane keeps its friends warm.",
+   "seconds": 3.331,
+   "words": [
+    0.0,
+    0.181,
+    0.471,
+    1.175,
+    1.35,
+    1.724,
+    1.941,
+    2.167,
+    2.261,
+    2.463
+   ],
+   "mouth": "3311133311121111210000022110113322112211211111121131122221222111100"
+  },
+  "blazehound/power-1": {
+   "say": "Blazehound is a fire titan.",
+   "seconds": 1.806,
+   "words": [
+    0.0,
+    0.749,
+    0.829,
+    0.884,
+    1.058
+   ],
+   "mouth": "0112221112231112100222222112211111000"
+  },
+  "blazehound/power-5": {
+   "say": "It is quick on its feet.",
+   "seconds": 1.355,
+   "words": [
+    0.0,
+    0.135,
+    0.257,
+    0.53,
+    0.653,
+    0.757
+   ],
+   "mouth": "1212111302131111111221111000"
+  },
+  "blazehound/home-1": {
+   "say": "Wild Blazehounds live on the Ash Trail, near Cinder Hollow.",
+   "seconds": 3.465,
+   "words": [
+    0.0,
+    0.264,
+    0.898,
+    1.05,
+    1.116,
+    1.209,
+    1.294,
+    2.425,
+    2.685,
+    2.977
+   ],
+   "mouth": "2222222112222212222221222222212222221211110000002222222222112221110100",
+   "as": "Wild Blazehounds liv on the Ash Trail, near Cinder Hollow."
+  },
+  "blazehound/grows-1": {
+   "say": "Blazehound grew from Cinderpup!",
+   "seconds": 1.717,
+   "words": [
+    0.0,
+    0.629,
+    0.81,
+    0.931
+   ],
+   "mouth": "11122211233110131121111222122100000"
+  },
+  "blazehound/grows-2": {
+   "say": "Blazehound grew from a smaller titan. Can you find it?",
+   "seconds": 3.25,
+   "words": [
+    0.0,
+    0.607,
+    0.798,
+    0.929,
+    0.972,
+    1.167,
+    2.35,
+    2.542,
+    2.692,
+    2.929
+   ],
+   "mouth": "11122111231110131112131121111111210111100000000112110112211110100"
+  },
+  "blazehound/grows-3": {
+   "say": "At level ten, it can grow one more time!",
+   "seconds": 2.604,
+   "words": [
+    0.0,
+    0.142,
+    0.496,
+    1.135,
+    1.257,
+    1.425,
+    1.67,
+    1.825,
+    1.986
+   ],
+   "mouth": "22111211211211111000002201121113333211311112111101000"
+  },
+  "blazehound/grows-5": {
+   "say": "At level ten, it can grow into Emberclaw!",
+   "seconds": 2.64,
+   "words": [
+    0.0,
+    0.146,
+    0.51,
+    1.15,
+    1.269,
+    1.434,
+    1.675,
+    1.868
+   ],
+   "mouth": "22111211211112111100000221121111332110212131022111000",
+   "as": "At level ten, it can grow into ember-claw!"
+  },
+  "emberclaw/about-1": {
+   "say": "This is Emberclaw, a volcano that learned to walk!",
+   "seconds": 3.061,
+   "words": [
+    0.0,
+    0.219,
+    0.336,
+    1.38,
+    1.468,
+    2.083,
+    2.186,
+    2.37,
+    2.418
+   ],
+   "mouth": "11211212111211100111110000022212111122113312121123112221000000",
+   "as": "This is ember-claw, a volcano that learned to walk!"
+  },
+  "emberclaw/about-2": {
+   "say": "It is as tall as a mountain.",
+   "seconds": 1.631,
+   "words": [
+    0.0,
+    0.145,
+    0.277,
+    0.397,
+    0.671,
+    0.756,
+    0.815
+   ],
+   "mouth": "221121211131112121311212211101100"
+  },
+  "emberclaw/about-3": {
+   "say": "But do not be scared. It is a gentle giant.",
+   "seconds": 2.71,
+   "words": [
+    0.0,
+    0.19,
+    0.293,
+    0.429,
+    0.502,
+    1.37,
+    1.532,
+    1.674,
+    1.768,
+    2.109
+   ],
+   "mouth": "2222222212211221111100000002222221122212211222211101000"
+  },
+  "emberclaw/about-4": {
+   "say": "Listen to its roar. It sounds like a happy laugh!",
+   "seconds": 2.836,
+   "words": [
+    0.0,
+    0.413,
+    0.498,
+    0.611,
+    1.435,
+    1.549,
+    1.917,
+    2.104,
+    2.149,
+    2.289
+   ],
+   "mouth": "112211211121131122111100000022111231111111111111221000000"
+  },
+  "emberclaw/power-1": {
+   "say": "Emberclaw is a fire titan.",
+   "seconds": 1.748,
+   "words": [
+    0.0,
+    0.684,
+    0.768,
+    0.825,
+    1.005
+   ],
+   "mouth": "22111100111301211022222211221111100",
+   "as": "ember-claw is a fire titan."
+  },
+  "emberclaw/power-4": {
+   "say": "Guard makes the next hit hurt less.",
+   "seconds": 1.896,
+   "words": [
+    0.0,
+    0.345,
+    0.626,
+    0.703,
+    0.92,
+    1.038,
+    1.168
+   ],
+   "mouth": "11211111122111221111112101211221111100"
+  },
+  "emberclaw/power-5": {
+   "say": "Only a few titans hit this hard!",
+   "seconds": 1.915,
+   "words": [
+    0.0,
+    0.342,
+    0.412,
+    0.636,
+    0.94,
+    1.056,
+    1.132
+   ],
+   "mouth": "333111220113112212112121012211222110000"
+  },
+  "emberclaw/home-1": {
+   "say": "You will not find Emberclaw in the wild.",
+   "seconds": 2.025,
+   "words": [
+    0.0,
+    0.189,
+    0.418,
+    0.568,
+    0.75,
+    1.107,
+    1.164,
+    1.244
+   ],
+   "mouth": "22222222012222112222210222122222111012100",
+   "as": "You will not find ember-claw in the wild."
+  },
+  "emberclaw/home-2": {
+   "say": "It grows from Blazehound!",
+   "seconds": 1.407,
+   "words": [
+    0.0,
+    0.122,
+    0.457,
+    0.622
+   ],
+   "mouth": "22011133111211221231111111000"
+  },
+  "emberclaw/home-3": {
+   "say": "It grows from another titan. Which one could it be?",
+   "seconds": 2.901,
+   "words": [
+    0.0,
+    0.121,
+    0.456,
+    0.625,
+    0.839,
+    1.865,
+    2.152,
+    2.319,
+    2.416,
+    2.469
+   ],
+   "mouth": "22011133111212122121112212111100000002322111311110112110000"
+  },
+  "emberclaw/grows-1": {
+   "say": "Emberclaw grew from Blazehound!",
+   "seconds": 1.691,
+   "words": [
+    0.0,
+    0.563,
+    0.751,
+    0.876
+   ],
+   "mouth": "2211120113111131111111312111111100",
+   "as": "ember-claw grew from Blazehound!"
+  },
+  "emberclaw/grows-2": {
+   "say": "Emberclaw grew from a smaller titan. Can you find it?",
+   "seconds": 3.189,
+   "words": [
+    0.0,
+    0.548,
+    0.742,
+    0.875,
+    0.92,
+    1.116,
+    2.28,
+    2.474,
+    2.626,
+    2.866
+   ],
+   "mouth": "2211120113111311012131221122112211111100000001122110112211101100",
+   "as": "ember-claw grew from a smaller titan. Can you find it?"
+  },
+  "emberclaw/grows-3": {
+   "say": "Now it is all grown up!",
+   "seconds": 1.396,
+   "words": [
+    0.0,
+    0.266,
+    0.373,
+    0.471,
+    0.647,
+    0.86
+   ],
+   "mouth": "1122332121311113311221110000"
+  },
+  "magmite/about-1": {
+   "say": "This is Magmite, a warm little blob of lava!",
+   "seconds": 2.836,
+   "words": [
+    0.0,
+    0.224,
+    0.339,
+    1.225,
+    1.313,
+    1.645,
+    1.905,
+    2.108,
+    2.16
+   ],
+   "mouth": "112112112110221111210000222331111121120121111122122111000"
+  },
+  "magmite/about-2": {
+   "say": "It wobbles wherever it goes.",
+   "seconds": 1.645,
+   "words": [
+    0.0,
+    0.132,
+    0.616,
+    0.945,
+    1.001
+   ],
+   "mouth": "221332111211132121121012211111100"
+  },
+  "magmite/about-3": {
+   "say": "It loves hugs, but be careful. It is toasty!",
+   "seconds": 2.785,
+   "words": [
+    0.0,
+    0.151,
+    0.507,
+    0.814,
+    1.027,
+    1.17,
+    1.476,
+    1.546,
+    1.613
+   ],
+   "mouth": "22111211111121111122112110111100000002222112221112111000"
+  },
+  "magmite/about-4": {
+   "say": "When it is happy, it hums a bubbly little tune.",
+   "seconds": 2.807,
+   "words": [
+    0.0,
+    0.257,
+    0.346,
+    0.421,
+    1.12,
+    1.252,
+    1.557,
+    1.63,
+    1.907,
+    2.118
+   ],
+   "mouth": "332211221122011110000022111221111021112212111122221110000"
+  },
+  "magmite/power-1": {
+   "say": "Magmite is a fire titan.",
+   "seconds": 1.775,
+   "words": [
+    0.0,
+    0.604,
+    0.704,
+    0.772,
+    0.986
+   ],
+   "mouth": "112211122221011210021222111111110100"
+  },
+  "magmite/power-5": {
+   "say": "It is a slow one.",
+   "seconds": 1.126,
+   "words": [
+    0.0,
+    0.155,
+    0.289,
+    0.375,
+    0.634
+   ],
+   "mouth": "22112122111333212111100"
+  },
+  "magmite/home-1": {
+   "say": "Wild Magmites live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.211,
+   "words": [
+    0.0,
+    0.361,
+    0.804,
+    0.947,
+    1.01,
+    1.187,
+    2.27,
+    2.521
+   ],
+   "mouth": "33222111121121111112121111322122222211110000021121112000111111100"
+  },
+  "magmite/home-3": {
+   "say": "Some live on the Ash Trail, near Cinder Hollow.",
+   "seconds": 2.551,
+   "words": [
+    0.0,
+    0.249,
+    0.45,
+    0.531,
+    0.642,
+    0.737,
+    1.525,
+    1.781,
+    2.07
+   ],
+   "mouth": "1122222222222122221112111100002222212222122221110000",
+   "as": "Some liv on the Ash Trail, near Cinder Hollow."
+  },
+  "magmite/home-4": {
+   "say": "Some live on the Ash Trail, too. That road is not open yet.",
+   "seconds": 3.616,
+   "words": [
+    0.0,
+    0.325,
+    0.588,
+    0.694,
+    0.838,
+    0.962,
+    2.085,
+    3.465,
+    3.495,
+    3.519,
+    3.529,
+    3.542,
+    3.556
+   ],
+   "mouth": "1222222222222212222211211112222211000000002221222222222212220211111101100",
+   "as": "Some liv on the Ash Trail, too. That road is not open yet."
+  },
+  "magmite/grows-1": {
+   "say": "At level five, Magmite can grow into a new titan!",
+   "seconds": 3.089,
+   "words": [
+    0.0,
+    0.145,
+    0.512,
+    1.215,
+    1.662,
+    1.789,
+    1.982,
+    2.147,
+    2.189,
+    2.296
+   ],
+   "mouth": "22111211111121111100000021211122111111332112131211122222211100"
+  },
+  "magmite/grows-3": {
+   "say": "At level five, Magmite can grow into Magmaw!",
+   "seconds": 2.826,
+   "words": [
+    0.0,
+    0.141,
+    0.498,
+    1.17,
+    1.643,
+    1.77,
+    1.958,
+    2.113
+   ],
+   "mouth": "221112111112111110000002122112221121113311311312111100000"
+  },
+  "magmaw/about-1": {
+   "say": "This is Magmaw. Look at that big, hot grin!",
+   "seconds": 2.741,
+   "words": [
+    0.0,
+    0.231,
+    0.347,
+    1.215,
+    1.513,
+    1.617,
+    1.748,
+    2.275,
+    2.508
+   ],
+   "mouth": "1122121112113121111000001113311201212101122200121111100"
+  },
+  "magmaw/about-2": {
+   "say": "It naps in warm caves, and it snores tiny smoke rings.",
+   "seconds": 3.591,
+   "words": [
+    0.0,
+    0.127,
+    0.415,
+    0.502,
+    0.74,
+    1.665,
+    1.864,
+    1.983,
+    2.371,
+    2.623,
+    2.823
+   ],
+   "mouth": "221122111213111121121111111000000221112111131011122121131111012221111110"
+  },
+  "magmaw/about-3": {
+   "say": "One big yawn can melt a snowman across a field!",
+   "seconds": 2.825,
+   "words": [
+    0.0,
+    0.251,
+    0.479,
+    0.739,
+    0.878,
+    1.094,
+    1.151,
+    1.448,
+    1.661,
+    1.7
+   ],
+   "mouth": "332211112113311111101122133112111112111112211101221100000"
+  },
+  "magmaw/power-1": {
+   "say": "Magmaw is a fire titan.",
+   "seconds": 1.619,
+   "words": [
+    0.0,
+    0.502,
+    0.601,
+    0.669,
+    0.879
+   ],
+   "mouth": "112211133112121022121211211111000"
+  },
+  "magmaw/home-1": {
+   "say": "Wild Magmaws live on the Ash Trail, near Cinder Hollow.",
+   "seconds": 3.295,
+   "words": [
+    0.0,
+    0.284,
+    0.711,
+    0.893,
+    0.972,
+    1.081,
+    1.178,
+    2.29,
+    2.541,
+    2.824
+   ],
+   "mouth": "222222122222122222212222222122222112111100000122222222221222111100",
+   "as": "Wild Magmaws liv on the Ash Trail, near Cinder Hollow."
+  },
+  "magmaw/home-4": {
+   "say": "Some live on the Summit Trail, near Starfall Summit.",
+   "seconds": 2.905,
+   "words": [
+    0.0,
+    0.23,
+    0.422,
+    0.502,
+    0.611,
+    0.804,
+    1.665,
+    1.941,
+    2.369
+   ],
+   "mouth": "11222222222222112221111111110000022222222220222112221101000",
+   "as": "Some liv on the Summit Trail, near Starfall Summit."
+  },
+  "magmaw/home-5": {
+   "say": "Some live on the Summit Trail, too. That road is not open yet.",
+   "seconds": 3.728,
+   "words": [
+    0.0,
+    0.298,
+    0.547,
+    0.651,
+    0.793,
+    1.042,
+    2.175,
+    3.575,
+    3.605,
+    3.629,
+    3.639,
+    3.652,
+    3.666
+   ],
+   "mouth": "112222222122222122220122111112222111000000012221222222122221221221111101100",
+   "as": "Some liv on the Summit Trail, too. That road is not open yet."
+  },
+  "magmaw/grows-1": {
+   "say": "Magmaw grew from Magmite!",
+   "seconds": 1.572,
+   "words": [
+    0.0,
+    0.458,
+    0.69,
+    0.836
+   ],
+   "mouth": "11221113111131111121202211112100"
+  },
+  "magmaw/grows-2": {
+   "say": "Magmaw grew from a smaller titan. Can you find it?",
+   "seconds": 3.112,
+   "words": [
+    0.0,
+    0.402,
+    0.626,
+    0.776,
+    0.825,
+    1.044,
+    2.2,
+    2.395,
+    2.548,
+    2.789
+   ],
+   "mouth": "112111311113111121311121121112111111000000001121101122111101000"
+  },
+  "coalcub/about-1": {
+   "say": "This is Coalcub, a very snuggly cub!",
+   "seconds": 2.413,
+   "words": [
+    0.0,
+    0.209,
+    0.316,
+    1.135,
+    1.244,
+    1.577,
+    1.91
+   ],
+   "mouth": "1121121133110111110000221112211111211120122110000"
+  },
+  "coalcub/about-2": {
+   "say": "It sleeps inside campfires, curled up in a ball.",
+   "seconds": 2.93,
+   "words": [
+    0.0,
+    0.13,
+    0.55,
+    0.857,
+    1.95,
+    2.286,
+    2.396,
+    2.457,
+    2.498
+   ],
+   "mouth": "22111121111221122111122012111111110000011211112121131211100"
+  },
+  "coalcub/about-3": {
+   "say": "In the dark, it glows like a night light.",
+   "seconds": 2.196,
+   "words": [
+    0.0,
+    0.142,
+    0.308,
+    0.81,
+    0.933,
+    1.214,
+    1.388,
+    1.442,
+    1.609
+   ],
+   "mouth": "22221222221000002202222222221222210111100110"
+  },
+  "coalcub/about-4": {
+   "say": "When it dreams, its warm spots twinkle.",
+   "seconds": 2.419,
+   "words": [
+    0.0,
+    0.237,
+    0.319,
+    0.995,
+    1.172,
+    1.483,
+    1.755
+   ],
+   "mouth": "3322121121111111000021113311111121113111221111100"
+  },
+  "coalcub/power-1": {
+   "say": "Coalcub is a fire titan.",
+   "seconds": 1.708,
+   "words": [
+    0.0,
+    0.58,
+    0.676,
+    0.742,
+    0.947
+   ],
+   "mouth": "11333111121111210021222111211111000"
+  },
+  "coalcub/home-1": {
+   "say": "Wild Coalcubs live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.261,
+   "words": [
+    0.0,
+    0.372,
+    0.828,
+    0.976,
+    1.04,
+    1.223,
+    2.325,
+    2.574
+   ],
+   "mouth": "332221111331111111112321211322222222221110000021121112100111111100"
+  },
+  "coalcub/grows-1": {
+   "say": "There is only one kind of Coalcub.",
+   "seconds": 1.827,
+   "words": [
+    0.0,
+    0.177,
+    0.283,
+    0.581,
+    0.742,
+    0.952,
+    1.008
+   ],
+   "mouth": "1121213331123111221113101222111110000"
+  },
+  "coalcub/grows-2": {
+   "say": "It does not need to change!",
+   "seconds": 1.474,
+   "words": [
+    0.0,
+    0.14,
+    0.393,
+    0.547,
+    0.723,
+    0.794
+   ],
+   "mouth": "220222222221222111122211111100"
+  },
+  "coalcub/grows-3": {
+   "say": "But it gets stronger when it wins fights.",
+   "seconds": 1.97,
+   "words": [
+    0.0,
+    0.225,
+    0.324,
+    0.558,
+    0.88,
+    0.973,
+    1.03,
+    1.163
+   ],
+   "mouth": "1121121121111131113123112111022211011100"
+  },
+  "driplet/about-1": {
+   "say": "This is Driplet, a raindrop with a big heart!",
+   "seconds": 2.73,
+   "words": [
+    0.0,
+    0.211,
+    0.319,
+    1.19,
+    1.279,
+    1.835,
+    1.938,
+    1.983,
+    2.097
+   ],
+   "mouth": "1121121012100111011000002212221112211322121211221101100"
+  },
+  "driplet/about-2": {
+   "say": "It bounces from puddle to puddle. Splish, splash!",
+   "seconds": 3.129,
+   "words": [
+    0.0,
+    0.113,
+    0.53,
+    0.68,
+    0.871,
+    0.922,
+    1.91,
+    2.445
+   ],
+   "mouth": "221123111111111211211112012211110000001101112111011111111111100"
+  },
+  "driplet/about-3": {
+   "say": "It always shares its umbrella, even when it is the rain!",
+   "seconds": 3.151,
+   "words": [
+    0.0,
+    0.118,
+    0.552,
+    0.74,
+    0.831,
+    1.885,
+    2.264,
+    2.397,
+    2.473,
+    2.54,
+    2.601
+   ],
+   "mouth": "2213111321111111111111111111100000000122111211322101111111000000"
+  },
+  "driplet/power-1": {
+   "say": "Driplet is a water titan.",
+   "seconds": 1.798,
+   "words": [
+    0.0,
+    0.586,
+    0.685,
+    0.753,
+    1.008
+   ],
+   "mouth": "111120111201012233112221112221111100"
+  },
+  "driplet/power-2": {
+   "say": "Water is strong against fire, but watch out for storm!",
+   "seconds": 3.098,
+   "words": [
+    0.0,
+    0.412,
+    0.499,
+    0.742,
+    0.962,
+    1.875,
+    2.07,
+    2.316,
+    2.441,
+    2.545
+   ],
+   "mouth": "33311121121113121211211122111111000002122132111201113122210100"
+  },
+  "driplet/power-3": {
+   "say": "Aqua Jet is its strongest move.",
+   "seconds": 1.99,
+   "words": [
+    0.0,
+    0.331,
+    0.607,
+    0.698,
+    0.827,
+    1.213
+   ],
+   "mouth": "2211322111211001111111211312112222110000"
+  },
+  "driplet/home-1": {
+   "say": "Wild Driplets live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.145,
+   "words": [
+    0.0,
+    0.345,
+    0.767,
+    0.904,
+    0.964,
+    1.133,
+    2.185,
+    2.441
+   ],
+   "mouth": "332221111121021111111121132122222211110000021122112100111111100"
+  },
+  "driplet/home-3": {
+   "say": "Some live by the Tide Flats, near Shellport.",
+   "seconds": 2.443,
+   "words": [
+    0.0,
+    0.251,
+    0.46,
+    0.591,
+    0.667,
+    0.841,
+    1.615,
+    1.869
+   ],
+   "mouth": "1122111211121211111110221111110021221112103110100",
+   "as": "Some liv by the Tide Flats, near Shellport."
+  },
+  "driplet/home-4": {
+   "say": "Some live by the Tide Flats, too. That road is not open yet.",
+   "seconds": 3.776,
+   "words": [
+    0.0,
+    0.303,
+    0.556,
+    0.714,
+    0.806,
+    1.017,
+    2.22,
+    3.625,
+    3.643,
+    3.669,
+    3.678,
+    3.697,
+    3.716
+   ],
+   "mouth": "1112211121111221112210011111112222111000000011111111113333333331111111101300",
+   "as": "Some liv by the Tide Flats, too. That road is not open yet."
+  },
+  "driplet/grows-1": {
+   "say": "At level five, Driplet can grow into a new titan!",
+   "seconds": 2.995,
+   "words": [
+    0.0,
+    0.142,
+    0.501,
+    1.215,
+    1.64,
+    1.761,
+    1.946,
+    2.102,
+    2.142,
+    2.244
+   ],
+   "mouth": "221112111112111110000000111011011121113211313122122222111100"
+  },
+  "driplet/grows-3": {
+   "say": "At level five, Driplet can grow into Splashfin!",
+   "seconds": 2.861,
+   "words": [
+    0.0,
+    0.135,
+    0.476,
+    1.195,
+    1.639,
+    1.761,
+    1.944,
+    2.097
+   ],
+   "mouth": "2211121220121111110000001111111211211132111011121111111000"
+  },
+  "driplet/grows-4": {
+   "say": "And Splashfin can grow, too!",
+   "seconds": 1.633,
+   "words": [
+    0.0,
+    0.204,
+    0.739,
+    0.85,
+    1.013
+   ],
+   "mouth": "221111111111121121133310222211000"
+  },
+  "driplet/grows-5": {
+   "say": "At level ten, Splashfin can grow into Tsunamaw!",
+   "seconds": 2.987,
+   "words": [
+    0.0,
+    0.142,
+    0.499,
+    1.125,
+    1.632,
+    1.755,
+    1.942,
+    2.1
+   ],
+   "mouth": "221112112112121110000011111211121121133211111113222222211000"
+  },
+  "splashfin/about-1": {
+   "say": "This is Splashfin, the surfing titan!",
+   "seconds": 2.22,
+   "words": [
+    0.0,
+    0.22,
+    0.335,
+    1.18,
+    1.31,
+    1.708
+   ],
+   "mouth": "112112111112111011111001111121112112211111000"
+  },
+  "splashfin/about-2": {
+   "say": "It does not wait for a wave. It makes its own!",
+   "seconds": 2.688,
+   "words": [
+    0.0,
+    0.139,
+    0.391,
+    0.545,
+    0.722,
+    0.83,
+    0.876,
+    1.795,
+    1.932,
+    2.222,
+    2.329
+   ],
+   "mouth": "221222222221222101222222111110000001222211222222111100"
+  },
+  "splashfin/about-3": {
+   "say": "It loves to do flips.",
+   "seconds": 1.314,
+   "words": [
+    0.0,
+    0.138,
+    0.446,
+    0.537,
+    0.7
+   ],
+   "mouth": "221112111121311011210111100"
+  },
+  "splashfin/about-4": {
+   "say": "On a hot day, stand close. It will splash you!",
+   "seconds": 2.595,
+   "words": [
+    0.0,
+    0.09,
+    0.125,
+    0.229,
+    0.465,
+    0.915,
+    1.66,
+    1.793,
+    1.964,
+    2.232
+   ],
+   "mouth": "3121122202111111111103111110000002213111111211111100"
+  },
+  "splashfin/power-1": {
+   "say": "Splashfin is a water titan.",
+   "seconds": 1.828,
+   "words": [
+    0.0,
+    0.644,
+    0.737,
+    0.801,
+    1.042
+   ],
+   "mouth": "1111122111121212231121212112220111100"
+  },
+  "splashfin/home-1": {
+   "say": "Wild Splashfins live by the Tide Flats, near Shellport.",
+   "seconds": 3.378,
+   "words": [
+    0.0,
+    0.394,
+    0.942,
+    1.1,
+    1.205,
+    1.27,
+    1.422,
+    2.57,
+    2.818
+   ],
+   "mouth": "33222111111121111111211222111121112222012211011100021121112103110000",
+   "as": "Wild Splashfins liv by the Tide Flats, near Shellport."
+  },
+  "splashfin/grows-1": {
+   "say": "Splashfin grew from Driplet!",
+   "seconds": 1.658,
+   "words": [
+    0.0,
+    0.573,
+    0.781,
+    0.915
+   ],
+   "mouth": "1111121111111131121121222011101000"
+  },
+  "splashfin/grows-2": {
+   "say": "Splashfin grew from a smaller titan. Can you find it?",
+   "seconds": 3.273,
+   "words": [
+    0.0,
+    0.54,
+    0.759,
+    0.909,
+    0.958,
+    1.178,
+    2.4,
+    2.586,
+    2.733,
+    2.963
+   ],
+   "mouth": "111012111111133112121311122122111211111100000000112110112211101100"
+  },
+  "splashfin/grows-5": {
+   "say": "At level ten, it can grow into Tsunamaw!",
+   "seconds": 2.485,
+   "words": [
+    0.0,
+    0.146,
+    0.51,
+    1.15,
+    1.253,
+    1.395,
+    1.605,
+    1.774
+   ],
+   "mouth": "22111211211112211100000221111133311313121122111000"
+  },
+  "tsunamaw/about-1": {
+   "say": "This is Tsunamaw. It is as big as an island!",
+   "seconds": 2.786,
+   "words": [
+    0.0,
+    0.196,
+    0.302,
+    1.39,
+    1.523,
+    1.643,
+    1.752,
+    1.949,
+    2.028,
+    2.1
+   ],
+   "mouth": "11211111131121331111100000012212121002121222121211111100"
+  },
+  "tsunamaw/about-2": {
+   "say": "It rides the biggest waves in the sea.",
+   "seconds": 2.099,
+   "words": [
+    0.0,
+    0.14,
+    0.466,
+    0.629,
+    0.971,
+    1.158,
+    1.221,
+    1.308
+   ],
+   "mouth": "221222222102102222211222222112221112211000"
+  },
+  "tsunamaw/about-3": {
+   "say": "Its mouth is huge, but its song is soft.",
+   "seconds": 2.51,
+   "words": [
+    0.0,
+    0.199,
+    0.471,
+    0.548,
+    1.34,
+    1.599,
+    1.75,
+    1.918,
+    1.983
+   ],
+   "mouth": "221111233121101121111110000111112111131113111000000"
+  },
+  "tsunamaw/about-4": {
+   "say": "Lost boats follow that song all the way home.",
+   "seconds": 2.426,
+   "words": [
+    0.0,
+    0.303,
+    0.621,
+    0.937,
+    1.049,
+    1.186,
+    1.31,
+    1.366,
+    1.472
+   ],
+   "mouth": "1133111133111121133121313112320322222221122111100"
+  },
+  "tsunamaw/power-1": {
+   "say": "Tsunamaw is a water titan.",
+   "seconds": 1.812,
+   "words": [
+    0.0,
+    0.724,
+    0.803,
+    0.858,
+    1.066
+   ],
+   "mouth": "1111311112110012123112222122211111000"
+  },
+  "tsunamaw/power-5": {
+   "say": "It has lots and lots of health.",
+   "seconds": 1.688,
+   "words": [
+    0.0,
+    0.125,
+    0.298,
+    0.606,
+    0.726,
+    0.939,
+    0.995
+   ],
+   "mouth": "2211211121111111211211121221100000"
+  },
+  "tsunamaw/home-1": {
+   "say": "You will not find Tsunamaw in the wild.",
+   "seconds": 1.807,
+   "words": [
+    0.0,
+    0.175,
+    0.385,
+    0.522,
+    0.688,
+    0.976,
+    1.03,
+    1.105
+   ],
+   "mouth": "2222222202222122222222222121211011100"
+  },
+  "tsunamaw/home-2": {
+   "say": "It grows from Splashfin!",
+   "seconds": 1.433,
+   "words": [
+    0.0,
+    0.136,
+    0.506,
+    0.682
+   ],
+   "mouth": "22111133311121011111101111100"
+  },
+  "tsunamaw/grows-1": {
+   "say": "Tsunamaw grew from Splashfin!",
+   "seconds": 1.587,
+   "words": [
+    0.0,
+    0.601,
+    0.771,
+    0.883
+   ],
+   "mouth": "11133112213111311111121111111100"
+  },
+  "tsunamaw/grows-2": {
+   "say": "Tsunamaw grew from a smaller titan. Can you find it?",
+   "seconds": 3.158,
+   "words": [
+    0.0,
+    0.579,
+    0.761,
+    0.886,
+    0.928,
+    1.114,
+    2.265,
+    2.456,
+    2.606,
+    2.841
+   ],
+   "mouth": "1113111211301131111131221111112111111100000000121103112111101000"
+  },
+  "frostnip/about-1": {
+   "say": "This is Frostnip. Brrr! It is made of snowflakes.",
+   "seconds": 3.265,
+   "words": [
+    0.0,
+    0.191,
+    0.291,
+    1.305,
+    1.885,
+    2.01,
+    2.125,
+    2.384,
+    2.464
+   ],
+   "mouth": "112121113111111111000000002112111000012112112221111331101111011100",
+   "as": "This is Frostnip. Burr! It is made of snowflakes."
+  },
+  "frostnip/about-2": {
+   "say": "It loves to catch more snow on its tongue.",
+   "seconds": 2.062,
+   "words": [
+    0.0,
+    0.121,
+    0.406,
+    0.504,
+    0.732,
+    0.928,
+    1.094,
+    1.179,
+    1.257
+   ],
+   "mouth": "221122111120111131111331212122211122111000"
+  },
+  "frostnip/about-3": {
+   "say": "On a cold morning, it may nibble your nose. It is just saying hi!",
+   "seconds": 3.84,
+   "words": [
+    0.0,
+    0.143,
+    0.202,
+    0.422,
+    1.02,
+    1.14,
+    1.356,
+    1.615,
+    1.706,
+    2.595,
+    2.719,
+    2.831,
+    3.132,
+    3.343
+   ],
+   "mouth": "33111331111111111100221112221211131332110111100000002212111111112211222111000"
+  },
+  "frostnip/about-4": {
+   "say": "Look for its frosty little footprints.",
+   "seconds": 1.855,
+   "words": [
+    0.0,
+    0.218,
+    0.41,
+    0.537,
+    0.807,
+    0.991
+   ],
+   "mouth": "11310031111013111112111202200111111000"
+  },
+  "frostnip/power-1": {
+   "say": "Frostnip is a water titan.",
+   "seconds": 1.826,
+   "words": [
+    0.0,
+    0.644,
+    0.737,
+    0.801,
+    1.042
+   ],
+   "mouth": "0011311111200012231121212112211111100"
+  },
+  "frostnip/home-1": {
+   "say": "Wild Frostnips live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.203,
+   "words": [
+    0.0,
+    0.349,
+    0.829,
+    0.964,
+    1.024,
+    1.193,
+    2.255,
+    2.507
+   ],
+   "mouth": "33222111113111111121131111322022222211110000021221112001111111000"
+  },
+  "frostnip/grows-1": {
+   "say": "At level five, Frostnip can grow into a new titan!",
+   "seconds": 3.108,
+   "words": [
+    0.0,
+    0.138,
+    0.487,
+    1.17,
+    1.675,
+    1.799,
+    1.988,
+    2.15,
+    2.192,
+    2.298
+   ],
+   "mouth": "221112122012111110000000113311122012113321121312112122211111000"
+  },
+  "frostnip/grows-3": {
+   "say": "At level five, Frostnip can grow into Frostfang!",
+   "seconds": 3.027,
+   "words": [
+    0.0,
+    0.137,
+    0.484,
+    1.16,
+    1.701,
+    1.83,
+    2.022,
+    2.184
+   ],
+   "mouth": "2211121220121111100000001133111110121113321310111212111111100"
+  },
+  "frostfang/about-1": {
+   "say": "This is Frostfang, the ice racer!",
+   "seconds": 2.13,
+   "words": [
+    0.0,
+    0.229,
+    0.349,
+    1.24,
+    1.387,
+    1.633
+   ],
+   "mouth": "1121111011311110111111001112221111111111000"
+  },
+  "frostfang/about-2": {
+   "say": "It runs across frozen lakes, and it never slips.",
+   "seconds": 2.791,
+   "words": [
+    0.0,
+    0.107,
+    0.355,
+    0.64,
+    0.884,
+    1.765,
+    1.957,
+    2.061,
+    2.289
+   ],
+   "mouth": "22112111210111131112122111111100000221112112111121011100"
+  },
+  "frostfang/about-3": {
+   "say": "In the cold winter air, its breath sparkles like glitter.",
+   "seconds": 3.193,
+   "words": [
+    0.0,
+    0.138,
+    0.323,
+    0.528,
+    0.767,
+    1.58,
+    1.753,
+    2.061,
+    2.383,
+    2.498
+   ],
+   "mouth": "2222111222211222211111111000000221202221112211211122100222111000"
+  },
+  "frostfang/power-1": {
+   "say": "Frostfang is a water titan.",
+   "seconds": 1.89,
+   "words": [
+    0.0,
+    0.665,
+    0.761,
+    0.827,
+    1.076
+   ],
+   "mouth": "00113111112211102331121212112220111100"
+  },
+  "frostfang/home-1": {
+   "say": "Wild Frostfangs live by the Tide Flats, near Shellport.",
+   "seconds": 3.379,
+   "words": [
+    0.0,
+    0.395,
+    0.944,
+    1.102,
+    1.208,
+    1.272,
+    1.425,
+    2.57,
+    2.818
+   ],
+   "mouth": "33222111011311112111211222111121112222012211012100021121112103110100",
+   "as": "Wild Frostfangs liv by the Tide Flats, near Shellport."
+  },
+  "frostfang/grows-1": {
+   "say": "Frostfang grew from Frostnip!",
+   "seconds": 1.674,
+   "words": [
+    0.0,
+    0.557,
+    0.763,
+    0.897
+   ],
+   "mouth": "0013311112111131121111211111110000"
+  },
+  "frostfang/grows-2": {
+   "say": "Frostfang grew from a smaller titan. Can you find it?",
+   "seconds": 3.232,
+   "words": [
+    0.0,
+    0.529,
+    0.744,
+    0.891,
+    0.939,
+    1.154,
+    2.36,
+    2.546,
+    2.693,
+    2.923
+   ],
+   "mouth": "00131111121113111121111221122112220111110000000112110112211111100"
+  },
+  "bubbo/about-1": {
+   "say": "This is Bubbo. It is a little shy.",
+   "seconds": 2.009,
+   "words": [
+    0.0,
+    0.217,
+    0.322,
+    1.025,
+    1.151,
+    1.262,
+    1.334,
+    1.593
+   ],
+   "mouth": "11211211213321110000221121211111111100000"
+  },
+  "bubbo/about-2": {
+   "say": "When it gets scared, it puffs up like a balloon!",
+   "seconds": 2.56,
+   "words": [
+    0.0,
+    0.212,
+    0.293,
+    0.471,
+    1.19,
+    1.306,
+    1.572,
+    1.697,
+    1.88,
+    1.923
+   ],
+   "mouth": "3321121111121211110000002111211121121111111222111000"
+  },
+  "bubbo/about-3": {
+   "say": "Sometimes it floats away, up, up, up!",
+   "seconds": 2.337,
+   "words": [
+    0.0,
+    0.491,
+    0.558,
+    0.77,
+    1.435,
+    1.62,
+    2.23
+   ],
+   "mouth": "11211222112103113222211110002211102220111110000"
+  },
+  "bubbo/about-4": {
+   "say": "Then it giggles the whole way down.",
+   "seconds": 1.822,
+   "words": [
+    0.0,
+    0.251,
+    0.359,
+    0.712,
+    0.788,
+    0.966,
+    1.084
+   ],
+   "mouth": "1122110112121112103132131112211101000"
+  },
+  "bubbo/power-1": {
+   "say": "Bubbo is a water titan.",
+   "seconds": 1.63,
+   "words": [
+    0.0,
+    0.435,
+    0.541,
+    0.614,
+    0.885
+   ],
+   "mouth": "112211333012233112122112111111100"
+  },
+  "bubbo/power-4": {
+   "say": "It is slow, so Guard is a big help.",
+   "seconds": 2.224,
+   "words": [
+    0.0,
+    0.178,
+    0.316,
+    0.98,
+    1.2,
+    1.472,
+    1.539,
+    1.584,
+    1.697
+   ],
+   "mouth": "221121111133211100011133112111221211112110000"
+  },
+  "bubbo/home-1": {
+   "say": "Wild Bubbos live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.107,
+   "words": [
+    0.0,
+    0.361,
+    0.701,
+    0.851,
+    0.916,
+    1.1,
+    2.145,
+    2.401
+   ],
+   "mouth": "332221110213311121131112322122222211110000011221112001111111000"
+  },
+  "bubbo/grows-1": {
+   "say": "There is only one kind of Bubbo.",
+   "seconds": 1.667,
+   "words": [
+    0.0,
+    0.172,
+    0.275,
+    0.563,
+    0.715,
+    0.911,
+    0.963
+   ],
+   "mouth": "1121213311123111211121302221111000"
+  },
+  "mossling/about-1": {
+   "say": "This is Mossling, a tiny forest that follows you home!",
+   "seconds": 3.244,
+   "words": [
+    0.0,
+    0.235,
+    0.352,
+    1.265,
+    1.351,
+    1.679,
+    2.041,
+    2.146,
+    2.399,
+    2.472
+   ],
+   "mouth": "11211111131111111110000002211121121301211111200311331121222211000"
+  },
+  "mossling/about-2": {
+   "say": "When it sits for a while, little flowers grow there.",
+   "seconds": 2.671,
+   "words": [
+    0.0,
+    0.223,
+    0.311,
+    0.47,
+    0.564,
+    0.604,
+    1.35,
+    1.71,
+    2.015,
+    2.134
+   ],
+   "mouth": "222212202112221211111100000222200222222111222212110000"
+  },
+  "mossling/about-3": {
+   "say": "What is in its backpack? Its favorite acorns!",
+   "seconds": 2.682,
+   "words": [
+    0.0,
+    0.257,
+    0.356,
+    0.445,
+    0.564,
+    1.41,
+    1.591,
+    2.058
+   ],
+   "mouth": "332211212211111101111100000022111222121111111111111100"
+  },
+  "mossling/power-1": {
+   "say": "Mossling is a nature titan.",
+   "seconds": 1.886,
+   "words": [
+    0.0,
+    0.539,
+    0.648,
+    0.724,
+    1.056
+   ],
+   "mouth": "11331111211110212211121111112101110000"
+  },
+  "mossling/power-2": {
+   "say": "Nature is strong against storm, but watch out for fire!",
+   "seconds": 3.241,
+   "words": [
+    0.0,
+    0.461,
+    0.546,
+    0.783,
+    1.004,
+    2.045,
+    2.253,
+    2.51,
+    2.637,
+    2.742
+   ],
+   "mouth": "11221112112111312111111111122211121000000112113111110111222111100"
+  },
+  "mossling/power-3": {
+   "say": "Vine Lash is its strongest move.",
+   "seconds": 2.004,
+   "words": [
+    0.0,
+    0.345,
+    0.573,
+    0.672,
+    0.809,
+    1.22
+   ],
+   "mouth": "11222211111111111113111111111112221000000"
+  },
+  "mossling/home-1": {
+   "say": "Wild Mosslings live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.26,
+   "words": [
+    0.0,
+    0.386,
+    0.805,
+    0.962,
+    1.03,
+    1.223,
+    2.35,
+    2.591
+   ],
+   "mouth": "332221111331121111211321211322102222221111000001122112100111010100"
+  },
+  "mossling/grows-1": {
+   "say": "At level five, Mossling can grow into a new titan!",
+   "seconds": 3.152,
+   "words": [
+    0.0,
+    0.139,
+    0.493,
+    1.19,
+    1.612,
+    1.754,
+    1.969,
+    2.151,
+    2.197,
+    2.314
+   ],
+   "mouth": "2211121110121111100000011131112111211133211313122222212212111000"
+  },
+  "mossling/grows-3": {
+   "say": "At level five, Mossling can grow into Thornbeast!",
+   "seconds": 3.062,
+   "words": [
+    0.0,
+    0.135,
+    0.476,
+    1.14,
+    1.574,
+    1.717,
+    1.934,
+    2.116
+   ],
+   "mouth": "22111212101211111000001113111221121113321133100211221110111100"
+  },
+  "mossling/grows-4": {
+   "say": "And Thornbeast can grow, too!",
+   "seconds": 1.588,
+   "words": [
+    0.0,
+    0.021,
+    0.088,
+    0.097,
+    0.205
+   ],
+   "mouth": "21102111111111333333333111111100"
+  },
+  "mossling/grows-5": {
+   "say": "At level ten, Thornbeast can grow into Grovecolossus!",
+   "seconds": 3.334,
+   "words": [
+    0.0,
+    0.141,
+    0.493,
+    1.185,
+    1.806,
+    1.926,
+    2.111,
+    2.271
+   ],
+   "mouth": "2211121111121111100000011331111111111211133213133113012221111111100"
+  },
+  "thornbeast/about-1": {
+   "say": "This is Thornbeast. It looks very spiky!",
+   "seconds": 2.569,
+   "words": [
+    0.0,
+    0.201,
+    0.309,
+    1.315,
+    1.447,
+    1.741,
+    1.958
+   ],
+   "mouth": "1121121031111211111110000022111311112111122101110000"
+  },
+  "thornbeast/about-2": {
+   "say": "But inside, it is a big softie.",
+   "seconds": 2.066,
+   "words": [
+    0.0,
+    0.267,
+    0.96,
+    1.103,
+    1.227,
+    1.308,
+    1.503
+   ],
+   "mouth": "112211211221110000022112122111131101111000"
+  },
+  "thornbeast/about-3": {
+   "say": "When its friends are near, its flowers bloom bright.",
+   "seconds": 2.748,
+   "words": [
+    0.0,
+    0.191,
+    0.308,
+    0.54,
+    0.607,
+    1.3,
+    1.497,
+    1.894,
+    2.126
+   ],
+   "mouth": "3321211121121221111100000022111112332101311112211101100"
+  },
+  "thornbeast/about-4": {
+   "say": "You can hug it, but be careful!",
+   "seconds": 1.605,
+   "words": [
+    0.0,
+    0.171,
+    0.3,
+    0.428,
+    0.8,
+    1.03,
+    1.153
+   ],
+   "mouth": "113112111122210011211121111111000"
+  },
+  "thornbeast/power-1": {
+   "say": "Thornbeast is a nature titan.",
+   "seconds": 2.009,
+   "words": [
+    0.0,
+    0.774,
+    0.86,
+    0.921,
+    1.187
+   ],
+   "mouth": "00331111111111000121221211121122101111000"
+  },
+  "thornbeast/home-1": {
+   "say": "Wild Thornbeasts live on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.746,
+   "words": [
+    0.0,
+    0.251,
+    0.862,
+    1.014,
+    1.082,
+    1.177,
+    1.352,
+    2.53,
+    2.8,
+    3.22
+   ],
+   "mouth": "222222220122222211111122222222112222111211110000002222222222122212222110100",
+   "as": "Wild Thornbeasts liv on the Summit Trail, near Starfall Summit."
+  },
+  "thornbeast/grows-1": {
+   "say": "Thornbeast grew from Mossling!",
+   "seconds": 1.614,
+   "words": [
+    0.0,
+    0.656,
+    0.833,
+    0.948
+   ],
+   "mouth": "003111112211111311213111111111000"
+  },
+  "thornbeast/grows-2": {
+   "say": "Thornbeast grew from a smaller titan. Can you find it?",
+   "seconds": 3.276,
+   "words": [
+    0.0,
+    0.615,
+    0.808,
+    0.941,
+    0.985,
+    1.182,
+    2.375,
+    2.568,
+    2.719,
+    2.958
+   ],
+   "mouth": "003111112111110311021111122222112211111100000000122103112211101100"
+  },
+  "thornbeast/grows-5": {
+   "say": "At level ten, it can grow into Grovecolossus!",
+   "seconds": 2.932,
+   "words": [
+    0.0,
+    0.142,
+    0.496,
+    1.155,
+    1.277,
+    1.448,
+    1.704,
+    1.915
+   ],
+   "mouth": "22111211211212111000000221121111333211313310131211111011100"
+  },
+  "grovecolossus/about-1": {
+   "say": "This is Grovecolossus, a forest that walks!",
+   "seconds": 2.679,
+   "words": [
+    0.0,
+    0.197,
+    0.308,
+    1.49,
+    1.586,
+    2.057,
+    2.157
+   ],
+   "mouth": "112122101331012131111111100001210131112111113111011100"
+  },
+  "grovecolossus/about-2": {
+   "say": "Birds build their nests in its beard. It does not mind.",
+   "seconds": 3.257,
+   "words": [
+    0.0,
+    0.303,
+    0.556,
+    0.767,
+    0.942,
+    1.001,
+    1.083,
+    2.205,
+    2.367,
+    2.64,
+    2.782
+   ],
+   "mouth": "212222222222222222211111222111211111000000002222222222222221111000"
+  },
+  "grovecolossus/about-3": {
+   "say": "It walks very slowly, so it never bumps a nest.",
+   "seconds": 2.811,
+   "words": [
+    0.0,
+    0.122,
+    0.45,
+    0.641,
+    1.485,
+    1.711,
+    1.804,
+    2.018,
+    2.22,
+    2.258
+   ],
+   "mouth": "221333111121211312221111100000113332112121111221211111100"
+  },
+  "grovecolossus/power-1": {
+   "say": "Grovecolossus is a nature titan.",
+   "seconds": 2.282,
+   "words": [
+    0.0,
+    1.013,
+    1.094,
+    1.15,
+    1.401
+   ],
+   "mouth": "1111330111121133111100012211221222112211111100"
+  },
+  "grovecolossus/power-5": {
+   "say": "No titan is harder to hurt!",
+   "seconds": 1.675,
+   "words": [
+    0.0,
+    0.247,
+    0.616,
+    0.694,
+    0.947,
+    1.001
+   ],
+   "mouth": "1133311121121212111122111221101100"
+  },
+  "grovecolossus/home-1": {
+   "say": "You will not find Grovecolossus in the wild.",
+   "seconds": 2.389,
+   "words": [
+    0.0,
+    0.199,
+    0.442,
+    0.604,
+    0.802,
+    1.373,
+    1.43,
+    1.509
+   ],
+   "mouth": "222222221022222210222112221111111122212121100100"
+  },
+  "grovecolossus/home-2": {
+   "say": "It grows from Thornbeast!",
+   "seconds": 1.504,
+   "words": [
+    0.0,
+    0.13,
+    0.488,
+    0.664
+   ],
+   "mouth": "2201113331112101111111111111000"
+  },
+  "grovecolossus/grows-1": {
+   "say": "Grovecolossus grew from Thornbeast!",
+   "seconds": 2.111,
+   "words": [
+    0.0,
+    0.869,
+    1.051,
+    1.176
+   ],
+   "mouth": "1113331112213311110031111101112221111111100"
+  },
+  "grovecolossus/grows-2": {
+   "say": "Grovecolossus grew from a smaller titan. Can you find it?",
+   "seconds": 3.522,
+   "words": [
+    0.0,
+    0.796,
+    0.977,
+    1.103,
+    1.146,
+    1.336,
+    2.6,
+    2.797,
+    2.952,
+    3.195
+   ],
+   "mouth": "11133311221311211031111111112222221122111111000000001121133112111101100"
+  },
+  "pebblump/about-1": {
+   "say": "Is that a rock? No, this is Pebblump!",
+   "seconds": 2.139,
+   "words": [
+    0.0,
+    0.121,
+    0.321,
+    0.369,
+    0.765,
+    1.035,
+    1.349,
+    1.462
+   ],
+   "mouth": "2222222222221100000012222222222112211111000"
+  },
+  "pebblump/about-2": {
+   "say": "It sits very still, so you think it is a rock.",
+   "seconds": 2.5,
+   "words": [
+    0.0,
+    0.13,
+    0.417,
+    0.619,
+    1.33,
+    1.537,
+    1.665,
+    1.849,
+    1.907,
+    1.959,
+    1.995
+   ],
+   "mouth": "22111211112121112221110000013331311212111212200000"
+  },
+  "pebblump/about-3": {
+   "say": "That is why it is the best at hide and seek.",
+   "seconds": 2.263,
+   "words": [
+    0.0,
+    0.194,
+    0.312,
+    0.534,
+    0.633,
+    0.726,
+    0.814,
+    1.02,
+    1.091,
+    1.258,
+    1.344
+   ],
+   "mouth": "1121221322221211112112111111212211221122100000"
+  },
+  "pebblump/about-4": {
+   "say": "It is the best at hugs, too!",
+   "seconds": 1.523,
+   "words": [
+    0.0,
+    0.138,
+    0.264,
+    0.378,
+    0.638,
+    0.718,
+    0.9
+   ],
+   "mouth": "2211211212211211211311122211100"
+  },
+  "pebblump/power-1": {
+   "say": "Pebblump is a nature titan.",
+   "seconds": 1.773,
+   "words": [
+    0.0,
+    0.555,
+    0.651,
+    0.716,
+    1.006
+   ],
+   "mouth": "112211120001212122111122122111110000"
+  },
+  "pebblump/power-5": {
+   "say": "No titan is slower, but it does not mind.",
+   "seconds": 2.496,
+   "words": [
+    0.0,
+    0.165,
+    0.521,
+    0.617,
+    1.475,
+    1.666,
+    1.77,
+    1.951,
+    2.053
+   ],
+   "mouth": "22222212221221122122211110000222122222222222111100"
+  },
+  "pebblump/home-1": {
+   "say": "Wild Pebblumps live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.183,
+   "words": [
+    0.0,
+    0.355,
+    0.792,
+    0.933,
+    0.995,
+    1.169,
+    2.235,
+    2.487
+   ],
+   "mouth": "3322211101111111121232122132112222221110000021121112100111110100"
+  },
+  "pebblump/grows-1": {
+   "say": "At level five, Pebblump can grow into a new titan!",
+   "seconds": 3.063,
+   "words": [
+    0.0,
+    0.142,
+    0.501,
+    1.215,
+    1.656,
+    1.781,
+    1.972,
+    2.135,
+    2.176,
+    2.282
+   ],
+   "mouth": "22111211111221111100000011211120112111332132111222212222101100"
+  },
+  "pebblump/grows-3": {
+   "say": "At level five, Pebblump can grow into Boulderback!",
+   "seconds": 2.884,
+   "words": [
+    0.0,
+    0.145,
+    0.514,
+    1.21,
+    1.627,
+    1.745,
+    1.922,
+    2.072
+   ],
+   "mouth": "2211121121111111110000001121122111211332131312222111100000"
+  },
+  "boulderback/about-1": {
+   "say": "This is Boulderback. It is never in a hurry.",
+   "seconds": 2.515,
+   "words": [
+    0.0,
+    0.194,
+    0.299,
+    1.315,
+    1.438,
+    1.548,
+    1.844,
+    1.912,
+    1.958
+   ],
+   "mouth": "112121113311211111100000002212111211121211211111000"
+  },
+  "boulderback/about-2": {
+   "say": "It has a big, mossy rock on its back.",
+   "seconds": 2.355,
+   "words": [
+    0.0,
+    0.147,
+    0.325,
+    0.388,
+    0.94,
+    1.294,
+    1.559,
+    1.678,
+    1.78
+   ],
+   "mouth": "221112120212211000111331121121113121112211000000"
+  },
+  "boulderback/about-3": {
+   "say": "Little critters love to climb up there.",
+   "seconds": 2.176,
+   "words": [
+    0.0,
+    0.408,
+    0.794,
+    0.967,
+    1.042,
+    1.255,
+    1.341
+   ],
+   "mouth": "11221121111111110021111121102222220021111000"
+  },
+  "boulderback/about-4": {
+   "say": "It is slow, but it never, ever gives up!",
+   "seconds": 2.351,
+   "words": [
+    0.0,
+    0.177,
+    0.314,
+    0.99,
+    1.174,
+    1.232,
+    1.58,
+    1.837,
+    2.051
+   ],
+   "mouth": "221121111333211100001121211211022211211111100000"
+  },
+  "boulderback/power-1": {
+   "say": "Boulderback is a nature titan.",
+   "seconds": 1.902,
+   "words": [
+    0.0,
+    0.733,
+    0.815,
+    0.872,
+    1.125
+   ],
+   "mouth": "113331111211100112121121111122111111000"
+  },
+  "boulderback/home-1": {
+   "say": "You will not find Boulderback in the wild.",
+   "seconds": 2.001,
+   "words": [
+    0.0,
+    0.176,
+    0.391,
+    0.533,
+    0.706,
+    1.124,
+    1.176,
+    1.249
+   ],
+   "mouth": "22222222002222222222221102222222211102000"
+  },
+  "boulderback/home-2": {
+   "say": "It grows from Pebblump!",
+   "seconds": 1.29,
+   "words": [
+    0.0,
+    0.129,
+    0.475,
+    0.637
+   ],
+   "mouth": "22111133311111112122110000"
+  },
+  "boulderback/grows-1": {
+   "say": "Boulderback grew from Pebblump!",
+   "seconds": 1.583,
+   "words": [
+    0.0,
+    0.621,
+    0.792,
+    0.905
+   ],
+   "mouth": "11333112212100111112112211110000"
+  },
+  "boulderback/grows-2": {
+   "say": "Boulderback grew from a smaller titan. Can you find it?",
+   "seconds": 3.225,
+   "words": [
+    0.0,
+    0.603,
+    0.792,
+    0.922,
+    0.965,
+    1.158,
+    2.335,
+    2.526,
+    2.676,
+    2.911
+   ],
+   "mouth": "11333112212100311112131221122112210111100000000122110112211101100"
+  },
+  "vinelet/about-1": {
+   "say": "This is Vinelet, a tiny acrobat!",
+   "seconds": 2.208,
+   "words": [
+    0.0,
+    0.202,
+    0.305,
+    1.06,
+    1.164,
+    1.543
+   ],
+   "mouth": "112112112211211101000221122211121021111101000"
+  },
+  "vinelet/about-2": {
+   "say": "It swings from branch to branch, and it yells its own name.",
+   "seconds": 3.281,
+   "words": [
+    0.0,
+    0.117,
+    0.442,
+    0.613,
+    0.868,
+    0.923,
+    1.96,
+    2.14,
+    2.244,
+    2.479,
+    2.588,
+    2.714
+   ],
+   "mouth": "221132211112111111211112122111111000000221121112111133122221100100"
+  },
+  "vinelet/about-3": {
+   "say": "Its curly tail can grab snacks from the very top of a tree.",
+   "seconds": 3.326,
+   "words": [
+    0.0,
+    0.215,
+    0.549,
+    0.788,
+    0.951,
+    1.156,
+    1.436,
+    1.598,
+    1.71,
+    1.848,
+    1.944,
+    2.003,
+    2.046
+   ],
+   "mouth": "2221122222112111100122222222122222110111222212222211221121111211000"
+  },
+  "vinelet/power-1": {
+   "say": "Vinelet is a nature titan.",
+   "seconds": 1.911,
+   "words": [
+    0.0,
+    0.599,
+    0.702,
+    0.773,
+    1.085
+   ],
+   "mouth": "112222111110011111111111111011111100000"
+  },
+  "vinelet/home-1": {
+   "say": "Wild Vinelets live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.199,
+   "words": [
+    0.0,
+    0.355,
+    0.79,
+    0.93,
+    0.992,
+    1.166,
+    2.25,
+    2.502
+   ],
+   "mouth": "3322211112211211121231122132112222211110000001122111100111101100"
+  },
+  "vinelet/grows-1": {
+   "say": "There is only one kind of Vinelet.",
+   "seconds": 1.759,
+   "words": [
+    0.0,
+    0.17,
+    0.272,
+    0.559,
+    0.713,
+    0.915,
+    0.969
+   ],
+   "mouth": "112121331112321121112201222211102100"
+  },
+  "sparkit/about-1": {
+   "say": "This is Sparkit, a kitten full of crackles!",
+   "seconds": 2.47,
+   "words": [
+    0.0,
+    0.18,
+    0.274,
+    1.115,
+    1.214,
+    1.519,
+    1.704,
+    1.778
+   ],
+   "mouth": "11212111011211111000002211221111311011120111111100"
+  },
+  "sparkit/about-2": {
+   "say": "If you pet it, your hair will stand up.",
+   "seconds": 2.011,
+   "words": [
+    0.0,
+    0.102,
+    0.227,
+    0.348,
+    0.77,
+    0.966,
+    1.186,
+    1.316,
+    1.535
+   ],
+   "mouth": "22131122222000011331122132111112122100000"
+  },
+  "sparkit/about-3": {
+   "say": "It loves to nap on warm gadgets. That is how it charges up!",
+   "seconds": 3.859,
+   "words": [
+    0.0,
+    0.137,
+    0.456,
+    0.562,
+    0.76,
+    0.889,
+    1.121,
+    2.445,
+    2.621,
+    2.724,
+    2.913,
+    2.991,
+    3.351
+   ],
+   "mouth": "221112111112121131031111111122222111101110000000011212112332111111111122100000"
+  },
+  "sparkit/power-1": {
+   "say": "Sparkit is a storm titan.",
+   "seconds": 1.672,
+   "words": [
+    0.0,
+    0.567,
+    0.65,
+    0.708,
+    0.962
+   ],
+   "mouth": "1112211112012211311122122201111100"
+  },
+  "sparkit/power-2": {
+   "say": "Storm is strong against water, but watch out for nature!",
+   "seconds": 3.34,
+   "words": [
+    0.0,
+    0.425,
+    0.516,
+    0.77,
+    1.002,
+    2.03,
+    2.239,
+    2.502,
+    2.635,
+    2.747
+   ],
+   "mouth": "1113311112111131221113121012221111000000212113211113011121111111000"
+  },
+  "sparkit/power-3": {
+   "say": "Thunder Zap is its strongest move.",
+   "seconds": 2.014,
+   "words": [
+    0.0,
+    0.402,
+    0.616,
+    0.709,
+    0.839,
+    1.23
+   ],
+   "mouth": "00221112211110021111312111111122221000000"
+  },
+  "sparkit/home-1": {
+   "say": "Wild Sparkits live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.115,
+   "words": [
+    0.0,
+    0.338,
+    0.802,
+    0.933,
+    0.991,
+    1.154,
+    2.185,
+    2.432
+   ],
+   "mouth": "332221111211111112123212232112222221111000011121112100111111100"
+  },
+  "sparkit/home-3": {
+   "say": "Some live on Windy Pass, near Galecrest.",
+   "seconds": 2.482,
+   "words": [
+    0.0,
+    0.251,
+    0.455,
+    0.579,
+    0.79,
+    1.475,
+    1.762
+   ],
+   "mouth": "11221112113132121111111111000211211112200111111100",
+   "as": "Some liv on Windy Pass, near Galecrest."
+  },
+  "sparkit/home-4": {
+   "say": "Some live on Windy Pass, too. That road is not open yet.",
+   "seconds": 3.614,
+   "words": [
+    0.0,
+    0.32,
+    0.579,
+    0.736,
+    1.006,
+    2.065,
+    2.865,
+    2.954,
+    3.086,
+    3.127,
+    3.224,
+    3.317
+   ],
+   "mouth": "1112211112113313211111111102222111000000011111133333111112210311131101100",
+   "as": "Some liv on Windy Pass, too. That road is not open yet."
+  },
+  "sparkit/grows-1": {
+   "say": "At level five, Sparkit can grow into a new titan!",
+   "seconds": 3.085,
+   "words": [
+    0.0,
+    0.14,
+    0.495,
+    1.165,
+    1.666,
+    1.789,
+    1.977,
+    2.138,
+    2.179,
+    2.284
+   ],
+   "mouth": "22111211101211111000000111121112111111332131111222112211110100"
+  },
+  "sparkit/grows-3": {
+   "say": "At level five, Sparkit can grow into Voltjaw!",
+   "seconds": 2.822,
+   "words": [
+    0.0,
+    0.138,
+    0.49,
+    1.125,
+    1.587,
+    1.699,
+    1.869,
+    2.013
+   ],
+   "mouth": "221112122112221110000011101111211211332133311320222111100",
+   "as": "At level five, Sparkit can grow into volt-jaw!"
+  },
+  "sparkit/grows-4": {
+   "say": "And Voltjaw can grow, too!",
+   "seconds": 1.518,
+   "words": [
+    0.0,
+    0.175,
+    0.742,
+    0.831,
+    0.963
+   ],
+   "mouth": "2211133011111311113332222110000",
+   "as": "And volt-jaw can grow, too!"
+  },
+  "sparkit/grows-5": {
+   "say": "At level ten, Voltjaw can grow into Stormzilla!",
+   "seconds": 2.94,
+   "words": [
+    0.0,
+    0.142,
+    0.496,
+    1.16,
+    1.702,
+    1.805,
+    1.962,
+    2.097
+   ],
+   "mouth": "22111211111211111000000113311111311211331111111222212111000",
+   "as": "At level ten, volt-jaw can grow into storm-zilla!"
+  },
+  "voltjaw/about-1": {
+   "say": "This is Voltjaw. It thinks a storm is a playground!",
+   "seconds": 3.177,
+   "words": [
+    0.0,
+    0.213,
+    0.328,
+    1.485,
+    1.594,
+    1.9,
+    1.962,
+    2.236,
+    2.296,
+    2.339
+   ],
+   "mouth": "1121111133311100312111100000022011211111111111112013122211111000",
+   "as": "This is volt-jaw. It thinks a storm is a playground!"
+  },
+  "voltjaw/about-2": {
+   "say": "When it growls, the street lights go out.",
+   "seconds": 2.24,
+   "words": [
+    0.0,
+    0.243,
+    0.327,
+    1.005,
+    1.112,
+    1.456,
+    1.66,
+    1.761
+   ],
+   "mouth": "332212111211111100002121111111111133321100100"
+  },
+  "voltjaw/about-3": {
+   "say": "But do not worry. Its jaw glows in the dark.",
+   "seconds": 2.698,
+   "words": [
+    0.0,
+    0.186,
+    0.281,
+    0.402,
+    1.12,
+    1.356,
+    1.557,
+    1.842,
+    1.927,
+    2.042
+   ],
+   "mouth": "222222221222111100000022221222221222222222212221100000"
+  },
+  "voltjaw/about-4": {
+   "say": "It lights the way for its friends.",
+   "seconds": 1.596,
+   "words": [
+    0.0,
+    0.114,
+    0.431,
+    0.514,
+    0.669,
+    0.801,
+    0.886
+   ],
+   "mouth": "22112221112322111111012221111100"
+  },
+  "voltjaw/power-1": {
+   "say": "Voltjaw is a storm titan.",
+   "seconds": 1.825,
+   "words": [
+    0.0,
+    0.702,
+    0.781,
+    0.836,
+    1.077
+   ],
+   "mouth": "1133310011133111111311122112211101100",
+   "as": "volt-jaw is a storm titan."
+  },
+  "voltjaw/power-5": {
+   "say": "It is one of the fastest titans.",
+   "seconds": 1.86,
+   "words": [
+    0.0,
+    0.149,
+    0.286,
+    0.475,
+    0.585,
+    0.738,
+    1.052
+   ],
+   "mouth": "22222212221210222211211112212111111100"
+  },
+  "voltjaw/home-1": {
+   "say": "Wild Voltjaws live on Windy Pass, near Galecrest.",
+   "seconds": 3.404,
+   "words": [
+    0.0,
+    0.369,
+    0.979,
+    1.113,
+    1.202,
+    1.365,
+    2.42,
+    2.7
+   ],
+   "mouth": "332221111333111133111113121221222112211112100000211211112101110111100",
+   "as": "Wild volt-jaws liv on Windy Pass, near Galecrest."
+  },
+  "voltjaw/grows-1": {
+   "say": "Voltjaw grew from Sparkit!",
+   "seconds": 1.672,
+   "words": [
+    0.0,
+    0.633,
+    0.812,
+    0.93
+   ],
+   "mouth": "1133311111331113012111112011101100",
+   "as": "volt-jaw grew from Sparkit!"
+  },
+  "voltjaw/grows-2": {
+   "say": "Voltjaw grew from a smaller titan. Can you find it?",
+   "seconds": 3.213,
+   "words": [
+    0.0,
+    0.593,
+    0.78,
+    0.907,
+    0.95,
+    1.14,
+    2.305,
+    2.499,
+    2.651,
+    2.891
+   ],
+   "mouth": "11331101113111311111111122221112111111000000000121103122111101000",
+   "as": "volt-jaw grew from a smaller titan. Can you find it?"
+  },
+  "voltjaw/grows-5": {
+   "say": "At level ten, it can grow into Stormzilla!",
+   "seconds": 2.568,
+   "words": [
+    0.0,
+    0.145,
+    0.507,
+    1.15,
+    1.255,
+    1.4,
+    1.616,
+    1.792
+   ],
+   "mouth": "2211121121121211110000022112111332131111121122110000",
+   "as": "At level ten, it can grow into storm-zilla!"
+  },
+  "stormzilla/about-1": {
+   "say": "This is Stormzilla, with a crown made of storm clouds!",
+   "seconds": 3.157,
+   "words": [
+    0.0,
+    0.176,
+    0.273,
+    1.3,
+    1.477,
+    1.557,
+    1.861,
+    2.066,
+    2.136,
+    2.362
+   ],
+   "mouth": "1121211131111212111100000033201111233112212111111310122111101100",
+   "as": "This is storm-zilla, with a crown made of storm clouds!"
+  },
+  "stormzilla/about-2": {
+   "say": "Lightning dances on its back.",
+   "seconds": 1.684,
+   "words": [
+    0.0,
+    0.538,
+    0.857,
+    0.956,
+    1.043
+   ],
+   "mouth": "1122211122112111113111110221100000"
+  },
+  "stormzilla/about-3": {
+   "say": "Did you hear thunder? It was just clearing its throat!",
+   "seconds": 2.598,
+   "words": [
+    0.0,
+    0.216,
+    0.341,
+    0.477,
+    1.19,
+    1.294,
+    1.439,
+    1.696,
+    1.929,
+    2.003
+   ],
+   "mouth": "1121111121011211111000002132111011112112113222211100"
+  },
+  "stormzilla/about-4": {
+   "say": "When it stretches, the whole sky puts on a show.",
+   "seconds": 2.567,
+   "words": [
+    0.0,
+    0.212,
+    0.29,
+    1.04,
+    1.16,
+    1.435,
+    1.657,
+    1.835,
+    1.921,
+    1.959
+   ],
+   "mouth": "3321111111111111000011121333111222101312331122110000"
+  },
+  "stormzilla/power-1": {
+   "say": "Stormzilla is a storm titan.",
+   "seconds": 1.95,
+   "words": [
+    0.0,
+    0.793,
+    0.872,
+    0.926,
+    1.169
+   ],
+   "mouth": "1111311111112110012111111221122211111000",
+   "as": "storm-zilla is a storm titan."
+  },
+  "stormzilla/power-5": {
+   "say": "No titan is faster!",
+   "seconds": 1.378,
+   "words": [
+    0.0,
+    0.289,
+    0.689,
+    0.762
+   ],
+   "mouth": "1133331122112111111111111000"
+  },
+  "stormzilla/home-1": {
+   "say": "You will not find Stormzilla in the wild.",
+   "seconds": 2.004,
+   "words": [
+    0.0,
+    0.182,
+    0.402,
+    0.547,
+    0.724,
+    1.11,
+    1.164,
+    1.24
+   ],
+   "mouth": "22222222022222222222222122222222111011000",
+   "as": "You will not find storm-zilla in the wild."
+  },
+  "stormzilla/home-2": {
+   "say": "It grows from Voltjaw!",
+   "seconds": 1.37,
+   "words": [
+    0.0,
+    0.119,
+    0.444,
+    0.604
+   ],
+   "mouth": "2201133311121331113122111100",
+   "as": "It grows from volt-jaw!"
+  },
+  "stormzilla/grows-1": {
+   "say": "Stormzilla grew from Voltjaw!",
+   "seconds": 1.75,
+   "words": [
+    0.0,
+    0.654,
+    0.825,
+    0.94
+   ],
+   "mouth": "11131111112120131021311110112211100",
+   "as": "storm-zilla grew from volt-jaw!"
+  },
+  "stormzilla/grows-2": {
+   "say": "Stormzilla grew from a smaller titan. Can you find it?",
+   "seconds": 3.293,
+   "words": [
+    0.0,
+    0.661,
+    0.846,
+    0.973,
+    1.016,
+    1.207,
+    2.405,
+    2.595,
+    2.744,
+    2.978
+   ],
+   "mouth": "111311111121210111112131121111111210111100000000112110112211110100",
+   "as": "storm-zilla grew from a smaller titan. Can you find it?"
+  },
+  "gustling/about-1": {
+   "say": "This is Gustling, a baby breeze!",
+   "seconds": 2.124,
+   "words": [
+    0.0,
+    0.206,
+    0.313,
+    1.12,
+    1.231,
+    1.626
+   ],
+   "mouth": "1121121121110111111000221112221111111111100",
+   "as": "This is gust-ling, a baby breeze!"
+  },
+  "gustling/about-2": {
+   "say": "It wants to be a big storm one day.",
+   "seconds": 1.909,
+   "words": [
+    0.0,
+    0.144,
+    0.476,
+    0.584,
+    0.684,
+    0.753,
+    0.883,
+    1.076,
+    1.17
+   ],
+   "mouth": "222222222222221022122122222222222110000"
+  },
+  "gustling/about-3": {
+   "say": "So it puffs and puffs. But mostly, it just tickles!",
+   "seconds": 3.102,
+   "words": [
+    0.0,
+    0.111,
+    0.154,
+    0.252,
+    0.295,
+    0.58,
+    0.822,
+    1.69,
+    1.878,
+    2.367
+   ],
+   "mouth": "133120112210112111331101110000000122111111221111111211111111000"
+  },
+  "gustling/about-4": {
+   "say": "It loves to make leaves dance in the wind.",
+   "seconds": 2.153,
+   "words": [
+    0.0,
+    0.13,
+    0.436,
+    0.54,
+    0.735,
+    0.993,
+    1.168,
+    1.227,
+    1.311
+   ],
+   "mouth": "22122221122211122222111122211122212221111000"
+  },
+  "gustling/power-1": {
+   "say": "Gustling is a storm titan.",
+   "seconds": 1.694,
+   "words": [
+    0.0,
+    0.574,
+    0.658,
+    0.717,
+    0.974
+   ],
+   "mouth": "1122111112111121111112112210111100",
+   "as": "gust-ling is a storm titan."
+  },
+  "gustling/home-1": {
+   "say": "Wild Gustlings live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.316,
+   "words": [
+    0.0,
+    0.369,
+    0.875,
+    1.018,
+    1.081,
+    1.259,
+    2.375,
+    2.626
+   ],
+   "mouth": "3322211112111101111211321223322122222221110000021121112000111111100",
+   "as": "Wild gust-lings live in Whisper Meadow, near Hearthfield."
+  },
+  "gustling/grows-1": {
+   "say": "At level five, Gustling can grow into a new titan!",
+   "seconds": 3.148,
+   "words": [
+    0.0,
+    0.14,
+    0.495,
+    1.22,
+    1.722,
+    1.846,
+    2.034,
+    2.195,
+    2.236,
+    2.342
+   ],
+   "mouth": "221112111012211110000000212211112211211332112131211112221111100",
+   "as": "At level five, gust-ling can grow into a new titan!"
+  },
+  "gustling/grows-3": {
+   "say": "At level five, Gustling can grow into Galeforce!",
+   "seconds": 3.004,
+   "words": [
+    0.0,
+    0.133,
+    0.471,
+    1.175,
+    1.688,
+    1.811,
+    1.997,
+    2.154
+   ],
+   "mouth": "2211121210121111100000011221111221121113211321111210111111100",
+   "as": "At level five, gust-ling can grow into Galeforce!"
+  },
+  "galeforce/about-1": {
+   "say": "This is Galeforce, and it is always spinning!",
+   "seconds": 2.465,
+   "words": [
+    0.0,
+    0.207,
+    0.317,
+    1.25,
+    1.415,
+    1.51,
+    1.596,
+    1.91
+   ],
+   "mouth": "11211211221130111111100002211212311321111222101000"
+  },
+  "galeforce/about-2": {
+   "say": "It can zoom across a field in a blink.",
+   "seconds": 2.102,
+   "words": [
+    0.0,
+    0.124,
+    0.298,
+    0.563,
+    0.879,
+    0.933,
+    1.139,
+    1.196,
+    1.236
+   ],
+   "mouth": "2201211131112112111100122111102221221100000"
+  },
+  "galeforce/about-3": {
+   "say": "It swirls autumn leaves into a colorful tornado.",
+   "seconds": 3.03,
+   "words": [
+    0.0,
+    0.13,
+    0.566,
+    0.883,
+    1.16,
+    1.36,
+    1.414,
+    1.691
+   ],
+   "mouth": "2211132111113011211211111113100012131013322202211222221211100"
+  },
+  "galeforce/about-4": {
+   "say": "And it never loses at musical chairs!",
+   "seconds": 2.341,
+   "words": [
+    0.0,
+    0.201,
+    0.323,
+    0.611,
+    0.957,
+    1.036,
+    1.408
+   ],
+   "mouth": "22111211221221311111111312121121122222221011100"
+  },
+  "galeforce/power-1": {
+   "say": "Galeforce is a storm titan.",
+   "seconds": 1.804,
+   "words": [
+    0.0,
+    0.655,
+    0.738,
+    0.796,
+    1.051
+   ],
+   "mouth": "1122210031111111113111212122101111000"
+  },
+  "galeforce/home-1": {
+   "say": "Wild Galeforces live on Windy Pass, near Galecrest.",
+   "seconds": 3.452,
+   "words": [
+    0.0,
+    0.377,
+    1.002,
+    1.139,
+    1.23,
+    1.396,
+    2.475,
+    2.754
+   ],
+   "mouth": "3322211112211131111112131311122222211211111100000211211112201110111100",
+   "as": "Wild Galeforces liv on Windy Pass, near Galecrest."
+  },
+  "galeforce/grows-1": {
+   "say": "Galeforce grew from Gustling!",
+   "seconds": 1.719,
+   "words": [
+    0.0,
+    0.613,
+    0.809,
+    0.939
+   ],
+   "mouth": "11222103311111131121211111122111000",
+   "as": "Galeforce grew from gust-ling!"
+  },
+  "galeforce/grows-2": {
+   "say": "Galeforce grew from a smaller titan. Can you find it?",
+   "seconds": 3.251,
+   "words": [
+    0.0,
+    0.57,
+    0.772,
+    0.91,
+    0.956,
+    1.161,
+    2.355,
+    2.547,
+    2.697,
+    2.934
+   ],
+   "mouth": "112211031111103111121312211221122101111000000000121101122111101000"
+  },
+  "zaplet/about-1": {
+   "say": "This is Zaplet, a tiny spark that loves tricks!",
+   "seconds": 2.78,
+   "words": [
+    0.0,
+    0.198,
+    0.296,
+    1.095,
+    1.183,
+    1.518,
+    1.827,
+    1.927,
+    2.076
+   ],
+   "mouth": "11212111112111110000002111221121111110111112111221011100"
+  },
+  "zaplet/about-2": {
+   "say": "Did you ever get a little zap on the slide? That was Zaplet!",
+   "seconds": 3.249,
+   "words": [
+    0.0,
+    0.17,
+    0.324,
+    0.512,
+    0.636,
+    0.692,
+    0.907,
+    0.996,
+    1.05,
+    1.125,
+    2.255,
+    2.56,
+    2.718
+   ],
+   "mouth": "22222022221222222112221012221112111111000000012222211222101110100"
+  },
+  "zaplet/about-3": {
+   "say": "Follow the giggles and the crackles, and you will find it.",
+   "seconds": 3.016,
+   "words": [
+    0.0,
+    0.432,
+    0.526,
+    0.831,
+    0.93,
+    0.989,
+    2.07,
+    2.237,
+    2.374,
+    2.487,
+    2.673
+   ],
+   "mouth": "0021113331102111121111100221101111110000022111310112111101100"
+  },
+  "zaplet/power-1": {
+   "say": "Zaplet is a storm titan.",
+   "seconds": 1.574,
+   "words": [
+    0.0,
+    0.449,
+    0.54,
+    0.603,
+    0.879
+   ],
+   "mouth": "11211122121221311112112211111100"
+  },
+  "zaplet/power-5": {
+   "say": "It is tiny, but it is very quick!",
+   "seconds": 2.069,
+   "words": [
+    0.0,
+    0.162,
+    0.292,
+    1.035,
+    1.264,
+    1.353,
+    1.432,
+    1.608
+   ],
+   "mouth": "121121111212211100001112111111210322100000"
+  },
+  "zaplet/home-1": {
+   "say": "Wild Zaplets live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.138,
+   "words": [
+    0.0,
+    0.363,
+    0.756,
+    0.903,
+    0.968,
+    1.149,
+    2.21,
+    2.457
+   ],
+   "mouth": "332221111211201112113111232212222222111000002122111200111111100"
+  },
+  "zaplet/grows-1": {
+   "say": "There is only one kind of Zaplet.",
+   "seconds": 1.782,
+   "words": [
+    0.0,
+    0.178,
+    0.285,
+    0.584,
+    0.743,
+    0.951,
+    1.006
+   ],
+   "mouth": "112121333112311122111212222001111100"
+  },
+  "rooktan/about-1": {
+   "say": "This is Rooktan. It is like a wall that can walk!",
+   "seconds": 2.996,
+   "words": [
+    0.0,
+    0.247,
+    0.374,
+    1.395,
+    1.516,
+    1.627,
+    1.885,
+    1.948,
+    2.146,
+    2.242,
+    2.327
+   ],
+   "mouth": "112211211331011111111100000122121112212331112103111222100000",
+   "as": "This is rook-tan. It is like a wall that can walk!"
+  },
+  "rooktan/about-2": {
+   "say": "It can stand as still as a cliff.",
+   "seconds": 1.647,
+   "words": [
+    0.0,
+    0.124,
+    0.296,
+    0.602,
+    0.68,
+    0.862,
+    0.921,
+    0.962
+   ],
+   "mouth": "221121111211111111121221122100000"
+  },
+  "rooktan/about-3": {
+   "say": "It looks grumpy, but it is a gentle giant.",
+   "seconds": 2.477,
+   "words": [
+    0.0,
+    0.118,
+    0.37,
+    1.065,
+    1.286,
+    1.379,
+    1.465,
+    1.525,
+    1.823
+   ],
+   "mouth": "22113111121111111000021221212111121211221221111100"
+  },
+  "rooktan/about-4": {
+   "say": "It loves to meet someone brave, like you!",
+   "seconds": 2.157,
+   "words": [
+    0.0,
+    0.107,
+    0.355,
+    0.436,
+    0.622,
+    0.836,
+    1.575,
+    1.938
+   ],
+   "mouth": "22112111112111132121212222111001111021110000"
+  },
+  "rooktan/power-1": {
+   "say": "Rooktan is a nature titan.",
+   "seconds": 1.802,
+   "words": [
+    0.0,
+    0.565,
+    0.662,
+    0.729,
+    1.023
+   ],
+   "mouth": "1133011122111011221111111122111101000",
+   "as": "rook-tan is a nature titan."
+  },
+  "rooktan/home-1": {
+   "say": "Nobody has seen Rooktan in the wild.",
+   "seconds": 2.142,
+   "words": [
+    0.0,
+    0.443,
+    0.618,
+    0.828,
+    1.145,
+    1.213,
+    1.309
+   ],
+   "mouth": "2222222221112222222220022111122212221001100",
+   "as": "Nobody has seen rook-tan in the wild."
+  },
+  "rooktan/home-2": {
+   "say": "But you may find one in a card pack!",
+   "seconds": 1.915,
+   "words": [
+    0.0,
+    0.222,
+    0.369,
+    0.548,
+    0.786,
+    0.917,
+    0.975,
+    1.016,
+    1.172
+   ],
+   "mouth": "112111311021121132111210112101111000000"
+  },
+  "rooktan/grows-1": {
+   "say": "Rooktan stays just as it is.",
+   "seconds": 1.873,
+   "words": [
+    0.0,
+    0.595,
+    0.885,
+    1.064,
+    1.137,
+    1.204
+   ],
+   "mouth": "12220012222212221012112221201221111100",
+   "as": "rook-tan stays just as it is."
+  },
+  "rooktan/grows-2": {
+   "say": "And that is perfect!",
+   "seconds": 1.224,
+   "words": [
+    0.0,
+    0.229,
+    0.415,
+    0.515
+   ],
+   "mouth": "2211112212002110111001100"
+  },
+  "gnashor/about-1": {
+   "say": "This is Gnashor. What a toothy smile!",
+   "seconds": 2.225,
+   "words": [
+    0.0,
+    0.255,
+    0.374,
+    1.11,
+    1.365,
+    1.439,
+    1.708
+   ],
+   "mouth": "112111211211111110000023201121311111211111000"
+  },
+  "gnashor/about-2": {
+   "say": "It smiles a lot. Hmm, maybe too much!",
+   "seconds": 2.361,
+   "words": [
+    0.0,
+    0.141,
+    0.605,
+    0.683,
+    0.933,
+    1.061,
+    1.333,
+    1.455
+   ],
+   "mouth": "221111222211121111100000021131212212222211111000"
+  },
+  "gnashor/about-3": {
+   "say": "It zooms through rivers with its strong tail.",
+   "seconds": 2.162,
+   "words": [
+    0.0,
+    0.123,
+    0.473,
+    0.665,
+    0.922,
+    1.028,
+    1.125,
+    1.302
+   ],
+   "mouth": "22113311110131121213111113111222222122111000"
+  },
+  "gnashor/about-4": {
+   "say": "It loves a big, splashy battle.",
+   "seconds": 1.868,
+   "words": [
+    0.0,
+    0.124,
+    0.384,
+    0.431,
+    0.865,
+    1.403
+   ],
+   "mouth": "22112211212221100111111211122211111100"
+  },
+  "gnashor/power-1": {
+   "say": "Gnashor is a water titan.",
+   "seconds": 1.676,
+   "words": [
+    0.0,
+    0.447,
+    0.556,
+    0.63,
+    0.909
+   ],
+   "mouth": "1122112212102331112221112211111100"
+  },
+  "gnashor/home-1": {
+   "say": "Wild Gnashors live on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.613,
+   "words": [
+    0.0,
+    0.262,
+    0.72,
+    0.892,
+    0.967,
+    1.073,
+    1.265,
+    2.41,
+    2.677,
+    3.091
+   ],
+   "mouth": "2222222122222122111112222222112222111111110000002222212221222112221101100",
+   "as": "Wild Gnashors liv on the Summit Trail, near Starfall Summit."
+  },
+  "gnashor/grows-1": {
+   "say": "Gnashor will not turn into another titan.",
+   "seconds": 2.29,
+   "words": [
+    0.0,
+    0.318,
+    0.482,
+    0.733,
+    0.95,
+    1.136,
+    1.328
+   ],
+   "mouth": "1122122321110011211211321211211222212222210000"
+  },
+  "gnashor/grows-2": {
+   "say": "It likes being itself!",
+   "seconds": 1.304,
+   "words": [
+    0.0,
+    0.124,
+    0.46,
+    0.7
+   ],
+   "mouth": "221122111112121111221100000"
+  },
+  "skarn/about-1": {
+   "say": "This is Skarn, the thunderbird!",
+   "seconds": 1.809,
+   "words": [
+    0.0,
+    0.211,
+    0.317,
+    1.0,
+    1.124
+   ],
+   "mouth": "1121121112111111100011012211111110000"
+  },
+  "skarn/about-2": {
+   "say": "It flies high on wings like storm clouds.",
+   "seconds": 2.397,
+   "words": [
+    0.0,
+    0.123,
+    0.472,
+    0.67,
+    0.802,
+    1.006,
+    1.185,
+    1.402
+   ],
+   "mouth": "220111222112223113211121111111312222022110001100"
+  },
+  "skarn/about-3": {
+   "say": "It leaves a trail of lightning behind it.",
+   "seconds": 2.111,
+   "words": [
+    0.0,
+    0.119,
+    0.455,
+    0.525,
+    0.793,
+    0.867,
+    1.147,
+    1.364
+   ],
+   "mouth": "2211221111211221211111211221121122221101100"
+  },
+  "skarn/about-4": {
+   "say": "It is even faster than its own thunder!",
+   "seconds": 2.158,
+   "words": [
+    0.0,
+    0.135,
+    0.261,
+    0.616,
+    0.905,
+    1.022,
+    1.128,
+    1.256
+   ],
+   "mouth": "22121111112110211111111331211222202222111000"
+  },
+  "skarn/power-1": {
+   "say": "Skarn is a storm titan.",
+   "seconds": 1.558,
+   "words": [
+    0.0,
+    0.444,
+    0.535,
+    0.597,
+    0.871
+   ],
+   "mouth": "11122111121211311112112201111000"
+  },
+  "skarn/home-1": {
+   "say": "Wild Skarns live on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.579,
+   "words": [
+    0.0,
+    0.27,
+    0.621,
+    0.808,
+    0.889,
+    1.003,
+    1.207,
+    2.34,
+    2.614,
+    3.041
+   ],
+   "mouth": "222222221112222222112222221112222011111110000002222222220222112222101100",
+   "as": "Wild Skarns liv on the Summit Trail, near Starfall Summit."
+  },
+  "skarn/grows-1": {
+   "say": "There is only one kind of Skarn.",
+   "seconds": 1.671,
+   "words": [
+    0.0,
+    0.167,
+    0.267,
+    0.548,
+    0.697,
+    0.892,
+    0.944
+   ],
+   "mouth": "1121213311231112212111122222111100"
+  },
+  "abyssa/about-1": {
+   "say": "This is Abyssa, a giant from the deep sea!",
+   "seconds": 2.576,
+   "words": [
+    0.0,
+    0.28,
+    0.373,
+    1.095,
+    1.203,
+    1.538,
+    1.74,
+    1.862,
+    2.001
+   ],
+   "mouth": "1221221222211211100000221122222202222112111112110000"
+  },
+  "abyssa/about-2": {
+   "say": "It lives where it is very, very dark.",
+   "seconds": 2.12,
+   "words": [
+    0.0,
+    0.115,
+    0.372,
+    0.527,
+    0.589,
+    0.644,
+    1.32,
+    1.684
+   ],
+   "mouth": "2211211132122110222111100011122112121100000"
+  },
+  "abyssa/about-3": {
+   "say": "But Abyssa has its own light. It glows!",
+   "seconds": 2.418,
+   "words": [
+    0.0,
+    0.222,
+    0.503,
+    0.609,
+    0.703,
+    0.813,
+    1.655,
+    1.845
+   ],
+   "mouth": "1121121112221113121221211101000002211111133311100"
+  },
+  "abyssa/about-4": {
+   "say": "If you can beat it, you are almost a champion.",
+   "seconds": 2.5,
+   "words": [
+    0.0,
+    0.12,
+    0.276,
+    0.401,
+    0.567,
+    1.165,
+    1.321,
+    1.46,
+    1.825,
+    1.864
+   ],
+   "mouth": "22113112121112211100000113121131133111111111111100"
+  },
+  "abyssa/power-1": {
+   "say": "Abyssa is a water titan.",
+   "seconds": 1.795,
+   "words": [
+    0.0,
+    0.479,
+    0.596,
+    0.676,
+    0.974
+   ],
+   "mouth": "221122112210013311121222112211111100"
+  },
+  "abyssa/home-1": {
+   "say": "Wild Abyssas live on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.648,
+   "words": [
+    0.0,
+    0.27,
+    0.682,
+    0.865,
+    0.944,
+    1.055,
+    1.257,
+    2.43,
+    2.7,
+    3.12
+   ],
+   "mouth": "2222222221221122111122222222112222112111110000002222222222022111222110100",
+   "as": "Wild Abyssas liv on the Summit Trail, near Starfall Summit."
+  },
+  "abyssa/grows-1": {
+   "say": "Abyssa stays just as it is.",
+   "seconds": 1.78,
+   "words": [
+    0.0,
+    0.507,
+    0.809,
+    0.993,
+    1.067,
+    1.135
+   ],
+   "mouth": "222222122112222112212221211221101000"
+  },
+  "obsidraan/about-1": {
+   "say": "This is Obsidraan, the mighty champion!",
+   "seconds": 2.388,
+   "words": [
+    0.0,
+    0.207,
+    0.317,
+    1.26,
+    1.392,
+    1.743
+   ],
+   "mouth": "112112121111111111111000021211222111121011111000"
+  },
+  "obsidraan/about-2": {
+   "say": "It is made of shiny black volcano glass.",
+   "seconds": 2.54,
+   "words": [
+    0.0,
+    0.134,
+    0.26,
+    0.56,
+    0.664,
+    0.961,
+    1.168,
+    1.565
+   ],
+   "mouth": "221111122211111111121121111100331112222201221001110"
+  },
+  "obsidraan/about-3": {
+   "say": "Look closely. There is hot, glowing light inside!",
+   "seconds": 2.954,
+   "words": [
+    0.0,
+    0.048,
+    0.225,
+    0.372,
+    0.441,
+    1.035,
+    1.741,
+    2.059
+   ],
+   "mouth": "111011211111110000001111113333311011122211211121112211110000"
+  },
+  "obsidraan/about-4": {
+   "say": "Only the bravest tamers ever stand in front of it.",
+   "seconds": 2.705,
+   "words": [
+    0.0,
+    0.353,
+    0.455,
+    0.895,
+    1.171,
+    1.304,
+    1.487,
+    1.54,
+    1.692,
+    1.736
+   ],
+   "mouth": "3331112202112211111111111110002111211222221102221101000"
+  },
+  "obsidraan/power-1": {
+   "say": "Obsidraan is a cosmic titan.",
+   "seconds": 1.983,
+   "words": [
+    0.0,
+    0.695,
+    0.785,
+    0.848,
+    1.166
+   ],
+   "mouth": "2211122111211101212111212221112220111100"
+  },
+  "obsidraan/power-2": {
+   "say": "Cosmic is a fair match for every other kind.",
+   "seconds": 2.526,
+   "words": [
+    0.0,
+    0.511,
+    0.613,
+    0.686,
+    0.872,
+    1.081,
+    1.228,
+    1.392,
+    1.507
+   ],
+   "mouth": "112111112100121101121113101121021122222201221111100"
+  },
+  "obsidraan/power-3": {
+   "say": "Its giant hit is Atomic Roar!",
+   "seconds": 2.037,
+   "words": [
+    0.0,
+    0.204,
+    0.692,
+    0.871,
+    0.949,
+    1.238
+   ],
+   "mouth": "22111112222111111000121111312220222111100"
+  },
+  "obsidraan/power-5": {
+   "say": "No titan has more health!",
+   "seconds": 1.578,
+   "words": [
+    0.0,
+    0.263,
+    0.645,
+    0.762,
+    0.931
+   ],
+   "mouth": "11333312221211111111111222000000"
+  },
+  "obsidraan/home-1": {
+   "say": "Obsidraan hides on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.46,
+   "words": [
+    0.0,
+    0.569,
+    0.79,
+    0.863,
+    0.966,
+    1.152,
+    2.23,
+    2.503,
+    2.929
+   ],
+   "mouth": "2211221222222112222222211122221111111100000022222122220221112221101000"
+  },
+  "obsidraan/home-2": {
+   "say": "Nobody has seen Obsidraan in the wild.",
+   "seconds": 2.238,
+   "words": [
+    0.0,
+    0.433,
+    0.607,
+    0.817,
+    1.229,
+    1.294,
+    1.385
+   ],
+   "mouth": "222222222110211222211112212212112212221100000"
+  },
+  "obsidraan/home-3": {
+   "say": "You may find one in a card pack!",
+   "seconds": 1.727,
+   "words": [
+    0.0,
+    0.17,
+    0.374,
+    0.639,
+    0.782,
+    0.844,
+    0.887,
+    1.052
+   ],
+   "mouth": "11311212122113211210111101111100000"
+  },
+  "obsidraan/grows-1": {
+   "say": "Obsidraan will not turn into another titan.",
+   "seconds": 2.455,
+   "words": [
+    0.0,
+    0.599,
+    0.735,
+    0.944,
+    1.129,
+    1.29,
+    1.461
+   ],
+   "mouth": "22112211221131001111211113211111222222112111100000"
+  },
+  "crownadon/about-1": {
+   "say": "Wow! This is Crownadon, the golden titan!",
+   "seconds": 2.542,
+   "words": [
+    0.0,
+    0.555,
+    0.714,
+    0.801,
+    1.55,
+    1.666,
+    2.078
+   ],
+   "mouth": "333222330002121211231212111110011213311111121111000",
+   "as": "Wow! This is crown-a-don, the golden titan!"
+  },
+  "crownadon/about-2": {
+   "say": "It has wings of starlight, and a shining crown.",
+   "seconds": 2.712,
+   "words": [
+    0.0,
+    0.124,
+    0.292,
+    0.535,
+    0.61,
+    1.62,
+    1.807,
+    1.884,
+    2.215
+   ],
+   "mouth": "2211213321121111122121111110000022111112211211231101100"
+  },
+  "crownadon/about-3": {
+   "say": "It comes only to a tamer who beats the champion.",
+   "seconds": 2.783,
+   "words": [
+    0.0,
+    0.128,
+    0.433,
+    0.756,
+    0.849,
+    0.916,
+    1.173,
+    1.321,
+    1.522,
+    1.58
+   ],
+   "mouth": "22111211133311211221121213110000121212221212222211111000"
+  },
+  "crownadon/about-4": {
+   "say": "And that is you!",
+   "seconds": 1.01,
+   "words": [
+    0.0,
+    0.251,
+    0.502,
+    0.586
+   ],
+   "mouth": "221111121111132111100"
+  },
+  "crownadon/power-1": {
+   "say": "Crownadon is a cosmic titan.",
+   "seconds": 2.042,
+   "words": [
+    0.0,
+    0.803,
+    0.884,
+    0.941,
+    1.229
+   ],
+   "mouth": "01112331121121001121111211211012221111100",
+   "as": "crown-a-don is a cosmic titan."
+  },
+  "crownadon/power-3": {
+   "say": "Its giant hit is Titan Beam!",
+   "seconds": 1.863,
+   "words": [
+    0.0,
+    0.192,
+    0.652,
+    0.819,
+    0.891,
+    1.125
+   ],
+   "mouth": "22111112222111100211111111222222111000"
+  },
+  "crownadon/power-5": {
+   "say": "No titan hits harder!",
+   "seconds": 1.422,
+   "words": [
+    0.0,
+    0.247,
+    0.604,
+    0.781
+   ],
+   "mouth": "11333112211111111112221111000"
+  },
+  "crownadon/home-1": {
+   "say": "Crownadon hides on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.368,
+   "words": [
+    0.0,
+    0.552,
+    0.767,
+    0.838,
+    0.938,
+    1.119,
+    2.15,
+    2.42,
+    2.84
+   ],
+   "mouth": "12222222222212222212222112222011111110000002222212220222112221101100",
+   "as": "crown-a-don hides on the Summit Trail, near Starfall Summit."
+  },
+  "crownadon/home-2": {
+   "say": "It comes out only for a champion.",
+   "seconds": 1.949,
+   "words": [
+    0.0,
+    0.147,
+    0.486,
+    0.651,
+    0.847,
+    0.971,
+    1.026
+   ],
+   "mouth": "221122222221002222220222122222111111100"
+  },
+  "crownadon/home-3": {
+   "say": "Nobody knows where Crownadon hides!",
+   "seconds": 1.984,
+   "words": [
+    0.0,
+    0.495,
+    0.701,
+    0.843,
+    1.222
+   ],
+   "mouth": "1133122112133112101212111111122110101110",
+   "as": "Nobody knows where crown-a-don hides!"
+  },
+  "crownadon/grows-1": {
+   "say": "There is only one kind of Crownadon.",
+   "seconds": 1.839,
+   "words": [
+    0.0,
+    0.157,
+    0.253,
+    0.524,
+    0.674,
+    0.873,
+    0.928
+   ],
+   "mouth": "1121213311231112111123011222222111000",
+   "as": "There is only one kind of crown-a-don."
+  },
+  "rockcor/about-1": {
+   "say": "This is Rockcor. Hi! And hi, and hi, and hi!",
+   "seconds": 3.221,
+   "words": [
+    0.0,
+    0.241,
+    0.39,
+    1.098,
+    1.31,
+    1.453,
+    1.63,
+    1.749,
+    1.896,
+    1.996
+   ],
+   "mouth": "11221221112011111300000122111000000122211222122122222221222111000",
+   "as": "This is rock-core. Hi! And hi, and hi, and hi!"
+  },
+  "rockcor/about-2": {
+   "say": "It has three little buddies on its back.",
+   "seconds": 1.979,
+   "words": [
+    0.0,
+    0.123,
+    0.297,
+    0.559,
+    0.825,
+    1.04,
+    1.128,
+    1.207
+   ],
+   "mouth": "2211211101111212111113121212110221100000"
+  },
+  "rockcor/about-3": {
+   "say": "They all agree on one thing. It is snack time!",
+   "seconds": 2.633,
+   "words": [
+    0.0,
+    0.156,
+    0.339,
+    0.566,
+    0.652,
+    0.752,
+    1.555,
+    1.709,
+    1.84,
+    2.122
+   ],
+   "mouth": "11223112112131212221111110000002211211111011221111100"
+  },
+  "rockcor/about-4": {
+   "say": "It rolls slowly, and it stops for anyone who needs help.",
+   "seconds": 3.2,
+   "words": [
+    0.0,
+    0.141,
+    0.509,
+    1.4,
+    1.538,
+    1.623,
+    1.905,
+    2.037,
+    2.275,
+    2.369,
+    2.496
+   ],
+   "mouth": "2211133311113312111110000000211111121113121221112111221112210000"
+  },
+  "rockcor/power-1": {
+   "say": "Rockcor is a nature titan.",
+   "seconds": 1.804,
+   "words": [
+    0.0,
+    0.655,
+    0.738,
+    0.796,
+    1.051
+   ],
+   "mouth": "1122100113111112122111211122211111000",
+   "as": "rock-core is a nature titan."
+  },
+  "rockcor/power-3": {
+   "say": "Rock Hit is its strongest move.",
+   "seconds": 1.881,
+   "words": [
+    0.0,
+    0.324,
+    0.539,
+    0.631,
+    0.76,
+    1.146
+   ],
+   "mouth": "11221111221012111131121131122221110000"
+  },
+  "rockcor/power-4": {
+   "say": "Rock Core makes the next hit hurt less.",
+   "seconds": 2.131,
+   "words": [
+    0.0,
+    0.288,
+    0.537,
+    0.795,
+    0.867,
+    1.072,
+    1.186,
+    1.314
+   ],
+   "mouth": "1121110131112211111111111112012211221111100"
+  },
+  "rockcor/home-1": {
+   "say": "Wild Rockcors live on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.762,
+   "words": [
+    0.0,
+    0.276,
+    0.758,
+    0.939,
+    1.018,
+    1.129,
+    1.331,
+    2.525,
+    2.799,
+    3.226
+   ],
+   "mouth": "2222222212222000221111122212221112221111111100000022222122220221112221101000",
+   "as": "Wild rock-cores liv on the Summit Trail, near Starfall Summit."
+  },
+  "rockcor/grows-1": {
+   "say": "Rockcor stays just as it is.",
+   "seconds": 1.908,
+   "words": [
+    0.0,
+    0.606,
+    0.901,
+    1.084,
+    1.158,
+    1.226
+   ],
+   "mouth": "222221012222122221122112222212221111000",
+   "as": "rock-core stays just as it is."
+  },
+  "diamondhead/about-1": {
+   "say": "This is Diamond Head. It shines like a tiny star!",
+   "seconds": 3.117,
+   "words": [
+    0.0,
+    0.193,
+    0.299,
+    0.727,
+    1.52,
+    1.64,
+    1.974,
+    2.189,
+    2.242,
+    2.44
+   ],
+   "mouth": "112121102221211110111100000000221112211111212111111111221110000"
+  },
+  "diamondhead/about-2": {
+   "say": "It loves to race its friends to the picnic.",
+   "seconds": 2.239,
+   "words": [
+    0.0,
+    0.128,
+    0.429,
+    0.532,
+    0.775,
+    0.9,
+    1.167,
+    1.228,
+    1.286
+   ],
+   "mouth": "221112111111222121111110211111112102101110000"
+  },
+  "diamondhead/about-3": {
+   "say": "It runs in very fast. Then it says, where did the snacks go?",
+   "seconds": 3.638,
+   "words": [
+    0.0,
+    0.152,
+    0.492,
+    0.593,
+    0.817,
+    1.805,
+    2.039,
+    2.109,
+    2.485,
+    2.715,
+    2.899,
+    2.973,
+    3.171
+   ],
+   "mouth": "2211122111211121211022111111100000002121121212110133211111121111132211100"
+  },
+  "diamondhead/power-1": {
+   "say": "Diamond Head is a cosmic titan.",
+   "seconds": 2.245,
+   "words": [
+    0.0,
+    0.641,
+    0.845,
+    0.934,
+    0.996,
+    1.313
+   ],
+   "mouth": "112222211211111110001211111221121011221110100"
+  },
+  "diamondhead/power-3": {
+   "say": "It hits with Rush.",
+   "seconds": 1.067,
+   "words": [
+    0.0,
+    0.152,
+    0.478,
+    0.604
+   ],
+   "mouth": "2211122111321211111000"
+  },
+  "diamondhead/power-4": {
+   "say": "Gem Guard makes the next hit hurt less.",
+   "seconds": 2.225,
+   "words": [
+    0.0,
+    0.293,
+    0.598,
+    0.855,
+    0.927,
+    1.132,
+    1.247,
+    1.376
+   ],
+   "mouth": "111221112111110211112111111111002211221011100"
+  },
+  "diamondhead/power-5": {
+   "say": "Teal Mend helps it feel better.",
+   "seconds": 1.841,
+   "words": [
+    0.0,
+    0.329,
+    0.598,
+    0.865,
+    0.934,
+    1.096
+   ],
+   "mouth": "1122111122111000111121002221222110000"
+  },
+  "diamondhead/home-1": {
+   "say": "Wild Diamond Heads live on Windy Pass, near Galecrest.",
+   "seconds": 3.575,
+   "words": [
+    0.0,
+    0.381,
+    0.86,
+    1.061,
+    1.201,
+    1.294,
+    1.465,
+    2.625,
+    2.896
+   ],
+   "mouth": "332221111222212111121112113212212222211111111110000021121112210110111110",
+   "as": "Wild Diamond Heads liv on Windy Pass, near Galecrest."
+  },
+  "diamondhead/grows-1": {
+   "say": "Diamond Head will not turn into another titan.",
+   "seconds": 2.761,
+   "words": [
+    0.0,
+    0.565,
+    0.764,
+    0.9,
+    1.112,
+    1.299,
+    1.465,
+    1.642
+   ],
+   "mouth": "11222211211112113000001121201322112112222121112122100000"
+  },
+  "diamondknite/about-1": {
+   "say": "This is Diamondknite, a brave knight made of gems!",
+   "seconds": 2.918,
+   "words": [
+    0.0,
+    0.17,
+    0.265,
+    1.34,
+    1.433,
+    1.781,
+    2.004,
+    2.182,
+    2.24
+   ],
+   "mouth": "11212112221211111111110000121011222112211121210122111111100"
+  },
+  "diamondknite/about-2": {
+   "say": "Before a battle, it polishes its sword and its swirly shield.",
+   "seconds": 3.562,
+   "words": [
+    0.0,
+    1.009,
+    1.121,
+    2.35,
+    2.412,
+    2.677,
+    2.745,
+    2.87,
+    2.923,
+    2.972,
+    3.078
+   ],
+   "mouth": "111011111113331000111121121121121112211111000002121211111111312121110000"
+  },
+  "diamondknite/about-3": {
+   "say": "Its helmet glows, so its friends can find the way home.",
+   "seconds": 3.025,
+   "words": [
+    0.0,
+    0.192,
+    0.557,
+    1.28,
+    1.485,
+    1.62,
+    1.908,
+    2.006,
+    2.185,
+    2.234,
+    2.327
+   ],
+   "mouth": "2211112111011311111110000113332111121112112113213222122211100"
+  },
+  "diamondknite/about-4": {
+   "say": "And its shield? It guards every picnic!",
+   "seconds": 2.437,
+   "words": [
+    0.0,
+    0.206,
+    0.361,
+    1.135,
+    1.259,
+    1.651,
+    1.838
+   ],
+   "mouth": "1211111112112111000000221112111111112111012110000"
+  },
+  "diamondknite/power-1": {
+   "say": "Diamondknite is a cosmic titan.",
+   "seconds": 2.132,
+   "words": [
+    0.0,
+    0.918,
+    0.992,
+    1.045,
+    1.312
+   ],
+   "mouth": "1122222122111100011221111211210112111110000"
+  },
+  "diamondknite/power-3": {
+   "say": "It hits with Diamond Rush and Diamond Beam.",
+   "seconds": 2.708,
+   "words": [
+    0.0,
+    0.135,
+    0.456,
+    0.625,
+    1.093,
+    1.254,
+    1.363,
+    1.665
+   ],
+   "mouth": "2211111110321122221111121111100011212222222211222101000"
+  },
+  "diamondknite/power-4": {
+   "say": "Deflect makes the next hit hurt less.",
+   "seconds": 2.054,
+   "words": [
+    0.0,
+    0.469,
+    0.74,
+    0.815,
+    1.026,
+    1.143,
+    1.273
+   ],
+   "mouth": "111101211012211121111111211122212221111000"
+  },
+  "diamondknite/home-1": {
+   "say": "Nobody has seen Diamondknite in the wild.",
+   "seconds": 2.388,
+   "words": [
+    0.0,
+    0.421,
+    0.594,
+    0.805,
+    1.363,
+    1.423,
+    1.508
+   ],
+   "mouth": "222222222112222222222222221111100222222211000100"
+  },
+  "diamondknite/home-2": {
+   "say": "You found a very special one!",
+   "seconds": 1.538,
+   "words": [
+    0.0,
+    0.174,
+    0.482,
+    0.542,
+    0.729,
+    0.942
+   ],
+   "mouth": "1130123311212121211321122111100"
+  },
+  "diamondknite/grows-1": {
+   "say": "There is only one kind of Diamondknite.",
+   "seconds": 2.0,
+   "words": [
+    0.0,
+    0.162,
+    0.262,
+    0.543,
+    0.701,
+    0.912,
+    0.97
+   ],
+   "mouth": "11212133112311122111121111212211111112000"
+  },
+  "rockceen/about-1": {
+   "say": "This is Rock Ceen. It has a garden on its shoulders!",
+   "seconds": 2.95,
+   "words": [
+    0.0,
+    0.216,
+    0.331,
+    0.581,
+    1.41,
+    1.518,
+    1.669,
+    1.736,
+    2.077,
+    2.169,
+    2.251
+   ],
+   "mouth": "112112111211101111111100000022112111211121311131222111111000"
+  },
+  "rockceen/about-2": {
+   "say": "When it stops for a snack, a flower grows there.",
+   "seconds": 2.621,
+   "words": [
+    0.0,
+    0.227,
+    0.319,
+    0.525,
+    0.619,
+    0.659,
+    1.415,
+    1.518,
+    1.896,
+    2.103
+   ],
+   "mouth": "22221122211122111221110000002200222222122222122110000"
+  },
+  "rockceen/about-3": {
+   "say": "It gives a bright flower to every friend it meets.",
+   "seconds": 2.375,
+   "words": [
+    0.0,
+    0.114,
+    0.386,
+    0.458,
+    0.734,
+    0.971,
+    1.038,
+    1.199,
+    1.368,
+    1.416
+   ],
+   "mouth": "220121111111220002321111112112110222112221011100"
+  },
+  "rockceen/power-1": {
+   "say": "Rock Ceen is a nature titan.",
+   "seconds": 1.824,
+   "words": [
+    0.0,
+    0.331,
+    0.602,
+    0.69,
+    0.752,
+    1.024
+   ],
+   "mouth": "1122111122111122221121111112211111100"
+  },
+  "rockceen/power-3": {
+   "say": "Moss Bump is its strongest move.",
+   "seconds": 1.884,
+   "words": [
+    0.0,
+    0.259,
+    0.539,
+    0.631,
+    0.76,
+    1.146
+   ],
+   "mouth": "11331110111112111131121131112221100000"
+  },
+  "rockceen/power-4": {
+   "say": "Pebble Guard makes the next hit hurt less.",
+   "seconds": 2.196,
+   "words": [
+    0.0,
+    0.338,
+    0.623,
+    0.865,
+    0.933,
+    1.127,
+    1.237,
+    1.36
+   ],
+   "mouth": "11211211221111221111211111112002211221111100"
+  },
+  "rockceen/home-1": {
+   "say": "Wild Rock Ceens live on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.879,
+   "words": [
+    0.0,
+    0.281,
+    0.528,
+    0.8,
+    0.984,
+    1.065,
+    1.179,
+    1.387,
+    2.66,
+    2.93,
+    3.35
+   ],
+   "mouth": "222222221222211112222221122212222112222111111110000002222212221222111222100100",
+   "as": "Wild Rock Ceens liv on the Summit Trail, near Starfall Summit."
+  },
+  "rockceen/grows-1": {
+   "say": "Rock Ceen stays just as it is.",
+   "seconds": 1.939,
+   "words": [
+    0.0,
+    0.337,
+    0.615,
+    0.902,
+    1.081,
+    1.156,
+    1.223
+   ],
+   "mouth": "222221112222212222112211222211222111100"
+  },
+  "cristallord/about-1": {
+   "say": "This is Cristal Lord. It glows softly at night.",
+   "seconds": 2.876,
+   "words": [
+    0.0,
+    0.178,
+    0.277,
+    0.634,
+    1.46,
+    1.589,
+    1.939,
+    2.237,
+    2.295
+   ],
+   "mouth": "1121111101111111111111000000022111133311310011111221101000"
+  },
+  "cristallord/about-2": {
+   "say": "When it thinks very hard, it floats in circles.",
+   "seconds": 2.733,
+   "words": [
+    0.0,
+    0.198,
+    0.28,
+    0.504,
+    0.643,
+    1.435,
+    1.571,
+    1.998,
+    2.075
+   ],
+   "mouth": "3321011211121111222111100000121001133311211212111111110"
+  },
+  "cristallord/about-3": {
+   "say": "It has long, soft wisps.",
+   "seconds": 1.584,
+   "words": [
+    0.0,
+    0.291,
+    0.631,
+    1.37,
+    1.465
+   ],
+   "mouth": "22111111122111133110122211013100"
+  },
+  "cristallord/about-4": {
+   "say": "They are just right for a gentle, floating hug!",
+   "seconds": 2.348,
+   "words": [
+    0.0,
+    0.211,
+    0.346,
+    0.505,
+    0.674,
+    0.756,
+    0.793,
+    1.585,
+    2.138
+   ],
+   "mouth": "12222222112221012211222111110000122222222211000"
+  },
+  "cristallord/power-1": {
+   "say": "Cristal Lord is a cosmic titan.",
+   "seconds": 2.206,
+   "words": [
+    0.0,
+    0.543,
+    0.85,
+    0.933,
+    0.992,
+    1.29
+   ],
+   "mouth": "011111112211131000021201111212211122211111000"
+  },
+  "cristallord/power-3": {
+   "say": "It hits with Wisp Whirl.",
+   "seconds": 1.293,
+   "words": [
+    0.0,
+    0.129,
+    0.419,
+    0.55,
+    0.735
+   ],
+   "mouth": "22111211131321102122211100"
+  },
+  "cristallord/power-4": {
+   "say": "Crystal Guard makes the next hit hurt less.",
+   "seconds": 2.383,
+   "words": [
+    0.0,
+    0.464,
+    0.745,
+    0.984,
+    1.052,
+    1.246,
+    1.357,
+    1.482
+   ],
+   "mouth": "111211121112111101111111112111112002211221111100"
+  },
+  "cristallord/power-5": {
+   "say": "Cosmic Mend helps it feel better.",
+   "seconds": 2.025,
+   "words": [
+    0.0,
+    0.523,
+    0.765,
+    1.009,
+    1.074,
+    1.228
+   ],
+   "mouth": "11211111111121111000111111112221222211000"
+  },
+  "cristallord/power-6": {
+   "say": "It is slow and floaty.",
+   "seconds": 1.387,
+   "words": [
+    0.0,
+    0.146,
+    0.276,
+    0.568,
+    0.697
+   ],
+   "mouth": "2211211113332111301222211100"
+  },
+  "cristallord/home-1": {
+   "say": "Wild Cristal Lords live on Windy Pass, near Galecrest.",
+   "seconds": 3.598,
+   "words": [
+    0.0,
+    0.372,
+    0.789,
+    1.078,
+    1.212,
+    1.302,
+    1.469,
+    2.625,
+    2.902
+   ],
+   "mouth": "332221111122112113111111131212112222201221111110000021121111220111111110",
+   "as": "Wild Cristal Lords liv on Windy Pass, near Galecrest."
+  },
+  "cristallord/grows-1": {
+   "say": "Cristal Lord will not turn into another titan.",
+   "seconds": 2.631,
+   "words": [
+    0.0,
+    0.468,
+    0.756,
+    0.881,
+    1.075,
+    1.248,
+    1.401,
+    1.565
+   ],
+   "mouth": "01121112211311100002111211113112212222222112212110100"
+  },
+  "darklord/about-1": {
+   "say": "This is Dark Lord. It has no eyes, and no mouth!",
+   "seconds": 3.066,
+   "words": [
+    0.0,
+    0.102,
+    0.159,
+    0.307,
+    0.635,
+    0.695,
+    0.771,
+    0.849,
+    1.39,
+    1.809,
+    2.228
+   ],
+   "mouth": "12111111122101113111000000012221111111133333311223112111000000"
+  },
+  "darklord/about-2": {
+   "say": "But it always finds the snacks first. How?",
+   "seconds": 2.628,
+   "words": [
+    0.0,
+    0.206,
+    0.298,
+    0.642,
+    0.875,
+    0.928,
+    1.078,
+    2.15
+   ],
+   "mouth": "01211231131011221111111111112221111100000001111211300"
+  },
+  "darklord/about-3": {
+   "say": "At night, it has a quiet pink glow.",
+   "seconds": 2.025,
+   "words": [
+    0.0,
+    0.157,
+    0.635,
+    0.753,
+    0.915,
+    0.985,
+    1.293,
+    1.448
+   ],
+   "mouth": "22111222111012111210132220121100222111100"
+  },
+  "darklord/about-4": {
+   "say": "It points with its Dark Hand, so lost friends get home.",
+   "seconds": 3.202,
+   "words": [
+    0.0,
+    0.113,
+    0.477,
+    0.591,
+    0.692,
+    0.87,
+    1.77,
+    2.008,
+    2.257,
+    2.532,
+    2.615
+   ],
+   "mouth": "22003211113221121121002211111000000113333131110211111331222111000"
+  },
+  "darklord/power-1": {
+   "say": "Dark Lord is a cosmic titan.",
+   "seconds": 1.975,
+   "words": [
+    0.0,
+    0.389,
+    0.701,
+    0.784,
+    0.843,
+    1.14
+   ],
+   "mouth": "1122101111311111211111112110112211111100"
+  },
+  "darklord/power-3": {
+   "say": "It hits with Dark Hand.",
+   "seconds": 1.362,
+   "words": [
+    0.0,
+    0.13,
+    0.422,
+    0.556,
+    0.786
+   ],
+   "mouth": "2211121113011110021221111000"
+  },
+  "darklord/power-5": {
+   "say": "Vedum helps it feel better.",
+   "seconds": 1.607,
+   "words": [
+    0.0,
+    0.401,
+    0.702,
+    0.777,
+    0.95
+   ],
+   "mouth": "112212211111111110012121221110000"
+  },
+  "darklord/home-1": {
+   "say": "Nobody has seen Dark Lord in the wild.",
+   "seconds": 2.216,
+   "words": [
+    0.0,
+    0.443,
+    0.62,
+    0.833,
+    1.017,
+    1.177,
+    1.246,
+    1.343
+   ],
+   "mouth": "222222222100222222212221022121222111211000100"
+  },
+  "darklord/grows-1": {
+   "say": "There is only one kind of Dark Lord.",
+   "seconds": 1.902,
+   "words": [
+    0.0,
+    0.163,
+    0.262,
+    0.543,
+    0.698,
+    0.904,
+    0.961,
+    1.122
+   ],
+   "mouth": "112121331123211221112113112012211111000"
+  },
+  "hackerlord/about-1": {
+   "say": "This is Hacker Lord. Look at that long, long tail!",
+   "seconds": 2.985,
+   "words": [
+    0.0,
+    0.235,
+    0.38,
+    0.722,
+    1.078,
+    1.279,
+    1.368,
+    1.495,
+    1.652,
+    1.791
+   ],
+   "mouth": "112211211120121133110000000112131131122222221222222121111000"
+  },
+  "hackerlord/about-2": {
+   "say": "It draws silly loops in the air.",
+   "seconds": 1.622,
+   "words": [
+    0.0,
+    0.13,
+    0.428,
+    0.666,
+    0.857,
+    0.918,
+    1.002
+   ],
+   "mouth": "220122221112222222112222122111100"
+  },
+  "hackerlord/about-3": {
+   "say": "It wraps its tail around snacks. Then it forgets where it put them!",
+   "seconds": 3.59,
+   "words": [
+    0.0,
+    0.126,
+    0.419,
+    0.563,
+    0.778,
+    1.024,
+    2.13,
+    2.346,
+    2.437,
+    2.735,
+    2.861,
+    2.914,
+    3.014
+   ],
+   "mouth": "221122111211112121211121112221101110000000111210111121132113002201211100"
+  },
+  "hackerlord/about-4": {
+   "say": "It has green sparks to share with every friend.",
+   "seconds": 2.34,
+   "words": [
+    0.0,
+    0.12,
+    0.29,
+    0.605,
+    0.96,
+    1.03,
+    1.164,
+    1.254,
+    1.393
+   ],
+   "mouth": "22112101121111121110112111111111222220122111100"
+  },
+  "hackerlord/power-1": {
+   "say": "Hacker Lord is a cosmic titan.",
+   "seconds": 2.044,
+   "words": [
+    0.0,
+    0.346,
+    0.69,
+    0.782,
+    0.846,
+    1.17
+   ],
+   "mouth": "01221121131111102121112112110112221111100"
+  },
+  "hackerlord/power-3": {
+   "say": "It hits with Flame.",
+   "seconds": 1.147,
+   "words": [
+    0.0,
+    0.143,
+    0.456,
+    0.585
+   ],
+   "mouth": "22111211110011222111100"
+  },
+  "hackerlord/power-4": {
+   "say": "Hack makes the next hit hurt less.",
+   "seconds": 1.808,
+   "words": [
+    0.0,
+    0.233,
+    0.537,
+    0.619,
+    0.849,
+    0.972,
+    1.106
+   ],
+   "mouth": "1122102221112121111111122212221111000"
+  },
+  "hackerlord/power-5": {
+   "say": "Elements helps it feel better.",
+   "seconds": 1.661,
+   "words": [
+    0.0,
+    0.553,
+    0.799,
+    0.863,
+    1.011
+   ],
+   "mouth": "1212212111111211210012122221111000"
+  },
+  "hackerlord/home-1": {
+   "say": "Nobody has seen Hacker Lord in the wild.",
+   "seconds": 2.234,
+   "words": [
+    0.0,
+    0.418,
+    0.588,
+    0.793,
+    1.063,
+    1.209,
+    1.272,
+    1.362
+   ],
+   "mouth": "222222221122222211122022111111222111111000100"
+  },
+  "hackerlord/grows-1": {
+   "say": "Hacker Lord stays just as it is.",
+   "seconds": 1.933,
+   "words": [
+    0.0,
+    0.463,
+    0.698,
+    0.944,
+    1.102,
+    1.168,
+    1.229
+   ],
+   "mouth": "122202222221112222022111221211221111100"
+  },
+  "drageen/about-1": {
+   "say": "This is Drageen, and it loves to fly!",
+   "seconds": 2.251,
+   "words": [
+    0.0,
+    0.215,
+    0.328,
+    1.225,
+    1.406,
+    1.505,
+    1.724,
+    1.786
+   ],
+   "mouth": "1121121111211111111100002211121111101121110000",
+   "as": "This is drag-een, and it loves to fly!"
+  },
+  "drageen/about-2": {
+   "say": "On a sunny day, it paints happy loops on the clouds.",
+   "seconds": 2.852,
+   "words": [
+    0.0,
+    0.137,
+    0.223,
+    0.469,
+    1.055,
+    1.179,
+    1.525,
+    1.753,
+    1.942,
+    2.005,
+    2.092
+   ],
+   "mouth": "2222222222121111000002201222112222222221122220222211111100"
+  },
+  "drageen/about-3": {
+   "say": "It flaps so hard that its tail flame gets dizzy!",
+   "seconds": 2.735,
+   "words": [
+    0.0,
+    0.121,
+    0.469,
+    0.67,
+    0.945,
+    1.064,
+    1.175,
+    1.348,
+    1.532,
+    1.665
+   ],
+   "mouth": "2201112111133312111100111211121110012222222111222111100"
+  },
+  "drageen/about-4": {
+   "say": "Then it lands for a snack.",
+   "seconds": 1.35,
+   "words": [
+    0.0,
+    0.262,
+    0.368,
+    0.606,
+    0.714,
+    0.761
+   ],
+   "mouth": "122212222221121111221100000"
+  },
+  "drageen/power-1": {
+   "say": "Drageen is a cosmic titan.",
+   "seconds": 1.809,
+   "words": [
+    0.0,
+    0.591,
+    0.679,
+    0.74,
+    1.05
+   ],
+   "mouth": "1111221221112121111121210112211111100",
+   "as": "drag-een is a cosmic titan."
+  },
+  "drageen/power-3": {
+   "say": "It hits with Flames.",
+   "seconds": 1.205,
+   "words": [
+    0.0,
+    0.141,
+    0.453,
+    0.584
+   ],
+   "mouth": "2211121111001122111111000"
+  },
+  "drageen/power-5": {
+   "say": "Slash helps it feel better.",
+   "seconds": 1.455,
+   "words": [
+    0.0,
+    0.315,
+    0.611,
+    0.684,
+    0.851
+   ],
+   "mouth": "111121111111111011222222111000"
+  },
+  "drageen/home-1": {
+   "say": "Wild Drageens live on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.741,
+   "words": [
+    0.0,
+    0.268,
+    0.736,
+    0.911,
+    0.988,
+    1.096,
+    1.292,
+    2.48,
+    2.76,
+    3.196
+   ],
+   "mouth": "222222221222222222222122222221122221111111100000022222222220222112222100100",
+   "as": "Wild drag-eens liv on the Summit Trail, near Starfall Summit."
+  },
+  "drageen/grows-1": {
+   "say": "Drageen will not turn into another titan.",
+   "seconds": 2.235,
+   "words": [
+    0.0,
+    0.503,
+    0.633,
+    0.833,
+    1.008,
+    1.162,
+    1.323
+   ],
+   "mouth": "011221221112112110211113112222222112222111100",
+   "as": "drag-een will not turn into another titan."
+  },
+  "hackeen/about-1": {
+   "say": "This is Hackeen. Zip! There it goes!",
+   "seconds": 2.427,
+   "words": [
+    0.0,
+    0.221,
+    0.336,
+    1.29,
+    1.655,
+    1.886,
+    1.994
+   ],
+   "mouth": "1121121122100011111110000111210002121121133311100",
+   "as": "This is hack-keen. Zip! There it goes!"
+  },
+  "hackeen/about-2": {
+   "say": "It can make a copy of a friend.",
+   "seconds": 1.729,
+   "words": [
+    0.0,
+    0.144,
+    0.341,
+    0.572,
+    0.644,
+    0.824,
+    0.899,
+    0.951
+   ],
+   "mouth": "22012222212111222222222112221111100"
+  },
+  "hackeen/about-3": {
+   "say": "Then it asks, which one gets the first snack?",
+   "seconds": 2.52,
+   "words": [
+    0.0,
+    0.335,
+    0.441,
+    1.09,
+    1.354,
+    1.526,
+    1.709,
+    1.769,
+    1.935
+   ],
+   "mouth": "111221121211111111100133111132111112111111222100000"
+  },
+  "hackeen/about-4": {
+   "say": "The copy helps to carry even more snacks!",
+   "seconds": 2.308,
+   "words": [
+    0.0,
+    0.121,
+    0.466,
+    0.756,
+    0.838,
+    1.031,
+    1.232,
+    1.373
+   ],
+   "mouth": "11112211211211111111111011311212211122110011100"
+  },
+  "hackeen/power-1": {
+   "say": "Hackeen is a cosmic titan.",
+   "seconds": 1.864,
+   "words": [
+    0.0,
+    0.609,
+    0.7,
+    0.763,
+    1.082
+   ],
+   "mouth": "01221012211112221111211210112211111100",
+   "as": "hack-keen is a cosmic titan."
+  },
+  "hackeen/power-3": {
+   "say": "It hits with Brake Game.",
+   "seconds": 1.349,
+   "words": [
+    0.0,
+    0.128,
+    0.418,
+    0.55,
+    0.777
+   ],
+   "mouth": "221112111301122002122111100"
+  },
+  "hackeen/power-5": {
+   "say": "Clones helps it feel better.",
+   "seconds": 1.538,
+   "words": [
+    0.0,
+    0.43,
+    0.695,
+    0.762,
+    0.917
+   ],
+   "mouth": "1113331111211111101211222111100"
+  },
+  "hackeen/home-1": {
+   "say": "Nobody has seen Hackeen in the wild.",
+   "seconds": 2.087,
+   "words": [
+    0.0,
+    0.431,
+    0.602,
+    0.807,
+    1.115,
+    1.182,
+    1.276
+   ],
+   "mouth": "222222222102222221112200122221112221101100",
+   "as": "Nobody has seen hack-keen in the wild."
+  },
+  "hackeen/grows-1": {
+   "say": "There is only one kind of Hackeen.",
+   "seconds": 1.866,
+   "words": [
+    0.0,
+    0.175,
+    0.28,
+    0.578,
+    0.739,
+    0.95,
+    1.007
+   ],
+   "mouth": "11212133111231112212121112101122111100",
+   "as": "There is only one kind of hack-keen."
+  }
+ }
+}

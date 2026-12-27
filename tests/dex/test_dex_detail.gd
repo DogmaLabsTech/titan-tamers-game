@@ -1,7 +1,7 @@
 extends DexTest
-## Opening a caught titan shows its card, name, type, stats, moves and evolution line, and "Drawn by
-## a drawing" exactly on the drawn titans; a titan not caught shows only "???" and gives nothing away. The
-## evolution line opens the other stages. Every titan's detail fits on 4:3 and 16:9.
+## Opening a caught titan shows its name and four tabs: what it is like, its stats and moves, where it lives on the map
+## and its evolution line, with "Began as a drawing" exactly on the drawn ones; a titan not caught shows only "???" and a clue
+## and gives nothing away. The evolution line opens the other stages. Every titan's page fits on every tab on 4:3 and 16:9.
 
 
 func run() -> void:
@@ -24,15 +24,25 @@ func caught_titan() -> void:
 	var t: GameTitans.Titan = titans.get_titan("blazehound")
 	check(detail.visible and detail.titan_id == "blazehound", "a tap on a caught card opens its detail")
 	check(text_of(detail, "Name") == "Blazehound", "the detail shows the name")
-	check(text_of(detail, "TypeName") == "Fire", "the detail shows the type (got %s)" % text_of(detail, "TypeName"))
+	check(text_of(detail, "TypeName") == "Fire titan", "the detail shows the type (got %s)" % text_of(detail, "TypeName"))
 	var card: TextureRect = detail.find_child("Card", true, false) as TextureRect
 	check(card.texture == null, "the card picture is not loaded while the 3D model shows")
 	check(not card.visible and detail.model_view().shown_id() == "blazehound", "blazehound has a 3D model: it shows in place of the card (tests/dex/test_dex_model.gd)")
 	check(detail.find_child("DrawnBy", true, false) == null, "a titan that did not begin as a drawing says nothing of one")
+	check(text_of(detail, "Flavor") == t.flavor, "About says what blazehound is like")
+	for fact: String in ["Loves", "Fun"]:
+		var says: String = DexTalk.fact("blazehound", fact.to_lower())
+		check(not says.is_empty() and text_of(detail.find_child(fact, true, false), "Words") == says, "and what it %s (%s)" % [fact, says])
+	check(shown_tab(detail) == "about", "the page opens at About")
+	await tap(detail.tab_button("power"))
+	check(shown_tab(detail) == "power", "a tap on Power shows its stats (got %s)" % shown_tab(detail))
 	for key: String in DexBook.STAT_NAMES:
-		var bar: MenuMeter = detail.find_child("StatBar_" + key, true, false) as MenuMeter
 		check(text_of(detail, "StatValue_" + key) == str(DexBook.stat(t, key)), "%s shows as %d" % [key, DexBook.stat(t, key)])
-		check(await until(func() -> bool: return is_equal_approx(bar.value, detail.stat_share(t, key))), "the %s bar fills up to its share (%.2f, got %.2f)" % [key, detail.stat_share(t, key), bar.value])
+		var pips: int = (detail.find_child("StatPips_" + key, true, false) as DexFacts.DexPips).full
+		check(pips >= 1 and pips <= DexFacts.PIPS and pips == DexFacts.pips_of(DexBook.stat(t, key), DexBook.stat_maxes(titans)[key]), "%s fills %d pips" % [key, pips])
+	for key: String in DexBook.STAT_NAMES:
+		check(DexFacts.pips_of(DexBook.stat_maxes(titans)[key], DexBook.stat_maxes(titans)[key]) == DexFacts.PIPS, "the best %s of all fills every pip" % key)
+	check(text_of(detail.find_child("Strong", true, false), "Words") == "Nature" and text_of(detail.find_child("Weak", true, false), "Words") == "Water", "fire is strong against nature and weak to water")
 	var move_names: PackedStringArray = []
 	for pill: Node in detail.find_child("Moves", true, false).get_children():
 		move_names.append(text_of(pill, "Words"))
@@ -40,8 +50,13 @@ func caught_titan() -> void:
 	for move_id: String in t.moves:
 		expected.append(titans.get_move(move_id).name)
 	check(move_names == expected, "the moves are %s (got %s)" % [expected, move_names])
-	check(text_of(detail, "Flavor") == t.flavor and text_of(detail, "Lore") == t.lore, "the left page says what blazehound is like")
 	check(text_of(detail, "Number") == "No. 2" and text_of(detail, "Where") == "2 / %d" % titans.count(), "its number is 2 (got %s, %s)" % [text_of(detail, "Number"), text_of(detail, "Where")])
+	await tap(detail.tab_button("home"))
+	var map: DexMap = detail.find_child("Map", true, false) as DexMap
+	check(shown_tab(detail) == "home" and map.lit() == PackedStringArray(["cinder-hollow"]), "Home lights up Cinder Hollow on the map (got %s)" % map.lit())
+	check(text_of(detail.find_child("Spot_cinder-hollow", true, false), "Words").contains(str(GamePlaces.PLACES["cinder-hollow"]["wild"])), "and names the wild area")
+	check(detail.evolution_buttons().is_empty(), "the evolution line waits on its own tab")
+	await tap(detail.tab_button("grows"))
 	var stages: Array[Button] = detail.evolution_buttons()
 	var stage_ids: PackedStringArray = []
 	for b: Button in stages:
@@ -52,7 +67,9 @@ func caught_titan() -> void:
 		await tap(stages[0])
 		await wait_frames(2)
 		check(detail.titan_id == "cinderpup" and text_of(detail, "Name") == "Cinderpup", "tapping cinderpup in the line shows cinderpup")
+		check(shown_tab(detail) == "about", "a new titan starts at About")
 		check(not card.visible and detail.model_view().shown_id() == "cinderpup", "cinderpup has a 3D model too: it shows in place of the card")
+		await tap(detail.tab_button("grows"))
 		await tap(detail.evolution_buttons()[2])
 		await wait_frames(2)
 		check(detail.titan_id == "emberclaw" and detail.is_locked() and text_of(detail, "Name") == DexDetail.UNKNOWN, "tapping a stage not caught shows only ???")
@@ -74,11 +91,13 @@ func locked_titan() -> void:
 	check((detail.find_child("Locked", true, false) as Label).visible, "the ??? view says how to see it")
 	var card: TextureRect = detail.find_child("Card", true, false) as TextureRect
 	check(card.self_modulate == DexDetail.SILHOUETTE, "the picture is a dark shape")
-	for node_name: String in ["Tags", "Stats", "Moves", "Evolution", "MovesHeading", "EvolutionHeading", "Flavor", "Lore", "Hello"]:
-		check(not (detail.find_child(node_name, true, false) as Control).is_visible_in_tree(), "the ??? view hides %s" % node_name)
-	check(card.material is ShaderMaterial and (card.material as ShaderMaterial).shader.resource_path == DexLook.SHAPE, "the shape is drawn as ink: none of its colours show")
+	for node_name: String in ["Tabs", "Hello", "Stats", "Moves", "Evolution", "Flavor", "Lore", "Match", "Ways"]:
+		var part: Control = detail.find_child(node_name, true, false) as Control
+		check(part == null or not part.is_visible_in_tree(), "the ??? view hides %s" % node_name)
+	check(card.material is ShaderMaterial and (card.material as ShaderMaterial).shader.resource_path.ends_with("holo_shape.gdshader"), "the shape is only an outline of light: none of its colours show")
 	for label: Label in visible_labels(detail):
 		check(not label.text.containsn(t.name) and not label.text.containsn(DexBook.type_name(t.type)), "the ??? view never shows the name or type (%s)" % label.text)
+	check(not detail.guide().text().containsn(t.name) and not detail.guide().text().containsn(t.type), "nor does Glim say it (%s)" % detail.guide().text())
 	await click(dex.detail.first_button())
 	await wait_frames(2)
 	check(not detail.visible, "a click on Back closes the ??? view")
@@ -94,7 +113,7 @@ func clues() -> void:
 		await wait_frames(2)
 		said[id] = text_of(dex.detail, "Clue")
 		check((dex.detail.find_child("Clue", true, false) as Label).is_visible_in_tree(), "%s has a clue" % id)
-		check((dex.detail.find_child("Evolution", true, false) as Control).visible == (id == "emberclaw"), "%s: only the line of a titan of theirs shows" % id)
+		check(dex.detail.evolution_buttons().is_empty() == (id != "emberclaw"), "%s: only the line of a titan of theirs shows" % id)
 	check(said["mossling"].contains(GamePlaces.PLACES[GamePlaces.HEARTHFIELD]["wild"]), "mossling: look near home (%s)" % said["mossling"])
 	check(said["emberclaw"].contains("Blazehound") and said["emberclaw"].contains(str(titans.get_titan("blazehound").evolves_at_level)), "emberclaw: their Blazehound turns into it (%s)" % said["emberclaw"])
 	check(said["splashfin"] == DexClue.FAR, "splashfin lives where they have not been (%s)" % said["splashfin"])
@@ -124,6 +143,7 @@ func highlight_stays_when_the_page_turns() -> void:
 	dex.open_titan("magmite")
 	await press_button(JOY_BUTTON_DPAD_DOWN)
 	await wait_frames(3)
+	dex.detail.open_tab("grows")
 	dex.detail.evolution_buttons()[0].grab_focus()
 	for turn: int in 4:
 		await press_button(JOY_BUTTON_RIGHT_SHOULDER)
@@ -146,7 +166,7 @@ func grid_rests_under_an_open_page() -> void:
 
 
 ## Before and After, by finger, by the shoulder buttons and by Q and E, go through every titan in order and round the ends,
-## also to those not caught; the leaf that is turned ends by itself; closing leads to the card of the titan shown last.
+## also to those not caught; closing leads to the card of the titan shown last.
 func pages_turn() -> void:
 	var dex: TitanDex = await open_dex(["cinderpup", "blazehound"])
 	var ids: PackedStringArray = all_ids()
@@ -163,9 +183,6 @@ func pages_turn() -> void:
 	await press_key(KEY_Q)
 	await wait_frames(2)
 	check(dex.detail.titan_id == ids[ids.size() - 1], "three back goes round to the last, %s (got %s)" % [ids[ids.size() - 1], dex.detail.titan_id])
-	var leaf: Control = dex.detail.get_node("Leaf") as Control
-	check(await until(func() -> bool: return not leaf.visible), "the turned leaf is gone after a moment")
-	check(leaf.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the turned leaf is never in the way of a press")
 	await press_button(JOY_BUTTON_B)
 	await wait_frames(3)
 	var last: Button = dex.cells[dex.cells.size() - 1]
@@ -211,8 +228,8 @@ func dark_area_closes_only_on_a_tap() -> void:
 	check(not dex.detail.visible, "a click on the dark area closes the view")
 
 
-## With every titan caught: each detail shows the right name and the Drawn by line exactly on
-## The drawn titans, and everything in it sits inside its panel, without overlaps, at both sizes.
+## With every titan caught: each page shows the right name and the line "Began as a drawing" exactly on the drawn titans, and everything
+## on every tab sits inside its sheet of paper, without overlaps, at both sizes; so do Glim's words.
 func every_titan_fits() -> void:
 	var dex: TitanDex = await open_dex(all_ids())
 	var drawn_titans: int = 0
@@ -226,31 +243,64 @@ func every_titan_fits() -> void:
 			check((drawn != null) == t.from_drawing and (drawn == null or drawn.is_visible_in_tree() and drawn.text == DexDetail.DRAWN_BY), "%s: the line shows only on the drawn titans" % t.id)
 			if t.from_drawing and size == SIZES[0]:
 				drawn_titans += 1
-			check(text_of(dex.detail, "Name") == t.name, "%s: the detail shows its name" % t.id)
-			check_fits(dex.detail, "%s %s" % [size, t.id])
+			check(text_of(dex.detail, "Name") == t.name, "%s: the page shows its name" % t.id)
+			for tab: String in DexDetail.TABS:
+				dex.detail.open_tab(tab)
+				await wait_frames(1)
+				check_fits(dex.detail, "%s %s %s" % [size, t.id, tab])
 			dex.detail.close()
 	check(drawn_titans >= 1, "at least one titan began as a drawing (got %d)" % drawn_titans)
+	# And one not caught, with a clue, a map and the ones it grows from.
+	dex = await open_dex(["cinderpup", "blazehound"])
+	for size: Vector2i in SIZES:
+		root.size = size
+		await wait_frames(3)
+		for t: GameTitans.Titan in titans.all():
+			dex.open_titan(t.id)
+			await wait_frames(2)
+			check_fits(dex.detail, "%s %s not caught" % [size, t.id])
+			dex.detail.close()
 	root.size = BASE_SIZE
 
 
 func check_fits(detail: DexDetail, what: String) -> void:
+	var screen: Rect2 = root.get_visible_rect()
 	var panel: Rect2 = (detail.get_node("Panel") as Control).get_global_rect()
-	check(root.get_visible_rect().encloses(panel), "%s: the panel is on screen" % what)
-	check(not (detail.get_node("CloseButton") as Control).get_global_rect().intersects(panel), "%s: Back is clear of the panel" % what)
-	check((detail.get_node("CloseButton") as Control).size.y >= GameTheme.BUTTON_MIN_HEIGHT, "%s: a finger finds Back over the open page" % what)
-	check((detail.get_node("CloseButton") as Control).get_theme_stylebox("normal") is StyleBoxTexture, "%s: and it is of paper" % what)
-	for label: Label in visible_labels(detail.get_node("Panel")):
-		check(panel.encloses(label.get_global_rect()), "%s: %s (%s) is inside the panel" % [what, label.name, label.text])
+	var guide: Rect2 = detail.guide().get_global_rect()
+	var close: Control = detail.get_node("CloseButton") as Control
+	check(screen.encloses(panel) and screen.encloses(guide), "%s: the page is on screen" % what)
+	check(not close.get_global_rect().intersects(panel) and not panel.intersects(guide), "%s: Back, the page and Glim's words are clear of each other" % what)
+	check(close.size.y >= GameTheme.BUTTON_MIN_HEIGHT, "%s: a finger finds Back over the open page" % what)
+	check(close.get_theme_stylebox("normal") is StyleBoxTexture, "%s: and it is of paper" % what)
+	var name_label: Label = detail.get_node("Head/Name") as Label
+	check(text_fits(name_label), "%s: its whole name fits (%s)" % [what, name_label.text])
+	var stage: Rect2 = (detail.get_node("Panel/Stage") as Control).get_global_rect()
+	var sheet: Rect2 = (detail.find_child("Pages", true, false) as Control).get_global_rect()
+	check(not sheet.intersects(stage), "%s: the hologram and the facts do not overlap" % what)
+	var page: Control
+	for one: Node in detail.find_child("Pages", true, false).get_children():
+		if (one as Control).visible:
+			check(page == null, "%s: one page shows at a time" % what)
+			page = one as Control
+	check(page != null and page.get_child_count() > 0, "%s: a page shows and is not empty" % what)
+	for part: Node in page.get_children():
+		check(sheet.grow(1.0).encloses((part as Control).get_global_rect()), "%s: %s is inside its sheet (%s in %s)" % [what, part.name, (part as Control).get_global_rect(), sheet])
+	for label: Label in visible_labels(page):
+		check(sheet.grow(1.0).encloses(label.get_global_rect()), "%s: %s (%s) is inside the sheet" % [what, label.name, label.text])
 		if label.text.find("\n") < 0 and label.autowrap_mode == TextServer.AUTOWRAP_OFF:
 			check(text_fits(label), "%s: %s fits (%s)" % [what, label.name, label.text])
-	var info: Rect2 = (detail.find_child("Info", true, false) as Control).get_global_rect()
-	var card: Rect2 = (detail.find_child("CardFrame", true, false) as Control).get_global_rect()
-	check(not info.intersects(card), "%s: the card and the facts do not overlap" % what)
-	var bottom: float = 0.0
-	for part: Node in detail.find_child("Info", true, false).get_children():
-		if (part as Control).visible:
-			bottom = maxf(bottom, (part as Control).get_global_rect().end.y)
-	check(bottom <= panel.end.y, "%s: the facts end inside the panel" % what)
+	var says: RichTextLabel = detail.guide().words
+	check(says.get_content_height() <= says.size.y + 1.0, "%s: Glim's words fit (%d in %d)" % [what, says.get_content_height(), says.size.y])
+	check(says.get_theme_font_size("normal_font_size") >= 26, "%s: and are big enough to read (%d)" % [what, says.get_theme_font_size("normal_font_size")])
+
+
+## The tab whose page shows ("" when none or more than one does).
+func shown_tab(detail: DexDetail) -> String:
+	var found: String = ""
+	for one: Node in detail.find_child("Pages", true, false).get_children():
+		if (one as Control).visible:
+			found = String(one.name).to_lower() if found.is_empty() else "two"
+	return found
 
 
 func cell_of(dex: TitanDex, id: String) -> Button:

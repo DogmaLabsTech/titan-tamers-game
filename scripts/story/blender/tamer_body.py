@@ -1070,16 +1070,17 @@ def _save(image: bpy.types.Image, blend_dir: str) -> None:
     image.save()
 
 
-def bake_paint(ob: bpy.types.Object, name: str, size: int, blend_dir: str, painter=None) -> bpy.types.Material:
+def bake_paint(ob: bpy.types.Object, name: str, size: int, blend_dir: str, painter=None, margin: int = 8) -> bpy.types.Material:
     """Bakes every colour's paint into one texture `<name>-colour` and its relief (cloth folds,
     seams, weave, hair strands) into one normal map `<name>-normal`, then gives the body one
     material with both: soft and matte, like painted cloth and skin. `painter` is the class that
-    makes each colour's shader (Painter; the tamer has its own, tamer_kid.KidPainter)."""
+    makes each colour's shader (Painter; the tamer has its own, tamer_hero.KidPainter); `margin`: how many pixels its
+    paint runs on past each piece, so the smaller copies drawn from afar do not mix in what lies next to it."""
     painter = painter or Painter
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
-    scene.render.bake.margin = 8
+    scene.render.bake.margin = margin
     scene.render.bake.margin_type = "EXTEND"
     scene.render.bake.use_selected_to_active = False
     image = bpy.data.images.new(name + "-colour", size, size, alpha=False)

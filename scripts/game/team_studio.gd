@@ -25,7 +25,7 @@ const TURN: float = -0.38
 const FRAMING: Dictionary[String, Vector2] = {
 	"driplet": Vector2(1.0, -0.16), "splashfin": Vector2(0.76, 0.05), "gnashor": Vector2(0.78, 0.04), "drageen": Vector2(0.74, 0.05),
 	"darklord": Vector2(0.82, 0.02), "hackeen": Vector2(0.86, 0.0), "diamondhead": Vector2(0.82, 0.0), "gustling": Vector2(0.88, 0.0),
-	"coalcub": Vector2(1.08, 0.0), "magmite": Vector2(1.1, 0.0), "pebblump": Vector2(1.08, 0.0),
+	"coalcub": Vector2(1.08, 0.0), "magmite": Vector2(0.95, 0.12), "pebblump": Vector2(1.08, 0.0), "sizzlet": Vector2(0.97, 0.06),
 }
 
 ## Each type's place shines on who stands in it: [the sky's rim, what the ground throws up, the shade, the sun (its
@@ -74,8 +74,14 @@ var _sets: Array[Dictionary] = []
 var _idle: int = 0
 
 
-static func key_of(id: String, asleep: bool) -> String:
-	return id + ASLEEP if asleep else id
+## `look_id`: GameTitans.Titan.look_id(), so a dark titan has pictures of its own.
+static func key_of(look_id: String, asleep: bool) -> String:
+	return look_id + ASLEEP if asleep else look_id
+
+
+## The titan whose model the picture `key` is taken from.
+static func id_of(key: String) -> String:
+	return key.trim_suffix(ASLEEP).trim_suffix(GameTitans.DARK_MARK)
 
 
 static func picture(key: String) -> Texture2D:
@@ -84,7 +90,7 @@ static func picture(key: String) -> Texture2D:
 
 ## True when this titan's picture can be taken here: it has a model, and there is a screen (none in the tests).
 static func can_take(key: String) -> bool:
-	return DisplayServer.get_name() != "headless" and TitanModel.has_model(key.trim_suffix(ASLEEP)) and not has_failed(key)
+	return DisplayServer.get_name() != "headless" and TitanModel.has_model(id_of(key)) and not has_failed(key)
 
 
 static func has_failed(key: String) -> bool:
@@ -98,7 +104,7 @@ static func ask(near: Node, key: String) -> void:
 		return
 	if not _asked.has(key):
 		_asked.append(key)
-	read(key.trim_suffix(ASLEEP))
+	read(id_of(key))
 	_open(near.get_tree())
 
 
@@ -177,9 +183,11 @@ static func linear() -> bool:
 
 ## Puts the toon look on a titan, in the light of its type's place. still: for a picture: it does not blink, and its
 ## materials go with it.
-static func dress(model: Node3D, type: String, still: bool) -> void:
-	var shade: Color = LIGHT.get(type, LIGHT["nature"])[2]
+static func dress(model: Node3D, species: GameTitans.Titan, still: bool) -> void:
+	var shade: Color = LIGHT.get(species.type if species != null else "", LIGHT["nature"])[2]
 	LookToon.apply(model)
+	if species != null and species.dark:
+		NightDust.put_on(model)
 	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh := found as MeshInstance3D
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -242,7 +250,7 @@ func _process(_delta: float) -> void:
 			busy = true
 			break
 	for key: String in _asked:
-		if not busy and _read.has(key.trim_suffix(ASLEEP)):
+		if not busy and _read.has(id_of(key)):
 			_asked.erase(key)
 			_set_up(key)
 			break
@@ -256,7 +264,7 @@ func _process(_delta: float) -> void:
 
 ## Does a card (awake or asleep) or a stage still need this model read?
 func _is_wanted(id: String) -> bool:
-	return _asked.has(id) or _asked.has(id + ASLEEP) or get_tree().get_nodes_in_group(STAGES).any(func(n: Node) -> bool: return (n as TeamStage).wants(id))
+	return _asked.any(func(key: String) -> bool: return id_of(key) == id) or get_tree().get_nodes_in_group(STAGES).any(func(n: Node) -> bool: return (n as TeamStage).wants(id))
 
 
 func _is_waited_for(key: String) -> bool:
@@ -280,14 +288,14 @@ func _fail(key: String) -> void:
 	_failed[key] = _failed.get(key, 0) + 1
 	if not has_failed(key) and not _asked.has(key):
 		_asked.append(key)
-		read(key.trim_suffix(ASLEEP))
+		read(id_of(key))
 
 
 ## The model in its little studio.
 func _set_up(key: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var id: String = key.trim_suffix(ASLEEP)
+	var id: String = id_of(key)
 	var model := TitanModel.new()
 	if model.load_titan(id) != OK:
 		model.free()
@@ -295,9 +303,9 @@ func _set_up(key: String) -> void:
 		return
 	if key.ends_with(ASLEEP):
 		TeamSleep.put(model, id)
-	var species: GameTitans.Titan = GameTitans.of(self).get_titan(id)
+	var species: GameTitans.Titan = GameTitans.of(self).get_titan(key.trim_suffix(ASLEEP))
 	var type: String = species.type if species != null else ""
-	dress(model, type, true)
+	dress(model, species, true)
 	model.hold(TitanModel.IDLE, 0.0)
 	var small: SubViewport = view(Vector2i(PIXELS, PIXELS))
 	shine(small, type)

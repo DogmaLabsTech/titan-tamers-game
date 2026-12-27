@@ -126,7 +126,7 @@ func fresh_party(coins: int) -> Party:
 
 
 func shop_counter(size: Vector2i) -> void:
-	var p: Party = fresh_party(40)
+	var p: Party = fresh_party(290)
 	var layer := CanvasLayer.new()
 	root.add_child(layer)
 	var shop: ShopPanel = ShopPanel.make(p)
@@ -154,16 +154,16 @@ func shop_counter(size: Vector2i) -> void:
 	var ink: Color = greyed.get_theme_color("font_disabled_color")
 	var paper: Color = (greyed.get_theme_stylebox("disabled") as StyleBoxFlat).bg_color
 	check(absf(ink.get_luminance() - paper.get_luminance()) >= 0.35, "%s: greyed words can be read (ink %.2f on %.2f)" % [size, ink.get_luminance(), paper.get_luminance()])
-	check(shop.purse.coins_picture.model != null and shop.purse.coins == 40, "%s: the coins show as the coin model and the count" % size)
+	check(shop.purse.coins_picture.model != null and shop.purse.coins == 290, "%s: the coins show as the coin model and the count" % size)
 	var width_before: float = shop.size.x
 	await click(shop.buy_button(GameItems.POTION))
-	check(p.coins == 25 and p.item_count(GameItems.POTION) == 1, "%s: a click buys a potion" % size)
+	check(p.coins == 140 and p.item_count(GameItems.POTION) == 1, "%s: a click buys a potion" % size)
 	var row_picture: ItemPicture = shop.rows.get_node("Potion/Picture") as ItemPicture
 	check(row_picture.model.scale.x > 1.01, "%s: the bought potion jumps (%.2f)" % [size, row_picture.model.scale.x])
 	var have: Label = shop.rows.get_node("Potion/Words/Line/Have") as Label
 	check(have.text == "You have 1" and have.get_theme_color("font_color") == GameTheme.SUN, "%s: its count says 1 and flashes gold" % size)
-	check(shop.purse.coins == 25 and shop.purse.coins_label.text != "25", "%s: the purse counts down, not jumps (%s)" % [size, shop.purse.coins_label.text])
-	await until(func() -> bool: return shop.purse.coins_label.text == "25", "the purse to reach 25", 120)
+	check(shop.purse.coins == 140 and shop.purse.coins_label.text != "140", "%s: the purse counts down, not jumps (%s)" % [size, shop.purse.coins_label.text])
+	await until(func() -> bool: return shop.purse.coins_label.text == "140", "the purse to reach 140", 120)
 	await until(func() -> bool: return not have.has_theme_color_override("font_color"), "the count to stop flashing", 120)
 	check(is_equal_approx(shop.size.x, width_before), "%s: the counter keeps its width after a buy (%.0f, was %.0f)" % [size, shop.size.x, width_before])
 	shop.close()
@@ -172,6 +172,16 @@ func shop_counter(size: Vector2i) -> void:
 	shop.open()
 	await wait_frames(2)
 	check(shop.purse.coins == p.coins and shop.purse.coins_label.text == str(p.coins), "%s: reopened, the purse shows the coins won without counting" % size)
+	shop.close()
+	# With no coins at all every button asks for the most it ever will: those words fit too.
+	p.coins = 0
+	shop.open()
+	await wait_frames(2)
+	for item: String in GameItems.ORDER:
+		var b: Button = shop.buy_button(item)
+		check(b.disabled and b.text == "Need %d more" % GameItems.price(item), "%s: with no coins %s asks for its whole price (%s)" % [size, item, b.text])
+		check(b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x + 2 * ShopPanel.COIN_ICON <= b.size.x, "%s: and it fits %s's button" % [size, item])
+	check(is_equal_approx(shop.size.x, width_before), "%s: the counter is as wide with no coins (%.0f, was %.0f)" % [size, shop.size.x, width_before])
 	shop.close()
 	layer.queue_free()
 	await wait_frames(2)
@@ -240,6 +250,7 @@ func looking_at_the_shop_writes_nothing() -> void:
 	await steps(3)
 	check(FileAccess.get_file_as_string(file) == before, "looking at the counter changes nothing in the save")
 	# A buy shows on the counter's own purse; the corner one takes the new count quietly.
+	life().party.coins += GameItems.price(GameItems.TAMER_BALL)
 	life().open_shop()
 	await steps(3)
 	life().shop.buy(GameItems.TAMER_BALL)

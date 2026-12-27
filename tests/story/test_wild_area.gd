@@ -10,6 +10,8 @@ const GRID_STEP: float = 1.5
 
 
 func run() -> void:
+	# Steers by the compass, which holds while the camera never turns, and checks what it shows.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	if not await open_story():
 		return
 	pieces_are_in_place()

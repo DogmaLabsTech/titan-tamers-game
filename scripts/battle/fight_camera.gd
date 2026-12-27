@@ -28,6 +28,12 @@ class Shot:
 const WIDE_EYE: Vector3 = Vector3(0.0, 2.2, 8.2)
 const WIDE_LOOK: Vector3 = Vector3(0.0, 0.5, 0.0)
 const WIDE_FOV: float = 40.0
+## The still view takes this long (s) to step aside.
+const ASIDE_TIME: float = 0.4
+## Screens this wide for their height show every titan whole; one of ROOM_ALL or less needs all the room make_room
+## gives.
+const ROOM_NONE: float = 1.75
+const ROOM_ALL: float = 4.0 / 3.0
 ## How much a shake moves the eye at strength 1 (m).
 const SHAKE_REACH: float = 0.10
 ## How much a shake tilts it at strength 1 (degrees).
@@ -35,10 +41,19 @@ const SHAKE_TILT: float = 0.9
 ## A held camera's sway, in every shot but the fight's own still view: metres and degrees.
 const SWAY: float = 0.014
 const SWAY_TILT: float = 0.22
+## The shots of our titan from the front: the kid's own place would be right behind it, its hair over the titan's head.
+## They look so far (m, for a titan of the usual size) to its left, so that there is room for both.
+const BEHIND_OURS: Array[String] = ["mine_hit", "mine_low", "mine_close"]
+const ROOM_FOR_KID: float = 0.40
+
+## It has cut to another shot.
+signal was_cut
 
 var shots: Dictionary[String, Shot] = {}
 ## The shot the camera is at or going to.
 var shot_name: String = "wide"
+## Whether the shot it cut to has the kid right behind our titan, so that it must stand aside (BEHIND_OURS).
+var kid_behind: bool = false
 var _eye: Vector3 = WIDE_EYE
 var _look: Vector3 = WIDE_LOOK
 var _roll: float = 0.0
@@ -73,6 +88,8 @@ var _lean_look: Vector3 = Vector3.ZERO
 var _lean_from_zoom: float = 0.0
 var _lean_from_look: Vector3 = Vector3.ZERO
 var _clock: float = 0.0
+## How far (m) the fight's own view stands aside, to our side (make_room).
+var _aside: float = 0.0
 
 
 func _init() -> void:
@@ -80,19 +97,29 @@ func _init() -> void:
 	fov = WIDE_FOV
 
 
+## The fight's own view stands a little to our side when our titan `id` reaches so far that a screen of this `size`
+## would cut it off (TitanFigure.FAR_REACHING): for the next set_up().
+func make_room(id: String, size: Vector2) -> void:
+	_aside = 0.0
+	if TitanFigure.FAR_REACHING.has(id) and size.y > 0.0:
+		_aside = float(TitanFigure.FAR_REACHING[id][1]) * clampf(inverse_lerp(ROOM_NONE, ROOM_ALL, size.x / size.y), 0.0, 1.0)
+
+
 ## The shots for titans standing at `mine` and `foe`, `mine_tall` and `foe_tall` high (m). Each
 ## titan faces the other, turned a little toward the camera (BattleScreen), so the close-ups sit
 ## out along that facing. Called again when another titan steps in (its size); the camera stays
-## where it is until the next cut.
-func set_up(mine: Vector3, foe: Vector3, mine_tall: float = 1.75, foe_tall: float = 1.75) -> void:
+## where it is until the next cut (the still view steps aside at once for a titan that needs room: make_room).
+## `kid`: where the player's kid stands.
+func set_up(mine: Vector3, foe: Vector3, mine_tall: float = 1.75, foe_tall: float = 1.75, kid: Vector3 = BattleScreen.TAMER_AT) -> void:
 	var first: bool = shots.is_empty()
 	var mid: Vector3 = (mine + foe) / 2.0
 	var m_face: Vector3 = Vector3(foe.x - mine.x, 0.0, foe.z - mine.z + 2.0).normalized()
 	var f_face: Vector3 = Vector3(mine.x - foe.x, 0.0, mine.z - foe.z + 2.0).normalized()
 	var m: float = mine_tall / 1.75
 	var k: float = foe_tall / 1.75
+	var aside := Vector3(-_aside, 0.0, 0.0)
 	shots = {
-		"wide": Shot.new(WIDE_EYE, WIDE_LOOK, WIDE_FOV),
+		"wide": Shot.new(WIDE_EYE + aside, WIDE_LOOK + aside, WIDE_FOV),
 		"establish": Shot.new(Vector3(-3.6, 3.2, 8.6), mid + Vector3(0.6, 0.7, -0.6), 46.0, -3.0),
 		"high": Shot.new(Vector3(0.0, 8.0, 6.5), mid, 45.0),
 		"over_mine": Shot.new(mine + Vector3(-1.4, 2.0 * m, 3.4 * m), foe + Vector3(0.0, 0.8 * k, 0.0), 38.0),
@@ -101,15 +128,33 @@ func set_up(mine: Vector3, foe: Vector3, mine_tall: float = 1.75, foe_tall: floa
 		"mine_low": Shot.new(mine + m_face * 3.15 * m + Vector3(0.0, 0.30, 1.1), mine + Vector3(0.0, 1.02 * m, 0.0), 52.0, -9.0),
 		"foe_close": Shot.new(foe + f_face * 3.4 * k + Vector3(0.0, 1.0 * k, 0.0), foe + Vector3(0.0, 0.85 * k, 0.0), 34.0, 6.0),
 		"foe_low": Shot.new(foe + f_face * 3.35 * k + Vector3(0.5, 0.30, 0.0), foe + Vector3(0.0, 1.08 * k, 0.0), 54.0, 10.0),
+		# Ours called back and the next one sent out: the side view, the kid well inside it, on the iPad's narrow picture too.
+		"swap": Shot.new(mid + Vector3(0.05, 1.0, 5.2), mid + Vector3(-1.0, 0.6, 0.0), 44.0),
 		"side": Shot.new(mid + Vector3(0.6, 1.0, 5.2), mid + Vector3(0.0, 0.6, 0.0), 44.0),
 		"foe_hit": Shot.new(foe + Vector3(0.6, 1.3 * k, 4.4 * k), foe + Vector3(-0.3, 0.7 * k, 0.0), 40.0, -6.0),
 		"mine_hit": Shot.new(mine + m_face * 3.2 * m + Vector3(0.0, 1.3 * m, 1.4), mine + Vector3(0.0, 0.6 * m, 0.0), 40.0, 6.0),
 		"mine_chase": Shot.new(mine.lerp(foe, 0.46) + Vector3(-0.5, 1.5 * m, 2.1), foe + Vector3(0.0, 0.65 * k, 0.0), 46.0, 5.0),
 		"foe_chase": Shot.new(foe.lerp(mine, 0.46) + Vector3(0.9, 1.6 * k, 1.7), mine + Vector3(0.0, 0.6 * m, 0.0), 48.0, -5.0),
+		# The kid throwing our titan's ball (the titan is not out yet), and turned to us at the end.
+		"tamer": _of_tamer("tamer", kid, -5.0),
+		"tamer_end": _of_tamer("tamer_end", kid, 4.0),
 		"sky": Shot.new(foe + f_face * 5.0 * k + Vector3(0.0, 0.6, 0.0), foe + Vector3(0.0, 3.0, 0.0), 58.0, 0.0),
 	}
+	for shot: String in BEHIND_OURS:
+		var s: Shot = shots[shot]
+		var left: Vector3 = Vector3.UP.cross(s.look - s.eye).normalized() * ROOM_FOR_KID * m
+		s.eye += left
+		s.look += left
 	if first:
 		cut("wide")
+	elif shot_name == "wide" and _glide_t < 0.0 and not _eye.is_equal_approx(shots["wide"].eye):
+		glide("wide", ASIDE_TIME)  # Another titan of ours stepped in, and needs more room or less.
+
+
+## Our tamer's shot `name` (FightStage.TAMER_SHOTS, which the stage keeps clear), the tamer standing at `kid`.
+static func _of_tamer(name: String, kid: Vector3, turn: float) -> Shot:
+	var shot: Array = FightStage.TAMER_SHOTS[name]
+	return Shot.new(kid + (shot[0] as Vector3), kid + (shot[1] as Vector3), shot[2], turn)
 
 
 ## Every shot's camera, as the stage needs them to know what is in view.
@@ -135,12 +180,14 @@ func cut(shot: String) -> void:
 	if s == null:
 		return
 	shot_name = shot
+	kid_behind = shot in BEHIND_OURS
 	_glide_t = -1.0
 	_punch_t = -1.0
 	_drift = Vector3.ZERO
 	_orbit = 0.0
 	_end_lean()
 	_place(s.eye, s.look, s.fov, s.roll)
+	was_cut.emit()
 
 
 ## Glides to `shot` over `time` seconds: fast, then settling (the anime "push").
@@ -149,6 +196,7 @@ func glide(shot: String, time: float) -> void:
 	if s == null:
 		return
 	shot_name = shot
+	kid_behind = kid_behind and shot in BEHIND_OURS
 	# From what is on the screen now, a lean and all.
 	_from = Shot.new(_eye, _look + _lean_look, _lens - _lean_zoom, _roll)
 	_to = s
@@ -208,6 +256,11 @@ func shake(strength: float, time: float = 0.4) -> void:
 	_shake = maxf(_shake if _shake_left > 0.0 else 0.0, strength)
 	_shake_left = maxf(_shake_left, time)
 	_shake_time = maxf(_shake_left, 0.001)
+
+
+## Whether it is on its way to another shot.
+func gliding() -> bool:
+	return _glide_t >= 0.0
 
 
 ## Whether the camera is still moving by itself (a glide, a punch or a shake; a lean does not count: the

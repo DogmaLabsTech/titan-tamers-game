@@ -8,7 +8,7 @@ extends RefCounted
 ## A sole point this close to the ground under it is on the ground (metres).
 const ON_GROUND: float = 0.012
 ## The heel and the toe of the sole from the ankle, in the model's space (it faces -z, the sole is
-## ANKLE metres below the ankle): build_tamer.py's HEEL and TOE.
+## ANKLE metres below the ankle): build_tamer.py's HEEL and TOE. The toe goes with the bone `toes`, which bends over the foot's ball.
 const ANKLE: float = 0.1
 const HEEL: Vector3 = Vector3(0.0, -ANKLE, 0.075)
 const TOE: Vector3 = Vector3(0.0, -ANKLE, -0.14)
@@ -16,12 +16,12 @@ const TOE: Vector3 = Vector3(0.0, -ANKLE, -0.14)
 
 ## The heel and toe of the sole of `bone` ("foot.L" or "foot.R") in the world, as posed now.
 static func sole(skeleton: Skeleton3D, bone: String) -> Array[Vector3]:
-	var id: int = skeleton.find_bone(bone)
-	var rest: Transform3D = skeleton.get_bone_global_rest(id)
-	var posed: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(id)
+	var foot: int = skeleton.find_bone(bone)
+	var ankle: Vector3 = skeleton.get_bone_global_rest(foot).origin
 	var out: Array[Vector3] = []
-	for point: Vector3 in [HEEL, TOE]:
-		out.append(posed * (rest.affine_inverse() * (rest.origin + point)))
+	for part: Array in [[foot, HEEL], [skeleton.find_bone(bone.replace("foot.", "toes.")), TOE]]:
+		var id: int = part[0]
+		out.append(skeleton.global_transform * skeleton.get_bone_global_pose(id) * (skeleton.get_bone_global_rest(id).affine_inverse() * (ankle + (part[1] as Vector3))))
 	return out
 
 

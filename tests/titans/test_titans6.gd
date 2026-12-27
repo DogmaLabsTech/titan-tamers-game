@@ -11,12 +11,12 @@ const MOVES: Array[String] = ["idle", "attack", "hit", "walk"]
 ## a builder change that rescales one by more than HEIGHT_TOLERANCE fails here. All single stage;
 ## most of them are marked "big".
 const HEIGHTS := {
-	"rockcor": 0.97, "diamondhead": 1.14, "rockceen": 2.0, "cristallord": 1.57,
+	"rockcor": 0.97, "diamondhead": 1.14, "rockceen": 2.09, "cristallord": 1.65,
 	"darklord": 2.26, "hackerlord": 1.47, "hackeen": 1.29,
 }
 const HEIGHT_TOLERANCE: float = 0.08
-## The ones whose body glows with a baked glow picture (Cristal Lord's pink fists and mark).
-const GLOWING: Array[String] = ["cristallord"]
+## The ones whose body glows with a baked glow picture (Cristal Lord's pink fists and mark, Rock Ceen's diamond fist).
+const GLOWING: Array[String] = ["cristallord", "rockceen"]
 ## The brightest a glow picture's pixel must be (0..1): a broken bake leaves it black.
 const GLOW_LEAST: float = 0.3
 

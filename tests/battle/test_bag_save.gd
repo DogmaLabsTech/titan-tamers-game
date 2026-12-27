@@ -98,12 +98,12 @@ func _same_meaning(key: String, was: Variant, now: Variant) -> bool:
 func the_bag_and_flags_read_back() -> void:
 	write('{"version": 1, "titans": []}')
 	var party: Party = open()
-	party.coins = 200
+	party.coins = 2000
 	check(party.buy(GameItems.BIG_POTION, 2) and party.buy(GameItems.LUCKY_CHARM) and party.buy(GameItems.TAMER_BALL, 3), "buys")
 	party.set_flag("beat-juno-1")
 	check(party.persist() == OK, "writes")
 	var again: Party = open()
-	check(again.coins == 200 - 70 - 50 - 30, "the coins paid (%d)" % again.coins)
+	check(again.coins == 2000 - 600 - 300 - 300, "the coins paid (%d)" % again.coins)
 	check(again.item_count(GameItems.BIG_POTION) == 2 and again.item_count(GameItems.LUCKY_CHARM) == 1, "the items")
 	check(again.balls == BattleRules.START_BALLS + 3 and not on_disk()["bag"].has(GameItems.TAMER_BALL), "the balls in balls, not in the bag")
 	check(again.has_flag("beat-juno-1") and not again.has_flag("beat-juno-2"), "the flag")

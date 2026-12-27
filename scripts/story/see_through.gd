@@ -246,6 +246,8 @@ func watch_place(place: PlaceArea) -> void:
 		_watch_meshes(front_trimmed(box, houses.door_of(index)), house)
 	for mark: Array in place.landmark_boxes():
 		_watch_meshes(mark[0], mark[1])
+	if place.gate != null:
+		_watch_meshes(place.gate.arch_box(), place.gate.arch())
 	var trunks: Node = place.get_node_or_null("Trees")
 	for index: int in place.tree_count():
 		var tree: int = index
@@ -324,12 +326,25 @@ func hides_tamer(box: AABB) -> bool:
 	return false
 
 
+## Whether the tamer stands under `box` and the camera is up by its roof or over it.
+func _roofed(box: AABB) -> bool:
+	var feet: Vector3 = tamer.global_position
+	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z).has_point(Vector2(feet.x, feet.z)) and camera.global_position.y > box.end.y - 1.2
+
+
 func _process(delta: float) -> void:
 	if camera == null or tamer == null:
 		return
+	var follows: FollowCamera = camera as FollowCamera
+	var keep_whole: bool = follows != null and follows.keeps_houses_whole()
 	var blend: float = 1.0 - exp(-FADE_RATE * delta)
 	for blocker: Blocker in _blockers:
-		var goal: float = FADED if hides_tamer(blocker.box) else 0.0
+		# The low camera comes closer rather than cut a house or landmark open (they alone have `glow`).
+		# But not a roof the tamer stands under while the camera looks down on it: nothing solid is in its way there.
+		var whole: bool = keep_whole and blocker.glow.is_valid() and not _roofed(blocker.box)
+		# With the low camera only the style trees are its business: ClearView opens everything else.
+		whole = whole or (keep_whole and blocker.model != "tree")
+		var goal: float = FADED if not whole and hides_tamer(blocker.box) else 0.0
 		var now: float = lerpf(blocker.now, goal, blend)
 		if absf(now - goal) < 0.01:
 			now = goal

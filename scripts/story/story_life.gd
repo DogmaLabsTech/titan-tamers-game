@@ -20,6 +20,8 @@ const TALK_REACH: float = 1.9
 const ROOM_REACH: float = 1.0
 ## A trainer or a person walking up stops this far from the tamer.
 const MEET_GAP: float = 1.3
+## Someone who speaks this near the tamer (m) is framed with it by the low camera (FollowCamera.talk_with).
+const TWO_SHOT: float = 5.0
 ## Near tall grass (m from a patch's edge) for the "near_grass" hook.
 const GRASS_NEAR: float = 1.5
 ## A trainer who did not win waits until the tamer is this much past their range before spotting again.
@@ -62,7 +64,7 @@ var talk_button: Button
 var goal_label: Label
 ## The gym's members and gates (null in a scene without a gym hall).
 var gym: GymLife
-## Person or trainer id -> their figure in the world.
+## Person or trainer id -> their figure in the world (Hearthfield's, and those of the places visited since).
 var figures: Dictionary[String, StoryFigure] = {}
 ## Who last walked up to the tamer (_come), and their id: a figure of their own, gone again after the talk.
 var _comer: StoryFigure
@@ -90,11 +92,15 @@ var _queued_events: Dictionary[String, Array] = {}
 var _gym_said: bool = false
 ## The music an event asks for while it runs ("" for the place's own; StoryMusic plays it).
 var music_now: String = ""
+## No music at all: something with a sound of its own has the screen (the opening's film).
+var quiet: bool = false
 ## The crests' glow or the credits while an event shows them (tests read these).
 var crests: CrestsGlow
 var credits: CreditsRoll
 ## Where the player types the hero's name, while it is open.
 var name_screen: HeroNameScreen
+## A new player's opening (the dream and the waking), while it is there.
+var opening: Opening
 
 
 static func attach(story: StoryScreen) -> StoryLife:
@@ -120,7 +126,8 @@ func _ready() -> void:
 	for problem: String in book.validate(GameTitans.of(self)):
 		push_error("StoryBook: " + problem)
 	_build()
-	_place_people()
+	place_people(GamePlaces.HEARTHFIELD)
+	place_people(area())
 	life.fight_done.connect(_on_fight_done)
 	life.before_gym = _before_gym
 	doors.entered.connect(_on_entered)
@@ -132,13 +139,19 @@ func _ready() -> void:
 	_last_feet = tamer.global_position
 	_in_wild = GamePlaces.in_wild(area(), tamer.global_position)
 	refresh_goal()
-	if HeroNameScreen.wanted(life.party.save):
+	# Only a new player: a save with a story of its own opens as it always did, and Settings can give it a name.
+	if Opening.is_new(life.party) and HeroNameScreen.wanted(life.party.save):
 		queue_job(_ask_name)
+	if Opening.wanted(life.party):
+		opening = Opening.attach(self)
+		queue_job(_play_opening)
 	hook.call_deferred("open")
 
 
 func _build() -> void:
 	box = TalkBox.new()
+	screen.camera().talk_box = box
+	box.line_shown.connect(_on_line_shown)
 	add_child(box)
 	var layer := CanvasLayer.new()
 	layer.name = "StoryHud"
@@ -227,6 +240,7 @@ static func area_of(data: Dictionary) -> String:
 ## After a trip: the people in rooms are the ones of the place the tamer is in now (the rooms are
 ## shared by every place), and the town or wild area starts over; then "arrive:<place>".
 func _on_arrived(place: String) -> void:
+	place_people(place)
 	_show_room_people()
 	_after_game_wilds()
 	_last_feet = tamer.global_position
@@ -276,12 +290,14 @@ func _after_game_wilds() -> void:
 	wild.rare_share = float(rare["share"])
 
 
-func _place_people() -> void:
+## Puts the people and trainers of place `place` in the world, once: Hearthfield's when Story Mode opens, another
+## place's when the tamer first comes there. (Everyone at once held the opening up for people far out of sight.)
+func place_people(place: String) -> void:
 	var world: Node3D = screen.get_node("World") as Node3D
-	for id: String in book.people:
-		_place(id, book.people[id], world)
-	for id: String in book.trainers:
-		_place(id, book.trainers[id], world)
+	for people: Dictionary in [book.people, book.trainers]:
+		for id: String in people:
+			if area_of(people[id]) == place and not figures.has(id):
+				_place(id, people[id], world)
 
 
 func _place(id: String, data: Dictionary, world: Node3D) -> void:
@@ -313,6 +329,10 @@ func _place(id: String, data: Dictionary, world: Node3D) -> void:
 		var spot: Vector3 = PlaceMaps.world(area_of(data), Vector2(float(at[0]), float(at[1])))
 		figure.stand_at(Vector2(spot.x, spot.z), float(data.get("face", 0.0)))
 	figures[id] = figure
+	# Who comes after the day looked through the World would stand in noon's light at night.
+	var day: DayCycle = world.get_node_or_null("DayCycle") as DayCycle
+	if day != null:
+		day.light_newcomer(figure)
 
 
 ## The figure of person or trainer `id` (`data`), not in the world yet.
@@ -481,6 +501,7 @@ func run_event(id: String) -> void:
 	if str(e.get("show", "")) == "crests":
 		crests = CrestsGlow.make(screen.camera())
 		screen.add_child(crests)
+		tamer.act(Tamer.HOLD_UP)
 		await crests.finished
 		crests = null
 	for entry: Variant in e.get("titans", []):
@@ -503,6 +524,8 @@ func run_event(id: String) -> void:
 		life.party.set_flag(str(flag))
 	if not gift.is_empty() or e.has("set") or e.has("titans"):
 		await _persist()
+	if not gift.is_empty() or e.has("titans"):
+		tamer.act(Tamer.HOLD_UP, _to_show(gift, e.has("titans")))
 	if e.has("fight"):
 		await _trainer_fight(str(e["fight"]), comer)
 	_release()
@@ -516,7 +539,7 @@ func run_event(id: String) -> void:
 			push_warning("StoryLife: event '%s' could not travel to %s" % [id, e["travel"]])
 	if bool(e.get("credits", false)):
 		_hold()
-		credits = CreditsRoll.make(CreditsRoll.DATA, HeroName.of(life.party.save))
+		credits = CreditsRoll.make(CreditsRoll.DATA, HeroName.of(life.party.save) if HeroName.is_set(life.party.save) else "")
 		add_child(credits)
 		await credits.finished
 		credits = null
@@ -530,11 +553,22 @@ func run_event(id: String) -> void:
 	_busy = was_busy
 
 
+## Which of a gift's things the kid holds up: a titan's ball, the balls, an item, a coin.
+static func _to_show(gift: Dictionary, titan: bool) -> String:
+	if titan or gift.has("balls"):
+		return GameItems.TAMER_BALL
+	for item: Variant in gift:
+		if ItemModel.has_model(str(item)):
+			return str(item)
+	return "coin" if gift.has("coins") else ""
+
+
 ## A person who came walks away (the tamer may walk meanwhile) and is gone.
 func _walk_off(comer: StoryFigure) -> void:
 	if comer == _comer:
 		_comer = null  # their next words come from afar: no talking pose over the walk
 	var back: Vector3 = comer.global_position + (comer.global_position - tamer.global_position).normalized() * 5.0
+	tamer.act(Tamer.WAVE)
 	await comer.walk_to(back)
 	comer.queue_free()
 
@@ -551,18 +585,16 @@ func _come(id: String, from: Variant) -> StoryFigure:
 	figure.stand_at(Vector2(feet.x + off.x, feet.z + off.y))
 	figure.collision_layer = 0  # Only walks up and away again: it never blocks anything.
 	await figure.walk_to(feet, MEET_GAP)
+	if not is_inside_tree():
+		await tree_entered  # Story Mode was left while they walked: no one meets, and this goes with it.
 	figure.face(feet)
 	_turn_tamer_to(figure)
 	return figure
 
 
-## Turns the tamer on foot to face `figure` (on the bike it stays as it is: turning means placing
-## it again, which would take it off the bike).
+## Turns the tamer on foot to face `figure` (on the bike it stays as it is).
 func _turn_tamer_to(figure: Node3D) -> void:
-	if tamer.is_riding():
-		return
-	var to: Vector3 = figure.global_position - tamer.global_position
-	tamer.place_at(tamer.global_position, atan2(-to.x, -to.z))
+	tamer.turn_to(figure.global_position)
 
 
 ## A trainer's fight from start to end: before lines, the fight, then their lines for how it went.
@@ -599,7 +631,7 @@ func _show_tip(tip: Dictionary) -> void:
 	_release()
 
 
-## The hero's name, before anyone says a word: a new game's first screen, and once for a save from before names.
+## The hero's name, before anyone says a word: a new game's first screen.
 func _ask_name() -> void:
 	_hold()
 	name_screen = HeroNameScreen.make()
@@ -611,10 +643,27 @@ func _ask_name() -> void:
 	_release()
 
 
+## A new player's first minute: the dream, then the hero wakes up at home (Opening). Once in a save.
+func _play_opening() -> void:
+	_hold()
+	await opening.play()
+	life.party.set_flag(Opening.FLAG)
+	await _persist()
+	opening.queue_free()
+	opening = null
+	_release()
+	show_goal()
+	hook("flag:" + Opening.FLAG)
+
+
 ## Says `lines` with the hero's name put in.
 func _say(lines: Array[Dictionary]) -> void:
 	if lines.is_empty():
 		return
+	# A message is read off the phone; told face to face, the kid nods along.
+	var message: bool = book.is_message(lines)
+	if message:
+		tamer.act(Tamer.READ, TamerThing.PHONE)
 	var named: Array[Dictionary] = []
 	for line: Dictionary in lines:
 		named.append(line.merged({"text": HeroName.fill(str(line.get("text", "")), life.party.save)}, true))
@@ -624,11 +673,25 @@ func _say(lines: Array[Dictionary]) -> void:
 	if is_instance_valid(_comer):
 		here[_comer_id] = _comer
 	for id: String in here:
-		here[id].talk(lines.any(func(line: Dictionary) -> bool: return str(line.get("who", "")) == book.name_of(id)))
+		var speaks: bool = lines.any(func(line: Dictionary) -> bool: return str(line.get("who", "")) == book.name_of(id))
+		here[id].talk(speaks)
+		# The low camera frames the tamer and whoever speaks beside it.
+		if speaks and here[id].visible and here[id].global_position.distance_to(tamer.global_position) < TWO_SHOT:
+			screen.camera().talk_with = here[id]
 	await box.finished
+	# Only the phone goes away: a gift still held up when the message came is held up to its end.
+	if message and tamer._act == Tamer.READ:
+		tamer.end_act()
+	screen.camera().talk_with = null
 	for id: String in here:
 		if is_instance_valid(here[id]):
 			here[id].talk(false)
+
+
+## The kid nods along as the next line comes (the first is only listened to).
+func _on_line_shown(index: int) -> void:
+	if index > 0 and not book.is_message(box.queue):
+		tamer.act(Tamer.NOD)
 
 
 ## Says `lines` ([{who, text}]) with the tamer held still. Awaitable.
@@ -698,6 +761,7 @@ func talk_to_near() -> void:
 		return
 	var id: String = near
 	_busy = true
+	tamer.act(Tamer.TELL)
 	await talk_to(id)
 	_busy = false
 
@@ -759,6 +823,8 @@ func meet_trainer(id: String, figure: StoryFigure, notice: float) -> void:
 	_hold()
 	figure.face(tamer.global_position)
 	figure.exclaim(true)
+	tamer.act(Tamer.STARTLE)
+	tamer.turn_to(figure.global_position)
 	await get_tree().create_timer(notice, false, true).timeout
 	figure.exclaim(false)
 	await _trainer_fight(id, figure)
@@ -770,6 +836,8 @@ func _spotted(id: String, figure: StoryFigure) -> void:
 	var home: Transform3D = figure.global_transform
 	figure.face(tamer.global_position)
 	figure.exclaim(true)
+	tamer.act(Tamer.STARTLE)
+	tamer.turn_to(figure.global_position)
 	await get_tree().create_timer(0.7, false, true).timeout
 	figure.exclaim(false)
 	var layer: int = figure.collision_layer

@@ -6,9 +6,6 @@ extends GameTest
 const MAX_TRIANGLES: int = 25000
 const MAX_BYTES: int = 6 * 1024 * 1024
 const MODELS_DIR: String = "res://assets/titans/"
-## Models whose attack and hit end with the tail still swinging (built before tails settled); the
-## others must end a move on its first pose. Only Diamondknite's still do.
-const ENDS_OFF_REST: Array[String] = ["diamondknite"]
 
 
 func run() -> void:
@@ -19,7 +16,7 @@ func run() -> void:
 	_check_unknown()
 	await _check_failed_load_clears()
 	await _check_back_to_idle()
-	for id: String in ["bubbo", "blazehound", "drageen", "cinderpup", "emberclaw", "magmite", "magmaw", "coalcub",
+	for id: String in ["diamondknite", "bubbo", "blazehound", "drageen", "cinderpup", "emberclaw", "magmite", "magmaw", "coalcub",
 			"driplet", "splashfin", "tsunamaw", "frostnip", "frostfang", "mossling", "thornbeast", "grovecolossus",
 			"pebblump", "boulderback", "vinelet",
 			"sparkit", "voltjaw", "stormzilla", "gustling", "galeforce", "zaplet"]:
@@ -54,7 +51,7 @@ func _check_model(id: String) -> void:
 			check(player.get_animation("hit").loop_mode == Animation.LOOP_NONE, "%s hit plays once" % id)
 		check(player.has_animation("attack"), "%s has attack (the menu and the dex play it)" % id)
 		for clip: String in [TitanModel.IDLE, "walk", "attack", "hit"]:
-			if player.has_animation(clip) and (clip in TitanModel.LOOPS or id not in ENDS_OFF_REST):
+			if player.has_animation(clip):
 				var gap: float = _seam_degrees(player.get_animation(clip))
 				check(gap < 0.5, "%s %s ends on its first pose (a loop meets itself; a move ends at rest): %.2f° apart" % [id, clip, gap])
 				var moved: Vector2 = _seam_offsets(player.get_animation(clip))
@@ -73,7 +70,7 @@ func _check_model(id: String) -> void:
 		check(body != null and body.albedo_texture != null, "%s body shows its baked colour texture (a JPEG Godot cannot read leaves it white)" % id)
 	if body != null and body.albedo_texture != null:
 		check(body.normal_enabled and body.normal_texture != null, "%s textured body has its baked normal map" % id)
-	for tex: Texture2D in _textures(titan):  # its skin's, its glow, a part's own (Driplet's splash)
+	for tex: Texture2D in _textures(titan):  # its skin's, its glow, its surface, a part's own (Driplet's splash)
 		check(_vram_compressed(tex), "%s: %s is VRAM-compressed (set compress/mode=2 in its .import)" % [id, tex.resource_path])
 	check(_all_single_sided(titan), "%s materials are single-sided (back faces culled)" % id)
 	var tris: int = _triangles(titan)
@@ -256,7 +253,7 @@ func _textures(titan: Node) -> Array[Texture2D]:
 			var mat := mesh.get_active_material(i) as BaseMaterial3D
 			if mat == null:
 				continue
-			for tex: Texture2D in [mat.albedo_texture, mat.normal_texture, mat.emission_texture]:
+			for tex: Texture2D in [mat.albedo_texture, mat.normal_texture, mat.emission_texture, mat.roughness_texture]:
 				if tex != null and not found.has(tex):
 					found.append(tex)
 	return found

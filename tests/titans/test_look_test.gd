@@ -50,6 +50,7 @@ func _check_light(look: LookTest) -> void:
 ## texture (and normal map where it had one); shiny parts get a highlight, skin and cloth none.
 func _check_toon(look: LookTest) -> void:
 	for model: Node in [look.get_node("Tamer"), look.titan()]:
+		var shader: String = LookToon.TITAN_SHADER if model == look.titan() else LookToon.SHADER
 		var surfaces: int = 0
 		var toon: int = 0
 		var textured: int = 0
@@ -60,7 +61,7 @@ func _check_toon(look: LookTest) -> void:
 				surfaces += 1
 				var own := mesh_node.mesh.surface_get_material(s) as BaseMaterial3D
 				var drawn := mesh_node.get_active_material(s) as ShaderMaterial
-				if drawn == null or drawn.shader.resource_path != LookToon.SHADER:
+				if drawn == null or drawn.shader.resource_path != shader:
 					continue
 				toon += 1
 				if own.albedo_texture == null or drawn.get_shader_parameter(&"albedo_texture") == own.albedo_texture:

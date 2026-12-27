@@ -1,19 +1,23 @@
 extends GameTest
-## The tamer's look: a model with its 24-bone skeleton and all its moves, the backpack and cap
-## swinging a beat behind the body and the fingers curling more at a run; standing plays idle, keys run and a
+## The tamer's look: a model with its 46-bone skeleton (and ten bones for the hair) and all its moves, the backpack and the hair
+## (the bone `cap`) swinging a beat behind the body and the fingers curling more at a run; standing plays idle, keys run and a
 ## half-tilted stick walks, the gait's cycle follows the ground really covered (so planted feet do
-## not slide, walking and running), and letting go goes back to idle; pushing into a wall stands;
+## not slide, walking and running), and letting go goes back to idle; pushing into a wall shoves at it;
 ## it turns smoothly to face the way it walks. The other moves (turn, stop, looking round, the bike)
 ## are in test_moves.gd.
 
-## The skeleton build_tamer.py makes (BONES): 24 bones, these among them.
-const BONE_COUNT: int = 24
+## The skeleton build_tamer.py makes (BONES): 46 bones, these among them (the small ones are tamer_joints.py's).
+const BONE_COUNT: int = 46
+## The hair's own bones, besides those (tamer_hair.gd; test_tamer_hair.gd checks them).
+const HAIR_BONES: int = 10
 const BONES: Array[String] = ["hips", "spine", "chest", "neck", "head", "foot.L", "foot.R", "hand.L", "hand.R",
-	"fingers.L", "fingers.R", "thumb.L", "thumb.R", "pack", "cap"]
+	"fingers.L", "fingers.R", "thumb.L", "thumb.R", "pack", "cap", "shoulder.L", "shoulder.R", "toes.L", "toes.R", "index.L", "index_tip.R", "middle.L",
+	"middle_tip.R", "ring.L", "ring_tip.R", "pinky.L", "pinky_tip.R", "thumb_tip.L", "thumb_tip.R"]
 ## Seconds the blink is watched for.
 const BLINK_WATCH: float = 12.0
-## Each eye with its lashes covers at least this much open (m2), and shut at most this share of it.
-const EYES_OPEN: float = 0.0015
+## Each eye with its lashes covers at least this much open (m2; they are small on purpose), and shut at most
+## this share of it.
+const EYES_OPEN: float = 0.0009
 const EYES_SHUT: float = 0.35
 ## The throw (build_tamer.py THROW_RELEASE: the share of the move at which the hand lets go): there the
 ## right hand is this far in front of the shoulder and no lower than it, after coming back behind it;
@@ -26,10 +30,10 @@ const THROW_SLIDE: float = 0.012
 ## In the throw the right hand's skin stays this far (m) from the hips', spine's, chest's and thighs'.
 const THROW_CLEAR: float = 0.025
 const THROW_BODY: Array[String] = ["hips", "spine", "chest", "thigh.L", "thigh.R"]
-## Over one run cycle the backpack swings at least this many degrees against the chest, and the cap
-## nods at least CAP_NOD (follow-through); at a run the fingers curl at least FIST more than standing.
+## Over one run cycle the backpack swings at least this many degrees against the chest, and the hair
+## nods at least HAIR_NOD (follow-through); at a run the fingers curl at least FIST more than standing.
 const PACK_SWING: float = 4.0
-const CAP_NOD: float = 0.5
+const HAIR_NOD: float = 0.5
 const FIST: float = 20.0
 ## Standing at ease (idle), never at attention: the elbows bend at least ELBOW_BEND degrees, the
 ## hips turn at least HIPS_TILT degrees over the standing leg, and the free knee (either one: the
@@ -38,7 +42,7 @@ const ELBOW_BEND: float = 15.0
 const HIPS_TILT: float = 2.0
 const KNEE_EASE: float = 3.0
 ## Moves that begin or end standing (start, turn, stop) meet idle's first frame within this many
-## degrees on every bone but the springy backpack and cap, so nothing jumps when one hands over to
+## degrees on every bone but the springy backpack and hair, so nothing jumps when one hands over to
 ## the other.
 const MEET_IDLE: float = 1.0
 ## In the look round's keys (30 a second), how fast an arm, hand or finger bone turns changes by no
@@ -58,8 +62,10 @@ const MIN_ROUGHNESS: float = 0.85
 ## The face's shading normals follow a smooth egg (tamer_body.py, FACE_EGG, about the head's centre;
 ## here in Godot's axes: x right, y up, the face towards -z), so the toon light's shade crosses the
 ## face in one clean shape: on the cheeks and jaw no normal is further than this from the egg's.
-const HEAD_CENTRE: Vector3 = Vector3(0.0, 1.45, -0.012)
-const FACE_EGG: Vector3 = Vector3(0.112, 0.13, 0.118)
+## Both as the head is in the end: tamer_hero.py makes it bigger last of all (HEAD_GROW, 1.33 wide and deep and 1.30
+## high, from HEAD_FOOT 1.335 up, set HEAD_DOWN 0.056 lower), so each measure is grown with it.
+const HEAD_CENTRE: Vector3 = Vector3(0.0, 1.4285, -0.0160)
+const FACE_EGG: Vector3 = Vector3(0.1489, 0.1690, 0.1570)
 const FACE_NORMAL_DOT: float = 0.985
 ## Planted foot's travel over the ground, as a share of the body's travel in the same time.
 const MAX_FOOT_SLIDE: float = 0.12
@@ -173,15 +179,17 @@ func player() -> AnimationPlayer:
 
 func model_has_a_skeleton_and_moves() -> void:
 	var sk: Skeleton3D = skeleton()
-	check(sk != null and sk.get_bone_count() == BONE_COUNT, "the tamer's model has its %d-bone skeleton (%d)"
-		% [BONE_COUNT, sk.get_bone_count() if sk != null else 0])
+	check(sk != null and sk.get_bone_count() == BONE_COUNT + HAIR_BONES, "the tamer's model has its %d-bone skeleton and %d for the hair (%d)"
+		% [BONE_COUNT, HAIR_BONES, sk.get_bone_count() if sk != null else 0])
 	if sk == null:
 		return
 	for bone: String in BONES:
 		check(sk.find_bone(bone) >= 0, "the skeleton has the bone %s" % bone)
 	var moves: AnimationPlayer = player()
-	var loops: Array[StringName] = [Tamer.IDLE, Tamer.WALK, Tamer.RUN, Tamer.RIDE, Tamer.RIDE_IDLE]
-	for move: StringName in loops + [Tamer.IDLE_LOOK, Tamer.START, Tamer.TURN, Tamer.STOP, Tamer.MOUNT, THROW]:
+	var loops: Array[StringName] = [Tamer.IDLE, Tamer.WALK, Tamer.RUN, Tamer.RIDE, Tamer.RIDE_IDLE, &"ride_fast", &"ride_brake",
+		Tamer.PUSH, Tamer.FALL]
+	for move: StringName in loops + [Tamer.IDLE_LOOK, Tamer.START, Tamer.TURN, Tamer.STOP, Tamer.MOUNT, THROW, Tamer.STRETCH, Tamer.TAP,
+			Tamer.TOUCHDOWN, Tamer.NO]:
 		check(moves.has_animation(move), "the model has the move %s" % move)
 		if moves.has_animation(move):
 			# Looping and every key kept come from tamer.glb.import (Godot's import optimizer
@@ -218,15 +226,15 @@ func mean_turn(turns: Array[Quaternion], rest: Quaternion) -> float:
 	return total / maxf(turns.size(), 1.0)
 
 
-## The backpack and the cap are not stuck to the body: they swing and nod against it a beat behind
+## The backpack and the hair are not stuck to the body: they swing and nod against it a beat behind
 ## (their own bones, keyed by build_tamer.py's follow_through), and the fingers curl into a loose
 ## fist at a run.
 func parts_follow_through() -> void:
 	var pack: Array[Quaternion] = turns_of(Tamer.RUN, "pack")
-	var cap: Array[Quaternion] = turns_of(Tamer.RUN, "cap")
+	var hair: Array[Quaternion] = turns_of(Tamer.RUN, "cap")
 	check(not pack.is_empty() and spread(pack) > PACK_SWING,
 		"at a run the backpack swings against the chest (%.1f degrees)" % spread(pack))
-	check(not cap.is_empty() and spread(cap) > CAP_NOD, "at a run the cap nods a little (%.2f degrees)" % spread(cap))
+	check(not hair.is_empty() and spread(hair) > HAIR_NOD, "at a run the hair nods a little (%.2f degrees)" % spread(hair))
 	var stop: Array[Quaternion] = turns_of(Tamer.STOP, "pack")
 	check(not stop.is_empty() and spread(stop) > PACK_SWING,
 		"stopping, the backpack swings on after the body (%.1f degrees)" % spread(stop))
@@ -343,30 +351,38 @@ func blinks_now_and_then() -> void:
 	check(blinks >= 2 and open > frames * 0.85, "the kid blinks (%d times in %.0f s, eyes open %d of %d frames)"
 		% [blinks, BLINK_WATCH, open, frames])
 	face.set_blend_shape_value(shape, 0.0)
-	throw_has_a_face(face, pose)
+	the_face_has_its_looks(face)
 
 
-## The throw's face (TamerPose.effort): the mesh has the shape, it moves the drawn face, and it comes up
-## with the arm, is full as the ball goes and is gone at both ends.
-func throw_has_a_face(face: MeshInstance3D, pose: TamerPose) -> void:
-	var shape: int = face.find_blend_shape_by_name(TamerPose.EFFORT_SHAPE)
-	check(shape >= 0, "the tamer's mesh has the shape %s" % TamerPose.EFFORT_SHAPE)
-	if shape < 0:
-		return
+## The face's shapes (TamerFace): the mesh has each, each moves the drawn face, and the throw's comes up with the arm, is
+## full as the ball goes and is gone at both ends.
+func the_face_has_its_looks(face: MeshInstance3D) -> void:
 	var mesh: ArrayMesh = face.mesh as ArrayMesh
 	var open: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var steps: PackedVector3Array = mesh.surface_get_blend_shape_arrays(0)[shape][Mesh.ARRAY_VERTEX]
 	var own: bool = mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED
-	var most: float = 0.0
-	for i: int in open.size():
-		most = maxf(most, open[i].distance_to(steps[i]) if own else steps[i].length())
-	check(most > 0.002 and most < 0.05, "the throw's face moves the brows and the mouth (%.1f mm at most)" % (most * 1000.0))
+	for shape: StringName in [TamerFace.EFFORT, TamerFace.SMILE, TamerFace.WOW, TamerFace.WORRY, TamerFace.JOY]:
+		var at: int = face.find_blend_shape_by_name(shape)
+		check(at >= 0, "the tamer's mesh has the shape %s" % shape)
+		if at < 0:
+			continue
+		var steps: PackedVector3Array = mesh.surface_get_blend_shape_arrays(0)[at][Mesh.ARRAY_VERTEX]
+		var most: float = 0.0
+		for i: int in open.size():
+			most = maxf(most, open[i].distance_to(steps[i]) if own else steps[i].length())
+		check(most > 0.002 and most < 0.05, "the face's %s moves the drawn face (%.1f mm at most)" % [shape, most * 1000.0])
+	var looks := TamerFace.new(tamer().look().find_child("Skeleton3D", true, false) as Skeleton3D)
+	var shape: int = face.find_blend_shape_by_name(TamerFace.EFFORT)
+	var length: float = player().get_animation(THROW).length
 	var seen: Array[float] = []
-	for at: float in [0.0, THROW_RELEASE, 1.0, -1.0]:
-		pose.effort(at)
+	for at: float in [0.0, THROW_RELEASE, 1.0]:
+		looks.pose(THROW, at * length)
 		seen.append(face.get_blend_shape_value(shape))
+	looks.pose(Tamer.IDLE, 0.0)
+	seen.append(face.get_blend_shape_value(shape))
 	check(is_zero_approx(seen[0]) and seen[1] > 0.95 and is_zero_approx(seen[2]) and is_zero_approx(seen[3]),
 		"the throw's face is full as the ball goes and gone at both ends (%s)" % str(seen))
+	for move: StringName in TamerFace.FACES:
+		check(player().has_animation(move), "the face's looks for %s belong to a move" % move)
 
 
 ## The blink closes the drawn eyes to a line: what it moves (the eyes, their lashes and the folds over
@@ -575,7 +591,7 @@ func face_shades_cleanly() -> void:
 	var worst: float = 1.0
 	for i: int in points.size():
 		var d: Vector3 = points[i] - HEAD_CENTRE
-		if d.z > -0.07 or abs(d.x) < 0.022 or abs(d.x) > 0.075 or d.y > -0.05 or d.y < -0.1:
+		if d.z > -0.0931 or abs(d.x) < 0.0293 or abs(d.x) > 0.0998 or d.y > -0.065 or d.y < -0.13:
 			continue
 		var egg := Vector3(d.x / (FACE_EGG.x * FACE_EGG.x), d.y / (FACE_EGG.y * FACE_EGG.y), d.z / (FACE_EGG.z * FACE_EGG.z)).normalized()
 		worst = minf(worst, normals[i].dot(egg))
@@ -724,26 +740,45 @@ func lowest_ankle(samples: Array[Array]) -> float:
 
 func stands_against_a_wall() -> void:
 	var box: AABB = TownLayout.house_box(0)
+	# Its left side, where the drawn wall is right behind what blocks (in front is only the porch's low rail: nothing to lean on).
+	await place(Vector3(box.position.x - 1.0, 0.0, box.get_center().z - 0.8))
+	await send(key(KEY_D, true))
+	await steps(90)
+	check(move_now() == Tamer.PUSH, "pushing into a wall the tamer shoves at it, not walks on the spot (got %s, %.2f m/s)"
+		% [move_now(), tamer().ground_speed()])
+	check(tamer().moves().state() == &"push", "the model shows the shove (shows %s)" % tamer().moves().state())
+	await send(key(KEY_D, false))
+	await steps(10)
+	check(move_now() == Tamer.IDLE, "letting go, it stands again (got %s)" % move_now())
+	# In front, the porch's rail stops it but is nothing to lean on: it stands.
 	await place(Vector3(box.get_center().x - 1.0, 0.0, box.end.z + 1.0))
 	await send(key(KEY_W, true))
 	await steps(90)
-	check(move_now() == Tamer.IDLE, "pushing into a wall the tamer stands, not walks on the spot (got %s, %.2f m/s)"
-		% [move_now(), tamer().ground_speed()])
+	check(move_now() == Tamer.IDLE, "stopped by the porch it stands, not walks on the spot (got %s, %.2f m/s)" % [move_now(), tamer().ground_speed()])
 	await send(key(KEY_W, false))
 	await steps(10)
 
 
-## Moving sideways while falling is no walk: no feet on the ground.
+## Moving sideways while falling is no walk: it drops with its arms out, and lands in its knees.
 func stands_in_the_air() -> void:
 	await place(TownLayout.START + Vector3(0.0, 6.0, 0.0))
 	await send(key(KEY_W, true))
 	await steps(15)
 	var moving: float = Vector2(tamer().velocity.x, tamer().velocity.z).length()
 	check(not tamer().is_on_floor() and moving > 1.0, "the tamer is still falling and moving (%.2f m/s)" % moving)
-	check(move_now() == Tamer.IDLE, "in the air the tamer does not walk (got %s)" % move_now())
+	check(move_now() == Tamer.FALL, "in the air the tamer drops, it does not walk (got %s)" % move_now())
 	await send(key(KEY_W, false))
-	await steps(60)
+	var landed_as: StringName = &""
+	for i: int in 60:
+		await steps(1)
+		if tamer().is_on_floor():
+			await steps(3)
+			landed_as = move_now()
+			break
 	check(tamer().is_on_floor(), "the tamer lands again")
+	check(landed_as == Tamer.TOUCHDOWN, "it lands in its knees (got %s)" % landed_as)
+	await steps(60)
+	check(move_now() == Tamer.IDLE, "and stands again (got %s)" % move_now())
 
 
 ## The way the tamer's look faces, flat on the ground (the model's front is -z).

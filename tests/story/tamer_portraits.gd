@@ -16,6 +16,7 @@ extends SceneTree
 const SHOTS: Dictionary[String, Array] = {
 	"face": [&"idle", 0.0, Vector3(0.28, 1.5, -0.95), Vector3(0.0, 1.43, 0.0), 30.0],
 	"face-front": [&"idle", 0.0, Vector3(0.0, 1.47, -1.0), Vector3(0.0, 1.42, 0.0), 30.0],
+	"straight": [&"idle", 0.0, Vector3(0.0, 1.3, -3.0), Vector3(0.0, 0.8, 0.0), 34.0],
 	"front": [&"idle", 0.0, Vector3(0.95, 1.35, -2.85), Vector3(0.0, 0.8, 0.0), 34.0],
 	"side": [&"idle", 0.0, Vector3(3.0, 1.2, -0.2), Vector3(0.0, 0.8, 0.0), 34.0],
 	"back": [&"idle", 0.0, Vector3(-1.1, 1.6, 2.8), Vector3(0.0, 0.8, 0.0), 34.0],
@@ -31,6 +32,9 @@ const SHOTS: Dictionary[String, Array] = {
 	"game": [&"run", 0.22, FollowCamera.OFFSET, Vector3(0.0, 1.0, 0.0), 0.0],
 	"ride-game": [&"ride", 0.1, FollowCamera.OFFSET, Vector3(0.0, 1.0, 0.0), 0.0],
 }
+## The faces (TamerFace), standing: the move whose look it is, and seconds into it. Each is seen like "face-front".
+const FACES: Dictionary[String, Array] = {"face-smile": [&"wave", 0.8], "face-joy": [&"cheer", 0.3], "face-wow": [&"fall", 0.1],
+	"face-worry": [&"watch", 0.1], "face-effort": [&"push", 0.1], "face-shut": [&"stretch", 1.2]}
 const ON_BIKE: Array[String] = ["ride", "bike", "bike-back", "ride-game"]
 ## The shots with a ball in the right hand (the ball goes at half of the throw), how big it is (m)
 ## and where its middle sits from the wrist, in the hand at rest (palm inwards, fingers down).
@@ -88,7 +92,7 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(out)
-	var only: PackedStringArray = _arg("--only", ",".join(SHOTS.keys())).split(",")
+	var only: PackedStringArray = _arg("--only", ",".join(SHOTS.keys() + FACES.keys())).split(",")
 	var router: GameRouter = GameRouter.of(root)
 	router.fade_time = 0.0
 	await router.go("story")
@@ -110,12 +114,13 @@ func _run() -> void:
 	tamer.set_physics_process(false)
 	var bike: Bike = tamer.find_children("*", "Bike", true, false)[0]
 	var ball: Node3D = _ball_in_hand(tamer.look().find_child("Skeleton3D", true, false) as Skeleton3D)
-	var face := TamerPose.new(tamer.look().find_child("Skeleton3D", true, false) as Skeleton3D)
+	var pose := TamerPose.new(tamer.look().find_child("Skeleton3D", true, false) as Skeleton3D)
+	var face := TamerFace.new(pose.skeleton())
 	var camera := Camera3D.new()
 	_screen.get_node("World").add_child(camera)
 	camera.current = true
 	for shot: String in only:
-		var how: Array = SHOTS[shot]
+		var how: Array = SHOTS["face-front" if FACES.has(shot) else shot]
 		if not player.has_animation(how[0]):
 			print("no move %s, so no %s" % [how[0], shot])
 			continue
@@ -124,10 +129,13 @@ func _run() -> void:
 			var share: float = how[1]
 			bike.turn_to(0.4, share * TAU if how[0] == &"ride" else Bike.IDLE_CRANK)
 		ball.visible = WITH_BALL.has(shot)
-		face.effort(float(how[1]) if how[0] == &"throw" else -1.0)
 		player.play(how[0])
 		player.seek(player.get_animation(how[0]).length * float(how[1]), true)
 		player.pause()
+		var look: Array = FACES.get(shot, [how[0], player.current_animation_position])
+		face.pose(look[0], look[1])
+		pose.blink(0.0, face.shut())
+		pose.shoulders()
 		_only_the_world()
 		var feet: Vector3 = tamer.drawn_position()
 		camera.fov = game_fov if float(how[4]) == 0.0 else float(how[4])

@@ -21,15 +21,15 @@ var column: VBoxContainer
 ## Seconds the roll has run.
 var time: float = 0.0
 var seconds: float = 40.0
-var hero: String = HeroName.FALLBACK
+## Who played: put where the file says HeroName.HERO. "" for a save without a name; its comma goes too.
+var hero: String = ""
 var _done: bool = false
 
 
-## `hero`: the name put where the file says HeroName.HERO.
-static func make(path: String = DATA, hero: String = HeroName.FALLBACK) -> CreditsRoll:
+static func make(path: String = DATA, player: String = "") -> CreditsRoll:
 	var roll := CreditsRoll.new()
 	roll.name = "CreditsRoll"
-	roll.hero = hero
+	roll.hero = player
 	roll._build(path)
 	return roll
 
@@ -80,7 +80,7 @@ func _line(words: String, font_size: int, colour: Color) -> void:
 	if words.is_empty():
 		return
 	var l := Label.new()
-	l.text = words.replace(HeroName.HERO, hero)
+	l.text = words.replace(HeroName.HERO, hero) if not hero.is_empty() else words.replace(", " + HeroName.HERO, "")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", font_size)

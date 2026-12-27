@@ -105,9 +105,11 @@ func a_move_and_a_dodge() -> void:
 	if battle.phase == Battle.Phase.OVER or battle.phase == Battle.Phase.DIZZY:
 		return
 	await until(func() -> bool: return battle.phase == Battle.Phase.DODGE, "the foe's attack")
+	await until(func() -> bool: return fight().dodge_time > BattleRules.DODGE_DEAF, "the ring")
 	await press_key(KEY_SPACE)
 	check(fight().dodge_pressed < 0.0, "a press far too early does not count")
-	await until(func() -> bool: return fight().dodge_time >= BattleRules.DODGE_TIME - 0.45, "the ring to close in")
+	check(battle.stumbles == 1, "ours stumbles on it, and can still dodge")
+	await until(func() -> bool: return fight().dodge_time >= BattleRules.DODGE_TIME - 0.28, "the ring to close in")
 	var mine: int = battle.mine().hp()
 	await press_key(KEY_SPACE)
 	await until(func() -> bool: return battle.phase != Battle.Phase.DODGE, "the attack to land")
@@ -207,6 +209,7 @@ func the_shop_sells_balls() -> void:
 	var area := Rect2(Vector2.ZERO, screen().size)
 	check(area.encloses(life().buy_prompt.get_global_rect()) and area.encloses(pack.get_global_rect()), "both counter buttons are on the screen")
 	check(not life().buy_prompt.get_global_rect().intersects(pack.get_global_rect()), "and do not overlap")
+	life().party.coins += GameItems.price(GameItems.TAMER_BALL)
 	var coins: int = life().party.coins
 	var balls: int = life().party.balls
 	await press_button(JOY_BUTTON_X)
@@ -215,7 +218,7 @@ func the_shop_sells_balls() -> void:
 	check(area.encloses(counter), "the counter fits on the screen")
 	check(not (screen().get_node("Title") as Control).visible, "the title makes room for it")
 	await click(life().shop.buy_button(GameItems.TAMER_BALL))
-	check(life().party.balls == balls + 1 and life().party.coins == coins - 10, "a ball bought")
+	check(life().party.balls == balls + 1 and life().party.coins == coins - GameItems.price(GameItems.TAMER_BALL), "a ball bought")
 	await press_key(KEY_ESCAPE)
 	await settle()
 	check(current_scene is StoryScreen and not life().shop.visible, "Escape closes the counter, not the story")

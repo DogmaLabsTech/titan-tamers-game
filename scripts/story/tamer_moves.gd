@@ -12,19 +12,27 @@ extends RefCounted
 ## - "start": getting going from standing, by the ground covered (Tamer.START_DISTANCE), so the
 ##   left foot stays planted while the right one pushes off; it ends where the gait takes over.
 ## - "mount": getting on (played forwards) and off (backwards).
-## The others (idle, idle_look, turn, stop, ride_idle) play by the clock from their start. How long
+## "ride" itself is three clips at the same turn of the crank: sitting (ride), up off the saddle to speed up (ride_fast)
+## and pushed back on straight arms to brake (ride_brake), mixed by set_haste(); ride_idle has ride_lurch, the body thrown forward as it stops, mixed in by set_lurch().
+## The others (idle, idle_look, turn and turn_right, stop, ride_idle and the acts: stretch, tap, push, ...) play by the clock from their start. How long
 ## each cross-fade takes is Tamer's choice, per pair of moves (Tamer.fade()).
 
-## The states, in the Transition's input order. Each is a clip of the same name, except "gait".
-const STATES: Array[StringName] = [&"idle", &"idle_look", &"gait", &"start", &"turn", &"stop", &"ride", &"ride_idle",
-	&"mount"]
+## The states, in the Transition's input order. Each is a clip of the same name, except "gait" and those of MORE.
+const STATES: Array[StringName] = [&"idle", &"idle_look", &"gait", &"start", &"turn", &"turn_right", &"stop", &"ride", &"ride_idle",
+	&"mount", &"stretch", &"tap", &"push", &"fall", &"touchdown", &"no",
+	&"nod", &"tell", &"wave", &"hold_up", &"startle", &"give", &"read", &"look_map", &"reach", &"caught", &"turn_more", &"turn_right_more"]
+## The turns that may begin again while they still play: a second state with the same clip, for the first to fade over to (a
+## Transition can not fade a state over to itself).
+const MORE: Dictionary[StringName, StringName] = {&"turn": &"turn_more", &"turn_right": &"turn_right_more"}
 ## Clips driven by a TimeSeek (their time is set every frame).
-const SEEKED: Array[StringName] = [&"walk", &"run", &"start", &"ride", &"mount"]
+const SEEKED: Array[StringName] = [&"walk", &"run", &"start", &"ride", &"ride_fast", &"ride_brake", &"mount"]
 const STATE: String = "parameters/state/"
 
 var tree: AnimationTree
 var _player: AnimationPlayer
 var _state: StringName = &"idle"
+## Whether its second state (MORE) plays.
+var _more: bool = false
 
 
 func _init(player: AnimationPlayer) -> void:
@@ -55,6 +63,15 @@ func _build() -> AnimationNodeBlendTree:
 	root.add_node(&"gait", AnimationNodeBlend2.new())
 	root.connect_node(&"gait", 0, &"walk_at")
 	root.connect_node(&"gait", 1, &"run_at")
+	root.add_node(&"hurry", AnimationNodeBlend3.new())
+	root.connect_node(&"hurry", 0, &"ride_brake_at")
+	root.connect_node(&"hurry", 1, &"ride_at")
+	root.connect_node(&"hurry", 2, &"ride_fast_at")
+	var lurch := AnimationNodeAnimation.new()
+	lurch.animation = &"ride_lurch"
+	root.add_node(&"ride_lurch", lurch)
+	root.add_node(&"stand", AnimationNodeBlend2.new())
+	root.connect_node(&"stand", 1, &"ride_lurch")
 	var state := AnimationNodeTransition.new()
 	for name: StringName in STATES:
 		state.add_input(name)
@@ -62,13 +79,18 @@ func _build() -> AnimationNodeBlendTree:
 	for i: int in STATES.size():
 		var name: StringName = STATES[i]
 		var source: StringName = name
-		if name in SEEKED:
+		if name == &"ride":
+			source = &"hurry"
+		elif name in SEEKED:
 			source = StringName(String(name) + "_at")
 		elif name != &"gait":
 			var anim := AnimationNodeAnimation.new()
-			anim.animation = name
+			anim.animation = MORE.find_key(name) if name in MORE.values() else name
 			source = StringName(String(name) + "_clip")
 			root.add_node(source, anim)
+			if name == &"ride_idle":
+				root.connect_node(&"stand", 0, source)
+				source = &"stand"
 		state.set_input_reset(i, true)
 		root.connect_node(&"state", i, source)
 	root.connect_node(&"output", 0, &"state")
@@ -76,13 +98,14 @@ func _build() -> AnimationNodeBlendTree:
 
 
 ## Switches to `state` (one of STATES), cross-fading for `fade` seconds. Asking for the state that
-## plays already changes nothing.
-func show(state: StringName, fade: float) -> void:
-	if state == _state:
+## plays already changes nothing, unless it is to begin `again` (one of MORE).
+func show(state: StringName, fade: float, again: bool = false) -> void:
+	if state == _state and not again:
 		return
+	_more = state == _state and MORE.has(state) and not _more
 	_state = state
 	(tree.tree_root.get_node(&"state") as AnimationNodeTransition).xfade_time = fade
-	tree.set(STATE + "transition_request", String(state))
+	tree.set(STATE + "transition_request", String(MORE[state] if _more else state))
 
 
 func state() -> StringName:
@@ -98,7 +121,18 @@ func set_gait(phase: float, run_share: float) -> void:
 
 ## The pedalling at `phase` (0 to 1: one turn of the crank).
 func set_ride(phase: float) -> void:
-	_seek(&"ride", phase)
+	for clip: StringName in [&"ride", &"ride_fast", &"ride_brake"]:
+		_seek(clip, phase)
+
+
+## How the pedalling is done: 1 speeding up, off the saddle, 0 sitting, -1 braking.
+func set_haste(haste: float) -> void:
+	tree.set("parameters/hurry/blend_amount", clampf(haste, -1.0, 1.0))
+
+
+## Standing on the bike: how far (0 to 1) the body is still thrown forward by the stop.
+func set_lurch(lurch: float) -> void:
+	tree.set("parameters/stand/blend_amount", clampf(lurch, 0.0, 1.0))
 
 
 ## Getting going at `share` (0 standing, 1 the clip's end, a little past where the walk takes over:

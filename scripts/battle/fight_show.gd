@@ -12,7 +12,7 @@ const SETTLE: float = 0.25
 ## What it is, for tests and pictures ("entrance", "power", "windup", "gather", "send_out", "victory").
 var kind: String = ""
 var skippable: bool = true
-## The box of lines stands under it (one with words of its own shows none).
+## The box of lines stands under it (one with words of its own shows none, but for the foe that powers up).
 var tells: bool = false
 ## Seconds in.
 var t: float = 0.0

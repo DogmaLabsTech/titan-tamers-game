@@ -65,6 +65,11 @@ func is_held() -> bool:
 	return _finger >= 0
 
 
+## Whether the finger `index` is the one on the stick (the low camera is turned by the others).
+func holds(index: int) -> bool:
+	return is_held() and _finger == index
+
+
 ## The events are left for others too: Controls must see the touch to show the stick.
 func _input(event: InputEvent) -> void:
 	if event.device == InputEvent.DEVICE_ID_EMULATION:

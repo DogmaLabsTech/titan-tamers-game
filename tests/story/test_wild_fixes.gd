@@ -15,6 +15,8 @@ const HEAD: float = 1.7
 
 
 func run() -> void:
+	# Steers by the compass and checks what the high camera shows, so it opens with that one.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	prop_blocks_hold_their_models()
 	shader_time_never_jumps()
 	if not await open_story():

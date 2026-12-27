@@ -19,6 +19,8 @@ const BANK_WALK_STEP: float = 3.0
 
 
 func run() -> void:
+	# Steers by the compass and checks what the high camera shows, so it opens with that one.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	water_flows()
 	layout_keeps_clear()
 	planted_tree_in_river_is_caught()

@@ -47,6 +47,9 @@ const BALL_ROUND: float = 0.35
 ## The ball's size on the field (metres, its widest side, horn to horn) and how high it flies over the arc.
 const SIZE: float = 0.92
 const ARC_HEIGHT: float = 0.85
+## In a thrower's hand (in_hand) it is this share of its size, and grows as it flies, higher (over our titan's head).
+const HAND_SIZE: float = 0.38
+const HAND_ARC: float = 1.35
 ## Where the ball hangs while it takes the titan in: this high over its feet and this far to the tamer's side, so
 ## that both are seen, and the light between them.
 const TAKE_IN_HEIGHT: float = 1.15
@@ -66,6 +69,10 @@ const BEAT_GLOW: Array[float] = [0.55, 0.75, 1.0]
 var stage: String = ""
 ## Where the ball waits (the tamer's side) and where it lands (in front of the titan's feet).
 var hold_at: Vector3 = Vector3.ZERO
+## Taken into the hand, it is there in this many seconds.
+const COMES_IN: float = 0.2
+## Someone holds it: it lies still in the hand at hold_at, which may move until the ball leaves it (after WIND_UP).
+var in_hand: bool = false
 var land_at: Vector3 = Vector3.ZERO
 var ball: Node3D
 var caught: bool = false
@@ -317,6 +324,10 @@ func wait_pose(t: float) -> void:
 	ball.position = hold_at + Vector3(0.0, sin(t * 2.6) * 0.045, 0.0)
 	ball.rotation = Vector3(0.10 + sin(t * 1.7) * 0.05, sin(t * 1.3) * 0.45, sin(t * 2.1) * 0.09)
 	_from_size = 1.0 + 0.055 * beat
+	if in_hand:
+		ball.position = hold_at
+		ball.rotation *= 0.4
+		_from_size *= HAND_SIZE * lerpf(0.05, 1.0, smoothstep(0.0, COMES_IN, t))
 	ball.scale = Vector3.ONE * _from_size
 	_from_at = ball.position
 	_from_turn = ball.rotation
@@ -340,6 +351,9 @@ static func _beat(t: float) -> float:
 func _flight(t: float) -> Vector3:
 	var w: float = clampf(t / FLY, 0.0, 1.0)
 	var to: Vector3 = _hit_at()
+	if in_hand:
+		var u: float = maxf(w - WIND_UP, 0.0) / (1.0 - WIND_UP)
+		return _from_at.lerp(to, u) + Vector3(0.0, sin(u * PI) * HAND_ARC, 0.0)
 	var way: Vector3 = (to - _from_at).normalized()
 	var back: Vector3 = _from_at - way * 0.34 + Vector3(0.0, -0.12, 0.0)
 	if w < WIND_UP:
@@ -380,17 +394,19 @@ func _fly(t: float) -> void:
 	_restore_titan(true)
 	_open(0.0)
 	var w: float = t / FLY
+	if in_hand and w < WIND_UP:
+		_from_at = hold_at
 	ball.position = _flight(t)
 	if w < WIND_UP:
 		# Drawn back, tipped away from where it goes, a little squeezed.
 		var k: float = _ease(w / WIND_UP)
 		ball.rotation = _from_turn.lerp(Vector3(-0.55, 0.0, 0.18), k)
-		ball.scale = Vector3.ONE * lerpf(_from_size, 0.94, k)
+		ball.scale = Vector3.ONE * (_from_size if in_hand else lerpf(_from_size, 0.94, k))
 	else:
 		# Two turns forward, ending upright where the knock starts.
 		var v: float = (w - WIND_UP) / (1.0 - WIND_UP)
 		ball.rotation = Vector3(lerpf(-0.55, TAU * 2.0, v), sin(v * PI) * 0.5, 0.18 * (1.0 - v))
-		ball.scale = Vector3.ONE * lerpf(0.94, 1.0, minf(v * 5.0, 1.0))
+		ball.scale = Vector3.ONE * (lerpf(_from_size, 1.0, smoothstep(0.0, 0.8, v)) if in_hand else lerpf(0.94, 1.0, minf(v * 5.0, 1.0)))
 	_shine(0.9 if golden else 0.35, GOLD if golden else BLUE, 0.3)
 	_set_flash(0.0, 0.0)
 	_trail(t)

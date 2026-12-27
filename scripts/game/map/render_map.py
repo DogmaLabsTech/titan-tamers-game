@@ -241,9 +241,15 @@ def model(path):
     """A model of the game, loaded once: [its meshes with their own places, how big it is, the middle of its foot]."""
     if path in _LOADED:
         return _LOADED[path]
-    before = set(bpy.data.objects)
+    before, moves = set(bpy.data.objects), set(bpy.data.actions)
     bpy.ops.import_scene.gltf(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
+    idle = next((m for m in bpy.data.actions if m not in moves and m.name.split(".")[0] == "idle"), None)
+    for o in new:
+        if o.type == "ARMATURE" and o.animation_data and idle:
+            # Standing, not in whichever of its moves the file ends with.
+            o.animation_data.action = idle
+            o.animation_data.action_slot = o.animation_data.action_slot or idle.slots[0]
     bpy.context.view_layer.update()
     parts, pts = [], []
     for o in new:
@@ -670,7 +676,7 @@ def main():
                 portrait(os.path.join(folder, file), args.work, "titan-" + file[:-4], 24, lines=False)
     if "bits" in what:
         boat(args.work)
-        portrait(os.path.join(STORY, "tamer", "tamer.glb"), args.work, "tamer", 198, .30, lines=False)
+        portrait(os.path.join(STORY, "tamer", "tamer.glb"), args.work, "tamer", 198, .27, lines=False)
 
 
 main()

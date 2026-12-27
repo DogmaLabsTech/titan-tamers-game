@@ -25,8 +25,8 @@ opening under the hill.
 The mode pictures (512x512, mode-<name>.webp) are rendered in the same light.
 
 The models are only posed, placed and lit here (they have builders of their own; this script
-never changes their files). The second tamer in the Multiplayer picture is a copy with its own cap,
-jacket and shorts colours.
+never changes their files). The second tamer in the Multiplayer picture is a copy whose shirt
+stripes and trousers have colours of their own.
 """
 
 import argparse
@@ -868,12 +868,10 @@ def recolour(handle: bpy.types.Object, colours: dict) -> None:
 
 
 ## Which texels of the tamer's texture are which piece of clothing: hue range in degrees, least
-## saturation, value range (sRGB). Skin is paler than the jacket, hair is darker and the shoes are a
-## greener blue than the shorts.
+## saturation, value range (sRGB). The lips and the leather are paler or browner than the shirt's red bands.
 PAINT = {
-    "cap": ((345.0, 10.0), 0.68, (0.25, 1.0)),
-    "jacket": ((10.0, 30.0), 0.68, (0.5, 1.0)),
-    "shorts": ((214.0, 245.0), 0.30, (0.1, 0.65)),
+    "bands": ((340.0, 6.0), 0.70, (0.35, 1.0)),
+    "joggers": ((205.0, 236.0), 0.45, (0.10, 0.85)),
 }
 
 
@@ -1119,7 +1117,7 @@ def mode_multiplayer(rng) -> None:
     place(right, (3.05, 0.0, -0.035))
     face(right, 255.0, False)
     pose_at(right, 22)
-    recolour(right, {"cap": (0.32, 0.06, 0.55), "jacket": (0.08, 0.42, 0.12), "shorts": (0.35, 0.25, 0.12)})
+    recolour(right, {"bands": (0.05, 0.40, 0.17), "joggers": (0.30, 0.20, 0.10)})
     knite = import_glb("titans/diamondknite.glb", col, "attack")
     place(knite, (-1.45, 0.0, -0.01), 0.0, 1.15)
     face(knite, 100.0, True)

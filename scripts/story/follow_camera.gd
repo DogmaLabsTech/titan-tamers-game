@@ -8,6 +8,25 @@ extends Camera3D
 ## stopping and turning round never jerk the view. It never shows past the edge of the world's
 ## ground (WORLD: it slides back inside) and the tamer always stays on screen
 ## (tests/story/test_camera_feel.gd).
+##
+## That is the style HIGH. The other styles (ShoulderRig.FRAMINGS: "a", "b", "c") are the low camera over
+## the tamer's shoulder that the player turns: START_STYLE is what the game opens with, `-- --camera=high`
+## on the command line overrides it, and in a debug build F9 goes from one to the next while playing.
+
+const HIGH: String = "high"
+const START_STYLE: String = "a"
+## What Story Mode opens with in this run (tests of the high camera set it to HIGH before they open it).
+static var opens_with: String = START_STYLE
+## The box people talk in (StoryLife sets it): the low camera keeps the tamer's feet over it.
+var talk_box: TalkBox
+const STYLE_ARG: String = "--camera="
+const STYLE_KEY: Key = KEY_F9
+## The high camera's lens (degrees up and down the screen).
+const HIGH_FOV: float = 50.0
+## The right stick's dead middle, and what is left of it.
+const LOOK_DEADZONE: float = 0.18
+## A held push keeps its way after a jump of the low camera until it turns this far (radians).
+const KEEPS_WAY: float = 0.6
 
 ## Where the camera sits, from the tamer's feet: steep (about 60 degrees down), so houses and trees
 ## seldom stand in the way. When one does (the tamer right north of it), SeeThrough fades it.
@@ -53,7 +72,25 @@ const ROOM_DEPTH: float = 7.0
 ## the back wall's top and the floor's front edge sit evenly on screen.
 const ROOM_AIM: Vector3 = Vector3(0.0, 0.0, -0.8)
 
-var target: Tamer
+var target: Tamer:
+	set(value):
+		target = value
+		if rig != null:
+			rig.tamer = value
+## How it follows now: HIGH, or one of ShoulderRig.FRAMINGS (set_style changes it).
+var style: String = HIGH
+## The over-the-shoulder camera, null while the style is HIGH.
+var rig: ShoulderRig = null
+## Whom the tamer talks with now (StoryLife): the low camera frames both. Null when nobody talks.
+var talk_with: Node3D = null
+## The finger that turns the low camera (-1 none), and whether the mouse does.
+var _look_finger: int = -1
+var _look_mouse: bool = false
+## The on-screen bike button (StoryScreen sets it): its finger does not turn the camera.
+var ride_button: RideButton
+## The push the player held when the low camera last jumped (through a door, to another place): until it is let go or
+## points elsewhere, or the player turns the view, it goes on walking the same way. Zero when there is none.
+var _kept_push: Vector2 = Vector2.ZERO
 ## The ground the camera keeps its view on: Hearthfield's (WORLD), or the place the tamer travelled
 ## to (PlaceTravel sets it, PlaceMaps.ground_rect).
 var world_rect: Rect2 = WORLD
@@ -120,8 +157,52 @@ static func pull_for(walker: Tamer) -> float:
 	return PULL_WALK
 
 
+func _ready() -> void:
+	set_style(style_asked())
+
+
+## The style the command line asks for (`-- --camera=<style>`), or START_STYLE.
+static func style_asked(args: PackedStringArray = OS.get_cmdline_user_args()) -> String:
+	for arg: String in args:
+		if arg.begins_with(STYLE_ARG):
+			var asked: String = arg.trim_prefix(STYLE_ARG)
+			if asked == HIGH or ShoulderRig.FRAMINGS.has(asked):
+				return asked
+			push_warning("FollowCamera: there is no camera '%s'" % asked)
+	return opens_with
+
+
+## Follows in `to` (HIGH or one of ShoulderRig.FRAMINGS) from now on, at its resting place.
+func set_style(to: String) -> void:
+	style = to
+	rig = null
+	fov = HIGH_FOV
+	if to != HIGH:
+		rig = ShoulderRig.new()
+		rig.framing = ShoulderRig.FRAMINGS[to]
+		rig.tamer = target
+		fov = float(rig.framing["fov"])
+	elif target != null:
+		target.view_yaw = 0.0
+	if target != null:
+		snap()
+
+
+## True while houses and landmarks stay whole when they hide the tamer: the low camera comes closer instead.
+func keeps_houses_whole() -> bool:
+	return rig != null
+
+
 func _process(delta: float) -> void:
 	if target == null:
+		return
+	if rig != null:
+		rig.stick = _look_stick() if _may_look() else Vector2.ZERO
+		_ask_settings()
+		rig.held_by_hand = _may_look() and (_look_finger >= 0 or _look_mouse)
+		rig.talk_with = talk_with
+		rig.advance(delta)
+		_show_rig()
 		return
 	if room != null:
 		follow(room_aim(target.drawn_position()), Vector3.ZERO, ROOM_PULL, delta)
@@ -199,9 +280,104 @@ func ground_under(pixel: Vector2) -> Vector3:
 	return from + way * (from.y / maxf(-way.y, 0.01))
 
 
+## What the low camera takes from the player's settings, and from the talk box when one is open.
+func _ask_settings() -> void:
+	var audio: GameAudio = GameAudio.of(self)
+	if audio != null and audio.settings != null:
+		rig.turn_speed = audio.settings.view_speed
+		rig.up_down = -1.0 if audio.settings.view_flipped else 1.0
+	rig.floor_at = 1.0
+	if talk_box != null and talk_box.is_open():
+		rig.floor_at = clampf(talk_box.box.get_global_rect().position.y / get_viewport().get_visible_rect().size.y, 0.55, 1.0)
+
+
+## Puts the low camera where its rig says; walking is relative to the way it looks.
+func _show_rig() -> void:
+	global_transform = rig.place()
+	if not _kept_push.is_zero_approx():
+		var push: Vector2 = _pushed()
+		if push.length() > 0.1 and absf(push.angle_to(_kept_push)) < KEEPS_WAY and not rig.is_steered():
+			return
+		_kept_push = Vector2.ZERO
+	target.view_yaw = rig.yaw
+
+
+## Which way the player pushes now, also while something else holds the tamer.
+func _pushed() -> Vector2:
+	return StoryControls.walk_vector(target.stick.vector if target.stick != null else Vector2.ZERO)
+
+
+## The player may turn the low camera: not while something else holds the tamer (a talk, a door, a fight, a panel).
+func _may_look() -> bool:
+	return rig != null and target != null and not target.held
+
+
+## The right stick of whichever controller pushes it most, its dead middle taken out.
+static func _look_stick(pads: Array[int] = Input.get_connected_joypads()) -> Vector2:
+	var push: Vector2 = Vector2.ZERO
+	for pad: int in pads:
+		var tilt := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
+		if tilt.length() > push.length():
+			push = tilt
+	if push.length() < LOOK_DEADZONE:
+		return Vector2.ZERO
+	return push.normalized() * minf((push.length() - LOOK_DEADZONE) / (1.0 - LOOK_DEADZONE), 1.0)
+
+
+## A drag with the mouse (either button) or a finger turns the low camera: not one that starts on a button (those never
+## come here) nor the finger on the walking stick or the bike button.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and OS.is_debug_build() and event.is_pressed() and not event.is_echo() and (event as InputEventKey).physical_keycode == STYLE_KEY:
+		var all: Array = [HIGH] + ShoulderRig.FRAMINGS.keys()
+		set_style(all[(all.find(style) + 1) % all.size()])
+		return
+	if rig == null or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventMouseButton:
+		_look_mouse = (event as InputEventMouseButton).button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT) != 0
+	elif event is InputEventMouseMotion:
+		var moved: InputEventMouseMotion = event as InputEventMouseMotion
+		if moved.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT) == 0:
+			_look_mouse = false
+		elif _look_mouse and _may_look():
+			rig.turn_by(moved.relative)
+	elif event is InputEventScreenTouch:
+		var touch: InputEventScreenTouch = event as InputEventScreenTouch
+		var taken: bool = (target != null and target.stick != null and target.stick.holds(touch.index)) or (ride_button != null and ride_button.holds(touch.index))
+		if touch.pressed and _look_finger < 0 and not taken:
+			_look_finger = touch.index
+		elif not touch.pressed and touch.index == _look_finger:
+			_look_finger = -1
+	elif event is InputEventScreenDrag:
+		var drag: InputEventScreenDrag = event as InputEventScreenDrag
+		if drag.index == _look_finger and _may_look():
+			rig.turn_by(drag.relative)
+
+
+## A finger or button it never hears let go (the window loses focus, the game is paused) must not go on turning it.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_PAUSED]:
+		_let_go()
+
+
+func _let_go() -> void:
+	_look_finger = -1
+	_look_mouse = false
+
+
 ## Jumps straight to the resting place (when Story Mode opens, or after the tamer is moved).
 func snap() -> void:
 	if target == null:
+		return
+	if rig != null:
+		talk_with = null
+		_let_go()
+		_kept_push = _pushed()
+		rig.room = room
+		if room != null:
+			rig.room_size = Vector2(BuildingList.ROOM.x, room_depth)
+		rig.snap()
+		_show_rig()
 		return
 	_lead = Vector3.ZERO
 	_speed = Vector3.ZERO

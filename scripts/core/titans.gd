@@ -4,6 +4,11 @@ extends Node
 ## Read only: the player's own titans live in the save (autoload "Save"), which points here by id.
 
 const DATA_PATH: String = "res://data/titans.json"
+## Behind a dark titan's id in look_id(). No id holds it.
+const DARK_MARK: String = "*"
+## The titans that only come out of the Fusion Lab (scripts/fusion/), in the same shape plus "from": the two they are made of. They
+## have a file of their own, so titans.json holds only the titans there are to catch.
+const FUSIONS_PATH: String = "res://data/fusions.json"
 
 
 ## One titan species.
@@ -30,6 +35,13 @@ class Titan:
 	var lore: String
 	var from_drawing: bool
 	var in_packs: bool
+	var fused_from: PackedStringArray  # the two titans it is made of in the Fusion Lab; empty for every other titan
+	## The dark one of its kind that the night brings out (dark_of): the same titan in black and purple dust (NightDust).
+	var dark: bool = false
+
+	## What a picture or a look of this titan is kept by: its id, and a mark behind it for the dark one.
+	func look_id() -> String:
+		return id + DARK_MARK if dark else id
 
 
 ## One battle move.
@@ -47,6 +59,12 @@ var starter_id: String = ""
 var _titans: Array[Titan] = []
 var _by_id: Dictionary[String, Titan] = {}
 var _moves: Dictionary[String, Move] = {}
+## The dark ones asked for so far: one of each kind, so two of a kind are the same species object.
+var _dark: Dictionary[String, Titan] = {}
+var _fusions: Array[Titan] = []
+## Coins a fusion costs, and the badge that opens the lab (data/fusions.json).
+var fusion_cost: int = 150
+var fusion_badge: String = "first"
 
 
 ## The running "Titans" autoload. Use this rather than the bare name Titans: scene builders and
@@ -58,6 +76,8 @@ static func of(node: Node) -> GameTitans:
 func _ready() -> void:
 	if not load_from(DATA_PATH):
 		push_error("Titans: could not load " + DATA_PATH)
+	if not load_fusions(FUSIONS_PATH):
+		push_error("Titans: could not load " + FUSIONS_PATH)
 
 
 ## Reads the titan file. Returns false (and warns why) when it is missing or malformed; parts of
@@ -75,6 +95,7 @@ func load_from(path: String) -> bool:
 	_titans.clear()
 	_by_id.clear()
 	_moves.clear()
+	_dark.clear()
 	starter_id = str(data.get("starter", ""))
 	for raw: Variant in _list(data, "titans"):
 		if raw is Dictionary:
@@ -85,10 +106,51 @@ func load_from(path: String) -> bool:
 		if raw is Dictionary:
 			var m: Move = _move_from(raw)
 			_moves[m.id] = m
+	for t: Titan in _fusions:
+		_by_id[t.id] = t
 	return not _titans.is_empty()
 
 
-## Every species, in Titan-dex order (the data file's).
+## Reads the fused titans. Same rules as load_from(); one with an id another titan has, or not made of two known titans, is left out.
+func load_fusions(path: String) -> bool:
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		push_warning("Titans: not a JSON object: " + path)
+		return false
+	var data: Dictionary = json.data
+	for t: Titan in _fusions:
+		_by_id.erase(t.id)
+	_fusions.clear()
+	fusion_cost = maxi(0, int(data.get("cost", fusion_cost)))
+	fusion_badge = str(data.get("badge", fusion_badge))
+	for raw: Variant in _list(data, "titans"):
+		if not raw is Dictionary:
+			continue
+		var t: Titan = _titan_from(raw)
+		t.fused_from = PackedStringArray(_list(raw, "from"))
+		if t.id.is_empty() or _by_id.has(t.id) or t.fused_from.size() != 2 or not _by_id.has(t.fused_from[0]) or not _by_id.has(t.fused_from[1]):
+			push_warning("Titans: %s in %s cannot be made; left out" % [t.id, path])
+			continue
+		_fusions.append(t)
+		_by_id[t.id] = t
+	return not _fusions.is_empty()
+
+
+## The titans the Fusion Lab can make. They are in no other list: all() and count() are the titans to catch.
+func fusions() -> Array[Titan]:
+	return _fusions.duplicate()
+
+
+## Every species in Titan-dex order, and after them the fusions that are in `had` (a set of ids): nobody misses one they never made.
+func all_with(had: Dictionary) -> Array[Titan]:
+	var found: Array[Titan] = all()
+	for t: Titan in _fusions:
+		if had.has(t.id):
+			found.append(t)
+	return found
+
+
+## Every species there is to catch, in Titan-dex order (the data file's), without the fusions.
 func all() -> Array[Titan]:
 	return _titans.duplicate()
 
@@ -97,9 +159,27 @@ func count() -> int:
 	return _titans.size()
 
 
-## The species with this id, or null.
+## The species with this id, or null. With DARK_MARK behind it (Titan.look_id) the dark one of its kind (dark_of).
 func get_titan(id: String) -> Titan:
+	if id.ends_with(DARK_MARK):
+		return dark_of(id.trim_suffix(DARK_MARK))
 	return _by_id.get(id, null)
+
+
+## The dark one of this kind (NightDust): the same id, type, numbers and moves, with a name and a look of its own. Null for
+## an id there is no titan of. all() does not list them: a dark titan is no new kind for the Titan-dex or the packs.
+func dark_of(id: String) -> Titan:
+	var plain: Titan = _by_id.get(id, null)
+	if plain == null or _dark.has(id):
+		return _dark.get(id, null)
+	var made := Titan.new()
+	for field: Dictionary in plain.get_property_list():
+		if int(field["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			made.set(field["name"], plain.get(field["name"]))
+	made.dark = true
+	made.name = NightDust.NAME % plain.name
+	_dark[id] = made
+	return made
 
 
 ## The move with this id, or null.

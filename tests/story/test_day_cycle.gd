@@ -26,6 +26,8 @@ var router: GameRouter
 
 func run() -> void:
 	router = GameRouter.of(root)
+	# Opens with the high camera: what it checks is that camera's, or it walks by its fixed north.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	await router.go("story")
 	await steps(3)
 	check(screen() != null, "Story Mode opens its own screen (got %s)" % current_scene)

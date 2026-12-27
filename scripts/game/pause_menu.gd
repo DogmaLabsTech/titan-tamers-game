@@ -137,7 +137,7 @@ func _ready() -> void:
 func _build() -> void:
 	shelf = MenuShelf.new()
 	shelf.name = "Shelf"
-	shelf.process_mode = Node.PROCESS_MODE_PAUSABLE
+	shelf.process_mode = Node.PROCESS_MODE_ALWAYS  # The other pages' paintings come while the menu is open.
 	add_child(shelf)
 	button = Button.new()
 	button.name = "PauseButton"
@@ -298,8 +298,9 @@ func _prepare_portraits() -> void:
 	shelf.keep(_files())
 
 
-## The models and paintings its pages show: the pages' pictures, the items, the badges, the titan in front.
-func _files() -> Array[String]:
+## The models and paintings its pages show: the pages' pictures, the items, the badges, the titan in front. While the
+## menu is open also the paintings of the Team and Map pages (big ones, so only then), so turning to them never waits.
+func _files(with_pages: bool = is_open()) -> Array[String]:
 	var files: Array[String] = []
 	var icons: Array = PauseHome.PICTURES.values() + GameItems.ORDER + [MenuStage.KNOLL] + GameGyms.ORDER.map(PauseBag.badge_model)
 	for id: String in icons:
@@ -308,6 +309,10 @@ func _files() -> Array[String]:
 		files.append(MenuScene.PAINTING % painting)
 	if not party.fighters.is_empty() and TitanModel.has_model(party.fighters[0].species.id):
 		files.append(TitanModel.path_for(party.fighters[0].species.id))
+	if with_pages:
+		var travel: PlaceTravel = screen.get_node_or_null("PlaceTravel") as PlaceTravel
+		files.append_array(TeamLook.files(party.fighters))
+		files.append_array(MapLook.files(GamePlaces.on_map(travel.area) if travel != null else GamePlaces.HEARTHFIELD))
 	return files
 
 
@@ -344,6 +349,7 @@ func open() -> void:
 	_coins_shown = -1
 	MenuLook.sound(self, "open")
 	push(PauseHome.make(self), "Paused")
+	shelf.keep(_files())
 	opened.emit()
 
 
@@ -369,6 +375,7 @@ func close() -> void:
 	backdrop.uncover()
 	get_tree().paused = false
 	MenuLook.sound(self, "close")
+	shelf.keep(_files())
 	closed.emit()
 
 
@@ -395,9 +402,10 @@ func _gone() -> void:
 
 
 func _exit_tree() -> void:
-	# Leaving Story Mode with the menu open must never leave the next screen paused.
+	# Leaving Story Mode with the menu open must never leave the next screen paused, or its big paintings in memory.
 	if is_open():
 		get_tree().paused = false
+		shelf.keep(_files(false))
 
 
 ## Opens `page` over the one showing. `page_title` goes on top. `from`: the side it slides in from

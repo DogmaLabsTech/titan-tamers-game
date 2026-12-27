@@ -32,7 +32,7 @@ func _run() -> void:
 	file = "user://tests/%s/capture-bag-shop.json" % ProjectSettings.globalize_path("res://").md5_text().substr(0, 12)
 	var router: GameRouter = GameRouter.of(root)
 	router.fade_time = 0.0
-	_write_save(60)
+	_write_save(160)
 	await router.go("story")
 	await _wait(20)
 	var story: StoryScreen = current_scene as StoryScreen

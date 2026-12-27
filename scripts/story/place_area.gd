@@ -56,6 +56,9 @@ var own_props: ModelRows
 var own_trees: ModelRows
 var terrain: Node3D
 var sounds: PlaceSounds
+## A place behind a star gate: the gate home, and its lantern flowers (null elsewhere).
+var gate: StarGate
+var lanterns: HollowLanterns
 
 
 ## Builds place `place_id` for `walker` (not yet in the tree: add it to the World).
@@ -83,8 +86,15 @@ func _build(titans: GameTitans) -> void:
 	terrain = _add_kit(PlaceTerrain.build(self))
 	_add_wild_path()
 	_add_grass()
-	_add_sign()
+	if not PlaceMaps.is_pocket(id):
+		_add_sign()
 	_add_wild(titans)
+	if data.has("gate"):
+		gate = StarGate.make(id, at(data["gate"]["at"]), str(data["gate"]["to"]))
+		add_child(gate)
+	if data.has("lanterns"):
+		lanterns = HollowLanterns.make(self)
+		add_child(lanterns)
 	sounds = _add_kit(PlaceKit.ambient(self)) as PlaceSounds
 
 
@@ -188,7 +198,7 @@ func _add_edges() -> void:
 	edges.name = "Edges"
 	add_child(edges)
 	var kind: String = PlaceKit.edge_kind(data)
-	var all: Array[Array] = PlaceMaps.hedges()
+	var all: Array[Array] = PlaceMaps.hedges_of(id)
 	var rocks: Array[Array] = []
 	var own: Array[Array] = []
 	for i: int in all.size():
@@ -213,6 +223,9 @@ func _add_edges() -> void:
 		walls.name = "Walls"
 		walls.toon = bool((data["edge"] as Dictionary).get("toon", true))
 		walls.copies = own
+		if PlaceMaps.is_pocket(id):
+			walls.cuts = row_cuts()  # Its thickets are heavier than a wall's pieces.
+		walls.shadowless = data.get("no_shadow", [])
 		edges.add_child(walls)
 
 
@@ -356,9 +369,10 @@ func _add_props() -> void:
 		own_props.cuts = row_cuts()
 		own_props.shadowless = data.get("no_shadow", [])
 		add_child(own_props)
-	town.append(["sign", PlaceMaps.sign(id), 0.0])
-	var sign_box: AABB = TownLayout.prop_box("sign", PlaceMaps.sign(id), 0.0)
-	_block(blocks, sign_box.get_center(), sign_box.size, 0.0)
+	if not PlaceMaps.is_pocket(id):
+		town.append(["sign", PlaceMaps.sign(id), 0.0])
+		var sign_box: AABB = TownLayout.prop_box("sign", PlaceMaps.sign(id), 0.0)
+		_block(blocks, sign_box.get_center(), sign_box.size, 0.0)
 	add_child(_props(PropRows.TOWN, town, "Props"))
 	var wild: Array[Array] = []
 	for rock: Array in data["rocks"]:
@@ -684,6 +698,11 @@ func _add_wild(titans: GameTitans) -> void:
 	for patch: Array in data["grass"]:
 		wild.grass.append([_flat(patch[0]), patch[1]])
 	var o: Vector3 = PlaceMaps.origin(id)
+	if PlaceMaps.is_pocket(id):
+		var walk: Rect2 = data["walk"]
+		wild.bounds = Rect2(walk.position + Vector2(o.x, o.z), walk.size)
+		add_child(wild)
+		return
 	wild.bounds = Rect2(o.x - PlaceMaps.WILD_HALF, o.z + PlaceMaps.WILD_NORTH, 2.0 * PlaceMaps.WILD_HALF,
 			-PlaceMaps.WILD_NORTH - PlaceMaps.TOWN_HALF)
 	add_child(wild)

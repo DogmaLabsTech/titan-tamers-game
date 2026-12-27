@@ -30,6 +30,22 @@ const SHEETS: Dictionary[String, Array] = {
 	"tag": ["tag", 10.0, 30.0], "tag-sun": ["tag-sun", 10.0, 30.0], "tag-off": ["tag-off", 10.0, 30.0], "frame": ["frame", 18.0, 62.0],
 }
 
+## Every picture the map draws with but the places' cards: PauseMenu reads them ahead (files).
+const PICTURES: Array[String] = [
+	"island", "island-lines", "sea", "titans", "badges", "boat", "here", "star", "puff", "dot", "dot-pale", "compass",
+	"cloud-1", "cloud-2", "cloud-3", "face", "lock",
+]
+
+
+## The files the map page opens with when the tamer is in `area`.
+static func files(area: String) -> Array[String]:
+	var out: Array[String] = []
+	var sheets: Array = SHEETS.values().map(func(how: Array) -> String: return how[0])
+	for picture: String in PICTURES + sheets + ["card-" + area]:
+		out.append(ART % picture)
+	return out
+
+
 static func art(name: String) -> Texture2D:
 	return load(ART % name) as Texture2D
 

@@ -21,6 +21,7 @@ extends SceneTree
 ## --check: as --profile, and the run fails (exit 1) when a game-camera view is over the budget (BUDGET_CALLS,
 ## BUDGET_TRIANGLES; the overview is for looking only). --no-stills: no pictures. tests/check_budget.sh
 ## runs it for every place.
+## --camera=a: from the low camera the game opens with, not the high one the views and the budget were made for.
 
 const SAVE: String = '{"version": 1, "titans": [{"id": "bubbo", "nickname": "Blub"}], "badges": ["first", "tide", "ember", "gale", "star"]}'
 const TIMES: Dictionary[String, float] = {"dawn": 0.27, "noon": 0.5, "dusk": 0.73, "night": 0.92}
@@ -65,6 +66,8 @@ func _arg(name: String, fallback: String) -> String:
 
 func _run() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
+	# The views to compare and the budget are the high camera's; --camera=a gives the one the game opens with.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	place = args[0] if not args.is_empty() and not args[0].begins_with("--") else ""
 	if place == WorldKitDemo.ID:
 		PlaceMaps.add_test_place(place, WorldKitDemo.data())

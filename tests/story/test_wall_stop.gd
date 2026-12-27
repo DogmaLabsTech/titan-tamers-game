@@ -6,14 +6,15 @@ extends GameTest
 ## stays BODY_CLEAR from the body's (the hips, spine, chest and thighs), checked every drawn frame
 ## (every second one standing still, in idle or the look round: a gap there changes by well under a
 ## millimetre a frame, and the check stays inside check.sh's two minutes) and on its own for the
-## frames standing low on the bank, and HAND_CLEAR from the head's and cap's (the right hand comes up to
+## frames standing low on the bank, and HAND_CLEAR from the head's and hair's (the right hand comes up to
 ## shade the eyes in the look round: the arms swing out as the hips drop, and must not swing a raised hand into
 ## the head). The bank is where it matters: the bent thighs come up towards the hanging hands there.
 
 ## The same clearance as test_moves.gd's BODY_CLEAR (metres).
 const BODY_CLEAR: float = 0.0095
 const BODY_BONES: Array[String] = ["hips", "spine", "chest", "thigh.L", "thigh.R"]
-const HEAD_BONES: Array[String] = ["neck", "head", "cap"]
+const HEAD_BONES: Array[String] = ["neck", "head", "hair_back.R", "hair_back", "hair_back.L", "hair_nape.R", "hair_nape", "hair_nape.L", "hair_side.R", "hair_side.L",
+	"hair_fringe.R", "hair_fringe.L"]
 ## The same clearance as test_moves.gd's HAND_CLEAR, for the raised hand and the head (metres).
 const HAND_CLEAR: float = 0.015
 ## Where the edge stops it running north from the start (the z of its middle) and how far before
@@ -146,7 +147,7 @@ func hands_clear_on_the_bank() -> void:
 				near_head = [gap, "%s hand, frame %d" % [["left", "right"][side], i]]
 	check(float(near_head[0]) < INF, "a hand comes near the head in the look round (the check measured a gap)")
 	print("wall stop: closest to the head %.4f m (%s)" % [near_head[0], near_head[1]])
-	check(float(near_head[0]) > HAND_CLEAR, "on the bank a raised hand stays clear of the head and cap (closest the %s, %.4f m)"
+	check(float(near_head[0]) > HAND_CLEAR, "on the bank a raised hand stays clear of the head and hair (closest the %s, %.4f m)"
 		% [near_head[1], near_head[0]])
 	print("wall stop: closest %.4f m (%s); standing low on the bank %.4f m (%s)" % [nearest[0], nearest[1], on_bank[0], on_bank[1]])
 	check(float(nearest[0]) < INF, "a hand comes near the body at some point (the check measured a gap)")

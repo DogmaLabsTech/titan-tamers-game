@@ -49,6 +49,8 @@ var flavor: String = ""
 var lore: String = ""
 ## The titan's number and how many there are ("No. 002", "002/039").
 var number: int = 0
+## A titan of the Fusion Lab: it has no number in the Titan-dex.
+var from_lab: bool = false
 var total: int = 0
 ## The titan's cut-out.
 var art: Texture2D
@@ -214,6 +216,7 @@ func show_titan(t: GameTitans.Titan, card_version: String = "normal", of_number:
 	flavor = t.flavor
 	lore = t.lore
 	number = of_number
+	from_lab = not t.fused_from.is_empty()
 	total = of_total
 	art = load(t.cutout) as Texture2D if ResourceLoader.exists(t.cutout) else null
 	if art == null:
@@ -283,7 +286,7 @@ func _text_height_at(sizes: Vector2i) -> float:
 
 
 func footer_left() -> String:
-	return "First Roar %03d/%03d" % [number, total]
+	return "Fusion Lab" if from_lab else "First Roar %03d/%03d" % [number, total]
 
 
 func footer_right() -> String:
@@ -295,7 +298,7 @@ func ribbon_left() -> String:
 
 
 func ribbon_right() -> String:
-	return "No. %03d" % number
+	return "Fusion" if from_lab else "No. %03d" % number
 
 
 # ---- drawing -----------------------------------------------------------------------------------

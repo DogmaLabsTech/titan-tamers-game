@@ -1,8 +1,8 @@
 extends ChapterKit
 ## The hero's name: a new game asks for it before anyone speaks, typed on a keyboard or picked letter by letter with a
-## controller; Grandpa Rowan says it, the save keeps it and nobody is asked twice; a blank one gives HeroName.FALLBACK;
-## a save from before names opens with everything it had and is asked once; Settings can change it, B there keeps the
-## old one; the credits and Multiplayer use it. Made-up saves of their own, never the player's.
+## controller; the save keeps it and nobody is asked twice; a blank one gives HeroName.FALLBACK; a save from before
+## names opens as it always did, unasked and unchanged; Settings can change it, B there keeps the old one; the credits
+## and Multiplayer use it. (Who says it to a new player: test_opening.gd.) Made-up saves of their own, never the player's.
 
 
 func run() -> void:
@@ -90,12 +90,16 @@ func keyboard() -> void:
 	check(asking() == null, "Enter keeps the name")
 	check(str(saved().get(HeroName.FIELD, "")) == "Mio", "the save has it (%s)" % saved().get(HeroName.FIELD))
 	var said: String = await talk_through("the welcome")
-	check(said.contains("Mio, you are a titan tamer now!"), "Grandpa Rowan says it (%s)" % said)
+	check(said.contains("Mio, you are a titan tamer now!"), "then Grandpa Rowan speaks (%s)" % said)
+	check(HeroName.fill("Hi, {hero}!", GameSave.of(root)) == "Hi, Mio!", "a line can say it")
 	check(not said.contains("{"), "nobody says a bracket")
 	await enter()
 	check(asking() == null, "nobody is asked twice")
 	var roll: CreditsRoll = CreditsRoll.make(CreditsRoll.DATA, "Mio")
 	check(roll.column.get_children().any(func(c: Node) -> bool: return c is Label and (c as Label).text == "Thank you for playing, Mio!"), "the credits thank them by name")
+	roll.free()
+	roll = CreditsRoll.make()
+	check(roll.column.get_children().any(func(c: Node) -> bool: return c is Label and (c as Label).text == "Thank you for playing!"), "and thank a save without a name as before")
 	roll.free()
 
 
@@ -172,8 +176,6 @@ func blank() -> void:
 	asking().done()
 	await settle_plain()
 	check(str(saved().get(HeroName.FIELD, "")) == HeroName.FALLBACK, "a blank name becomes %s" % HeroName.FALLBACK)
-	var said: String = await talk_through("the welcome")
-	check(said.contains("%s, you are a titan tamer now!" % HeroName.FALLBACK), "and Rowan says that (%s)" % said)
 
 
 func old_save() -> void:
@@ -182,17 +184,12 @@ func old_save() -> void:
 		"fighters": [{"uid": "starter", "id": "cinderpup", "level": 18, "xp": 20, "hurt": 0}],
 		"coins": 321, "balls": 7, "badges": ["first", "tide"], "something_new": {"kept": true}})
 	await enter()
-	check(asking() != null, "a save from before names is asked once")
-	if asking() == null:
-		return
-	check(int(party().coins) == 321 and party().fighters[0].level == 18, "and has opened with what it had")
-	asking().field.text = "Kim"
-	asking().done()
-	await settle_plain()
+	check(asking() == null and story().opening == null, "a save from before names is asked nothing and sees no opening")
+	check(int(party().coins) == 321 and party().fighters[0].level == 18, "it opens with what it had")
 	var said: String = await talk_through("the welcome back")
-	check(said.contains("Welcome back, Kim!"), "Rowan's welcome back says the name (%s)" % said)
+	check(said.contains("Welcome back, %s!" % HeroName.FALLBACK) and not said.contains(HeroName.HERO), "Rowan's welcome back says it (%s)" % said)
 	var data: Dictionary = saved()
-	check(data[HeroName.FIELD] == "Kim" and int(data["coins"]) == 321 and data["badges"] == ["first", "tide"] and data.get("something_new") == {"kept": true}
-		and (data["titans"] as Array).size() == 1 and int(data["fighters"][0]["level"]) == 18, "the save keeps everything and gains the name")
-	await enter()
-	check(asking() == null, "and is never asked again")
+	check(not data.has(HeroName.FIELD) and int(data["coins"]) == 321 and data["badges"] == ["first", "tide"] and data.get("something_new") == {"kept": true}
+		and (data["titans"] as Array).size() == 1 and int(data["fighters"][0]["level"]) == 18, "the save keeps everything and gains no name")
+	HeroName.keep(party(), "Kim")
+	check(str(saved().get(HeroName.FIELD, "")) == "Kim" and int(saved()["coins"]) == 321, "Settings can still give it one")

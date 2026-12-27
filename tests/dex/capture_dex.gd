@@ -4,7 +4,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --display-driver x11 --audio-driver Dummy --resolution 1920x1080 \
 ##     --fixed-fps 30 --script tests/dex/capture_dex.gd -- --out <folder> [--shots grid,picked,low,blazehound,magmaw] [--film] [--all]
 ## Writes <folder>/<size>-<shot>.png. A shot is "grid", "picked" (a controller's highlight on the second card), "low"
-## (scrolled down), "empty" (nothing caught) or a titan's id (its page). --all: every titan is caught.
+## (scrolled down), "empty" (nothing caught) or a titan's id (its page), with a tab after it if you like (blazehound-home). --all: every titan is caught.
 ## --film: how it moves, small pictures 1/15 s apart: opening the dex, opening a titan. --film-page: turning the page, "Say hi!".
 
 ## The made-up collection: a few of each kind, with one of the drawn titans and a half-caught line.
@@ -96,7 +96,11 @@ func _run() -> void:
 				dex.scroll.scroll_vertical = 620
 				await _wait(DEAL)
 			_:
-				dex.open_titan(shot)
+				# A titan's page, or one tab of it ("cinderpup-home").
+				var tab: String = shot.get_slice("-", 1) if shot.contains("-") else "about"
+				dex.open_titan(shot.get_slice("-", 0))
+				if tab != "about":
+					dex.detail.open_tab(tab, 0.0)
 				await _wait(75)
 		await _shot(shot)
 		dex.detail.close()
@@ -112,8 +116,10 @@ func _press(button: JoyButton) -> void:
 		Input.parse_input_event(event)
 
 
+## (Nothing is drawn meanwhile but the last few frames: drawing without a graphics card takes long.)
 func _wait(frames: int) -> void:
 	for i: int in frames:
+		RenderingServer.render_loop_enabled = i >= frames - 4
 		await process_frame
 
 

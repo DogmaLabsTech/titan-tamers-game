@@ -44,7 +44,7 @@ func _build() -> void:
 
 ## The picture it wants (TeamStudio).
 func key() -> String:
-	return TeamStudio.key_of(species.id, asleep)
+	return TeamStudio.key_of(species.look_id(), asleep)
 
 
 func _ready() -> void:

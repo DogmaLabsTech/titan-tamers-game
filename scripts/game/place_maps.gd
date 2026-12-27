@@ -185,6 +185,11 @@ const PLACES: Dictionary[String, Dictionary] = {
 	},
 }
 
+## The small places behind the star gates (GamePlaces.BEYOND): each one's whole data is its own file (OWN_FILE), with every
+## key a PLACES entry has. They have no town, no signpost and no houses: "walk" (a Rect2, from the origin) is all the
+## ground there is, wild from end to end, and "start" where the tamer steps out of the gate.
+const BEYOND: Array[String] = ["lantern-hollow"]
+
 ## The pause menu's painted map (MapView) from here on: only how the island is drawn, nothing of where things stand in
 ## the world. Spots are the map's own shares, as GamePlaces' "map".
 ## The roads as they are painted (scripts/game/map/island.py ROADS, as the picture shows them): [place, place, spots].
@@ -232,13 +237,19 @@ static var _test_places: Dictionary[String, Dictionary] = {}
 
 
 static func has(id: String) -> bool:
-	return PLACES.has(id) or _test_places.has(id)
+	return PLACES.has(id) or BEYOND.has(id) or _test_places.has(id)
+
+
+## True for a place that is one small wild area with no town (it has its own "walk").
+static func is_pocket(id: String) -> bool:
+	return of(id).has("walk")
 
 
 ## Every place id: the island's, then any test place.
 static func ids() -> Array[String]:
 	var out: Array[String] = []
 	out.assign(PLACES.keys())
+	out.append_array(BEYOND)
 	out.append_array(_test_places.keys())
 	return out
 
@@ -248,10 +259,10 @@ static func ids() -> Array[String]:
 static func of(id: String) -> Dictionary:
 	if _test_places.has(id):
 		return _test_places[id]
-	if not PLACES.has(id):
+	if not PLACES.has(id) and not BEYOND.has(id):
 		return {}
 	if not _merged.has(id):
-		var data: Dictionary = PLACES[id].duplicate()
+		var data: Dictionary = (PLACES.get(id, {}) as Dictionary).duplicate()
 		data.merge(own_keys(id), true)
 		_merged[id] = data
 	return _merged[id]
@@ -292,7 +303,7 @@ static func world(id: String, at: Vector2) -> Vector3:
 
 ## Where the tamer arrives in place `id` (in the world), facing north.
 static func start(id: String) -> Vector3:
-	return world(id, START)
+	return world(id, of(id).get("start", START))
 
 
 ## The signpost of place `id` (in the world).
@@ -302,12 +313,17 @@ static func sign(id: String) -> Vector3:
 
 ## North of this z (in the world) is place `id`'s wild area, south of it its town.
 static func wild_from(id: String) -> float:
+	if is_pocket(id):
+		return INF
 	return origin(id).z - TOWN_HALF
 
 
 ## The whole ground of place `id` on the map (x and z in the world): what the camera may see.
 static func ground_rect(id: String) -> Rect2:
 	var o: Vector3 = origin(id)
+	if is_pocket(id):
+		var walk: Rect2 = of(id)["walk"]
+		return Rect2(walk.position + Vector2(o.x, o.z), walk.size).grow(GROUND_PAST)
 	var west: float = o.x - WILD_HALF - GROUND_PAST
 	var north: float = o.z + WILD_NORTH - GROUND_PAST
 	return Rect2(west, north, 2.0 * (WILD_HALF + GROUND_PAST), TOWN_HALF + GROUND_PAST - WILD_NORTH + GROUND_PAST)
@@ -318,6 +334,8 @@ static func contains(id: String, at: Vector3, margin: float = 0.0) -> bool:
 	if not has(id):
 		return false
 	var local: Vector3 = at - origin(id)
+	if is_pocket(id):
+		return (of(id)["walk"] as Rect2).grow(-margin).has_point(Vector2(local.x, local.z))
 	var town := Rect2(-TOWN_HALF, -TOWN_HALF, 2.0 * TOWN_HALF, 2.0 * TOWN_HALF).grow(-margin)
 	var wild := Rect2(-WILD_HALF, WILD_NORTH, 2.0 * WILD_HALF, WILD_NORTH * -1.0 - TOWN_HALF).grow(-margin)
 	var flat := Vector2(local.x, local.z)
@@ -355,8 +373,26 @@ static func hedges() -> Array[Array]:
 	]
 
 
-## Place `id`'s town paths as [middle, size] from the origin: the three long ones and each door's.
+## The edges of place `id`, as hedges(): a pocket's are the four sides of its "walk".
+static func hedges_of(id: String) -> Array[Array]:
+	if not is_pocket(id):
+		return hedges()
+	var h: float = HEDGE_HEIGHT
+	var t: float = HEDGE_THICKNESS
+	var walk: Rect2 = of(id)["walk"]
+	var middle: Vector2 = walk.get_center()
+	return [
+		[Vector3(middle.x, h / 2.0, walk.end.y), Vector3(walk.size.x + t, h, t)],
+		[Vector3(walk.position.x, h / 2.0, middle.y), Vector3(t, h, walk.size.y + t)],
+		[Vector3(walk.end.x, h / 2.0, middle.y), Vector3(t, h, walk.size.y + t)],
+		[Vector3(middle.x, h / 2.0, walk.position.y), Vector3(walk.size.x + t, h, t)],
+	]
+
+
+## Place `id`'s town paths as [middle, size] from the origin: the three long ones and each door's (none in a pocket).
 static func paths(id: String) -> Array[Array]:
+	if is_pocket(id):
+		return []
 	var out: Array[Array] = [MAIN_PATH, CROSS_PATH, SOUTH_PATH]
 	for house: Array in of(id).get("houses", []):
 		var door: Vector2 = door_spot_in(id, house)

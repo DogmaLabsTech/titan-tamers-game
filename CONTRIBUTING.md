@@ -107,5 +107,8 @@ brought up to date.
 - **Stand-in art and sound.** Some pieces are plain stand-ins (`CREDITS.md`, "Stand-ins"). They are fine to test with;
   please don't polish them.
 - **The Mixamo packs** that `scripts/story/blender/retarget_tamer.py` reads. Rebuilding the tamer's body moves needs your
-  own free download from Mixamo and the folder's path in `TT_MIXAMO`. Everything else about the tamer works without it.
+  own free download from Mixamo and the folder's path in `TT_MIXAMO`. The finished moves are in
+  `assets/story/tamer/tamer.glb`.
+- **The tamer's base model** that `scripts/story/blender/build_tamer.py` starts from (`source/`): the shapes of the head, the
+  shirt, the joggers and the shoes. The finished tamer is in `assets/story/tamer/`, and the game needs nothing else.
 - **A home server.** Upload a Titan keeps drawings in its queue until one is set (`scripts/upload/home_client.gd`).

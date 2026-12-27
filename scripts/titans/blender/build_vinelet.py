@@ -12,7 +12,7 @@ them swelling down the belly into a big curl on its left hip; thin arms on brown
 veined leaves; short sturdy legs; a tail winding up into a big curl with a small one under it, little leaves on it.
 About 0.8 m tall (it has no next stage); front faces -Y.
 
-Everything but the eyes and the smile is baked into one picture: the vines' streaks, the wood's grain and the
+Everything but its face (the eyes, the mouths and the tongue) is baked into one picture: the vines' streaks, the wood's grain and the
 leaves' veins are painted along each piece from its own coordinates (vinelet_shape.COORD, KIND).
 
 Moves with weight, sampled on every frame, feet held where they stand: `idle`, `attack` (vine lash), `hit`, `walk`.
@@ -33,7 +33,7 @@ import vinelet_shape as shape  # noqa: E402
 
 TITAN_ID = "vinelet"
 PALETTE = {  # name: (linear colour, roughness, metallic, emission)
-    "M_Iris": ((0.115, 0.15, 0.012), 0.3, 0.0, 0.0),  # warm olive
+    "M_Iris": ((0.04, 0.088, 0.007), 0.3, 0.0, 0.0),  # warm olive
     "M_Pupil": ((0.008, 0.015, 0.004), 0.3, 0.0, 0.0),
     "M_Glint": ((1.0, 1.0, 0.95), 0.2, 0.0, 0.6),
     "M_Dark": ((0.012, 0.022, 0.006), 0.6, 0.0, 0.0),
@@ -42,29 +42,27 @@ PALETTE = {  # name: (linear colour, roughness, metallic, emission)
     "M_Raw": ((0.1, 0.3, 0.02), 0.5, 0.0, 0.0),  # the pieces' until the bake gives them the body's picture
 }
 EYE_WHITE = (0.9, 0.86, 0.62)  # warm cream, as on the card
-# Painted deeper than the card: the game's light lifts them (docs/titan-bar.md)
-FACE = Vector((0.16, 0.385, 0.012))  # its face: the lightest thing on it
-SKIN = Vector((0.08, 0.265, 0.006))  # the rest of its head and its limbs: spring green
-SKIN_LOW = Vector((0.018, 0.115, 0.009))  # towards the feet and underneath
-VINE = Vector((0.024, 0.142, 0.009))  # hair and body: deeper and cooler, so the face stands out
-VINE_LIGHT = (0.16, 0.39, 0.02)
-VINE_DARK = (0.004, 0.04, 0.008)
-WOOD = Vector((0.082, 0.033, 0.012))
-WOOD_LIGHT = (0.21, 0.1, 0.036)
-WOOD_GLINT = (0.42, 0.24, 0.12)
-WOOD_DARK = (0.017, 0.006, 0.003)
-LEAF = Vector((0.03, 0.17, 0.008))
-LEAF_LIGHT = (0.14, 0.38, 0.015)
-LEAF_DARK = (0.007, 0.06, 0.009)
-VEIN = (0.27, 0.5, 0.06)
+# Painted deeper than the card: the game's light lifts them (docs/titan-bar.md). Four stuffs, told apart from a fight's distance
+# by tone and by how they take the light (shade()): downy skin, waxy hair, dark shining leaves, dull wood.
+FACE = Vector((0.24, 0.49, 0.035))  # its face: the lightest thing on it
+SKIN = Vector((0.105, 0.34, 0.024))  # the rest of its head and its limbs: spring green
+SKIN_LOW = Vector((0.024, 0.19, 0.03))  # towards the feet and underneath: cooler, for olive in the shade looks like dirt
+VINE = Vector((0.009, 0.09, 0.018))  # hair and body: deeper and cooler, so the face stands out
+VINE_LIGHT = (0.07, 0.28, 0.024)
+VINE_DARK = (0.003, 0.034, 0.011)
+WOOD = Vector((0.15, 0.07, 0.028))
+WOOD_LIGHT = (0.4, 0.23, 0.1)
+WOOD_DARK = (0.028, 0.012, 0.005)
+LEAF = Vector((0.02, 0.15, 0.02))
+LEAF_LIGHT = (0.12, 0.36, 0.025)
+LEAF_DARK = (0.008, 0.062, 0.014)
+VEIN = (0.24, 0.46, 0.06)
 SPECK = (0.016, 0.1, 0.008)
-GLOSS = (0.52, 0.78, 0.15)
-BLUSH = (0.4, 0.2, 0.02)
 TWIST = 11.3  # radians per metre the lines painted on the body's core wind round it: about as its vines do (vinelet_shape.TWISTS)
 
-TRI_BUDGET_BODY = 5100
+TRI_BUDGET_BODY = 4450
 VOXEL = 0.005
-RELAX = 12
+RELAX = 16
 PIECE = "VinePiece"
 
 
@@ -88,7 +86,7 @@ def paint_by_kind(body, grown: dict) -> None:
     kinds = body.data.color_attributes[shape.KIND].data
     coords = body.data.color_attributes[shape.COORD].data
     for i in range(len(body.data.vertices)):
-        vine, wood, leaf, root = kinds[i].color
+        vine, wood, leaf, _ = kinds[i].color
         along, _, _, seed = coords[i].color
         if vine > 0.5:
             c = VINE.lerp(SKIN, 0.45 * math.sin(math.pi * along)) * (0.88 + 0.24 * seed)
@@ -97,7 +95,7 @@ def paint_by_kind(body, grown: dict) -> None:
                 into, out = grown[i]
                 c = Vector(base_colour(v.co, v.normal)).lerp(c, k.smoothstep(0.03, into, along) * k.smoothstep(1.0, 1.0 - out, along))
         elif wood > 0.5:
-            c = VINE.lerp(WOOD, k.smoothstep(0.35 * root, root, along)) if root > 0.0 else WOOD
+            c = WOOD
         elif leaf > 0.5:
             c = LEAF.lerp(Vector(LEAF_DARK), 0.5 * k.smoothstep(0.35, 0.0, along)) * (0.85 + 0.3 * seed)
         else:
@@ -115,12 +113,12 @@ class Fields:
             sh.link(attr.outputs["Color"], sep.inputs[0])
             return (*(sep.outputs[i] for i in range(3)), attr.outputs["Alpha"])
         self.along, self.u, self.v, self.seed = split(shape.COORD)
-        vine, wood, leaf, self.root = split(shape.KIND)
+        vine, wood, leaf, _ = split(shape.KIND)
         self.vine, self.wood, self.leaf = (sh.ramp(x, 0.45, 0.55) for x in (vine, wood, leaf))
         self.skin = sh.math("SUBTRACT", 1.0, sh.math("MINIMUM", 1.0, sh.math("ADD", sh.math("ADD", self.vine, self.wood), self.leaf)))
 
 
-def vec(sh: k.Shader, x, y, z):
+def vec(sh: k.Shader, x: bpy.types.NodeSocket | float, y: bpy.types.NodeSocket | float, z: bpy.types.NodeSocket | float) -> bpy.types.NodeSocket:
     n = sh.node("ShaderNodeCombineXYZ")
     for i, s in enumerate((x, y, z)):
         if isinstance(s, (int, float)):
@@ -130,16 +128,19 @@ def vec(sh: k.Shader, x, y, z):
     return n.outputs[0]
 
 
-def noise_at(sh: k.Shader, at, detail: float = 2.0):
+def noise_at(sh: k.Shader, at: bpy.types.NodeSocket, detail: float = 2.0) -> bpy.types.NodeSocket:
     n = sh.node("ShaderNodeTexNoise", noise_dimensions="3D")
     n.inputs["Detail"].default_value = detail
     sh.link(at, n.inputs["Vector"])
     return n.outputs["Fac"]
 
 
-def strands(sh: k.Shader, u, v, along, seed, weight, light: tuple, dark: tuple, lines: float, twist: float, contrast: float, depth: float) -> None:
+def strands(sh: k.Shader, u: bpy.types.NodeSocket, v: bpy.types.NodeSocket, along: bpy.types.NodeSocket, seed: bpy.types.NodeSocket,
+            weight: bpy.types.NodeSocket, light: tuple, dark: tuple, lines: float, twist: float, contrast: float, depth: float,
+            fibre: float = 1.1) -> bpy.types.NodeSocket:
     """Streaks running along a vine or a piece of wood, winding slowly round it: broad light ridges, thin
-    dark grooves (`lines` of them), fine fibres between; painted and in the normal map."""
+    dark grooves (`lines` of them), fine fibres between; painted and in the normal map (`fibre`: how much of the fibres is in
+    that; little on a waxy vine, or its shine comes out ragged). Gives back where its ridges are."""
     cu, cv = sh.math("SUBTRACT", u, 0.5), sh.math("SUBTRACT", v, 0.5)
     far = sh.math("ADD", sh.math("MULTIPLY", along, 1.7), sh.math("MULTIPLY", seed, 23.0))
     slow = noise_at(sh, vec(sh, sh.math("MULTIPLY", cu, 2.2), sh.math("MULTIPLY", cv, 2.2), far))
@@ -147,14 +148,15 @@ def strands(sh: k.Shader, u, v, along, seed, weight, light: tuple, dark: tuple, 
     angle = sh.math("ADD", sh.math("ARCTAN2", cv, cu), sh.math("MULTIPLY", along, twist))
     wave = sh.math("COSINE", sh.math("ADD", sh.math("MULTIPLY", angle, lines), sh.math("MULTIPLY", slow, 5.0)))
     ridge = sh.math("MULTIPLY", sh.ramp(wave, 0.1, 0.95), weight)
-    groove = sh.math("MULTIPLY", sh.ramp(wave, -0.72, -0.97), weight)
+    groove = sh.math("MULTIPLY", sh.ramp(wave, -0.6, -1.0), weight)
     thread = sh.math("SUBTRACT", fine, 0.5)
     sh.colour = sh.mix(sh.colour, light, sh.math("MULTIPLY", ridge, 0.42 * contrast))
     sh.colour = sh.mix(sh.colour, dark, sh.math("MULTIPLY", sh.ramp(thread, -0.04, -0.2), sh.math("MULTIPLY", weight, 0.4 * contrast)))
     sh.colour = sh.mix(sh.colour, light, sh.math("MULTIPLY", sh.ramp(thread, 0.05, 0.2), sh.math("MULTIPLY", weight, 0.3 * contrast)))
     sh.colour = sh.mix(sh.colour, dark, sh.math("MULTIPLY", groove, 0.75 * contrast))
-    h = sh.math("SUBTRACT", sh.math("ADD", sh.math("MULTIPLY", ridge, 0.4), sh.math("MULTIPLY", sh.math("MULTIPLY", thread, 1.1), weight)), groove)
+    h = sh.math("SUBTRACT", sh.math("ADD", sh.math("MULTIPLY", ridge, 0.4), sh.math("MULTIPLY", sh.math("MULTIPLY", thread, fibre), weight)), groove)
     sh.add_height(h, depth)
+    return ridge
 
 
 def leaves(sh: k.Shader, f: Fields) -> None:
@@ -175,63 +177,64 @@ def leaves(sh: k.Shader, f: Fields) -> None:
     fleck = noise_at(sh, sh.scaled_pos(1 / 0.012), 3.0)
     sh.colour = sh.mix(sh.colour, LEAF_LIGHT, sh.math("MULTIPLY", w, sh.ramp(f.along, 0.3, 1.0, 0.0, 0.5)))
     sh.colour = sh.mix(sh.colour, LEAF_LIGHT, sh.math("MULTIPLY", sh.math("MULTIPLY", puff, w), 0.34))
-    sh.colour = sh.mix(sh.colour, LEAF_DARK, sh.math("MULTIPLY", sh.math("MULTIPLY", beside, w), 0.5))
-    sh.colour = sh.mix(sh.colour, LEAF_DARK, sh.math("MULTIPLY", sh.math("MULTIPLY", sh.ramp(fleck, 0.5, 0.3), w), 0.22))
-    sh.colour = sh.mix(sh.colour, LEAF_LIGHT, sh.math("MULTIPLY", sh.math("MULTIPLY", under, w), 0.3))
-    sh.colour = sh.mix(sh.colour, VEIN, sh.math("MULTIPLY", sh.math("MULTIPLY", sh.math("MAXIMUM", sh.math("MULTIPLY", veins, 0.6), sh.math("MULTIPLY", rib, 0.9)), w), 1.0))
+    sh.colour = sh.mix(sh.colour, LEAF_DARK, sh.math("MULTIPLY", sh.math("MULTIPLY", beside, w), 0.32))
+    sh.colour = sh.mix(sh.colour, LEAF_DARK, sh.math("MULTIPLY", sh.math("MULTIPLY", sh.ramp(fleck, 0.5, 0.3), w), 0.08))
+    sh.colour = sh.mix(sh.colour, LEAF_LIGHT, sh.math("MULTIPLY", sh.math("MULTIPLY", under, w), 0.85))
+    lines = sh.math("MAXIMUM", sh.math("MULTIPLY", veins, 0.6), sh.math("MULTIPLY", rib, 0.9))
+    sh.colour = sh.mix(sh.colour, VEIN, sh.math("MULTIPLY", lines, w))
     sh.colour = sh.mix(sh.colour, VEIN, sh.math("MULTIPLY", sh.math("MULTIPLY", sh.ramp(a, 0.86, 0.98), w), 0.45))
     raised = sh.math("ADD", sh.math("MULTIPLY", puff, 0.8), sh.math("MULTIPLY", rib, 0.7))
-    sh.add_height(sh.math("MULTIPLY", sh.math("SUBTRACT", raised, sh.math("MULTIPLY", beside, 0.5)), w), 0.0016)
+    sh.add_height(sh.math("MULTIPLY", sh.math("SUBTRACT", raised, sh.math("MULTIPLY", beside, 0.5)), w), 0.0007)
 
 
 def shade(sh: k.Shader) -> None:
     f = Fields(sh)
-    # the skin: the body's vines winding on round it, soft fibres down the limbs (never over the face), freckles, gloss marks
+    # the skin: the body's vines winding on round it, soft fibres down the limbs (never over the face), freckles
     x, z = sh.comp(0), sh.comp(2)
     head = sh.ramp(z, 0.44, 0.47)
-    arm = sh.math("MULTIPLY", sh.ramp(sh.math("ABSOLUTE", x), 0.055, 0.085), sh.ramp(z, 0.29, 0.325))
+    arm = sh.math("MULTIPLY", sh.ramp(sh.math("ABSOLUTE", x), 0.07, 0.1), sh.math("MULTIPLY", sh.ramp(z, 0.27, 0.3), sh.math("SUBTRACT", 1.0, head)))
     body = sh.math("MULTIPLY", f.skin, sh.math("MULTIPLY", sh.math("SUBTRACT", 1.0, head), sh.math("SUBTRACT", 1.0, arm)))
-    leg = sh.ramp(z, 0.2, 0.15)
-    strands(sh, *wound(sh, x, z, TWIST), sh.math("MULTIPLY", z, 1.6), sh.value(0.37), sh.math("MULTIPLY", body, sh.math("SUBTRACT", 1.0, leg)), VINE_LIGHT, VINE_DARK,
+    leg = sh.ramp(z, 0.18, 0.135)
+    strands(sh, *wound(sh, x, z, TWIST), sh.math("MULTIPLY", z, 1.6), sh.value(0.37), sh.math("MULTIPLY", body, sh.math("SUBTRACT", 1.0, leg)),
+            VINE_LIGHT, VINE_DARK,
             lines=3.0, twist=0.0, contrast=0.75, depth=0.0018)
     across = sh.math("SUBTRACT", sh.math("ABSOLUTE", x), shape.LEG[1][0])  # each leg's own strands, round its own middle
-    strands(sh, *wound(sh, across, z, 5.0), sh.math("MULTIPLY", z, 1.2), sh.value(0.61), sh.math("MULTIPLY", body, sh.math("MULTIPLY", leg, sh.ramp(z, 0.03, 0.08))),
-            VINE_LIGHT, VINE_DARK, lines=4.0, twist=0.0, contrast=0.6, depth=0.0016)
+    strands(sh, *wound(sh, across, z, 5.0), sh.math("MULTIPLY", z, 1.2), sh.value(0.61),
+            sh.math("MULTIPLY", body, sh.math("MULTIPLY", leg, sh.ramp(z, 0.03, 0.08))),
+            VINE_LIGHT, VINE_DARK, lines=3.0, twist=0.0, contrast=0.3, depth=0.0006)
     sh.noise(sh.math("MULTIPLY", f.skin, arm), size=0.014, amount=0.4, stretch=(0.16, 1.0, 1.0), depth=0.0012)
     foot = sh.math("MULTIPLY", f.skin, sh.ramp(z, 0.12, 0.05))
     sh.noise(foot, size=0.013, amount=0.16, stretch=(1.0, 0.2, 0.7), depth=0.001)
-    sh.noise(f.skin, size=0.055, amount=0.07)
-    sh.noise(f.skin, size=0.012, amount=0.06)
+    sh.noise(f.skin, size=0.11, amount=0.035)
     h = shape.HEAD
-    for s in (1, -1):
-        sh.tint(sh.math("MULTIPLY", f.skin, sh.oval(h + Vector((0.103 * s, -0.125, -0.062)), (0.62 * s, -1.0, -0.1), (0.034, 0.022), soft=1.0)), BLUSH, 0.5)
-    for right, up, r in ((0.118, -0.058, 0.0085), (0.134, -0.044, 0.0065), (0.129, -0.074, 0.006), (-0.122, -0.056, 0.008), (-0.136, -0.068, 0.006),
-                    (0.112, 0.094, 0.007), (0.127, 0.078, 0.0055)):  # freckles on its cheeks, two on its brow
-        sh.tint(sh.math("MULTIPLY", f.skin, sh.oval(h + Vector((right, -0.08, up)), (math.copysign(1.0, right), -0.8, 0.1), (r, r * 1.15), soft=0.35)), SPECK, 0.8)
-    sh.tint(sh.math("MULTIPLY", f.skin, sh.oval(h + Vector((-0.095, -0.1, 0.085)), (-0.6, -1.0, 0.55), (0.0115, 0.027), turn=-38, soft=0.3, bend=0.3)), GLOSS, 0.5)
-    sh.tint(sh.math("MULTIPLY", f.skin, sh.oval(h + Vector((-0.125, -0.09, 0.05)), (-0.8, -1.0, 0.35), (0.007, 0.0085), soft=0.3)), GLOSS, 0.5)
-    grown = sh.math("MULTIPLY", f.vine, sh.math("MULTIPLY", sh.ramp(f.along, 0.02, 0.2, 0.2, 1.0), sh.ramp(f.along, 0.98, 0.76, 0.3, 1.0)))  # quiet at its ends
-    strands(sh, f.u, f.v, f.along, f.seed, grown, VINE_LIGHT, VINE_DARK, lines=2.0, twist=2.4, contrast=0.95, depth=0.0018)
-    old = sh.math("MULTIPLY", f.wood, sh.math("SUBTRACT", sh.math("DIVIDE", f.along, sh.math("MAXIMUM", f.root, 0.02)), 0.35))  # wood past its green root
-    old = sh.math("MULTIPLY", f.wood, sh.ramp(old, 0.0, 0.65))
-    strands(sh, f.u, f.v, f.along, f.seed, sh.math("SUBTRACT", f.wood, old), VINE_LIGHT, VINE_DARK, lines=2.0, twist=2.4, contrast=0.8, depth=0.0018)
-    strands(sh, f.u, f.v, f.along, f.seed, old, WOOD_LIGHT, WOOD_DARK, lines=4.0, twist=1.5, contrast=1.0, depth=0.0022)
+    for right, up, r in ((0.107, -0.03, 0.0115), (0.121, -0.008, 0.0088), (0.119, -0.052, 0.0078)):  # the three freckles beside its left eye
+        sh.tint(sh.math("MULTIPLY", f.skin, sh.oval(h + Vector((right, -0.094, up)), (1.0, -0.8, 0.05), (r, r * 1.1), soft=0.2)), SPECK, 0.85)
+    # quiet at its ends
+    grown = sh.math("MULTIPLY", f.vine, sh.math("MULTIPLY", sh.ramp(f.along, 0.02, 0.2, 0.2, 1.0), sh.ramp(f.along, 0.98, 0.76, 0.3, 1.0)))
+    crest = strands(sh, f.u, f.v, f.along, f.seed, grown, VINE_LIGHT, VINE_DARK, lines=2.0, twist=2.4, contrast=0.8, depth=0.0014, fibre=0.12)
+    strands(sh, f.u, f.v, f.along, f.seed, f.wood, WOOD_LIGHT, WOOD_DARK, lines=6.0, twist=1.5, contrast=0.85, depth=0.006, fibre=1.0)
     leaves(sh, f)
-    # wet glints, as on the card: on the crowns of its hair rolls and on the wooden curl, where they turn to the light
-    lit = facing(sh, Vector((-0.42, -0.6, 0.68)))
-    sh.tint(sh.math("MULTIPLY", sh.math("MULTIPLY", f.vine, sh.ramp(z, 0.67, 0.7)), sh.ramp(lit, 0.965, 0.98)), GLOSS, 0.55)
-    sh.tint(sh.math("MULTIPLY", old, sh.ramp(lit, 0.95, 0.975)), WOOD_GLINT, 0.5)
+    takes_light(sh, f, crest)
 
 
-def facing(sh: k.Shader, way: Vector):
-    """How much the surface turns to `way` (the cosine), as a socket."""
-    n = sh.node("ShaderNodeVectorMath", operation="DOT_PRODUCT")
-    sh.link(sh.node("ShaderNodeNewGeometry").outputs["Normal"], n.inputs[0])
-    n.inputs[1].default_value = tuple(way.normalized())
-    return n.outputs["Value"]
+def takes_light(sh: k.Shader, f: Fields, crest: bpy.types.NodeSocket) -> None:
+    """How each stuff takes the light; the game draws the shine itself, where the sun is, and only under a roughness of 0.55
+    (look_titan.gdshaderinc). `crest`: the ridges along its hair, which carry a band of light."""
+    sh.fuzz(f.skin, amount=0.55)  # soft and matte: fine down, as on a young shoot
+    sh.rough(f.skin, 0.62)
+    sh.rough(f.vine, 0.45)  # glossy hair and tail
+    sh.rough(crest, 0.33)
+    # but not the vines of its body: a shine there is a pale smudge on its chest
+    sh.rough(sh.math("MULTIPLY", f.vine, sh.math("MULTIPLY", sh.ramp(sh.comp(2), 0.45, 0.42), sh.ramp(sh.comp(1), 0.07, 0.04))), 0.56)
+    sh.fuzz(f.leaf, amount=0.6)  # the game lets light creep round into fuzz: on a thin leaf that reads as light coming through
+    sh.rough(f.leaf, 0.5)
+    hand = sh.math("MULTIPLY", sh.ramp(sh.math("ABSOLUTE", sh.comp(0)), 0.17, 0.19), sh.ramp(sh.comp(2), 0.28, 0.31))
+    sh.rough(sh.math("MULTIPLY", sh.math("MULTIPLY", f.leaf, hand), sh.ramp(f.v, 0.45, 0.55)), 0.36)  # the waxy face of its hands' big leaves; a
+    # small leaf is too small for a shine
+    sh.rough(f.wood, 0.9)  # no shine and no fuzz: its deep grain does the rest
 
 
-def wound(sh: k.Shader, x, z, twist: float) -> tuple:
+def wound(sh: k.Shader, x: bpy.types.NodeSocket, z: bpy.types.NodeSocket, twist: float) -> tuple:
     """Where a point lies round an upright middle (across it: `x`), as the (u, v) of strands(), the lines winding `twist` radians a metre."""
     turn = sh.math("SUBTRACT", sh.math("ARCTAN2", x, sh.math("MULTIPLY", sh.comp(1), -1.0)), sh.math("MULTIPLY", z, twist))
     return tuple(sh.math("ADD", sh.math("MULTIPLY", sh.math(wave, turn), 0.5), 0.5) for wave in ("COSINE", "SINE"))
@@ -264,10 +267,22 @@ def split_pieces(body, names: list) -> list:
 
 
 # ---- 3. the face -----------------------------------------------------------------------------
-MOUTH_OUT = Vector((0.02, -1.0, -0.5)).normalized()  # from the head's middle towards its mouth
-# Metres a face part not in use waits behind the skin. The game blends from move to move: the big eyes go far in, so they are gone early in
-# a blend; all the others wait just under the skin (waits_inside() checks it), so one is out before the other has gone and the face is never bare.
-HIDDEN = {"eye": 0.07, "shut": 0.0098, "smile": 0.009, "oh": 0.0105, "laugh": 0.0125}
+MOUTH_OUT = Vector((0.02, -1.0, -0.47)).normalized()  # from the head's middle towards its mouth
+# Metres a face part not in use waits behind the skin, and how far proud of its place it comes out. The game blends a strike and a knock in
+# over 0.12 s (TitanModel.BLENDS), so one part must be out as the other goes, or the face is bare for some frames: all wait just under the skin
+# (waits_inside() checks it), the eyes a little deeper, for they stand out further, and the laugh, or its tongue lies level with the "oh".
+PROUD = 0.003
+LID = 0.0045  # the thickness of the line over its eyes; thinner ones lie level with the dark edge of the eye in places (z-fighting)
+CORNER = 0.012  # how round the point of its shut eyes is (> <)
+HIDDEN = {"eye": 0.022, "shut": 0.0115, "smile": 0.0063, "oh": 0.0071, "laugh": 0.0098}
+
+
+def sockets(body) -> None:
+    """The hollows its eyes sit in, pressed into the sculpt: flattened first, for the head is much rounder than an eye."""
+    for s in (1, -1):
+        out = shape.sx(shape.EYE_OUT, s)
+        k.eye_rest(body, shape.HEAD, out, shape.EYE_SIZE, amount=0.35)
+        k.eye_socket(body, shape.HEAD, out, shape.EYE_SIZE, depth=0.09, rim=0.2)
 
 
 def build_face(body, mats: dict) -> dict:
@@ -277,24 +292,26 @@ def build_face(body, mats: dict) -> dict:
     parts: dict = {}
     for s, side in ((1, "L"), (-1, "R")):
         out = shape.sx(shape.EYE_OUT, s)
-        parts[f"eye.{side}"] = k.cartoon_eye(bvh, shape.HEAD, out, mats, s, size=shape.EYE_SIZE, lid_width=0.005, white=EYE_WHITE,
-                                             iris_share=(0.82, 0.89), look=(-0.08, 0.0))
+        parts[f"eye.{side}"] = k.cartoon_eye(bvh, shape.HEAD, out, mats, s, size=shape.EYE_SIZE, lid_width=LID, white=EYE_WHITE,
+                                             iris_share=(0.82, 0.96), look=(-0.05, 0.0), bulge=0.14)
         shut = []  # ">" and "<", the point towards the nose
         for i in range(17):
             t = i / 8.0 - 1.0
-            shut.append(Vector(out) + Vector((s * (0.27 * math.sqrt(t * t + 0.012) - 0.17), 0.0, 0.2 * t - 0.02)))
-        line = k.tube(k.curve_on(bvh, shape.HEAD, shut, lift=0.0015), [0.0066 * (0.45 + 0.55 * math.sin(math.pi * (i + 1) / 18)) for i in range(17)], 8)
+            shut.append(Vector(out) + Vector((s * (0.27 * math.sqrt(t * t + CORNER) - 0.17), 0.0, 0.2 * t - 0.02)))
+        thick = [0.0082 * (0.45 + 0.55 * math.sin(math.pi * (i + 1) / 18)) for i in range(17)]
+        line = k.tube(k.curve_on(bvh, shape.HEAD, shut, lift=0.0015), thick, 8)
         parts[f"shut.{side}"] = [k.part(f"Shut{side}", line, mats["M_Dark"], smooth=True, label=f"{k.side(s)} eye", group="Eyes")]
     smile, radii = [], []
     for i in range(25):
         a = math.radians(-66 + i * 132 / 24)
-        smile.append(Vector((0.3 * math.sin(a) + 0.02, -1.0, -0.33 - 0.17 * math.cos(a) + 0.03 * math.sin(a))))  # a little higher on its left
-        radii.append(0.0052 * max(0.02, math.sin(math.pi * i / 24)) ** 0.55)
+        smile.append(Vector((0.385 * math.sin(a) + 0.015, -1.0, -0.29 - 0.2 * math.cos(a) + 0.045 * math.sin(a))))  # a little higher on its left
+        radii.append(0.0047 * max(0.02, math.sin(math.pi * i / 24)) ** 0.55)
     parts["smile"] = [k.part("Smile", k.tube(k.curve_on(bvh, shape.HEAD, smile, lift=0.0002), radii, 8), mats["M_Dark"], smooth=True, label="Mouth")]
     hit, n = k.surface(bvh, shape.HEAD, MOUTH_OUT)
     turn = k.frame_to(n, Vector((0, 0, 0))).to_3x3()
-    parts["oh"] = [k.part("Oh", k.ellipsoid(hit - n * 0.004, Vector((0.02, 0.024, 0.0095)), (16, 8), turn), mats["M_Mouth"], smooth=True, label="Mouth")]
-    parts["laugh"] = k.open_smile(bvh, shape.HEAD, MOUTH_OUT, mats, 0.038, 0.029, lip_width=0.0034)
+    parts["oh"] = [k.part("Oh", k.ellipsoid(hit - n * 0.004, Vector((0.02, 0.024, 0.0095)), (16, 8), turn), mats["M_Mouth"], smooth=True,
+                          label="Mouth")]
+    parts["laugh"] = laugh(bvh, mats)
     for bone, way in HIDE.items():
         if not bone.startswith(("eye", "smile")):
             for ob in parts[bone]:
@@ -302,6 +319,36 @@ def build_face(body, mats: dict) -> dict:
                 ob.data.color_attributes.new(k.PART_PAINT, "FLOAT_COLOR", "POINT").data.foreach_set("color", [1.0] * (4 * len(ob.data.vertices)))
     waits_inside(bvh, parts)
     return parts
+
+
+def laugh(bvh, mats: dict) -> list:
+    """Its open, laughing mouth: one dark "D" lying on its back, corners up, a small tongue low inside it. The kit's open_smile() draws a lip
+    line on top and a tongue as wide as the mouth: at fight distance that is a moustache over red lips."""
+    hit, n = k.surface(bvh, shape.HEAD, MOUTH_OUT)
+    turn = k.frame_to(n, Vector((0, 0, 0))).to_3x3()
+    across, up, wide, high = turn.col[0], turn.col[1], 0.036, 0.034
+    opening = k.ellipsoid(Vector(), Vector((wide, high, 0.01)), (28, 12))
+    for v in opening.verts:
+        x, y, z = v.co
+        y = (y if y < 0.0 else 0.1 * y) + 0.3 * high * (x / wide) ** 2 + 0.25 * high
+        v.co = hit + across * x + up * y + n * z
+    k.on_skin(bvh, shape.HEAD, opening, n, front=0.003, back=-0.004)
+    tongue = k.ellipsoid(hit - up * 0.42 * high, Vector((0.018, 0.0085, 0.01)), (16, 8), turn)
+    k.on_skin(bvh, shape.HEAD, tongue, n, front=0.005, back=-0.002)
+    return [faced_out(k.part("Mouth", opening, mats["M_Mouth"], smooth=True, label="Mouth")),
+            faced_out(k.part("Tongue", tongue, mats["M_Tongue"], smooth=True, label="Mouth"))]
+
+
+def faced_out(ob) -> bpy.types.Object:
+    """The closed part with its faces outwards. k.part() guesses that from the face furthest from the middle, which on a flat mouth with a
+    steep rim can be the wrong one: the game then leaves out its front, and only the tongue shows."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    inwards = bm.calc_volume(signed=True) < 0.0
+    bm.free()
+    if inwards:
+        ob.data.flip_normals()
+    return ob
 
 
 def waits_inside(bvh, parts: dict) -> None:
@@ -315,19 +362,36 @@ def waits_inside(bvh, parts: dict) -> None:
                     raise ValueError(f"{ob.name}: shows through the skin while it waits (HIDDEN of '{bone}' is too small)")
 
 
-HIDE = {**{f"{part}.{side}": -shape.sx(shape.EYE_OUT, s).normalized() * HIDDEN[part] for part in ("eye", "shut") for s, side in ((1, "L"), (-1, "R"))},
+HIDE = {**{f"{part}.{side}": -shape.sx(shape.EYE_OUT, s).normalized() * HIDDEN[part] for part in ("eye", "shut")
+           for s, side in ((1, "L"), (-1, "R"))},
         **{part: -MOUTH_OUT * HIDDEN[part] for part in ("smile", "oh", "laugh")}}  # {bone: the way in, behind the skin}
+
+
+def outwards(bone: str) -> Vector:
+    """The way a waiting face part comes out, PROUD of its place."""
+    return -HIDE[bone] * (1.0 + PROUD / HIDE[bone].length)
+
+
+BLEND = 3.6  # frames the game takes to blend a knock in (TitanModel.BLENDS, 0.12 s; test_vinelet.gd checks the two together)
+# How large the first keys of a strike and a knock are: 1.0 is as ATTACK_KEYS and HIT_KEYS have them, about twice their natural size.
+WOUND = {"attack": 0.75, "hit": 0.6}
+
+
+def ahead(frame: float) -> float:
+    """How far past its place a face part is keyed in a knock's first frames: the game shows only a share of them (BLEND), so the new
+    face is there by the third frame; a little short of it (0.93), for between two keys it comes out further than on them."""
+    return max(1.0, min(3.0, 0.93 * BLEND / max(1.0, frame)))
 
 
 def face(shut: bool = False, mouth: str = "smile", share: float = 1.0) -> dict:
     """Bone moves for a face: eyes open or squeezed `shut`, and one of the mouths "smile", "oh", "laugh" (`share` of
-    the way out: to bring it out over a few frames)."""
+    the way out: to bring it out over a few frames, or ahead())."""
     loc = {}
     if shut:
         for side in "LR":
-            loc[f"eye.{side}"], loc[f"shut.{side}"] = HIDE[f"eye.{side}"], -HIDE[f"shut.{side}"]
+            loc[f"eye.{side}"], loc[f"shut.{side}"] = HIDE[f"eye.{side}"] * share, outwards(f"shut.{side}") * share
     if mouth != "smile":
-        loc["smile"], loc[mouth] = HIDE["smile"] * share, -HIDE[mouth] * share
+        loc["smile"], loc[mouth] = HIDE["smile"] * share, outwards(mouth) * share
     return {bone: tuple(way) for bone, way in loc.items()}
 
 
@@ -336,25 +400,34 @@ TAIL_STOPS = [0.0, 0.16, 0.34, 0.5, 0.68, 1.0]  # where along the tail each bone
 TAILS = [f"tail.{i}" for i in range(1, 6)]
 
 
+# its right arm turns where it leaves the body, this far on from its root inside: turned further in, it drags the skin of its side along
+ARM_OUT = 0.3
+
+
 def skeleton() -> tuple:
     path = shape.tail_path()
     joints = [tuple(path[round(t * (len(path) - 1))]) for t in TAIL_STOPS]
     h, r = shape.HEAD, shape.TAIL_ROOT
     extra = [("lock.1", tuple(h + Vector((0.08, 0.11, 0.1))), tuple(h + Vector((0.17, 0.15, 0.03))), "head"),
              ("lock.2", tuple(h + Vector((0.17, 0.15, 0.03))), tuple(h + Vector((0.12, 0.13, -0.09))), "lock.1"),
-             ("sprout", tuple(r + Vector((0.1, 0.045, -0.04))), tuple(r + Vector((0.17, 0.0, 0.0))), "tail.1")]
+             ("sprout", tuple(r + Vector((0.1, 0.066, -0.045))), tuple(r + Vector((0.172, 0.05, 0.0))), "tail.1")]
     for s, side in ((1, "L"), (-1, "R")):
-        wrist, tip = shape.sx(shape.ARM[2], s), shape.sx(shape.ARM[3], s)
+        wrist, tip = shape.ARMS[s][2:]
         for name, y in (("a", -0.04), ("b", 0.04)):
             extra.append((f"fan.{side}.{name}", tuple(wrist.lerp(tip, 0.2)), tuple(tip + Vector((0, y, 0.02))), f"hand.{side}"))
     for bone, way in HIDE.items():
         extra.append((bone, tuple(h), tuple(h - way), "head"))
-    return k.biped_bones(shape.SPINE, shape.ARM, shape.LEG, joints, extra)
+    specs, legs = k.biped_bones(shape.SPINE, shape.ARMS[1], shape.LEG, joints, extra)
+    arm = [shape.ARMS[-1][0].lerp(shape.ARMS[-1][1], ARM_OUT), *shape.ARMS[-1][1:]]
+    right = {f"{bone}.R": (tuple(a), tuple(b)) for bone, a, b in zip(("upperarm", "forearm", "hand"), arm, arm[1:])}
+    return [(name, *right.get(name, (head, tail)), parent) for name, head, tail, parent in specs], legs  # its right arm is not its left one mirrored
 
 
 SPECS, LEGS = skeleton()
-GROUND = 0.04
-FLOOR = 0.02
+FLOOR = 0.02  # how high the tip of a foot's bone is when the foot stands (m)
+GROUND = 0.0215  # a foot is held from the frame its tip comes this low: caught any higher, it would stand in the air
+ARM_SKIN = (0.026, 0.042)  # metres off an arm's middle line: what is still arm, and what is wholly body
+SOFT_SHOULDER = 5  # rounds the change-over from body to arm is smoothed
 LIMBS = ("upperarm", "forearm", "hand", "thigh", "shin", "foot")
 
 
@@ -370,8 +443,42 @@ def between(stops: list, t: float) -> dict:
 
 
 TAIL_RIDE = [(0.0, "hips"), *((t + 0.06, b) for t, b in zip(TAIL_STOPS, TAILS))]
-LOCK_RIDE = [(0.0, "head"), (0.42, "head"), (0.6, "lock.1"), (0.8, "lock.2"), (1.0, "neck")]
-WOOD_RIDE = [(0.0, "lock.1"), (0.45, "lock.2"), (1.0, "neck")]
+LOCK_RIDE = [(0.0, "head"), (0.34, "head"), (0.49, "lock.1"), (0.63, "lock.2"), (0.77, "neck")]  # and from there on with the skin under it
+# with the rolls beside it, or a gap opens as the head turns
+WOOD_RIDE = [(0.0, "head"), (0.16, "head"), (0.3, "lock.1"), (0.42, "lock.2"), (0.54, "neck")]
+
+
+def free_arms(body) -> None:
+    """Skin of its sides does not follow its arms, and each shoulder bends softly: heat weights reach far down the slim body (a raised
+    arm would draw up a web there) and change over within a centimetre at the arm's root (it would tear like paper)."""
+    names = {g.index: g.name for g in body.vertex_groups}
+    arms = ("upperarm", "forearm", "hand")
+    near = [[] for _ in body.data.vertices]
+    for e in body.data.edges:
+        a, b = e.vertices
+        near[a].append(b)
+        near[b].append(a)
+    for s, side in ((1, "L"), (-1, "R")):
+        shoulder, elbow = shape.ARMS[s][:2]
+        way = (elbow - shoulder).normalized()
+        held = [{names[g.group]: g.weight for g in v.groups if g.weight > 0.0} for v in body.data.vertices]
+        own = [sum(w for b, w in h.items() if b.startswith(arms) and b.endswith(side)) for h in held]
+        share = []
+        for v, w in zip(body.data.vertices, own):
+            along = (v.co - shoulder).dot(way)
+            off = (v.co - shoulder - way * along).length
+            root = k.smoothstep(0.0, 0.055, along) * k.smoothstep(ARM_SKIN[1], ARM_SKIN[0], off)
+            share.append(w if along > 0.095 else min(w, root))
+        for _ in range(SOFT_SHOULDER):
+            share = [0.5 * x + 0.5 * sum(share[j] for j in n) / len(n) if n and 0.0 < own[i] else x for i, (x, n) in enumerate(zip(share, near))]
+        for v, h, w, now in zip(body.data.vertices, held, own, share):
+            rest = sum(x for b, x in h.items() if not b.startswith(arms))
+            if w > 0.0 and rest > 0.001 and abs(now - w) > 0.0001:
+                for bone, x in h.items():
+                    if bone.startswith(arms) and bone.endswith(side):
+                        body.vertex_groups[bone].add([v.index], x * now / w, "REPLACE")
+                    elif not bone.startswith(arms):
+                        body.vertex_groups[bone].add([v.index], x * (rest + w - now) / rest, "REPLACE")
 
 
 def weigh(body, pieces: list, rides: list) -> None:
@@ -401,7 +508,9 @@ def weigh(body, pieces: list, rides: list) -> None:
                 near, share = trunk(v.co), k.smoothstep(0.1, 0.3, t)
                 w = {b: near.get(b, 0.0) * (1.0 - share) + middle.get(b, 0.0) * share for b in {*near, *middle}}
             elif ride in ("locks", "lock wood"):
-                w = between(LOCK_RIDE if ride == "locks" else WOOD_RIDE, t)
+                near, stops = trunk(v.co), LOCK_RIDE if ride == "locks" else WOOD_RIDE
+                own, share = between(stops, t), k.smoothstep(stops[-1][0], stops[-1][0] + 0.14, t)
+                w = {b: own.get(b, 0.0) * (1.0 - share) + near.get(b, 0.0) * share for b in {*own, *near}}
             elif ride == "tail":
                 w = between(TAIL_RIDE, t)
             elif ride.startswith("tail@"):
@@ -429,15 +538,17 @@ def beat(t: float, at: float, width: float) -> float:
 
 
 def idle_pose(t: float) -> tuple:
-    """Two springy breaths, swaying like a stem in a light wind; everything loose (leaf hands, hanging vines, tail curl) follows
-    a beat late. On the second breath it tilts its head and rustles the leaves of its left hand, laughing."""
+    """Two springy breaths, swaying like a vine in a light wind; everything loose (leaf hands, hair, tail curl) follows a beat
+    late. On the second breath its curly tail unwinds, reaches up and snatches a snack out of the air: it looks round at it,
+    rustles the leaves of its left hand and laughs."""
     w = 2 * math.pi * t
-    b, look, rustle = math.sin(2 * w), beat(t, 0.62, 0.24), beat(t, 0.68, 0.17)
+    b, look, rustle = math.sin(2 * w), beat(t, 0.62, 0.24), beat(t, 0.72, 0.15)
+    reach, grab = beat(t, 0.54, 0.15), beat(t, 0.68, 0.12)
     shiver = rustle * math.sin(2 * math.pi * 12 * t)
     rot = {
         "hips": (0, 1.5 * math.sin(w), 2.0 * math.sin(w - 0.3)),
-        "spine": (1.5 * b, 3.5 * math.sin(w - 0.2), 0),
-        "chest": (-2.0 * math.sin(2 * w - 0.3), -4.5 * math.sin(w - 0.5), 2.0 * math.sin(w)),
+        "spine": (3.0 * b, 7.0 * math.sin(w - 0.2), 0),
+        "chest": (-3.8 * math.sin(2 * w - 0.3), -8.5 * math.sin(w - 0.5), 4.0 * math.sin(w)),
         "neck": (2.0 * math.sin(2 * w - 0.6), 2 * look, 0),
         "head": (2.5 * math.sin(2 * w - 1.0) - 4 * look, 4.0 * math.sin(w - 0.9) + 9 * look, 4.0 * math.sin(w) + 10 * look),
         "lock.1": (3.5 * math.sin(2 * w - 1.8), 3.0 * math.sin(w - 1.5) - 5 * beat(t, 0.68, 0.24), 0),
@@ -446,128 +557,228 @@ def idle_pose(t: float) -> tuple:
     }
     for side, s in (("L", 1), ("R", -1)):
         late = 0.35 * (s < 0)
-        lift = 14 * rustle if s > 0 else 0.0
-        rot[f"upperarm.{side}"] = (0, -s * (5 * math.sin(2 * w - 0.7 - late) + 0.5 * lift), s * 5 * math.sin(w - 0.6 - late))
-        rot[f"forearm.{side}"] = (0, -s * (6 * math.sin(2 * w - 1.3 - late) + lift), 0)
-        rot[f"hand.{side}"] = (6 * math.sin(w - 1.3 - late) + (5 * shiver if s > 0 else 0), -s * 7 * math.sin(2 * w - 1.9 - late), 0)
+        lift = -16 * rustle if s > 0 else 0.0  # down and away from its cheek, its head leans over to look
+        rot[f"upperarm.{side}"] = (0, -s * (6 * math.sin(2 * w - 0.7 - late) + 0.7 * lift), s * 5 * math.sin(w - 0.6 - late))
+        rot[f"forearm.{side}"] = (0, -s * (9 * math.sin(2 * w - 1.3 - late) + lift), 0)
+        rot[f"hand.{side}"] = (6 * math.sin(w - 1.3 - late) + (5 * shiver if s > 0 else 0), -s * 11 * math.sin(2 * w - 1.9 - late), 0)
         open_ = 5 * math.sin(2 * w - math.pi) + (7 * shiver if s > 0 else 0)
         rot[f"fan.{side}.a"], rot[f"fan.{side}.b"] = (open_, 0, 0), (-open_, 0, 0)
     for i, bone in enumerate(TAILS, start=1):  # the curl winds up and lets go
-        rot[bone] = (0, (1.5 + 1.3 * i) * math.sin(2 * w - 0.55 * i), 4.5 * math.sin(w - 0.6 * i) if i < 3 else 0)
-    loc = {"hips": (0.004 * math.sin(w), 0, -0.008 * (1 - math.cos(2 * w)) / 2), **face(mouth="laugh", share=k.smoothstep(0.58, 0.64, t) * k.smoothstep(0.84, 0.78, t))}
-    return rot, loc, {"chest": 1.0 + 0.012 * math.sin(2 * w - 0.4)}
+        snatch = (-28.0 if i == 1 else 4.0 + 5.0 * i) * reach - (6.0 if i == 1 else 3.0 * i) * grab
+        rot[bone] = (0, (1.5 + 1.3 * i) * math.sin(2 * w - 0.55 * i) * (1.0 - max(reach, grab)) + snatch, 4.5 * math.sin(w - 0.6 * i) if i < 3 else 0)
+    loc = {"hips": (0.004 * math.sin(w), 0, -0.008 * (1 - math.cos(2 * w)) / 2),
+           **face(mouth="laugh", share=k.smoothstep(0.58, 0.64, t) * k.smoothstep(0.84, 0.78, t))}
+    return curled(rot), loc, {}
 
 
-def legs(left: float, right: float, left_shin: float | None = None) -> dict:
-    """Legs bent under it: degrees each thigh comes forward, its shin back by half as much again (or `left_shin`: a
-    foot in the air), the foot level. The knee of a leg that is only pushed down could give way backwards."""
+def legs(left: float, right: float, up: str = "", fold: float = 0.0, tilt: float = 0.0) -> dict:
+    """Legs bent under it: degrees each thigh comes forward, its shin back by half as much again (or by `fold`: the foot `up`, "L" or
+    "R", is in the air), the foot level (with the hips leaning `tilt` forwards
+    too: a foot that lands on its toe is held a little off the ground). The knee of a leg that is only pushed down could give way backwards."""
     rot = {}
-    for side, thigh, shin in (("L", left, left_shin), ("R", right, None)):
-        shin = 1.5 * thigh if shin is None else shin
-        rot[f"thigh.{side}"], rot[f"shin.{side}"], rot[f"foot.{side}"] = (-thigh, 0, 0), (shin, 0, 0), (thigh - shin, 0, 0)
+    for side, thigh in (("L", left), ("R", right)):
+        shin = fold if side == up else 1.5 * thigh
+        rot[f"thigh.{side}"], rot[f"shin.{side}"], rot[f"foot.{side}"] = (-thigh, 0, 0), (shin, 0, 0), (thigh - shin - tilt, 0, 0)
     return rot
 
 
-def shut(amount: float) -> dict:
-    """Both leaf hands closing into a bud (amount above 0, degrees) or thrown open (below 0)."""
+TAIL_TURN = math.radians(shape.TAIL_TURN)
+
+
+def curled(rot: dict) -> dict:
+    """A tail bone's second angle winds the curl in its own upright plane, which stands TAIL_TURN from the body's."""
+    tail = {b: (rot[b][0] - math.sin(TAIL_TURN) * rot[b][1], math.cos(TAIL_TURN) * rot[b][1], rot[b][2]) for b in TAILS if b in rot}
+    return {**rot, **tail}
+
+
+def bud(amount: float) -> dict:
+    """Both leaf hands drawn tight (amount above 0, degrees; they are buds, so little is left to close) or thrown open (below 0)."""
+    amount *= 0.35 if amount > 0 else 1.5
     return {f"fan.{s}.{n}": (amount * (-1 if n == "a" else 1), 0, 0) for s in "LR" for n in "ab"}  # "a" the front leaves, "b" the back ones
 
 
 ATTACK_FRAMES = 44
-ATTACK_KEYS = [  # vine lash: it coils up away from its foe, deep in its knees; a step in, the arm whips round and stretches, the leaves burst open
+LASH, CRACK = 9, 22  # the frames its arm and then its tail strike: 0.3 s in, when a fight's hit lands (FightFx.MOVE_TIME), and
+# 0.73 s in, when the player's own Vine Lash does (FightShows.power_move)
+WHIP = ({"hips": (4, 4, -14), "spine": (5, 5, -18), "chest": (4, 5, -18), "neck": (0, -2, 16), "head": (-5, -4, 34), "upperarm.R": (0, 10, -28),
+         "forearm.R": (0, 16, -20), "hand.R": (0, 16, -20), "upperarm.L": (0, 16, 42), "forearm.L": (0, 10, 12), "hand.L": (0, 6, 6),
+         "tail.1": (0, -46, -64), "tail.2": (0, 6, -28), "tail.3": (0, 36, 0), "tail.4": (0, 46, 0), "tail.5": (0, 52, 0), "sprout": (0, 34, 0)},
+        # the tail drawn out long at its foe, its left arm thrown back out of the way
+        {"hips": (0.005, 0.002, -0.022)}, {"tail.2": 1.12, "tail.3": 1.16})
+ATTACK_KEYS = [  # vine lash, one-two: it coils away from its foe, steps into it and the arm whips round, the leaves burst open; it steps back
+    # unwinding, and its curly tail cracks round too; then a hop for joy. The wind-up is keyed large: scaled_start() turns it down (WOUND)
     (0, {}, {}, {}),
-    (5, {"spine": (4, 0, -8), "chest": (3, 0, -8), "head": (2, 0, 10), "upperarm.R": (0, 8, -18), "hand.R": (0, 0, -8), "upperarm.L": (0, 6, -10),
-         **shut(6), **legs(14, 14)}, {"hips": (0, 0.004, -0.014)}, {}),
-    (11, {"hips": (-3, 0, -8), "spine": (-9, -5, -20), "chest": (-10, -4, -24), "neck": (4, 0, 14), "head": (9, 0, 24), "upperarm.R": (0, 30, -50),
-          "forearm.R": (0, 22, -38), "hand.R": (0, 14, -34), "upperarm.L": (0, 28, -28), "forearm.L": (0, 12, -14), **shut(20), **legs(30, 34),
-          "tail.1": (0, 0, -10), "tail.2": (0, -8, -10), "tail.3": (0, -12, 0), "tail.4": (0, -16, 0), "tail.5": (0, -20, 0), "sprout": (0, -16, 0)},
-     {"hips": (0.004, 0.024, -0.036)}, {"spine": 0.965}),
-    (15, {"hips": (-4, 0, -9), "spine": (-11, -5, -22), "chest": (-12, -4, -26), "neck": (4, 0, 15), "head": (11, 0, 26), "upperarm.R": (0, 34, -56),
-          "forearm.R": (0, 24, -44), "hand.R": (0, 16, -42), "upperarm.L": (0, 30, -31), "forearm.L": (0, 12, -16), **shut(24), **legs(34, 38),
-          "tail.1": (0, 0, -11), "tail.2": (0, -9, -11), "tail.3": (0, -14, 0), "tail.4": (0, -18, 0), "tail.5": (0, -22, 0), "sprout": (0, -18, 0)},
-     {"hips": (0.004, 0.026, -0.04)}, {"spine": 0.95}),
-    (18, {"hips": (4, 0, 4), "spine": (8, 3, 10), "chest": (10, 2, 14), "neck": (-2, 0, -7), "head": (-6, 0, -12), "upperarm.R": (0, 16, 36),
-          "forearm.R": (0, 8, -20), "hand.R": (0, 8, -44), "upperarm.L": (0, 10, 14), "forearm.L": (0, 6, 6), **shut(10), **legs(62, 14, 40),
-          "tail.1": (0, 0, 4), "tail.2": (0, -4, 0), "tail.3": (0, -10, 0), "tail.4": (0, -16, 0), "tail.5": (0, -22, 0), "sprout": (0, -14, 0)},
-     {"hips": (-0.002, -0.024, -0.008), "forearm.R": (-0.014, 0, 0), "hand.R": (-0.014, 0, 0)}, {"spine": 1.05}),
-    (21, {"hips": (9, 0, 9), "spine": (15, 4, 18), "chest": (15, 3, 22), "neck": (-6, 0, -14), "head": (-15, 0, -24), "upperarm.R": (0, 2, 70),
-          "forearm.R": (0, 0, 16), "hand.R": (0, 0, 10), "upperarm.L": (0, 14, 32), "forearm.L": (0, 10, 14), **shut(-24), **legs(48, 6, 30),
-          "tail.1": (0, 0, 20), "tail.2": (0, 10, 16), "tail.3": (0, 12, 0), "tail.4": (0, 8, 0), "tail.5": (0, 0, 0), "sprout": (0, 14, 0)},
-     {"hips": (-0.003, -0.046, -0.03), "forearm.R": (-0.036, 0, 0.004), "hand.R": (-0.046, 0, 0.006)}, {"spine": 1.0, "hand.R": 1.16}),
-    (25, {"hips": (8, 0, 10), "spine": (14, 4, 20), "chest": (14, 3, 27), "neck": (-5, 0, -15), "head": (-13, 0, -29), "upperarm.R": (0, -4, 88),
-          "forearm.R": (0, 0, 30), "hand.R": (0, 0, 42), "upperarm.L": (0, 15, 37), "forearm.L": (0, 10, 17), **shut(-14), **legs(48, 6, 30),
-          "tail.1": (0, 0, 21), "tail.2": (0, 15, 20), "tail.3": (0, 25, 0), "tail.4": (0, 32, 0), "tail.5": (0, 36, 0), "sprout": (0, 28, 0)},
-     {"hips": (-0.003, -0.044, -0.034), "forearm.R": (-0.02, 0, 0), "hand.R": (-0.022, 0, 0)}, {"spine": 0.985, "hand.R": 1.07}),
-    (31, {"hips": (1, 0, 1), "spine": (2, 0, 2), "chest": (2, 0, 2), "neck": (0, 0, -1), "head": (-2, 0, -1), "upperarm.R": (0, 8, 26), "forearm.R": (0, 4, -6),
-          "hand.R": (0, 4, -8), "upperarm.L": (0, 2, 4), **shut(8), **legs(40, 10, 44), "tail.1": (0, 0, 2), "tail.2": (0, 2, 0), "tail.3": (0, 0, 0), "tail.4": (0, -3, 0),
-          "tail.5": (0, -4, 0), "sprout": (0, -6, 0)},
-     {"hips": (0, -0.008, -0.006)}, {"spine": 1.015}),
-    (36, {"spine": (-2, 0, -2), "chest": (-2, 0, -3), "head": (2, 0, 2), "upperarm.R": (0, 2, -5), "forearm.R": (0, 0, -3), "hand.R": (0, 2, -4), "upperarm.L": (0, 3, -2),
-          **shut(3), **legs(12, 12), "tail.2": (0, -2, -3), "tail.3": (0, -6, 0), "tail.4": (0, -9, 0), "tail.5": (0, -11, 0), "sprout": (0, -5, 0)},
-     {"hips": (0, 0.002, -0.013)}, {"spine": 0.98}),
-    (40, {"spine": (0.5, 0, 0.5), "hand.R": (0, -1, 2), **shut(-2), **legs(2, 2), "tail.3": (0, 2, 0), "tail.4": (0, 3, 0), "tail.5": (0, 4, 0), "sprout": (0, 2, 0)}, {}, {}),
+    (4, {"hips": (-6, 0, -15), "spine": (-14, -7, -30), "chest": (-14, -6, -36), "neck": (5, 0, 20), "head": (12, 0, 36), "upperarm.R": (0, 34, -52),
+         "forearm.R": (0, 24, -40), "hand.R": (0, 18, -44), "upperarm.L": (0, 26, -34), "forearm.L": (0, 16, -20), **bud(22), **legs(46, 48),
+         "tail.1": (0, -6, 14), "tail.2": (0, -12, 6), "tail.3": (0, -16, 0), "tail.4": (0, -20, 0), "tail.5": (0, -24, 0), "sprout": (0, -24, 0)},
+     {"hips": (0.006, 0.03, -0.052)}, {}),
+    (7, {"hips": (3, 0, 4), "spine": (8, 2, 10), "chest": (10, 2, 16), "neck": (-2, 0, -8), "head": (-6, 0, -12), "upperarm.R": (0, 4, 40),
+         "forearm.R": (0, 2, -30), "hand.R": (0, 4, -50), "upperarm.L": (0, 8, 14), "forearm.L": (0, 6, 8), **bud(12), **legs(24, 82, "R", 114),
+         "tail.1": (0, -4, 10), "tail.2": (0, -8, 4), "tail.3": (0, -14, 0), "tail.4": (0, -20, 0), "tail.5": (0, -26, 0), "sprout": (0, -16, 0)},
+     {"hips": (0.004, -0.018, -0.006), "forearm.R": (-0.016, 0, 0), "hand.R": (-0.016, 0, 0)}, {}),
+    (LASH, {"hips": (7, 0, 12), "spine": (13, 5, 23), "chest": (14, 4, 29), "neck": (-5, 0, -20), "head": (-14, 0, -40), "upperarm.R": (0, 30, 58),
+            "forearm.R": (0, -6, 18), "hand.R": (0, -26, -8), "upperarm.L": (0, 18, 32), "forearm.L": (0, 12, 14), **bud(-26),
+            **legs(30, 34, "R", 36, tilt=7),
+            "tail.1": (0, -4, 12), "tail.2": (0, 6, 10), "tail.3": (0, 8, 0), "tail.4": (0, 4, 0), "tail.5": (0, -6, 0), "sprout": (0, 16, 0)},
+     {"hips": (-0.004, -0.066, -0.042), "forearm.R": (-0.02, 0, 0), "hand.R": (-0.022, 0, 0)}, {"hand.R": 1.24}),
+    (13, {"hips": (7, 0, 14), "spine": (13, 5, 26), "chest": (13, 3, 33), "neck": (-4, 0, -22), "head": (-12, 0, -44), "upperarm.R": (0, 20, 58),
+          "forearm.R": (0, 2, 50), "hand.R": (0, -4, 42), "upperarm.L": (0, 20, 44), "forearm.L": (0, 12, 20), **bud(-14),
+          **legs(32, 38, "R", 42, tilt=7),
+          "tail.1": (0, -4, 20), "tail.2": (0, -6, 14), "tail.3": (0, -12, 0), "tail.4": (0, -18, 0), "tail.5": (0, -22, 0), "sprout": (0, 24, 0)},
+     {"hips": (-0.004, -0.054, -0.046), "forearm.R": (-0.014, 0, 0), "hand.R": (-0.016, 0, 0)}, {"hand.R": 1.12}),
+    (16, {"hips": (2, 0, 6), "spine": (4, 0, 8), "chest": (3, 0, 10), "neck": (0, 0, -6), "head": (-3, 0, -14), "upperarm.R": (0, 4, 40),
+          "forearm.R": (0, 12, 10), "hand.R": (0, 10, 0), "upperarm.L": (0, 4, 40), "forearm.L": (0, 0, 16), **bud(8), **legs(24, 74, "R", 112),
+          "tail.1": (0, -18, 16), "tail.2": (0, -8, 14), "tail.3": (0, -16, 0), "tail.4": (0, -23, 0), "tail.5": (0, -28, 0), "sprout": (0, 0, 0)},
+     {"hips": (0.004, -0.016, -0.008)}, {}),
+    (19, {"hips": (0, 0, 4), "spine": (2, 0, 4), "chest": (0, 0, 6), "neck": (0, 0, -4), "head": (-2, 0, -8), "upperarm.R": (0, 0, 2),
+          "forearm.R": (0, 12, 2), "hand.R": (0, 10, -10), "upperarm.L": (0, -8, 42), "forearm.L": (0, -4, 16), **bud(14), **legs(42, 42),
+          "tail.1": (0, -24, 12), "tail.2": (0, -10, 14), "tail.3": (0, -18, 0), "tail.4": (0, -26, 0), "tail.5": (0, -32, 0), "sprout": (0, -18, 0)},
+     {"hips": (0, 0.004, -0.044)}, {}),
+    (CRACK, {**WHIP[0], **bud(-22), **legs(30, 36)}, *WHIP[1:]),
+    (24, {**WHIP[0], **bud(-10), **legs(32, 38)}, *WHIP[1:]),  # held for a moment, so it can be read
+    (27, {"hips": (3, 3, -12), "spine": (6, 4, -14), "chest": (5, 4, -14), "neck": (0, -2, 12), "head": (-4, -4, 26), "upperarm.R": (0, 4, -16),
+          "forearm.R": (0, 0, -8), "hand.R": (0, -4, -4), "upperarm.L": (0, 4, 30), "forearm.L": (0, 6, 12), **bud(12), **legs(46, 46),
+          "tail.1": (0, -36, -32), "tail.2": (0, 0, -14), "tail.3": (0, 4, 0), "tail.4": (0, -10, 0), "tail.5": (0, -20, 0), "sprout": (0, -14, 0)},
+     {"hips": (0.002, 0.002, -0.05)}, {}),
+    (31, {"hips": (-2, -1, 3), "spine": (-6, -2, 4), "chest": (-6, -2, 6), "neck": (0, 0, -3), "head": (4, 8, -8), "upperarm.R": (0, 28, 10),
+          "forearm.R": (0, 18, 6), "hand.R": (0, 14, 4), "upperarm.L": (0, -4, -10), "forearm.L": (0, -6, -4), "hand.L": (0, 8, 0), **bud(-16),
+          **legs(40, 40, "L", 72), "shin.R": (72, 0, 0), "foot.R": (-32, 0, 0),
+          "tail.1": (0, -14, -8), "tail.2": (0, -8, 6), "tail.3": (0, -16, 0), "tail.4": (0, -22, 0), "tail.5": (0, -28, 0), "sprout": (0, 16, 0)},
+     {"hips": (0, 0.002, 0.044)}, {}),
+    (35, {"hips": (2, 0, -2), "spine": (7, 1, -3), "chest": (6, 1, -4), "neck": (0, 0, 1), "head": (-5, -5, 4), "upperarm.R": (0, -7, 5),
+          "forearm.R": (0, -7, 3), "hand.R": (0, -9, 0), "upperarm.L": (0, 15, 3), "forearm.L": (0, 13, 0), "hand.L": (0, 15, 0), **bud(12),
+          **legs(36, 36, tilt=2),
+          "tail.1": (0, -4, 9), "tail.2": (0, 5, -3), "tail.3": (0, 12, 0), "tail.4": (0, 17, 0), "tail.5": (0, 22, 0), "sprout": (0, -14, 0)},
+     {"hips": (0, 0, -0.042)}, {}),
+    (39, {"hips": (-1, 0, 1), "spine": (-3, -1, 1), "chest": (-3, -1, 2), "head": (3, 4, -2), "upperarm.R": (0, 9, 0), "forearm.R": (0, 10, 0),
+          "hand.R": (0, 13, 0), "upperarm.L": (0, 2, 4), "forearm.L": (0, -2, 0), "hand.L": (0, -4, 0), **bud(-8), **legs(6, 6),
+          "tail.1": (0, -3, -4),
+          "tail.3": (0, -9, 0), "tail.4": (0, -13, 0), "tail.5": (0, -17, 0), "sprout": (0, 11, 0)}, {"hips": (0, 0, -0.003)}, {}),
     (44, {}, {}, {}),
 ]
-LOOSE = {"lock.1": (2, -0.35, -0.3), "lock.2": (4, -0.55, -0.5)}  # the hanging vines trail the chest: frames late, shares of its lean and turn
+# the hanging vines trail the chest (the head in a knock): frames late, shares of its lean and turn
+LOOSE = {"lock.1": (2, -0.5, -0.45), "lock.2": (5, -0.8, -0.75)}
+
+
+def scaled_start(keys: list, share: float) -> list:
+    """The keys with the second one, the wind-up or the knock, at a `share` of its size; its legs stay, or a step would not clear the ground."""
+    frame, rot, loc, scale = keys[1]
+    rot = {bone: turn if bone.startswith(("thigh", "shin", "foot")) else tuple(share * x for x in turn) for bone, turn in rot.items()}
+    return [keys[0], (frame, rot, loc, scale), *keys[2:]]
 
 
 def attack_pose(t: float) -> tuple:
     frame = t * ATTACK_FRAMES
-    rot, loc, scale = k.keyed(ATTACK_KEYS, frame)
-    return k.follow(rot, ATTACK_KEYS, frame, "chest", LOOSE), {**loc, **face(mouth="laugh" if 16 <= frame <= 30 else "smile")}, scale
+    keys = scaled_start(ATTACK_KEYS, WOUND["attack"])
+    rot, loc, scale = k.keyed(keys, frame)
+    return k.follow(curled(rot), keys, frame, "chest", LOOSE), {**loc, **face(mouth="laugh" if 4 <= frame <= 34 else "smile")}, scale
 
 
 HIT_FRAMES = 27
-HIT_KEYS = [  # knocked back off balance with its eyes squeezed shut, arms and leaves thrown forward; it catches itself, shakes it off
+HIT_KEYS = [  # an "oof": knocked right back off balance, it staggers a step, eyes screwed up, its arms flung back and low; it bounces off its
+    # own spring, folds over, steps up again and shakes its head clear, everything loose flying after. Its first key is large:
+    # scaled_start() turns it down (WOUND)
     (0, {}, {}, {}),
-    (3, {"hips": (-6, 0, 4), "spine": (-18, 4, 10), "chest": (-15, 3, 6), "neck": (-4, 0, 0), "head": (20, -9, -10), "upperarm.L": (0, 16, -26),
-         "upperarm.R": (0, -14, 24), "forearm.L": (0, 10, -14), "forearm.R": (0, -10, 14), "hand.L": (0, 12, -16), "hand.R": (0, -12, 16), **shut(16),
-         "tail.1": (0, 0, 6), "tail.2": (0, 10, 6), "tail.3": (0, 16, 0), "tail.4": (0, 20, 0), "tail.5": (0, 24, 0), "sprout": (0, 22, 0), **legs(34, 34)},
-     {"hips": (0, 0.036, -0.03)}, {"spine": 0.94}),
-    (7, {"hips": (-3, 0, 2), "spine": (-9, 2, 5), "chest": (-7, 1, 3), "neck": (-2, 0, 0), "head": (2, 6, 5), "upperarm.L": (0, -18, 10),
-         "upperarm.R": (0, 20, -12), "forearm.L": (0, -12, 6), "forearm.R": (0, 12, -6), "hand.L": (0, -14, 8), "hand.R": (0, 14, -8), **shut(-12),
-         "tail.2": (0, -4, 0), "tail.3": (0, -8, 0), "tail.4": (0, -12, 0), "tail.5": (0, -14, 0), "sprout": (0, -10, 0), **legs(26, 26)},
-     {"hips": (0, 0.026, -0.018)}, {"spine": 1.02}),
-    (13, {"spine": (6, -1, -3), "chest": (5, 0, -2), "neck": (3, 0, 0), "head": (7, -4, -5), "upperarm.L": (0, 9, 5), "upperarm.R": (0, -9, -5),
-          "hand.L": (0, 10, 0), "hand.R": (0, -10, 0), **shut(7), "tail.3": (0, 5, 0), "tail.4": (0, 7, 0), "tail.5": (0, 8, 0), "sprout": (0, 7, 0), **legs(14, 14)},
-     {"hips": (0, 0.004, -0.012)}, {"spine": 0.985}),
-    (17, {"spine": (0, 1, 1), "head": (-1, 6, 7), "upperarm.L": (0, -3, 0), "upperarm.R": (0, 3, 0), **shut(-4), **legs(5, 5)}, {"hips": (0, 0.001, -0.003)}, {}),
-    (21, {"head": (0, -3, -4), "tail.4": (0, -2, 0), "tail.5": (0, -3, 0), **shut(2)}, {"hips": (0, 0, -0.001)}, {}),
+    (4, {"hips": (-10, 0, 6), "spine": (-26, 6, 14), "chest": (-22, 5, 9), "neck": (-6, 0, 0), "head": (24, -14, -15), "upperarm.L": (0, 10, 16),
+         "upperarm.R": (0, 8, -22), "forearm.L": (0, -10, 14), "forearm.R": (0, 14, -16), "hand.L": (0, -24, 12), "hand.R": (0, 26, -14), **bud(-26),
+         "tail.1": (0, -8, 6), "tail.2": (0, 6, 6), "tail.3": (0, 16, 0), "tail.4": (0, 24, 0), "tail.5": (0, 32, 0), "sprout": (0, 32, 0),
+         **legs(20, 38, "R", 88)}, {"hips": (0.006, 0.034, -0.004)}, {}),
+    (7, {"hips": (-6, 0, 4), "spine": (-14, 3, 8), "chest": (-10, 3, 5), "neck": (-2, 0, 0), "head": (14, -6, -6), "upperarm.L": (0, 4, 12),
+         "upperarm.R": (0, 4, -14), "forearm.L": (0, -8, 8), "forearm.R": (0, 10, -10), "hand.L": (0, -18, 8), "hand.R": (0, 20, -8), **bud(-10),
+         "tail.1": (0, -12, 2), "tail.2": (0, 0, 2), "tail.3": (0, 4, 0), "tail.4": (0, 8, 0), "tail.5": (0, 14, 0), "sprout": (0, 10, 0),
+         **legs(30, 14, "R", 46)}, {"hips": (0, 0.052, -0.034)}, {}),
+    (11, {"hips": (2, 0, 0), "spine": (7, 0, -2), "chest": (6, 0, 0), "neck": (1, 0, 0), "head": (-3, 6, 4), "upperarm.L": (0, 16, 8),
+          "upperarm.R": (0, -6, 6), "forearm.L": (0, 14, 6), "forearm.R": (0, -7, 4), "hand.L": (0, 18, 8), "hand.R": (0, -10, 0), **bud(14),
+          "tail.1": (0, -10, 0), "tail.2": (0, -8, 0), "tail.3": (0, -14, 0), "tail.4": (0, -20, 0), "tail.5": (0, -24, 0), "sprout": (0, -20, 0),
+          **legs(36, 18, "R", 58)}, {"hips": (0, 0.036, -0.044)}, {}),
+    (14, {"hips": (1, 0, 0), "spine": (6, 2, 3), "chest": (4, 2, 4), "neck": (0, 0, 8), "head": (-3, 6, 18), "upperarm.L": (0, 12, 8),
+          "upperarm.R": (0, -10, -4),
+          "hand.L": (0, 14, 0), "hand.R": (0, -14, 0), **bud(-10), "tail.1": (0, -4, 6), "tail.3": (0, 8, 0), "tail.4": (0, 12, 0),
+          "tail.5": (0, 15, 0),
+          "sprout": (0, 16, 0), **legs(16, 52, "R", 112)}, {"hips": (0.006, 0.01, -0.004)}, {}),
+    (17, {"spine": (5, -2, -4), "chest": (4, -2, -6), "neck": (0, 0, -8), "head": (0, -7, -20), "upperarm.L": (0, -12, -6), "upperarm.R": (0, 14, 6),
+          "hand.L": (0, -15, 0), "hand.R": (0, 15, 0), **bud(8), "tail.1": (0, -2, -6), "tail.3": (0, -9, 0), "tail.4": (0, -13, 0),
+          "tail.5": (0, -17, 0),
+          "sprout": (0, -16, 0), **legs(26, 26)}, {"hips": (0, 0, -0.026)}, {}),
+    (20, {"spine": (0, 2, 3), "chest": (0, 2, 4), "neck": (0, 0, 6), "head": (0, 5, 16), "upperarm.L": (0, 10, 3), "upperarm.R": (0, -10, -3),
+          "forearm.L": (0, 7, 0), "forearm.R": (0, -7, 0), "hand.L": (0, 13, 0), "hand.R": (0, -13, 0), **bud(-8), "tail.1": (0, 0, 4),
+          "tail.3": (0, 8, 0), "tail.4": (0, 12, 0), "tail.5": (0, 16, 0), "sprout": (0, 14, 0), **legs(8, 8)}, {"hips": (0, 0, -0.005)}, {}),
+    (23, {"spine": (3, -2, -2), "chest": (3, -2, -3), "neck": (0, 0, -4), "head": (-3, -5, -12), "upperarm.L": (0, -4, -8), "upperarm.R": (0, 11, 0),
+          "hand.L": (0, -8, -4), "hand.R": (0, 15, 0), "tail.3": (0, -10, 0), "tail.4": (0, -15, 0), "tail.5": (0, -20, 0),
+          "sprout": (0, -16, 0), **bud(6), **legs(10, 10)}, {"hips": (0, 0, -0.008)}, {}),
     (27, {}, {}, {}),
 ]
 
 
 def hit_pose(t: float) -> tuple:
     frame = t * HIT_FRAMES
-    rot, loc, scale = k.keyed(HIT_KEYS, frame)
-    return k.follow(rot, HIT_KEYS, frame, "chest", LOOSE), {**loc, **face(shut=1 <= frame <= 13, mouth="oh" if 1 <= frame <= 17 else "smile")}, scale
+    keys = scaled_start(HIT_KEYS, WOUND["hit"])
+    rot, loc, scale = k.keyed(keys, frame)
+    return k.follow(curled(rot), keys, frame, "head", LOOSE), {**loc, **face(shut=1 <= frame <= 14, mouth="oh" if 1 <= frame <= 21 else "smile",
+                                                                             share=ahead(frame))}, scale
 
 
 WALK_FRAMES = 22
 
 
 def walk_pose(t: float) -> tuple:
-    """An acrobat's bouncy step: up on each foot, arms out for balance and tipping with the stride, the hanging vines
-    and the tail curl bobbing after every step."""
-    rot, loc, scale = k.biped_walk(t, swing=30, fold=66, bob=0.02, sink=0.026, arm_swing=0, sway=0.02, tail=TAILS, tail_swing=0)
+    """A happy march, leaning well into it: up on each foot and squashed as it lands, arms swept back and pumping, the hair, the
+    leaves and the curly tail streaming behind and bobbing two or three frames after every step."""
+    rot, loc, scale = k.biped_walk(t, swing=54, fold=124, bob=0.03, sink=0.022, sway=0.028)
     w = 2 * math.pi * t
     s, c = math.sin(w), math.cos(w)
-    rot["hips"], rot["spine"] = (2, 6 * c, 9 * s), (2, -3 * c, -4 * s)  # rolling over the foot it stands on
-    scale = {"spine": 1.0 + 0.02 * math.cos(2 * w - 0.3)}  # squashed as a foot lands, stretched as it passes
-    rot["chest"] = (3 + 2 * math.cos(2 * w - 0.4), -5 * c, -9 * s)
-    rot["neck"] = (3 * math.cos(2 * w - 0.8), 0, 2 * s)
-    rot["head"] = (-3 * math.cos(2 * w - 1.2), 3 * math.cos(w - 0.6), 4 * s)
-    rot["lock.1"], rot["lock.2"] = (6 * math.cos(2 * w - 2.0), 4 * math.cos(w - 1.2), 0), (9 * math.cos(2 * w - 2.7), 5 * math.cos(w - 1.8), 0)
+    give = 13 * (1 - math.cos(2 * w)) / 2  # both knees give as a foot lands
+    for side in "LR":
+        for bone, turn in (("thigh", -give), ("shin", 2 * give), ("foot", -give)):
+            rot[f"{bone}.{side}"] = (rot[f"{bone}.{side}"][0] + turn, 0, 0)
+        knee = rot[f"thigh.{side}"]
+        rot[f"thigh.{side}"] = (knee[0] - 14 * max(0.0, c if side == "L" else -c) ** 2, 0, 0)  # its legs are short: the knee comes right up
+    rot["hips"], rot["spine"] = (4, 7 * c, 11 * s), (9 + 3 * math.cos(2 * w), -4 * c, -6 * s)  # rolling over the foot it stands on
+    rot["chest"] = (8 + 3 * math.cos(2 * w - 0.4), -6 * c, -13 * s)
+    rot["neck"] = (-6 + 4 * math.cos(2 * w - 0.8), 0, 3 * s)
+    rot["head"] = (-10 - 4 * math.cos(2 * w - 1.2), 4 * math.cos(w - 0.6), 6 * s)
+    rot["lock.1"], rot["lock.2"] = (
+        (7 + 9 * math.cos(2 * w - 1.7), 5 * math.cos(w - 1.0), 0), (9 + 13 * math.cos(2 * w - 2.4), 7 * math.cos(w - 1.6), 0))
     for side, sign in (("L", 1), ("R", -1)):
         bounce = math.cos(2 * w - 1.0)
-        rot[f"upperarm.{side}"] = (0, -sign * (4 * bounce) + 7 * c, 15 * s)
-        rot[f"forearm.{side}"] = (0, -sign * 7 * math.cos(2 * w - 1.6), 8 * math.sin(w - 0.5))
-        rot[f"hand.{side}"] = (0, -sign * 9 * math.cos(2 * w - 2.2), 10 * math.sin(w - 0.9))
-        rot[f"fan.{side}.a"], rot[f"fan.{side}.b"] = (6 * math.cos(2 * w - 2.8), 0, 0), (-6 * math.cos(2 * w - 2.8), 0, 0)
+        rot[f"upperarm.{side}"] = (0, -sign * (6 * bounce) + 9 * c + (6 if side == "L" else 0), sign * (16 if side == "L" else 26) + 26 * s)
+        rot[f"forearm.{side}"] = (0, -sign * 10 * math.cos(2 * w - 1.6), sign * 10 + 14 * math.sin(w - 0.5))
+        rot[f"hand.{side}"] = (0, -sign * 13 * math.cos(2 * w - 2.2), sign * 12 + 16 * math.sin(w - 0.9))
+        rot[f"fan.{side}.a"], rot[f"fan.{side}.b"] = (8 * math.cos(2 * w - 2.8), 0, 0), (-8 * math.cos(2 * w - 2.8), 0, 0)
     for i, bone in enumerate(TAILS, start=1):
-        rot[bone] = (0, (1.2 + 1.1 * i) * math.cos(2 * w - 0.9 - 0.5 * i) - 1.0, -8 * math.sin(w - 0.5 - 0.45 * i) if i < 4 else 0)
-    rot["sprout"] = (0, 9 * math.cos(2 * w - 2.0), 0)
-    return rot, loc, scale
+        rot[bone] = (0, (2.0 + 1.8 * i) * math.cos(2 * w - 0.9 - 0.5 * i) - (6.0 if i == 1 else 1.0),
+                     (8.0 if i == 1 else 4.0 if i == 2 else 0.0) - 16 * math.sin(w - 0.5 - 0.45 * i) * (i < 4))
+    rot["sprout"] = (0, 14 * math.cos(2 * w - 2.0), 0)
+    return curled(rot), loc, scale
+
+
+# How long its body is drawn, a share: (frame, share), smoothed between; it grows as much slimmer or fatter, so it keeps its volume.
+SQUASH = {
+    "attack": [(0, 1.0), (4, 0.84), (7, 1.06), (9, 1.13), (13, 0.94), (19, 0.87), (22, 1.12), (27, 0.86), (31, 1.1), (35, 0.9), (39, 1.04),
+               (44, 1.0)],
+    "hit": [(0, 1.0), (4, 1.1), (7, 0.86), (11, 0.9), (14, 1.08), (17, 0.93), (20, 1.04), (23, 0.98), (27, 1.0)]}
+
+
+def drawn(clip: str, frame: float) -> float:
+    """The length of its body at a frame of a clip, a share of its length at rest."""
+    if clip == "idle":  # its breath
+        return 1.0 + 0.032 * math.sin(4 * math.pi * frame / IDLE_FRAMES - 0.4)
+    if clip == "walk":  # flat as a foot lands, tall as it passes
+        return 1.0 + 0.07 * math.cos(4 * math.pi * frame / WALK_FRAMES - 0.4)
+    return k.spline([(f, {}, {}, {"spine": x}) for f, x in SQUASH[clip]], frame, "spine", 2)
+
+
+def squash(rig) -> None:
+    """Draws the body out and squashes it along its spine in every move, its volume kept (the kit's scale is the same all round)."""
+    spine, active = rig.pose.bones["spine"], rig.animation_data.action
+    for clip in ("idle", "attack", "hit", "walk"):
+        rig.animation_data.action = bpy.data.actions[clip]
+        for frame in range(int(bpy.data.actions[clip].frame_range[1]) + 1):
+            long = drawn(clip, frame)
+            wide = long ** -0.5
+            spine.scale = (wide, long, wide)
+            spine.keyframe_insert("scale", frame=frame, group=spine.name)
+    rig.animation_data.action = active
 
 
 CLEAR = 0.012  # metres the tail keeps over the ground
@@ -638,10 +849,32 @@ def knees_forward(rig, names: list) -> None:
     scene.frame_set(0)
 
 
+def ride(rig: bpy.types.Object, name: str) -> float:
+    """Its body rides over the leg it stands on: in the looping clip `name` the hips come down by as much as the lower one of its feet is
+    still off the ground, so on every frame one of them stands. Gives back the most they came down (m)."""
+    scene, hips = bpy.context.scene, rig.pose.bones["hips"]
+    active, act = rig.animation_data.action, bpy.data.actions[name]
+    rig.animation_data.action = act
+    most = 0.0
+    for f in range(int(act.frame_range[1]) + 1):
+        scene.frame_set(f)
+        feet = [rig.pose.bones[foot] for _, _, foot in LEGS]
+        gap = min(foot.head.z - foot.bone.head_local.z for foot in feet)
+        if gap > 0.0:
+            hips.location += hips.bone.matrix_local.to_3x3().inverted() @ Vector((0.0, 0.0, -gap))
+            hips.keyframe_insert("location", frame=f, group="hips")
+            most = max(most, gap)
+    rig.animation_data.action = active
+    scene.frame_set(0)
+    return most
+
+
 def clips(rig, body, tail: list) -> None:
     k.build_clips(rig, idle_pose, k.sampled(attack_pose, ATTACK_FRAMES), idle_frames=IDLE_FRAMES, idle_step=1,
                   extra={"hit": k.sampled(hit_pose, HIT_FRAMES), "walk": k.sampled(walk_pose, WALK_FRAMES, loop=True)})
+    squash(rig)
     print("planted feet, out of reach (m):", k.plant_feet(rig, ["attack", "hit", "idle"], LEGS, GROUND, FLOOR, release=5))
+    print("the walk rides lower by up to (m):", round(ride(rig, "walk"), 4))
     print("feet raised to the ground (m):", k.lift_feet(rig, ["walk", "attack", "hit", "idle"], LEGS, FLOOR))
     print("soles raised to the ground (m):", k.ground_soles(rig, body, ["walk", "attack", "hit", "idle"], LEGS))
     knees_forward(rig, ["walk", "attack", "hit", "idle"])
@@ -652,19 +885,17 @@ def main() -> None:
     a = k.args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats = k.materials(PALETTE)
-    body = k.soft_body("Vinelet", shape.body_blobs(), VOXEL, TRI_BUDGET_BODY, relax=RELAX)
+    body = k.soft_body("Vinelet", shape.body_blobs(), VOXEL, TRI_BUDGET_BODY, relax=RELAX, shape=sockets)
     print("folds ironed out:", k.iron_folds(body))
-    for s in (1, -1):
-        k.eye_rest(body, shape.HEAD, shape.sx(shape.EYE_OUT, s), shape.EYE_SIZE)
     pieces = shape.pieces(body, mats)
     names, rides = [ob.name for ob in pieces], [ob["ride"] for ob in pieces]
     counts = {n: sum(len(p.vertices) - 2 for p in ob.data.polygons) for n, ob in zip(names, pieces)}
     print("triangles: soft body", sum(len(p.vertices) - 2 for p in body.data.polygons), "pieces", sum(counts.values()), counts)
     join_pieces(body, pieces)
-    ends = {"locks": (0.3, 0.001), "lock wood": (0.3, 0.001), "skin": (0.2, 0.3)}
+    ends = {"locks": (0.3, 0.001), "skin": (0.2, 0.3)}
     of = [rides[d.value - 1] if d.value else "" for d in body.data.attributes[PIECE].data]
     paint_by_kind(body, {i: ends[ride] for i, ride in enumerate(of) if ride in ends})
-    k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=0.39, ao=0.7, top=0.12)
+    k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=0.55, ao=0.7, top=0.28, rich=0.35)
     pieces = split_pieces(body, names)
     faces = build_face(body, mats)
     rig = k.build_rig("Vinelet", SPECS)
@@ -672,6 +903,7 @@ def main() -> None:
     k.merge_groups(body, {**{b: "hips" for b in TAILS + ["sprout"]}, "lock.1": "head", "lock.2": "head",
                           **{f"fan.{s}.{n}": f"hand.{s}" for s in "LR" for n in "ab"},
                           **{bone: "head" for bone in HIDE}})
+    free_arms(body)
     k.attach_parts(body, faces)
     weigh(body, pieces, rides)
     for ob in [body] + pieces:

@@ -59,7 +59,11 @@ func goal_follows_flags(book: StoryBook) -> void:
 	flags.append("crests_shone")
 	check(book.goal(asker(flags)).contains("home"), "then home to Rowan (%s)" % book.goal(asker(flags)))
 	flags.append("game_complete")
-	check(book.goal(asker(flags)) == "Finish your Titan-dex!", "after the ending: finish the Titan-dex")
+	check(book.goal(asker(flags)).contains("star gate"), "after the ending: the star gate (%s)" % book.goal(asker(flags)))
+	flags.append("hollow_found")
+	check(book.goal(asker(flags)).contains("lanterns"), "through it: the lanterns of Lantern Hollow (%s)" % book.goal(asker(flags)))
+	flags.append("hollow_lit")
+	check(book.goal(asker(flags)) == "Finish your Titan-dex!", "then: finish the Titan-dex")
 
 
 func lines_follow_flags(book: StoryBook) -> void:

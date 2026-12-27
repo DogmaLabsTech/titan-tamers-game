@@ -10,6 +10,12 @@ FOLDER = pathlib.Path(__file__).resolve().parents[2] / "data" / "story"
 # The places in order (GamePlaces.ORDER), the badge each one's gym gives, and what opens its road.
 PLACES = {"hearthfield": "first", "shellport": "tide", "cinder-hollow": "ember", "galecrest": "gale", "starfall-summit": "star"}
 ROADS = dict(zip(list(PLACES)[1:], list(PLACES.values())))
+# The places behind the star gates (GamePlaces.BEYOND): where the gate stands, the flag that opens it, and the flag that
+# finding every light in there sets (its guardian's, assets/story/places/<id>/place.gd).
+BEYOND = {"lantern-hollow": ("hearthfield", "game_complete", "hollow_lit")}
+# The chapter that ends the story. What comes after it only starts once it is done, so it is walked on its own
+# (AfterTheEnding): both together would be thirty times as many states and tell nothing more.
+ENDING = 5
 # A gift that must be won first: the flag of its event, and the trainer to beat. Every other gift is owed to everyone.
 WON_BY = {"juno_team": "juno_5"}
 
@@ -17,10 +23,13 @@ WON_BY = {"juno_team": "juno_5"}
 class Book:
     """The chapters in one, with every condition as two sets of bits: those that must be on, and those that must be off."""
 
-    def __init__(self, folder: pathlib.Path = FOLDER) -> None:
+    def __init__(self, folder: pathlib.Path = FOLDER, last: int = 99) -> None:
         self.people, self.events, self.steps, self.triggers = {}, {}, [], []
+        self.goes_beyond = last > ENDING
         chapters = sorted(folder.glob("chapter*.json"), key=lambda path: int(path.stem[len("chapter"):]))
         for path in chapters:
+            if int(path.stem[len("chapter"):]) > last:
+                continue
             data = json.loads(path.read_text(encoding="utf-8"))
             self.people.update(data["people"])
             self.events.update(data["events"])
@@ -31,12 +40,14 @@ class Book:
         self.by_hook: dict[str, list] = {}
         for trigger in self.triggers:
             self.by_hook.setdefault(trigger["on"], []).append((*self.meets(trigger), trigger["do"]))
-        self.talks: dict[str, list] = {place: [] for place in PLACES}
+        self.talks: dict[str, list] = {place: [] for place in [*PLACES, *BEYOND]}
         for person in self.people.values():
             lines = [(*self.meets(line), line.get("then", "")) for line in person.get("lines", [])]
             if any(then for _, _, then in lines):
                 self.talks[person.get("area", "hearthfield")].append(lines)
         self.roads = {place: self.bit("road_" + place) | self.bit("badge:" + badge) for place, badge in ROADS.items()}
+        for _, opens, lit in BEYOND.values():
+            self.bit(opens), self.bit(lit)
         # Flags that nothing asks for tell no two games apart: they are left out.
         self.sets = {id: [f for f in e.get("set", []) if f in self.names or f in self.gift_flags()] for id, e in self.events.items()}
 
@@ -67,15 +78,17 @@ class Walk:
     def __init__(self, book: Book) -> None:
         self.book, self.bit = book, book.bit
         self.closed, self.wild = self.bit("(closed)"), self.bit("(in the wild)")
-        self.places = {place: self.bit("at:" + place) for place in PLACES}
+        self.places = {place: self.bit("at:" + place) for place in [*PLACES, *BEYOND]}
         self.anywhere = sum(self.places.values()) | self.wild
         self.given_twice: set[str] = set()
         self.run_before: dict = {}
         self.next: dict[int, set[int]] = {}
         self.before: dict[int, list[int]] = {}
 
-    def go_everywhere(self) -> None:
-        todo = [self.places["hearthfield"] | self.closed]
+    def go_everywhere(self, starts: list[int] | None = None) -> None:
+        # A new player wakes up at home (Opening.FLAG); a save from before the opening has only been closed.
+        start = self.places["hearthfield"]
+        todo = starts or [start | self.closed, start | self.bit("woke_up")]
         while todo:
             state = todo.pop()
             if state not in self.next:
@@ -90,6 +103,16 @@ class Walk:
             return self.fire("open", state & ~self.closed)
         out = {state | self.closed}
         here = next(place for place, bit in self.places.items() if state & bit)
+        if here in BEYOND:
+            return self.beyond(here, state, out)
+        out |= self.talk(here, state)
+        # Its first steps come before anything else out there: what waits for them has happened by then.
+        walked = self.fire("walk", state)
+        if walked != {state}:
+            return (out | walked) - {state}
+        for place, (home, opens, _) in BEYOND.items():
+            if here == home and state & self.bit(opens) and self.book.goes_beyond:
+                out |= self.fire("arrive:" + place, self.move(state, place))
         for place in PLACES:
             if place != here and (place not in ROADS or state & self.book.roads[place]):
                 out |= self.fire("arrive:" + place, self.move(state, place))
@@ -101,10 +124,24 @@ class Walk:
         badge = "badge:" + PLACES[here]
         won = (state | self.bit(badge)) & ~self.wild
         out |= {won | self.closed} | self.fire("fight:" + badge, won)
+        return out - {state}
+
+    def talk(self, here: str, state: int) -> set[int]:
+        """What talking to the people of this place can lead to."""
+        out: set[int] = set()
         for lines in self.book.talks[here]:
             then = next((then for on, off, then in lines if state & on == on and not state & off), "")
             if then:
                 out |= self.run(then, state)
+        return out
+
+    def beyond(self, here: str, state: int, out: set[int]) -> set[int]:
+        """Behind a star gate: talk, light the last light (saved at once), or go home through the gate."""
+        home, _, lit = BEYOND[here]
+        done = state | self.bit(lit)
+        out |= self.talk(here, state) | self.fire("arrive:" + home, self.move(state, home))
+        if done != state:
+            out |= {done | self.closed} | self.fire("flag:" + lit, done)
         return out - {state}
 
     def move(self, state: int, place: str) -> int:
@@ -188,7 +225,7 @@ class Walk:
 class StoryWalk(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.book = Book()
+        cls.book = Book(last=ENDING)
         cls.walk = Walk(cls.book)
         cls.walk.go_everywhere()
         # The states each goal line shows in; the last list: every step done.
@@ -247,6 +284,44 @@ class StoryWalk(unittest.TestCase):
                 for state in opened:
                     walk.after(state | walk.closed)
                 self.assertEqual(walk.given_twice, set(), "opening it again gives them again")
+
+
+class AfterTheEnding(unittest.TestCase):
+    """What comes after the story (the chapters past ENDING), from a finished save of before it and from the ending itself."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        before = Book(last=ENDING)
+        cls.book = Book()
+        cls.walk = Walk(cls.book)
+        cls.steps = cls.book.steps[len(before.steps):]
+        cls.events = cls.book.events.keys() - before.events.keys()
+        done = [flag for event in before.events.values() for flag in event.get("set", []) if flag in cls.book.names]
+        gifts = ["gift:" + flag for flag in before.gift_flags()]
+        badges = ["badge:" + badge for badge in PLACES.values()]
+        beaten = [name for name in cls.book.names if name.startswith("beat_")]
+        cls.done = cls.walk.bits(sorted({*done, *beaten, *gifts, *badges, "at:hearthfield", "team"}))
+        cls.walk.go_everywhere([cls.done | cls.walk.closed, *cls.walk.fire("flag:game_complete", cls.done)])
+
+    def test_it_all_happens(self) -> None:
+        idle = {name for name in self.events if name not in {event for event, _ in self.walk.run_before}}
+        self.assertGreater(len(self.events), 0)
+        self.assertEqual(idle, set(), "events that nothing leads to")
+
+    def test_every_goal_line_shows_and_goes(self) -> None:
+        first = len(self.book.steps) - len(self.steps)
+        shown = {self.walk.goal(state) for state in self.walk.next}
+        self.assertEqual(shown, set(range(first, len(self.book.steps) + 1)), "a goal line that never shows, or an old one that comes back")
+        ends = self.walk.can_reach({s for s in self.walk.next if self.walk.goal(s) == len(self.book.steps)})
+        self.assertEqual(self.walk.next.keys() - ends, set(), "the last goal line is out of reach")
+
+    def test_no_gift_is_missed_or_given_twice(self) -> None:
+        self.assertEqual(self.walk.given_twice, set(), "events that give their gift a second time")
+        for name in self.events:
+            if "give" in self.book.events[name]:
+                gift = self.book.bit("gift:" + self.book.events[name]["set"][0])
+                with self.subTest(name):
+                    self.assertEqual(self.walk.next.keys() - self.walk.can_reach({s for s in self.walk.next if s & gift}), set())
 
 
 if __name__ == "__main__":

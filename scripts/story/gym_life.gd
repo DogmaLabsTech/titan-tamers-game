@@ -328,6 +328,9 @@ func dress(place: String) -> void:
 	ramp.colors = PackedColorArray([(look["type"] as Color).lightened(0.3), Color("f2c53d"), Color("fff6dc"), fire[1]])
 	_paper.color_initial_ramp = ramp
 	_set_props(str(look["piece"]))
+	var shell: RoomShell = room.get_parent().get_node_or_null("RoomShell") as RoomShell
+	if shell != null:
+		shell.wear(look)
 	for type: String in LOOKS:
 		var emblem: Node3D = room.find_child(str(LOOKS[type]["emblem"]), true, false) as Node3D
 		if emblem != null:
@@ -486,6 +489,7 @@ func _welcome() -> void:
 			{"who": leader, "text": "First beat %s, then %s. Then it's my turn!" % names}]
 	_lean = WELCOME_LEAN
 	GymCheer.play(leader(), GymCheer.Move.WAVE, WELCOME_WAVE)
+	story.tamer.act(Tamer.WAVE)
 	await story.tell_once(lines, HELLO + gym)
 	_lean = 0.0
 

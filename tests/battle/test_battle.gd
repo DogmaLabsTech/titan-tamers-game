@@ -47,6 +47,7 @@ func a_turn_and_a_dodge() -> void:
 	b._foe_turns = 0  # a foe's first turn is always an attack
 	b.foe_turn()
 	var theirs: int = b.foe().hp()
+	b.foe_answers = 0.0
 	b.dodge(0.05)
 	check(b.mine().hp() == mine and b.foe().hp() < theirs, "a late press counters")
 	b.phase = Battle.Phase.ENEMY

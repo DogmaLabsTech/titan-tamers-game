@@ -5,8 +5,8 @@ extends ChapterKit
 ## Star Badge; then (restarted) Hackerlord on the Summit Trail, Darklord straight after him, the
 ## five crests shining, Diamondknite joining (at home: the team is full), the trip home to
 ## Hearthfield, the Island Champion talk, `game_complete` and the credits (ended by a tap); then
-## (restarted) nothing replays and nothing is given twice, the map's goal says to finish the
-## Titan-dex, Hazel's rematch is at the rematch levels and pays a champion's prize once, the
+## (restarted) nothing replays and nothing is given twice, the map's goal says to find the
+## star gate (test_star_gate.gd goes on from there), Hazel's rematch is at the rematch levels and pays a champion's prize once, the
 ## summit's rare titans come out, and the credits also end by mouse, keyboard and controller.
 
 
@@ -94,9 +94,11 @@ func the_ending() -> void:
 	await until(func() -> bool: return story().credits == null, "the credits to end by a tap")
 	said = await rest_of_talk("the after-game tip")
 	check(said.contains("Rare titans"), "a tip tells of the after-game (%s)" % said)
+	check(said.contains("The old star gate in Whisper Meadow is glowing"), "and Rowan's message of the star gate (%s)" % said)
 	await calm()
+	check(saved_flags().has("gate_told"), "said once, saved")
 	check(not screen().tamer().held and travel().area == GamePlaces.HEARTHFIELD, "the player roams Hearthfield again")
-	check(title() == "Finish your Titan-dex!", "the goal line says to finish the Titan-dex (%s)" % title())
+	check(title().contains("star gate"), "the goal line leads to the star gate (%s)" % title())
 
 
 func after_the_ending() -> void:
@@ -121,7 +123,7 @@ func the_map_goal() -> void:
 	await tap(menu.main_button("Map"))
 	await steps(2)
 	var map: PauseMap = menu.stack[-1] as PauseMap if not menu.stack.is_empty() else null
-	check(map != null and map.goal_label.text.contains("Titan-dex"), "the map shows the story's goal (%s)" % (map.goal_label.text if map != null else ""))
+	check(map != null and map.goal_label.text.contains("star gate"), "the map shows the story's goal (%s)" % (map.goal_label.text if map != null else ""))
 	await press_key(KEY_ESCAPE)
 	await press_key(KEY_ESCAPE)
 	await steps(3)

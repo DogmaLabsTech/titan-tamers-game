@@ -12,12 +12,12 @@ const PACE_SAMPLES: int = 24
 const STEP_BOB: float = 0.07
 const STEPS: float = 3.0
 ## The patch under the feet: how much wider than the body, a flat stand-in's and the smallest width (shares of the
-## height), and how high it floats (m).
+## height), and how high it lies over the ground (m): under the soles. At 5 cm it lies over a titan's toes and dyes them purple.
 const CONTACT_SHADER: String = "res://assets/titans/look/look_contact.gdshader"
 const CONTACT_WIDER: float = 1.8
 const CONTACT_PICTURE: float = 0.7
 const CONTACT_LEAST: float = 0.5
-const CONTACT_LIFT: float = 0.05
+const CONTACT_LIFT: float = 0.012
 ## The widest patch (m), whatever the tail and wings reach: about a fight's pad.
 const CONTACT_MOST: float = 2.6
 ## Over the ground by this much (m), a leaping body has no patch left under it.
@@ -60,13 +60,18 @@ const CUT_TIME: float = 0.16
 ## While it waits it stands a little open to the camera (radians at most), so its face shows; how fast it turns (a share a
 ## second). The camera stands towards the stage's +z.
 const OPEN: float = 0.55
+## Titans whose two halves are not alike stand more open, so both are seen.
+const TWO_SIDED: Dictionary[String, float] = {"sizzlet": 1.2}
 const OPEN_FOLLOW: float = 3.0
-## A fighter's patch lies this far over its spot (m), under its soles: the spot is flat, the wild's land is not (CONTACT_LIFT).
+## A fighter's patch lies this far over its spot (m), under its soles, as a wild one's does (CONTACT_LIFT).
 const FIGHTER_LIFT: float = 0.012
 ## A model that reaches under its own ground is set on it, by this much at most (m): one that hangs lower hovers when it moves.
 const MOST_RAISE: float = 0.03
 ## These sit on the ground with a round underside: so much deeper (m), or they seem to float on its lowest point.
 const SETTLES: Dictionary[String, float] = {"tsunamaw": 0.05}
+## Titans whose arms or tail reach so far that, standing on our side, they would be cut off at the edge of an iPad's screen:
+## [their share of the height their stage gives them, how far (m) the fight's own view moves aside for them there].
+const FAR_REACHING: Dictionary[String, Array] = {"abyssa": [0.9, 0.45], "thornbeast": [1.0, 0.15]}
 ## How fast a waiting fighter's feet tell how high they stand (a share a second).
 const REST_FOLLOW: float = 1.5
 
@@ -89,6 +94,8 @@ var ground_y: float = NAN:
 ## A fighter's own copies of the toon materials, which take no cast shadow (LookToon shares one per model material
 ## with the same titan walking in the wild).
 static var _fighter_looks: Dictionary[ShaderMaterial, ShaderMaterial] = {}
+## A toon look -> its copy in full light (in_full_light).
+static var _lit_looks: Dictionary[ShaderMaterial, ShaderMaterial] = {}
 var _step_clock: float = 0.0
 ## The flat stand-in's resting height: its middle (upright, turning only round its up), or its feet
 ## after face_camera().
@@ -101,6 +108,7 @@ var body: Node3D
 var _body_rest: Transform3D
 var _metre: float = 1.0
 var _open: float = 0.0
+var _most_open: float = OPEN
 ## How high its hop has it now (the model's own units), and the model as it stands at its full size.
 var _up: float = 0.0
 var _full_size: Transform3D
@@ -141,19 +149,26 @@ static func make(species: GameTitans.Titan, tall: float, from_behind: bool = fal
 	var figure := TitanFigure.new()
 	figure.name = "Titan"
 	figure.height = tall
+	figure._most_open = TWO_SIDED.get(species.id, OPEN)
 	if TitanModel.has_model(species.id):
-		figure._add_model(species.id)
+		figure._add_model(species.id, species.dark)
+		if species.dark:
+			figure.add_child(DustCloud.make(tall, figure._spread))
 	else:
 		figure._add_picture(species.cutout_back if from_behind and not species.cutout_back.is_empty() else species.cutout)
+		if species.dark and figure.picture != null:
+			figure.picture.modulate = NightDust.PICTURE[2]
 	return figure
 
 
-func _add_model(id: String) -> void:
+func _add_model(id: String, dark: bool = false) -> void:
 	model = TitanModel.new()
 	add_child(model)
 	if model.load_titan(id) != OK:
 		return
 	LookToon.apply(model)
+	if dark:
+		NightDust.put_on(model)
 	var box := AABB()
 	var first: bool = true
 	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
@@ -173,6 +188,16 @@ func _add_model(id: String) -> void:
 		_spread = Vector2(box.size.x, box.size.z) * model.scale.x
 		# On its soles: a model that reaches a little under its own ground would stand in the stone up to its toes.
 		model.position.y = clampf(-box.position.y * model.scale.y, 0.0, MOST_RAISE)
+
+
+## How far its body reaches from its middle as it stands (m): to its sides or to its front and back, whichever is more.
+func reach() -> float:
+	return maxf(_spread.x, _spread.y) * 0.5 if _spread != Vector2.ZERO else height * CONTACT_PICTURE * 0.5
+
+
+## True for a long body (four legs and a tail): seen from the front it hides its other half.
+func is_long() -> bool:
+	return _spread.y > _spread.x * 1.15
 
 
 func _add_picture(path: String) -> void:
@@ -338,7 +363,7 @@ func _live(delta: float) -> void:
 	# Open to the camera while it waits: the more its back is to it, the more.
 	var side: Vector3 = basis.inverse() * Vector3.BACK
 	var away: float = atan2(side.x, side.z)
-	var open: float = signf(away) * OPEN * smoothstep(PI * 0.2, PI * 0.72, absf(away)) if waiting else 0.0
+	var open: float = signf(away) * _most_open * smoothstep(PI * 0.2, PI * 0.72, absf(away)) if waiting else 0.0
 	_open = lerpf(_open, open, 1.0 - exp(-OPEN_FOLLOW * delta))
 	# The breath: from the feet up, so they stay where they are.
 	var breath: float = sin(_life_clock * TAU / lerpf(BREATH_TIME.x, BREATH_TIME.y, weary)) * lerpf(BREATH.x, BREATH.y, weary)
@@ -468,6 +493,8 @@ func _look_about(waiting: bool) -> void:
 			gaze.nod += ease * 0.6 + ease * 0.13 * sin(u * 40.0)
 		"tilt":
 			gaze.tilt = ease * 0.45
+	gaze.nod = minf(gaze.nod, TitanGaze.ALL_HEAD.get(model.titan_id, INF))
+	gaze.tilt = minf(gaze.tilt, TitanGaze.ALL_HEAD.get(model.titan_id, INF))
 	gaze.share = 1.0 if waiting else 0.0
 	gaze.open = _open
 	gaze.shake = 0.0
@@ -512,12 +539,33 @@ static func _fighter_look(toon: ShaderMaterial) -> ShaderMaterial:
 	return _fighter_looks[toon]
 
 
+## Gives a toon-shaded model looks in full light, whatever the hour out in the town: DayCycle writes that on the looks all of the
+## same model share. One copy each, kept, for every model that asks.
+static func in_full_light(of: Node) -> void:
+	for found: Node in of.find_children("*", "MeshInstance3D", true, false):
+		var mesh := found as MeshInstance3D
+		for i: int in mesh.get_surface_override_material_count():
+			var look := mesh.get_surface_override_material(i) as ShaderMaterial
+			if look == null or look.shader == null or not look.shader.resource_path in DayCycle.BACK_SHADERS:
+				continue
+			if not _lit_looks.has(look):
+				var own := look.duplicate() as ShaderMaterial
+				own.set_shader_parameter(&"shade_light", Vector3.ONE)
+				own.set_shader_parameter(&"back_light", Vector3.ZERO)
+				_lit_looks[look] = own
+			mesh.set_surface_override_material(i, _lit_looks[look])
+
+
 ## Lights a fighter for a night fight: its own copies of its looks, their shade and the light from behind it `shade` and
 ## `back` (DayCycle's shade_light and back_light), and their colours `share` of a day's.
 func night_light(shade: Vector3, back: Vector3, share: Color) -> void:
-	if model == null:
-		return
-	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
+	if model != null:
+		light_at_night(model, shade, back, share)
+
+
+## The same for any toon-shaded model in the fight (the kid's too).
+static func light_at_night(of: Node, shade: Vector3, back: Vector3, share: Color) -> void:
+	for found: Node in of.find_children("*", "MeshInstance3D", true, false):
 		var mesh := found as MeshInstance3D
 		for i: int in mesh.get_surface_override_material_count():
 			var look := mesh.get_surface_override_material(i) as ShaderMaterial

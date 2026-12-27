@@ -1,14 +1,19 @@
 class_name LookToon
 extends RefCounted
 ## The style's character shading (docs/art-style.md, "Toon shading"): puts the toon shader
-## (assets/titans/look/look_toon.gdshader) on every person and titan model, keeping each one's
+## (assets/titans/look/look_toon.gdshader; a titan's own model gets TITAN_SHADER) on every person and titan model, keeping each one's
 ## painted texture, normal map, vertex colours and glow. Two soft tones with a warm shade, a warm
 ## blush on the light-to-shade edge and a thin rim. The look test calls apply() on the tamer and the
 ## titan; Story Mode, the fights, the dex and the menu call it on their models the same way.
 ## Materials that are see-through (glass, a crystal) or two-sided keep their own material.
 
 const SHADER: String = "res://assets/titans/look/look_toon.gdshader"
-## Where the titans' models are; the style's own props and the block-outs lie in folders under it.
+## The same shading with the titan's side of it (look_titan.gdshaderinc), for a titan's own model.
+const TITAN_SHADER: String = "res://assets/titans/look/look_toon_titan.gdshader"
+## A titan's fire (fire_kit.py: FIRE, the start of its material's name): cut out and coloured by moving noise.
+const FLAME_SHADER: String = "res://assets/titans/look/look_toon_flame.gdshader"
+const FIRE: String = "M_BurningFire"
+## Where the titans' models are; the style's own props and the look test's block-outs lie in folders under it.
 const TITANS: String = "res://assets/titans/"
 ## The kit's painted eyes and flames (titan_kit.py: EYE_MATERIAL, EYE_STILL_MATERIAL, FLAME_MATERIAL), and
 ## the parts of the eyes built from separate layers.
@@ -18,18 +23,25 @@ const FLAME: String = "M_FlamePaint"
 const EYE_PARTS: Array[String] = ["M_Eye", "M_Iris", "M_IrisRing", "M_BudIris", "M_Pupil", "M_Glint", "M_White",
 	"M_EyeWhite", "M_EyeDark", "M_EyeBlack"]
 
-static var _shader: Shader
+static var _shaders: Dictionary[String, Shader] = {}
 ## One toon material per model material, kept for the run and shared by every copy of that model.
 ## A copy's own toon materials would die with it, and the headless renderer (Dummy) logs
 ## `Parameter "material" is null` when a figure that was never drawn is freed with its materials.
 static var _made: Dictionary[BaseMaterial3D, ShaderMaterial] = {}
+## Over this many titans' materials (about 16 titans'), the ones no titan wears any more go, and their pictures with them:
+## paging through the whole Titan-dex would hold on to 170 MB. People's and props' are few, and stay for the run.
+const KEPT: int = 128
+static var _titans_made: int = 0
+static var _clear_at: int = KEPT
 
 
 ## Swaps the toon shader onto every mesh surface under `root` (as a surface override, so the
 ## model's own resource stays as imported). Returns how many surfaces now use it.
 static func apply(root: Node) -> int:
-	if _shader == null:
-		_shader = load(SHADER) as Shader
+	# All of them at the first call (the tamer's, behind the loading screen), not when the first titan or fire comes near.
+	for path: String in [SHADER, TITAN_SHADER, FLAME_SHADER]:
+		_shader_at(path)
+	NightDust.get_ready()
 	var count: int = 0
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
@@ -41,19 +53,37 @@ static func apply(root: Node) -> int:
 					or old.cull_mode != BaseMaterial3D.CULL_BACK:
 				continue
 			if not _made.has(old):
+				if is_titans(old):
+					if _titans_made >= _clear_at:
+						let_go()
+						# What fights and the Team page hold on to stays: look again after half as many more, not every time.
+						_clear_at = maxi(KEPT, _titans_made + KEPT / 2)
+					_titans_made += 1
 				_made[old] = toon_of(old)
+				if _made[old].get_shader_parameter(&"use_surface") == true:
+					_made[old].set_shader_parameter(&"water_size", water_size(mesh_node.mesh))
 			mesh_node.set_surface_override_material(s, _made[old])
 			count += 1
 	return count
 
 
+## How many times as big as Driplet (0.77 m) a titan's mesh is: the light in clear water grows with it.
+static func water_size(mesh: Mesh) -> float:
+	return clampf(mesh.get_aabb().size.y / 0.77, 0.4, 4.0)
+
+
 ## The toon material for a model's own material: its texture, colour, normal map, vertex colours,
 ## glow carried over, and a highlight for shiny parts.
 static func toon_of(old: BaseMaterial3D) -> ShaderMaterial:
-	if _shader == null:
-		_shader = load(SHADER) as Shader
 	var toon := ShaderMaterial.new()
-	toon.shader = _shader
+	if old.resource_name.begins_with(FIRE) and is_titans(old):
+		toon.shader = _shader_at(FLAME_SHADER)
+		toon.resource_name = "%s (toon)" % old.resource_name
+		toon.set_shader_parameter(&"albedo_colour", Color.WHITE)  # the paint is in the mesh; a night fight dims it by this
+		if old.emission_enabled:
+			toon.set_shader_parameter(&"heart_colour", old.emission)
+		return toon
+	toon.shader = _shader_at(TITAN_SHADER if is_titans(old) else SHADER)
 	toon.resource_name = "%s (toon)" % old.resource_name
 	if old.albedo_texture != null:
 		toon.set_shader_parameter(&"albedo_texture", old.albedo_texture)
@@ -84,6 +114,23 @@ static func toon_of(old: BaseMaterial3D) -> ShaderMaterial:
 	return toon
 
 
+## Forgets the titans' toon materials that no titan wears now (made again when one comes back). Returns how many went.
+static func let_go() -> int:
+	var gone: int = 0
+	for old: BaseMaterial3D in _made.keys():
+		if is_titans(old) and _made[old].get_reference_count() <= 2:  # this list's own hold on it, and the one of asking
+			_made.erase(old)
+			_titans_made -= 1
+			gone += 1
+	return gone
+
+
+static func _shader_at(path: String) -> Shader:
+	if not _shaders.has(path):
+		_shaders[path] = load(path) as Shader
+	return _shaders[path]
+
+
 ## True for a material of a titan's own model (assets/titans/<id>.glb).
 static func is_titans(material: Material) -> bool:
 	return material.resource_path.begins_with(TITANS) and not material.resource_path.trim_prefix(TITANS).get_slice("::", 0).contains("/")
@@ -93,7 +140,6 @@ static func is_titans(material: Material) -> bool:
 ## the baked fur and scales, gloss on wet skin, eyes that shine and blink, flames that glow.
 static func titan_skin(toon: ShaderMaterial, old: BaseMaterial3D) -> void:
 	var name: String = old.resource_name
-	toon.set_shader_parameter(&"titan", 1.0)
 	toon.set_shader_parameter(&"band_soft", 0.16)
 	toon.set_shader_parameter(&"band_at", 0.08)
 	toon.set_shader_parameter(&"form", 0.34)
@@ -101,7 +147,10 @@ static func titan_skin(toon: ShaderMaterial, old: BaseMaterial3D) -> void:
 	toon.set_shader_parameter(&"rim_amount", 0.8)
 	toon.set_shader_parameter(&"normal_depth", 0.85)
 	toon.set_shader_parameter(&"gloss", clampf((0.55 - old.roughness) * 2.5, 0.0, 1.0))
-	if old.metallic < 0.5:
+	if old.roughness_texture != null:  # the kit's surface picture says it spot by spot (glTF multiplies it by 1.0 of each)
+		toon.set_shader_parameter(&"use_surface", true)
+		toon.set_shader_parameter(&"surface_texture", old.roughness_texture)
+	if old.metallic < 0.5 or old.roughness_texture != null:
 		toon.set_shader_parameter(&"shine", 0.0)  # wet skin has its gloss; the plain toon's broad spot is for metal
 	if name in [EYE, EYE_STILL, FLAME] or name in EYE_PARTS:
 		toon.set_shader_parameter(&"edge_amount", 0.0)  # no blush where there is no hard edge

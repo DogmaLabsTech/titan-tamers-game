@@ -8,6 +8,8 @@ extends WildTestKit
 
 
 func run() -> void:
+	# Steers by the compass and checks how the gate fades, both the high camera's.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	if not await open_story():
 		return
 	await shut_gate_stops_the_tamer()

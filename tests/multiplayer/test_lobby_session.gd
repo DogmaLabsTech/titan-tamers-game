@@ -414,6 +414,9 @@ func check_lobby_fits() -> void:
 		big_team.append({"id": "grovecolossus", "nickname": "\U01F409".repeat(LobbySession.MAX_NICKNAME)})
 	var players: Array = []
 	for i: int in LobbySession.MAX_PLAYERS:
-		players.append({"id": 2147483647, "name": "\U01F409".repeat(LobbySession.MAX_NAME), "team": LobbySession.clean_team(big_team), "host": false})
+		players.append({"id": 2147483647, "name": "\U01F409".repeat(LobbySession.MAX_NAME), "team": LobbySession.clean_team(big_team), "host": false, "titans": LobbySession.known_titans()})
 	var size: int = JSON.stringify({"t": "lobby", "players": players}).to_utf8_buffer().size()
 	check(size * 2 < LobbySession.MAX_HOST_PACKET, "the biggest lobby message (%d bytes) is well under the limit" % size)
+	var hello: Dictionary = {"t": "hello", "game": LobbySession.GAME_ID, "v": LobbySession.VERSION, "name": players[0]["name"], "team": players[0]["team"], "titans": LobbySession.known_titans()}
+	size = JSON.stringify(hello).to_utf8_buffer().size()
+	check(size * 3 < LobbySession.MAX_PACKET * 2, "the biggest hello (%d bytes) is well under the limit" % size)

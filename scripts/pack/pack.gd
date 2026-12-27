@@ -158,6 +158,8 @@ var _peeling: bool = false
 @onready var binder_button: Button = $DoneBox/Buttons/BinderButton
 ## The card binder over the shop while it is open (null when it is not).
 var binder: BinderOverlay
+## The end row's cards on their way to their places.
+var _row_moves: Array[Tween] = []
 
 
 func _ready() -> void:
@@ -171,6 +173,7 @@ func _ready() -> void:
 	binder_button.pressed.connect(open_binder)
 	peek_button.pressed.connect(open_sides)
 	sides.dismissed.connect(close_sides)
+	resized.connect(_on_resized)
 	GameInput.of(self).kind_changed.connect(_on_kind_changed)
 	_make_purse()
 	# A controller player's A goes to the pack, not to Back (d-pad up reaches Back).
@@ -951,10 +954,7 @@ func _show_done() -> void:
 	pile.count = 0
 	done_box.visible = true
 	_say("")
-	_stand_benny(BENNY_ASIDE)
-	# On a narrow screen there is no room beside the till: he is off to fetch the next pack.
-	keeper.visible = keeper.get_global_rect().position.x > -30.0
-	counter.named = keeper.visible
+	_stand_keeper_aside()
 	room.decor = false
 	_cover.visible = false
 	_hold_top_card()
@@ -972,6 +972,7 @@ func _show_done() -> void:
 		card.add_child(_caption(card.version))
 		card.rotation = deg_to_rad(-10.0 + 5.0 * i)
 		var move: Tween = create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_row_moves.append(move)
 		var after: float = 0.03 * i
 		move.tween_property(card, "position", _slot_centre(i) - CardView.DESIGN / 2.0, 0.3).set_delay(after)
 		move.tween_property(card, "scale", Vector2.ONE * _row_scale(i), 0.3).set_delay(after)
@@ -987,6 +988,28 @@ func _show_done() -> void:
 	_point_back_down_to(again_button)
 	if GameInput.of(self).wants_highlight():
 		ScreenKit.focus_soon(again_button)
+
+
+## The window changed shape (a PC player drags its edge): the end row, its light and Benny follow.
+func _on_resized() -> void:
+	if stage != Stage.DONE:
+		return
+	for move: Tween in _row_moves:
+		move.kill()
+	_row_moves.clear()
+	for i: int in _cards.size():
+		_cards[i].position = _slot_centre(i) - CardView.DESIGN / 2.0
+		_cards[i].scale = Vector2.ONE * _row_scale(i)
+		_cards[i].rotation = 0.0
+	back_fx.focus = _slot_centre(_cards.size() - 1)
+	_stand_keeper_aside.call_deferred()
+
+
+## On a narrow screen there is no room beside the till: he is off to fetch the next pack.
+func _stand_keeper_aside() -> void:
+	_stand_benny(BENNY_ASIDE)
+	keeper.visible = keeper.get_global_rect().position.x > -30.0
+	counter.named = keeper.visible
 
 
 ## The version's name under a card of the end row.

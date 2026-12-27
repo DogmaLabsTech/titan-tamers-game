@@ -23,6 +23,8 @@ var router: GameRouter
 
 
 func run() -> void:
+	# Steers by the compass and checks what the high camera shows, so it opens with that one.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	router = GameRouter.of(root)
 	await router.go("story")
 	for i: int in 30:

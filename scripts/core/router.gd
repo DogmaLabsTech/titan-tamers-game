@@ -17,6 +17,7 @@ const SCREENS: Dictionary[String, String] = {
 	"pack": "res://scenes/pack/pack.tscn",
 	"multiplayer": "res://scenes/multiplayer/multiplayer.tscn",
 	"upload": "res://scenes/upload/upload.tscn",
+	"fusion": "res://scenes/fusion/fusion.tscn",
 }
 ## The names the player sees, in menu order.
 const TITLES: Dictionary[String, String] = {
@@ -25,6 +26,7 @@ const TITLES: Dictionary[String, String] = {
 	"pack": "Rip a Pack",
 	"multiplayer": "Multiplayer",
 	"upload": "Upload a Titan",
+	"fusion": "Fusion Lab",
 }
 
 ## Seconds for each half of the fade (out, then in). Tests set it to 0.
@@ -39,6 +41,9 @@ var change_scene: Callable = func(scene_path: String) -> Error:
 var current: String = ""
 ## The screen left last (the menu highlights the tile you came back from).
 var came_from: String = ""
+## Reads the next screen's files while this one shows (the menu gives it Story Mode's); let go once another
+## screen is up.
+var ahead: ReadAhead
 var _history: PackedStringArray = []
 var _busy: bool = false
 var _veil: ColorRect
@@ -52,6 +57,9 @@ static func of(node: Node) -> GameRouter:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	ahead = ReadAhead.new()
+	ahead.name = "ReadAhead"
+	add_child(ahead)
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)
@@ -71,7 +79,7 @@ func _detect_current() -> void:
 		current = _section_of(scene.scene_file_path)
 
 
-## Opens a section ("story", "dex", "pack", "multiplayer", "upload" or "menu").
+## Opens a section ("story", "dex", "pack", "multiplayer", "upload", "fusion" or "menu").
 func go(section: String) -> void:
 	if not SCREENS.has(section):
 		push_error("Router: unknown section " + section)
@@ -153,6 +161,8 @@ func _switch(section: String) -> bool:
 			err = ERR_ALREADY_IN_USE
 	if err == OK:
 		current = section
+		if section != MENU:
+			ahead.let_go()
 	else:
 		came_from = came_from_before
 		current = _section_of(_scene_path())

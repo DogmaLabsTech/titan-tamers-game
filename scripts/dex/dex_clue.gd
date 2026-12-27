@@ -5,6 +5,7 @@ extends RefCounted
 ## Never its name or its type.
 
 const IN_WILD: String = "Look in the tall grass of %s, near %s."
+const BEYOND_GATE: String = "Look behind the star gate, in %s."
 const FAR: String = "It lives far down the road, in a place you have not been to yet."
 const GROWS: String = "Your %s turns into it at level %d!"
 ## (For one they had and do not have now.)
@@ -14,6 +15,7 @@ const NOWHERE: String = "Nobody has seen it in the wild. Keep going on your adve
 ## The painted home (DexLook.HOME) a place's wild area looks like: the place's, whatever titan is asked for.
 const PICTURES: Dictionary[String, String] = {
 	"hearthfield": "nature", "shellport": "water", "cinder-hollow": "fire", "galecrest": "storm", "starfall-summit": "cosmic",
+	"lantern-hollow": "nature",
 }
 
 ## In words.
@@ -44,12 +46,21 @@ static func of(node: Node, t: GameTitans.Titan, caught: Dictionary[String, bool]
 	for place: String in lives:
 		if GamePlaces.is_open(place, _words(save.get_field("badges")), flags):
 			return _make(IN_WILD % [GamePlaces.PLACES[place]["wild"], GamePlaces.title(place)], PICTURES.get(place, DexBlank.UNKNOWN))
+	for place: String in GamePlaces.BEYOND:
+		if GamePlaces.is_open(place, _words(save.get_field("badges")), flags) and lives_beyond(t.id, place):
+			return _make(BEYOND_GATE % GamePlaces.title(place), PICTURES.get(place, DexBlank.UNKNOWN))
 	if not lives.is_empty():
 		return _make(FAR, DexBlank.UNKNOWN)
 	for before: GameTitans.Titan in GameTitans.of(node).all():
 		if before.evolves_to == t.id:
 			return _make(GROWS_FROM, DexBlank.UNKNOWN)
 	return DexClue.new()
+
+
+## True when this titan lives in `place`, behind a star gate: in its wild pool, or as its guardian.
+static func lives_beyond(id: String, place: String) -> bool:
+	var data: Dictionary = PlaceMaps.of(place)
+	return (data.get("pool", []) as Array).has(id) or str((data.get("guardian", {}) as Dictionary).get("titan", "")) == id
 
 
 ## The places whose wild area has this titan, in story order.

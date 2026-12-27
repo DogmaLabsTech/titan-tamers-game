@@ -64,11 +64,17 @@ const HOLD_RETURNED: String = "Your trade with %s didn't finish. %s is back with
 const FIGHT_LEFT: String = "%s left. You win!"
 const YOU_WIN: String = "You win the friendly fight!"
 const THEY_WIN: String = "%s wins the friendly fight!"
+## A titan that a game in the lobby is too old to know (LobbySession.knows_titan): it would wait for it for ever.
+const TOO_OLD: String = "%s's game is too old for %s."
+const PICK_ANOTHER: String = " Pick another titan!"
+const NO_OTHER: String = " Update that game first!"
 
 ## (peer: int, message: Dictionary) -> void
 var send_to: Callable
 ## (peer: int) -> String, the player's name in the lobby.
 var name_of: Callable
+## (peer: int, look_id: String) -> bool, whether that player's game has this titan. Not set: every game has.
+var knows: Callable
 var party: Party
 var book: TradeBook
 var titans: GameTitans
@@ -102,6 +108,8 @@ var fighters: Array[Fighter] = []
 var my_side: int = -1
 var fight_lines: PackedStringArray = []
 var move_sent: bool = false
+## Why the last titan I picked cannot go (TOO_OLD), until I pick another; else "".
+var hint: String = ""
 ## The text to show when the deal is OVER (the fight's result).
 var result: String = ""
 ## Holds already asked about, per peer: "<id>@<peer>".
@@ -128,6 +136,7 @@ func attach(session: LobbySession) -> void:
 	_session = session
 	my_id = session.my_id
 	send_to = session.send_to
+	knows = session.knows_titan
 	name_of = func(peer: int) -> String:
 		return str(session.players[peer]["name"]) if session.players.has(peer) else "Your friend"
 	referee = null
@@ -228,13 +237,14 @@ func offer(uid: String) -> bool:
 	if stage != Stage.PICKING or i_confirmed:
 		return false
 	if uid == my_uid:
+		_forget_hint()
 		return true
 	var mine: Fighter = _fighter(uid)
 	if mine == null:
 		return false
 	# The offer as the partner will read it (clean_fighter): their confirm then matches it exactly.
 	var wire: Dictionary = TradeBook.clean_fighter(TradeBook.wire_fighter(mine), titans)
-	if wire.is_empty():
+	if wire.is_empty() or _too_new(mine.species.look_id(), mine.species.name, [partner], party.fighters):
 		return false
 	my_uid = uid
 	my_offer = wire
@@ -296,8 +306,12 @@ func pick_lead(uid: String) -> bool:
 	var lead: Fighter = _fighter(uid)
 	if lead == null or not party.team().has(lead) or FriendlyFight.moves_of(titans, lead).is_empty():
 		return false
-	var wire: Dictionary = TradeBook.clean_fighter(TradeBook.wire_fighter(lead), titans)
-	if wire.is_empty():
+	var sent: Dictionary = TradeBook.wire_fighter(lead)
+	# Without its dust: a game from before the dark titans would wait for ever for one it does not know.
+	sent["id"] = lead.id
+	var wire: Dictionary = TradeBook.clean_fighter(sent, titans)
+	# (The host runs the fight, so its game must know the titan too.)
+	if wire.is_empty() or _too_new(lead.id, titans.get_titan(lead.id).name, [1, partner], party.team()):
 		return false
 	# The stage first: on the host the referee may answer at once (fstart).
 	lead_uid = uid
@@ -305,6 +319,31 @@ func pick_lead(uid: String) -> bool:
 	changed.emit()
 	_to_referee({"k": "lead", "vs": partner, "f": wire})
 	return true
+
+
+## True when the game of one of `peers` is too old for this titan: `hint` then says whose, and whether another of `mine` can go.
+func _too_new(look_id: String, titan_name: String, peers: Array, mine: Array[Fighter]) -> bool:
+	hint = ""
+	var can_read: Callable = func(peer: int, wanted: String) -> bool: return not knows.is_valid() or knows.call(peer, wanted)
+	for peer: int in peers:
+		if can_read.call(peer, look_id):
+			continue
+		var another: bool = mine.any(func(f: Fighter) -> bool:
+			var sent: String = f.id if what == FIGHT else f.species.look_id()
+			return peers.all(func(p: int) -> bool: return can_read.call(p, sent)))
+		# (An older host does not pass on which titans the others know: then its game is the one to update.)
+		var whose: int = peer if can_read.call(1, look_id) else 1
+		hint = TOO_OLD % [_name(whose), titan_name] + (PICK_ANOTHER if another else NO_OTHER)
+		changed.emit()
+		return true
+	return false
+
+
+## Clears the words about a refused titan once something else is picked.
+func _forget_hint() -> void:
+	if not hint.is_empty():
+		hint = ""
+		changed.emit()
 
 
 ## Fight: the moves I can pick (my lead's).
@@ -455,6 +494,7 @@ func _on_deal_message(kind: String, m: Dictionary) -> void:
 			their_offer_number = maxi(0, number)
 			i_confirmed = false
 			they_confirmed = false
+			hint = ""
 			changed.emit()
 		"confirm":
 			if stage != Stage.PICKING and (stage != Stage.WAITING or i_started):
@@ -468,6 +508,7 @@ func _on_deal_message(kind: String, m: Dictionary) -> void:
 					_send({"k": "prepared"})  # An older game let the first one go by.
 					return
 				they_confirmed = true
+				hint = ""
 				changed.emit()
 				_maybe_both_confirmed()
 		"cancel":
@@ -617,6 +658,10 @@ func _on_fight_start(m: Dictionary) -> void:
 		made.append(f)
 	fighters = made
 	my_side = sides.find(my_id)
+	# My own dark titan stays dark on my screen (it is sent as a plain one: pick_lead).
+	var lead: Fighter = _fighter(lead_uid)
+	if lead != null and lead.species.dark and lead.id == made[my_side].id:
+		made[my_side].species = lead.species
 	fight_lines = PackedStringArray(["%s and %s, go!" % [fighters[0].title(), fighters[1].title()]])
 	move_sent = false
 	stage = Stage.FIGHTING
@@ -718,6 +763,7 @@ func _reset() -> void:
 	my_side = -1
 	fight_lines = PackedStringArray()
 	move_sent = false
+	hint = ""
 	result = ""
 
 

@@ -69,13 +69,13 @@ func write_text(text: String) -> void:
 
 func is_default(s: GameSettings) -> bool:
 	return s.music_volume == GameSettings.MUSIC_DEFAULT and s.sound_volume == GameSettings.SOUND_DEFAULT \
-			and s.text_speed == GameSettings.TEXT_SPEED_DEFAULT
+			and s.text_speed == GameSettings.TEXT_SPEED_DEFAULT and s.view_speed == GameSettings.VIEW_SPEED_DEFAULT and not s.view_flipped
 
 
 func settings_defaults_and_broken_files() -> void:
 	clear()
 	check(is_default(GameSettings.read_from(file)), "no settings file: the defaults")
-	for broken: String in ["{ not json", "", "[1, 2]", "\"music\"", "{\"music_volume\": \"loud\", \"sound_volume\": null, \"text_speed\": [3]}"]:
+	for broken: String in ["{ not json", "", "[1, 2]", "\"music\"", "{\"music_volume\": \"loud\", \"sound_volume\": null, \"text_speed\": [3], \"view_speed\": \"fast\", \"view_flipped\": 3}"]:
 		write_text(broken)
 		check(is_default(GameSettings.read_from(file)), "a broken settings file gives the defaults: %s" % broken)
 	write_text("{ not json")
@@ -93,9 +93,12 @@ func settings_keep_values_and_unknown_fields() -> void:
 	var s: GameSettings = GameSettings.read_from(file)
 	check(is_equal_approx(s.music_volume, 0.3) and s.sound_volume == GameSettings.SOUND_DEFAULT, "a value is read, the missing one is the default")
 	s.text_speed = 2.0
+	s.view_speed = 1.6
+	s.view_flipped = true
 	check(s.write() == OK, "the settings are written")
 	var again: GameSettings = GameSettings.read_from(file)
 	check(is_equal_approx(again.music_volume, 0.3) and again.text_speed == 2.0, "and read back")
+	check(is_equal_approx(again.view_speed, 1.6) and again.view_flipped, "and how the view turns")
 	check(again.to_dict().get("zorblax_mode") == true, "a field this version does not know is kept")
 	check(not FileAccess.file_exists(file + ".tmp"), "no temp file left")
 

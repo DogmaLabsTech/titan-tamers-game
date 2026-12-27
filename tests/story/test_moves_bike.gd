@@ -30,6 +30,8 @@ var refused: int = 0
 
 
 func run() -> void:
+	# Checks the distances and shadows as the places are built: the low camera changes them while it is on.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	router = GameRouter.of(root)
 	await router.go("story")
 	await wait_frames(5)
@@ -41,6 +43,7 @@ func run() -> void:
 	await gets_on_and_off_by_key()
 	await gets_on_by_controller()
 	await press_before_a_jump_back_is_dropped()
+	await pedals_wait_for_the_feet()
 	await rides_faster_than_running()
 	await wheels_turn_at_ground_speed()
 	await feet_stay_on_the_pedals()
@@ -150,6 +153,25 @@ func press_before_a_jump_back_is_dropped() -> void:
 
 ## Full speed on the bike is about RIDE_SPEED, faster than a run; letting go it slows to a stop
 ## with one foot down, the crank set ready.
+## Getting off with the pedals anywhere, they go the short way to where the move has the feet, in half a second: no pedal
+## comes round through a leg that is stepping down.
+func pedals_wait_for_the_feet() -> void:
+	for off: float in [-2.6, -1.0, 1.0, 2.6]:
+		await place(TownLayout.START)
+		await get_on()
+		var from: float = Bike.IDLE_CRANK + off
+		tamer().set("_crank_now", from)
+		await tap_key(KEY_B)
+		check(tamer().move() == Tamer.DISMOUNT, "B gets off with the pedals %.1f round (plays %s)" % [off, tamer().move()])
+		var furthest: float = absf(off)
+		for i: int in 30:
+			await steps(1)
+			furthest = maxf(furthest, absf(float(tamer().get("_crank_now")) - Bike.IDLE_CRANK))
+		var left: float = absf(float(tamer().get("_crank_now")) - Bike.IDLE_CRANK)
+		check(furthest < absf(off) + 0.01 and left < 0.1, "from %.1f the pedals go the short way to the feet (%.2f at the furthest, %.2f left)" % [off, furthest, left])
+		await steps(ceili(Tamer.MOUNT_TIME * 60.0))
+
+
 func rides_faster_than_running() -> void:
 	await place(TownLayout.START + Vector3(0.0, 0.0, 6.0))
 	await get_on()
@@ -268,6 +290,7 @@ func lean_while_turning(from: Vector3, facing: float, along: Key) -> float:
 	check(up.dot(Vector3.UP) < cos(deg_to_rad(2.0)), "the look leans with the bike (up is %s)" % up)
 	await send(key(along, false))
 	await steps(90)
+	# But for the roll from side to side while it still stands on the pedals.
 	check(absf(tamer().lean()) < 1.0, "riding straight it comes upright (%.1f degrees)" % tamer().lean())
 	await get_off()
 	return most
@@ -280,13 +303,13 @@ func refuses_where_the_bike_overlaps() -> void:
 	await place(near)
 	var before: int = refused
 	await tap_key(KEY_B)
-	check(tamer().move() == Tamer.TURN, "refused, it hops on the spot (plays %s)" % tamer().move())
+	check(tamer().move() == Tamer.NO, "refused, it shakes its head (plays %s)" % tamer().move())
 	await steps(5)
 	check(not tamer().is_riding() and not tamer().bike().visible, "next to a wall it does not get on")
 	check(refused == before + 1, "it says no (ride_refused)")
-	await steps(ceili(Tamer.TURN_TIME * 60.0))
+	await steps(ceili(tamer().moves().length(Tamer.NO) * 60.0))
 	var front: Vector3 = -tamer().look().global_transform.basis.z
-	check(front.dot(Vector3.FORWARD) > 0.99, "the hop does not turn it (faces %s)" % front)
+	check(front.dot(Vector3.FORWARD) > 0.99, "shaking its head does not turn it (faces %s)" % front)
 	# Turned along the wall the bike fits.
 	await place(near, -PI / 2.0)
 	await tap_key(KEY_B)
@@ -312,7 +335,7 @@ func refuses_in_a_doorway() -> void:
 	await get_off()
 
 
-## Running past a door, B is refused but the tamer runs on: no hop, no slowing.
+## Running past a door, B is refused but the tamer runs on: no shake of the head, no slowing.
 func refused_on_the_run_keeps_going() -> void:
 	var door: Vector3 = (TownLayout.HOUSES[0][1] as Vector3) + TownLayout.door_offset(0)
 	await place(Vector3(door.x - 3.5, 0.0, door.z + 1.0), -PI / 2.0)
@@ -326,7 +349,7 @@ func refused_on_the_run_keeps_going() -> void:
 	await tap_key(KEY_B)
 	await steps(10)
 	check(refused == before + 1 and not tamer().is_riding(), "running past a door, getting on is refused")
-	check(tamer().move() != Tamer.TURN, "on the run the refusal does not hop (plays %s)" % tamer().move())
+	check(tamer().move() != Tamer.NO, "on the run the refusal does not stop it to shake its head (plays %s)" % tamer().move())
 	check(tamer().ground_speed() > speed - 0.3, "and it does not slow down (%.2f m/s, was %.2f)" % [tamer().ground_speed(), speed])
 	await send(key(KEY_D, false))
 	await steps(50)
@@ -417,7 +440,7 @@ func ride_button_shows_only_for_touch() -> void:
 	await send(finger(at, true, 1))
 	await send(finger(at, false, 1))
 	check(tamer().is_riding(), "tapping the ride button gets on")
-	await steps(40)
+	await steps(roundi(Tamer.MOUNT_TIME * 60.0) + 4)
 	# A finger on the button (getting off) when the app loses focus and its lift is never heard:
 	# the next tap with that finger still works (gets on again).
 	await send(finger(at, true, 2))
@@ -427,7 +450,7 @@ func ride_button_shows_only_for_touch() -> void:
 	await send(finger(at, true, 2))
 	await send(finger(at, false, 2))
 	check(tamer().is_riding(), "after losing focus the next tap with that finger gets on again")
-	await steps(40)
+	await steps(roundi(Tamer.MOUNT_TIME * 60.0) + 4)
 	# While the screen is hidden the button takes no taps.
 	screen().visible = false
 	await send(finger(at, true, 1))
@@ -449,23 +472,24 @@ func ride_button_shows_only_for_touch() -> void:
 const BIKE_UPPER: Array[String] = ["spine", "chest", "neck", "head", "upper_arm.L", "forearm.L", "hand.L", "fingers.L",
 	"thumb.L", "upper_arm.R", "forearm.R", "hand.R", "fingers.R", "thumb.R"]
 const BIKE_LEGS: Array[String] = ["thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R"]
-## Limits per move and group (degrees per 30th of a second), set just above the worst of 10 runs:
-## mount 20.9 upper, 10.1 legs, 14.9 kick; dismount
-## 19.0, 15.7, 8.6; ride_idle 6.0, 4.8, 4.7; ride 10.6, 13.2, 10.5; idle after getting off 10.4, 5.0,
-## 7.8. A bone snapped SNAP_DEG for one frame reads about 30 turning and 60 as a kick in any of them
-## (snaps_are_caught).
+## Limits per move and group (degrees per 30th of a second), set just above the worst runs. A bone snapped SNAP_DEG for
+## one frame reads over them in any move (snaps_are_caught).
 const BIKE_SMOOTH: Dictionary[String, float] = {
-	"mount upper": 23.0, "mount legs": 13.0, "mount kick": 17.0,
-	"dismount upper": 21.0, "dismount legs": 18.0, "dismount kick": 11.0,
+	"mount upper": 20.0, "mount legs": 13.0, "mount kick": 17.0,
+	"dismount upper": 17.0, "dismount legs": 14.0, "dismount kick": 11.0,
 	"ride_idle upper": 8.0, "ride_idle legs": 7.0, "ride_idle kick": 7.0,
 	"ride upper": 13.0, "ride legs": 16.0, "ride kick": 13.0,
-	"idle upper": 13.0, "idle legs": 8.0, "idle kick": 10.0,
+	"idle upper": 10.0, "idle legs": 8.0, "idle kick": 10.0,
 }
+## A frame that shows more than this many steps at once came late (a busy computer): how fast things turn is not read from it.
+const LATE: float = 2.5
+## At least this share of each move's frames is read all the same, or the run says nothing about how smooth it was.
+const FRAMES_READ: float = 0.9
 ## How far (degrees) the check's own planted snap turns a bone for one frame.
 const SNAP_DEG: float = 15.0
 ## The most a wrist may be from its grip while riding or standing on the bike (m).
 const HAND_ON_GRIP: float = 0.03
-## Riding, the seat of the shorts rests on the saddle (build_bike.py SEAT: its top, and the wide back
+## Riding, the seat of the joggers rests on the saddle (build_bike.py SEAT: its top, and the wide back
 ## part of it one sits on, along the middle: the thighs hang down beside its nose): the lowest cloth
 ## there is no higher over the top than SIT_OVER and sinks in no deeper than SIT_INTO (cloth gives a
 ## little, and the saddle is 45 mm thick).
@@ -485,6 +509,12 @@ const BIKE_SHADOW_DETAIL: float = 0.15
 const BIKE_IMPORT: String = "res://assets/story/tamer/bike.glb.import"
 ## A move counts as settled (its fade-in over) this many seconds after it began.
 const SETTLED: float = 0.5
+## The move, the physics steps and the drawn time (seconds) behind the pose now on the skeleton, and behind the last one looked at (watch_while).
+var _made_move: StringName = &""
+var _made_steps: int = 0
+var _made_time: float = 0.0
+var _seen_steps: int = 0
+var _seen_time: float = 0.0
 
 
 func bike_moves_are_smooth_in_play() -> void:
@@ -494,24 +524,30 @@ func bike_moves_are_smooth_in_play() -> void:
 	var kept: Array[Array] = []
 	var grip_gap: Dictionary[String, float] = {"L": 0.0, "R": 0.0}
 	var since: Array = [&"", 0.0]
-	var seated: Array = []
-	var watch := func(ticks: int) -> void:
+	# The rider pedalling along, braking and standing on the pedals: SEAT_LOOKS poses each.
+	var seated: Dictionary[String, Array] = {"riding": [], "braking": [], "speeding up": []}
+	var watch := func(move: StringName, ticks: float) -> void:
 		var turns: Dictionary[String, Quaternion] = {}
 		for bone: String in bones:
 			turns[bone] = sk.get_bone_global_pose(sk.find_bone(bone)).basis.get_rotation_quaternion()
-		kept.append([tamer().move(), ticks, turns])
-		if tamer().move() != since[0]:
-			since[0] = tamer().move()
+		kept.append([move, ticks, turns])
+		if move != since[0]:
+			since[0] = move
 			since[1] = 0.0
-		since[1] = float(since[1]) + float(ticks) / Engine.physics_ticks_per_second
-		if (tamer().move() == Tamer.RIDE or tamer().move() == Tamer.RIDE_IDLE) and float(since[1]) > SETTLED:
+		since[1] = float(since[1]) + ticks / Engine.physics_ticks_per_second
+		if (move == Tamer.RIDE or move == Tamer.RIDE_IDLE) and float(since[1]) > SETTLED:
 			# A look at the seat every SEAT_EVERY frames, SEAT_LOOKS times: they fall all round the crank's turn.
-			if tamer().move() == Tamer.RIDE and seated.size() < SEAT_LOOKS and kept.size() % SEAT_EVERY == 0:
-				seated.append(SkinKit.keep_pose(sk))
+			var haste: float = tamer()._haste
+			var how: Array = seated["riding" if absf(haste) < 0.05 else "braking" if haste < 0.0 else "speeding up"]
+			if move == Tamer.RIDE and how.size() < SEAT_LOOKS and kept.size() % SEAT_EVERY == 0:
+				how.append(SkinKit.keep_pose(sk))
 			for tag: String in ["L", "R"]:
 				grip_gap[tag] = maxf(grip_gap[tag], hand_to_grip(sk, tag))
 	await place(TownLayout.START + Vector3(0.0, 0.0, 6.0))
 	await steps(30)
+	_made_steps = Engine.get_physics_frames()
+	_made_move = tamer().move()
+	_seen_steps = _made_steps
 	# Getting on, standing on the bike, riding off, riding, letting go to a stop, getting off.
 	await watch_while(watch, func() -> void: await tap_key(KEY_B), 80)
 	await watch_while(watch, func() -> void: await send(key(KEY_W, true)), 120)
@@ -524,6 +560,7 @@ func bike_moves_are_smooth_in_play() -> void:
 		await send(key(KEY_W, false))
 		await tap_key(KEY_B), 260)
 	check(not tamer().is_riding(), "the bike play ends on foot (plays %s)" % tamer().move())
+	enough_frames_read(kept)
 	var readings: Dictionary[String, float] = bike_readings(kept)
 	for what: String in readings:
 		print("bike smooth %s: %.1f" % [what, readings[what]])
@@ -538,14 +575,16 @@ func bike_moves_are_smooth_in_play() -> void:
 	for tag: String in ["L", "R"]:
 		check(grip_gap[tag] < HAND_ON_GRIP, "on the bike the %s hand stays on its grip (%.3f m at the most)" % [tag, grip_gap[tag]])
 	snaps_are_caught(kept, readings)
-	check(seated.size() >= 4, "the bike play rides long enough to look at the seat (%d looks)" % seated.size())
-	if not seated.is_empty():
-		rider_sits(sk, seated)
+	for how: String in seated:
+		check(seated[how].size() >= 4, "the bike play is long enough %s to look at the seat (%d looks)" % [how, seated[how].size()])
+		if not seated[how].is_empty():
+			rider_sits(sk, seated[how], how)
 
 
-## In each of the riding poses `poses` (spread over a turn of the crank), the shorts rest on the saddle:
-## neither over it nor deep in it.
-func rider_sits(sk: Skeleton3D, poses: Array) -> void:
+## In each of the riding poses `poses` (spread over a turn of the crank), the joggers rest on the saddle:
+## neither over it nor deep in it. `how` it rides: speeding up it stands on the pedals, over the saddle on purpose
+## (test_tamer_acts checks that it does), but no way of riding sinks into it.
+func rider_sits(sk: Skeleton3D, poses: Array, how: String) -> void:
 	var body: MeshInstance3D = SkinKit.skinned_body(sk)
 	var before: Array = SkinKit.keep_pose(sk)
 	var most: float = -INF
@@ -560,10 +599,10 @@ func rider_sits(sk: Skeleton3D, poses: Array) -> void:
 		most = maxf(most, lowest - SADDLE_TOP)
 		least = minf(least, lowest - SADDLE_TOP)
 	SkinKit.restore(sk, before)
-	print("bike seat: the shorts' lowest point %.3f to %.3f m over the saddle in %d poses" % [least, most, poses.size()])
-	check(most < INF, "riding, the rider is over the saddle")
-	check(most < SIT_OVER, "riding, the rider sits on the saddle, not over it (%.3f m over)" % most)
-	check(-least < SIT_INTO, "riding, the rider does not sink into the saddle (%.3f m in)" % -least)
+	print("bike seat, %s: the joggers' lowest point %.3f to %.3f m over the saddle in %d poses" % [how, least, most, poses.size()])
+	check(most < INF, "%s, the rider is over the saddle" % how)
+	check(how == "speeding up" or most < SIT_OVER, "%s, the rider sits on the saddle, not over it (%.3f m over)" % [how, most])
+	check(-least < SIT_INTO, "%s, the rider does not sink into the saddle (%.3f m in)" % [how, -least])
 
 
 ## The bike keeps to its budget, and its shadow comes from lighter shadow-only copies (Bike._ready()),
@@ -589,19 +628,55 @@ func bike_is_light(bike: Bike) -> void:
 		"the bike's import makes levels of detail for the shadow copies (%s)" % BIKE_IMPORT)
 
 
-## Runs `act`, then watches until `count` physics steps from its start have passed, on the drawn
-## frame after each.
+## Runs `act` and watches from its first frame until `count` physics steps from its start have passed: a look at every drawn
+## frame whose pose has moved on by a step or more.
 func watch_while(watch: Callable, act: Callable, count: int) -> void:
-	# Counted from before the act: the steps its key presses take are part of the next frame's turn.
-	var last: int = Engine.get_physics_frames()
-	await act.call()
-	var from: int = last
+	var from: int = Engine.get_physics_frames()
+	act.call()  # not waited for: the frames its key presses take are watched too
 	while Engine.get_physics_frames() - from < count:
-		await physics_frame
 		await process_frame
-		var now: int = Engine.get_physics_frames()
-		watch.call(maxi(now - last, 1))
-		last = now
+		# A test wakes on process_frame, before the nodes' _process: the pose it sees was made in the frame before, from the
+		# steps (_made_steps), the time (_made_time) and the move (_made_move) there were then.
+		if _made_steps > _seen_steps:
+			# Every move is drawn by the frames' own time: one that came late (a busy computer) moves the pose on by all of it,
+			# however few steps ran in it.
+			watch.call(_made_move, (_made_time - _seen_time) * Engine.physics_ticks_per_second)
+			_seen_steps = _made_steps
+			_seen_time = _made_time
+		_made_steps = Engine.get_physics_frames()
+		_made_move = tamer().move()
+		_made_time += root.get_process_delta_time()
+
+
+## Late frames are left out of the readings (LATE): of every move at least FRAMES_READ of its frames came in time.
+## The check bites: with every fifth frame late, no move passes.
+func enough_frames_read(kept: Array[Array]) -> void:
+	var shares: Dictionary[StringName, float] = shares_read(kept)
+	for move: StringName in shares:
+		print("bike frames read of %s: %.1f %%" % [move, shares[move] * 100.0])
+		check(shares[move] >= FRAMES_READ, "the %s is read in %.0f %% of its frames (at least %.0f %%)" % [move, shares[move] * 100.0, FRAMES_READ * 100.0])
+	var late: Array[Array] = kept.duplicate()
+	for i: int in range(0, late.size(), 5):
+		late[i] = [kept[i][0], LATE + 1.0, kept[i][2]]
+	var fewer: Dictionary[StringName, float] = shares_read(late)
+	for move: StringName in fewer:
+		print("bike frames read of %s with every fifth late: %.1f %%" % [move, fewer[move] * 100.0])
+		check(fewer[move] < FRAMES_READ, "too few frames read of the %s are caught (%.0f %%)" % [move, fewer[move] * 100.0])
+
+
+## The share of each move's frames that came in time (LATE).
+func shares_read(kept: Array[Array]) -> Dictionary[StringName, float]:
+	var shown: Dictionary[StringName, int] = {}
+	var read: Dictionary[StringName, int] = {}
+	for i: int in range(1, kept.size()):
+		var move: StringName = kept[i][0]
+		shown[move] = shown.get(move, 0) + 1
+		if float(kept[i][1]) <= LATE:
+			read[move] = read.get(move, 0) + 1
+	var shares: Dictionary[StringName, float] = {}
+	for move: StringName in shown:
+		shares[move] = float(read.get(move, 0)) / shown[move]
+	return shares
 
 
 ## Per move ("<move> upper", "<move> legs", "<move> kick"), the fastest turn of any bone, and the
@@ -615,16 +690,19 @@ func bike_readings(kept: Array[Array]) -> Dictionary[String, float]:
 	var per_30th: float = Engine.physics_ticks_per_second / 30.0
 	for i: int in range(1, kept.size()):
 		var move: StringName = kept[i][0]
-		var ticks: int = kept[i][1]
+		var ticks: float = kept[i][1]
 		var before: Dictionary = kept[i - 1][2]
 		var now: Dictionary = kept[i][2]
+		if ticks > LATE:
+			spin.clear()
+			continue
 		for bone: String in now:
 			var turn: Quaternion = ((now[bone] as Quaternion) * (before[bone] as Quaternion).inverse()).normalized()
 			if turn.w < 0.0:
 				turn = -turn
 			# Degrees per 30th of a second, about the turn's axis.
 			var angle: float = turn.get_angle()
-			var spin_now: Vector3 = (turn.get_axis() * rad_to_deg(angle) if angle > 1e-6 else Vector3.ZERO) / float(ticks) * per_30th
+			var spin_now: Vector3 = (turn.get_axis() * rad_to_deg(angle) if angle > 1e-6 else Vector3.ZERO) / ticks * per_30th
 			var group: String = "%s %s" % [move, "legs" if bone in BIKE_LEGS else "upper"]
 			out[group] = maxf(out.get(group, 0.0), spin_now.length())
 			if spin.has(bone):
@@ -636,33 +714,41 @@ func bike_readings(kept: Array[Array]) -> Dictionary[String, float]:
 
 ## The check bites: in a copy of the play, each bike move in turn gets one frame where a shin (and
 ## the foot it carries) or a forearm (and the hand and fingers) is turned SNAP_DEG off and back;
-## each must read over that move's limit.
+## each must read over that move's limit. Getting on and off, a snap in the first frame is caught as well.
 func snaps_are_caught(kept: Array[Array], readings: Dictionary[String, float]) -> void:
 	for move: StringName in [Tamer.MOUNT, Tamer.DISMOUNT, Tamer.RIDE_IDLE, Tamer.RIDE]:
 		for limb: Array in [["legs", ["shin.R", "foot.R"]], ["upper", ["forearm.R", "hand.R", "fingers.R", "thumb.R"]]]:
-			# A frame in the middle of the move's run, with frames either side in the same move.
-			var at: int = -1
+			# A frame in the middle of the move's run, with frames either side in the same move, and its first one.
 			var run: Array[int] = []
+			var first: int = -1
 			for i: int in kept.size():
 				if kept[i][0] == move:
 					run.append(i)
-			if run.size() >= 5:
-				at = run[run.size() / 2]
-			check(at >= 0, "the play has %s frames to plant a snap in" % move)
-			if at < 0:
+					if first < 0 and i > 0 and kept[i - 1][0] != move and float(kept[i][1]) <= LATE:
+						first = i
+			check(run.size() >= 5, "the play has %s frames to plant a snap in" % move)
+			if run.size() < 5:
 				continue
-			var faulty: Array[Array] = kept.duplicate()
-			var turns: Dictionary = (kept[at][2] as Dictionary).duplicate()
-			var snap := Quaternion(Vector3.RIGHT, deg_to_rad(SNAP_DEG))
-			for bone: String in limb[1]:
-				turns[bone] = snap * (turns[bone] as Quaternion)
-			faulty[at] = [kept[at][0], kept[at][1], turns]
-			var got: Dictionary[String, float] = bike_readings(faulty)
-			var group: String = "%s %s" % [move, limb[0]]
-			var kick: String = "%s kick" % move
-			var caught: bool = got[group] >= BIKE_SMOOTH[group] or got[kick] >= BIKE_SMOOTH[kick]
-			check(caught, "a %.0f degree one-frame snap in %s's %s is caught (reads %.1f, kick %.1f)"
-				% [SNAP_DEG, move, limb[0], got[group], got[kick]])
+			var places: Dictionary[String, int] = {"middle": run[run.size() / 2]}
+			if move == Tamer.MOUNT or move == Tamer.DISMOUNT:
+				check(first >= 0, "the first frame of a %s is read" % move)
+				places["first frame"] = maxi(first, run[0])
+			for place: String in places:
+				var at: int = places[place]
+				var faulty: Array[Array] = kept.duplicate()
+				var turns: Dictionary = (kept[at][2] as Dictionary).duplicate()
+				var snap := Quaternion(Vector3.RIGHT, deg_to_rad(SNAP_DEG))
+				for bone: String in limb[1]:
+					turns[bone] = snap * (turns[bone] as Quaternion)
+				faulty[at] = [kept[at][0], kept[at][1], turns]
+				var got: Dictionary[String, float] = bike_readings(faulty)
+				var group: String = "%s %s" % [move, limb[0]]
+				var kick: String = "%s kick" % move
+				var caught: bool = got[group] >= BIKE_SMOOTH[group] or got[kick] >= BIKE_SMOOTH[kick]
+				print("bike snap planted in the %s of %s's %s reads %.1f, kick %.1f (limits %.1f, %.1f)"
+					% [place, move, limb[0], got[group], got[kick], BIKE_SMOOTH[group], BIKE_SMOOTH[kick]])
+				check(caught, "a %.0f degree one-frame snap in the %s of %s's %s is caught (reads %.1f, kick %.1f)"
+					% [SNAP_DEG, place, move, limb[0], got[group], got[kick]])
 
 
 ## How far (m) the wrist is from where it holds its grip (build_bike.py GRIP, build_tamer.py

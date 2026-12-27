@@ -38,6 +38,13 @@ const MAX_STEP: float = 0.05
 const VILLAINS: Array[String] = ["Hackerlord", "Hackeen", "Darklord", "Diamondknite"]
 const MINE_AT: Vector3 = Vector3(-1.9, 0.0, 1.0)
 const FOE_AT: Vector3 = Vector3(1.9, 0.0, -0.8)
+## Where the player's kid stands: behind our titan, on its far side from the camera, so that it hides nothing.
+## The kid throws its arm up this long before a blow lands on ours, and stands easy this long after one that missed (seconds).
+const KID_BRACES: float = 0.10
+const KID_EASES: float = 0.25
+const TAMER_AT: Vector3 = MINE_AT + FightStage.TAMER_FROM_MINE
+## Seconds after a catch at which the kid jumps for joy: it is up in the air as the camera comes back from the ball.
+const KID_JUMPS: float = 0.98
 ## The top of the round pad each titan stands on: the ground the Tamer Ball lands on.
 const PAD_TOP: float = 0.04
 ## How tall each stage of titan stands in a fight (m): a stage-3 kaiju towers over a stage-1 pup.
@@ -67,6 +74,10 @@ const READ_LETTER: float = 0.045
 const READ_MOST: float = 2.8
 const FOE_UNDER: float = 0.9
 const FOLLOWS: float = 0.5
+## What a turn ends on stands this long before the box goes, whatever the titan is called: ours is fired up, and
+## the foe powers up (its scene, 1.6 s, plays over that line).
+const FIRED_UP_HOLD: float = 1.7
+const POWERS_UP_HOLD: float = 2.2
 const FIRST_LETTERS: int = 3
 ## What the box says as the ball flies and with each rock (BallThrow.ROCKS), and a throw's grade
 ## (BattleRules.calm_word) in words that are plainly about the throw.
@@ -119,6 +130,8 @@ var log_box: PanelContainer
 var log_face: HudSlab
 ## The moves' shots, bursts, rising numbers, steps in and out (FightFx).
 var fx: FightFx
+## The player's kid (null: no model; the fight goes on without).
+var tamer: FightTamer
 ## Speed lines, flashes, slams, shouts, VERSUS and the dodge ring, over the stage.
 var screen_fx: FightScreenFx
 ## The scene playing now (an entrance, a cutscene; null: none) and what waits for it: the news it
@@ -148,7 +161,11 @@ var popup_coins: HBoxContainer
 var popup_gap: Control
 var popup_text: Label
 var popup_buttons: VBoxContainer
+## The question who makes room for the titan just caught, while it is open.
+var _team_swap: TeamSwap
 var overlay: Control
+## The foe's attack and the counters that follow (FightDuel).
+var duel: FightDuel
 ## Seconds into the dodge ring, and the moment the player pressed (-1: not yet).
 var dodge_time: float = 0.0
 var dodge_pressed: float = -1.0
@@ -178,6 +195,8 @@ var _bar_shown: Array[float] = [0.0, 0.0]
 var _bar_of: Array[String] = ["", ""]
 ## Seconds before each bar starts to run (it waits for the hit's shot to land).
 var _bar_wait: Array[float] = [0.0, 0.0]
+## Seconds the kid stays tense: the foe's attack is not over yet.
+var _tense: float = 0.0
 ## Each side's last move (null: none yet, or its hit is shown): how its hit is shown.
 var _move_used: Array[GameTitans.Move] = [null, null]
 ## Level-ups and evolutions still to show (Battle.growth_events), the one playing and its clock.
@@ -232,7 +251,8 @@ func _init() -> void:
 
 func begin(fight: Battle, opening: String) -> void:
 	battle = fight
-	HudSlab.set_night(str(where.get("setting", "")) == FightPlaces.VILLAIN)
+	duel = FightDuel.new(self)
+	HudSlab.set_night(FightPlaces.is_night(str(where.get("setting", ""))))
 	_build()
 	_say_line(opening)
 	GameInput.of(self).kind_changed.connect(_on_kind_changed)
@@ -456,18 +476,26 @@ func _build_stage() -> void:
 	stage_set = FightStage.add_to(_stage, [MINE_AT, FOE_AT], PAD_TOP, views, camera.widest(), where)
 	_set_up_shots()
 	_stage.add_child(camera)
+	tamer = FightTamer.make(TAMER_AT, FOE_AT)
+	if tamer != null:
+		_stage.add_child(tamer)
 	ball_throw = BallThrow.new()
-	# It waits in front of our titan and to its right (between it and the wild one), low enough not to
-	# hide our titan's face.
-	ball_throw.hold_at = MINE_AT + Vector3(1.55, 0.75, 1.35)
+	# In the kid's hand; without one it waits in front of our titan and to its right (between it and the wild one),
+	# low enough not to hide our titan's face.
+	ball_throw.in_hand = tamer != null
+	ball_throw.hold_at = tamer.hand() if tamer != null else MINE_AT + Vector3(1.55, 0.75, 1.35)
 	_stage.add_child(ball_throw)
 	fx = FightFx.new()
 	_stage.add_child(fx)
+	if tamer != null:
+		tamer.braked.connect(fx.skid)
+		camera.was_cut.connect(func() -> void: tamer.stand_aside(camera.kid_behind, camera.shot_name == "mine_low"))
 
 
 ## How tall a titan of this species stands in a fight (by its stage).
 static func tall_of(species: GameTitans.Titan) -> float:
-	return STAGE_TALL.get(species.stage if species != null else 2, STAGE_TALL[2])
+	var share: float = TitanFigure.FAR_REACHING[species.id][0] if species != null and TitanFigure.FAR_REACHING.has(species.id) else 1.0
+	return STAGE_TALL.get(species.stage if species != null else 2, STAGE_TALL[2]) * share
 
 
 ## Stands the two titans whose turn it is; only rebuilds one that changed. A new one steps in out
@@ -485,15 +513,18 @@ func _show_figures() -> void:
 		_shown[side] = key
 		var old: TitanFigure = mine_figure if side == 0 else foe_figure
 		var wait: float = 0.0
+		var called: bool = false
 		if old != null:
 			fx.dizzy(old, false)
 			if old.visible and not same_titan:
-				fx.call_back(old)
 				wait = FightFx.BACK_TIME
+				called = side == 0 and tamer != null and shows_on() and _show == null
+				fx.call_back(old, tamer.hand if called else Callable())
 			else:
 				old.queue_free()
 		var figure: TitanFigure = TitanFigure.make(f.species, tall_of(f.species), side == 0)
 		figure.stand_on_ground(true)
+		TitanMoves.of(figure)  # made now, not as the first ring closes
 		var at: Vector3 = MINE_AT if side == 0 else FOE_AT
 		var to: Vector3 = FOE_AT if side == 0 else MINE_AT
 		# On the pad's top, not sunk into it.
@@ -508,13 +539,17 @@ func _show_figures() -> void:
 			foe_figure = figure
 		# An evolved titan is already shown by its scene; any other steps in (out of its ball, with
 		# its close-up and cry, when scenes play; the first ones come in the entrance).
-		if first or not same_titan:
+		if called:
+			# The kid calls ours back while it still shrinks away, and throws the next one's ball.
+			figure.visible = false
+			_play(FightShows.send_out(self, side, true))
+		elif first or not same_titan:
 			fx.step_in(figure, wait)
 			if not first and shows_on() and _show == null:
 				# The call-back is finished now, so the send-out starts at once.
 				fx.finish_all()
 				figure.visible = false
-				_play(FightShows.send_out(self, side, 0.0))
+				_play(FightShows.send_out(self, side))
 	_set_up_shots()
 
 
@@ -522,7 +557,29 @@ func _show_figures() -> void:
 func _set_up_shots() -> void:
 	var mine_tall: float = mine_figure.height if mine_figure != null else tall_of(battle.mine().species)
 	var foe_tall: float = foe_figure.height if foe_figure != null else tall_of(battle.foe().species)
+	camera.make_room(battle.mine().species.id, get_viewport().get_visible_rect().size)
 	camera.set_up(MINE_AT + Vector3(0.0, PAD_TOP, 0.0), FOE_AT + Vector3(0.0, PAD_TOP, 0.0), mine_tall, foe_tall)
+
+
+## The kid does `move` (FightTamer), then `then`.
+func _kid(move: StringName, then: StringName = FightTamer.READY) -> void:
+	if tamer != null:
+		tamer.play(move, then)
+
+
+## The foe's attack is on its way: the kid waits for it with its fists at its chest until it is over, and throws its arm up
+## just before the blow lands.
+func _kid_waits(step: float) -> void:
+	if battle.phase == Battle.Phase.DODGE:
+		_tense = FightFx.MOVE_TIME + KID_EASES
+		if tamer.move == FightTamer.READY:
+			_kid(FightTamer.WATCH)
+		return
+	_tense = maxf(_tense - step, 0.0)
+	if _bar_wait[0] > 0.0 and _bar_wait[0] <= KID_BRACES and tamer.is_free() and tamer.move != FightTamer.FLINCH:
+		_kid(FightTamer.FLINCH)
+	elif tamer.move == FightTamer.WATCH and _tense <= 0.0 and battle.phase != Battle.Phase.THROWN and _throw < 0.0 and _outcome < 0.0:
+		_kid(FightTamer.READY)
 
 
 ## Tells `text` in the box, with the face of the titan it is about (null: the foe).
@@ -542,7 +599,7 @@ func _show_line(text: String, who: Fighter) -> void:
 	FightHud.show_face(log_face, who)
 	# The turn's last line, told in the open box, stands a moment before the buttons come.
 	if battle.phase == Battle.Phase.CHOOSE and log_box.visible:
-		_hold = maxf(HOLD, read_time(text) * FOLLOWS)
+		_hold = hold_time(text)
 	(log_box.get_node("LogSlab") as HudSlab).paint(HudArt.paint_of(who.species.type), 0.24, false, HudArt.stroke_of(who.species.type))
 	while _lines.size() > LINES:
 		_lines.pop_front()
@@ -592,6 +649,15 @@ static func read_time(text: String) -> float:
 	return minf(READ_MOST, READ_LEAST + READ_LETTER * text.length())
 
 
+## How long `text` keeps the buttons away when it ends the turn (s).
+static func hold_time(text: String) -> float:
+	if text.ends_with(" is fired up!"):
+		return FIRED_UP_HOLD
+	if text.ends_with(" powers up!"):
+		return POWERS_UP_HOLD
+	return maxf(HOLD, read_time(text) * FOLLOWS)
+
+
 ## Whether every line has been told and the newest could be read (a box that is not shown holds no turn up).
 func lines_read() -> bool:
 	return _later.is_empty() and (not log_box.visible or _newest_read())
@@ -622,7 +688,7 @@ func _tell(step: float) -> void:
 			break
 		var line: Array = _later.pop_front()
 		_show_line(line[0], line[1])
-		_hold = maxf(HOLD, read_time(line[0]) * FOLLOWS)
+		_hold = hold_time(line[0])
 	if not log_box.visible:
 		return
 	if _told < 0.0:
@@ -737,11 +803,13 @@ func _who_of_line(entry: Array) -> Fighter:
 	if entry.size() > 2:
 		return battle.mine() if entry[2] == "me" else battle.foe()
 	var text: String = entry[0]
-	if text.contains(battle.foe().title()):
-		return battle.foe()
-	for f: Fighter in [battle.mine()] + battle.party.team():
-		if text.contains(f.title()):
-			return f
+	# (The longest name it says: "Nightdust Driplet" says "Driplet" too.)
+	var named: Fighter = null
+	for f: Fighter in [battle.foe(), battle.mine()] + battle.party.team():
+		if text.contains(f.title()) and (named == null or f.title().length() > named.title().length()):
+			named = f
+	if named != null:
+		return named
 	if battle.phase == Battle.Phase.NEXT and text.contains(" sends ") and battle.foe_index + 1 < battle.foes.size():
 		return battle.foes[battle.foe_index + 1]
 	return battle.mine() if text.begins_with("You") else battle.foe()
@@ -800,9 +868,9 @@ func _update_view() -> void:
 	if buttons.visible and choosing and not were and GameInput.of(self).wants_highlight():
 		_focus_a_button()
 	# A scene with words of its own (the entrance, a cutscene until its move has landed, the victory)
-	# shows no box of lines, nor does an open card.
+	# shows no box of lines, nor does an open card, nor the moment between the victory and the end card.
 	var told: bool = log_box.visible
-	log_box.visible = not choosing and not popup.visible and (_show == null or _show.tells)
+	log_box.visible = not choosing and not popup.visible and not _victory_done and (_show == null or _show.tells)
 	if log_box.visible and not told:
 		_box_in = 0.0
 		_move_box(0.0)
@@ -878,6 +946,9 @@ func _end_when_still() -> bool:
 		return false
 	var word: String = {"won": "VICTORY!", "badge": "VICTORY!", "caught": "GOTCHA!"}.get(battle.outcome, "")
 	if shows_on() and not _victory_done and not word.is_empty():
+		# The box goes with it and does not come back: the last hit has all its time first.
+		if not lines_read():
+			return false
 		_victory_done = true
 		_play(FightShows.victory(self, word))
 		return false
@@ -920,8 +991,8 @@ func _note_move(text: String, side: int) -> GameTitans.Move:
 
 
 ## Shows a line about side `side` (0 ours, 1 the wild or leader's) on the stage: a hit flies from the
-## other side in its type's way (a plain strike dashes in) and lands, a heal sparkles, a dodge hops
-## aside, a grade or a counter rises in words.
+## other side in its type's way (a plain strike dashes in) and lands, a heal sparkles, a grade rises in
+## words. Dodges, counters and what the foe's attack does are the duel's to show.
 func _show_news(text: String, side: int) -> void:
 	var figure: TitanFigure = mine_figure if side == 0 else foe_figure
 	var other: TitanFigure = foe_figure if side == 0 else mine_figure
@@ -934,7 +1005,6 @@ func _show_news(text: String, side: int) -> void:
 		var big: bool = text.contains("Super")
 		var weak: bool = text.contains("Weak")
 		var words: Color = FightFx.SUPER if big else (FightFx.WEAK if weak else FightFx.HURT)
-		other.act("attack")
 		var away: Vector3 = figure.position - other.position
 		var lands := func() -> void:
 			if is_instance_valid(figure):
@@ -943,30 +1013,19 @@ func _show_news(text: String, side: int) -> void:
 				# A super hit's word slams in big (_hit_lands): only its number rises.
 				fx.rise(head, text.get_slice(" ", 0) if big else text, words)
 				_hit_lands(side, FightScreenFx.type_colour(type), big, weak)
-		_strike(other, figure, type, lands)
+		if not duel.shows(text, side, lands):
+			other.act("attack")
+			_strike(other, figure, type, lands)
 		_move_used[1 - side] = null
 	elif text.begins_with("+"):
 		fx.sparkle(figure)
 		fx.rise(head, text, FightFx.HEAL)
-	elif text == "Dodged!":
-		other.act("attack")
-		var past: Vector3 = FightFx.chest(figure) + (figure.position - other.position).normalized() * 1.5
-		if type.is_empty():
-			fx.dash(other, past)
-		else:
-			fx.move(type, FightFx.chest(other), past)
-		fx.hop(figure, Vector3(0.0, 0.0, 1.0) if side == 0 else Vector3(0.0, 0.0, -1.0))
-		fx.rise(head, text, FightFx.DODGE)
-		screen_fx.slam("DODGE!", FightFx.DODGE, on_screen(chest_of(side)) + Vector2(0.0, -180.0), 96, 0.4, -8.0)
-		screen_fx.speed_burst(FightFx.DODGE, share_on_screen(chest_of(side)), 0.4, true)
-		_move_used[1 - side] = null
+	elif duel.shows(text, side, Callable()):
+		_move_used = [null, null]
 	elif catch_game == null:
-		# A counter: words over its head. (A throw's grade, "Perfect!", is told in the
-		# box only: the catch game's own big word is on the screen then.)
-		fx.rise(head, text, FightFx.SUPER if text == "COUNTER!" else GameTheme.CREAM)
-		if text == "COUNTER!":
-			screen_fx.slam("COUNTER!", FightFx.SUPER, on_screen(chest_of(side)) + Vector2(0.0, -180.0), 96, 0.4, -8.0)
-			_move_used[side] = null
+		# Words over its head. (A throw's grade, "Perfect!", is told in the box only: the catch game's
+		# own big word is on the screen then.)
+		fx.rise(head, text, GameTheme.CREAM)
 
 
 ## `from` hits `to` with a move of `type` ("" a plain strike: it dashes in); `lands` runs on the hit.
@@ -987,6 +1046,8 @@ func _strike(from: TitanFigure, to: TitanFigure, type: String, lands: Callable) 
 func _hit_lands(side: int, colour: Color, big: bool, weak: bool) -> void:
 	var at: Vector3 = chest_of(side)
 	fx.impact(at, colour, big)
+	if side == 0 and tamer != null and tamer.is_free() and tamer.move != FightTamer.FLINCH:
+		_kid(FightTamer.FLINCH)
 	var on: Vector2 = on_screen(at)
 	if big:
 		_freeze = FREEZE_TIME
@@ -1028,6 +1089,7 @@ func _show_dizzy_and_fainted() -> void:
 	if mine_figure != null and mine_down and mine_figure.visible and not mine_figure.has_meta(&"fainted"):
 		mine_figure.set_meta(&"fainted", true)
 		fx.faint(mine_figure)
+		_kid(FightTamer.OH_NO)
 
 
 func _growth_pending() -> bool:
@@ -1065,6 +1127,8 @@ func _best_button() -> Button:
 func _on_move(index: int) -> void:
 	if battle.phase != Battle.Phase.CHOOSE or popup.visible or _ball_busy() or _show != null:
 		return
+	fx.hush()
+	_kid(FightTamer.POINT)
 	battle.play(index)
 	_after_action()
 
@@ -1091,7 +1155,7 @@ func _after_action() -> void:
 			_asking = true
 			_ask_when_told()
 		Battle.Phase.DODGE:
-			if shows_on() and not _wound_up:
+			if shows_on() and not _wound_up and battle.chain == 0:
 				_wound_up = true
 				_play(FightShows.windup(self, battle.incoming))
 				_resume_after_show = true
@@ -1117,7 +1181,14 @@ func _process(delta: float) -> void:
 		# A super hit's freeze: everything holds for a beat.
 		_freeze -= step
 		step *= FREEZE_SPEED
+	step = duel.slowed(step)
 	fx.advance(step)
+	if tamer != null:
+		if camera.gliding() and not camera.kid_behind:
+			tamer.hop_back()
+		_kid_waits(step)
+		tamer.advance(step)
+		ball_throw.hold_at = tamer.hand()
 	if stage_set != null:
 		stage_set.advance(step)
 	screen_fx.advance(step)
@@ -1155,6 +1226,8 @@ func _process(delta: float) -> void:
 	if _outcome >= 0.0:
 		_outcome += step
 		ball_throw.outcome_pose(_outcome)
+		if tamer != null and tamer.move == FightTamer.WATCH and _outcome >= (KID_JUMPS if _landed else BallThrow.OUTCOME_TIME * BallThrow.STRAIN):
+			_kid(FightTamer.CAUGHT if _landed else FightTamer.BROKE)
 		if catch_game != null:
 			catch_game.advance(step)
 		if _outcome >= BallThrow.OUTCOME_TIME:
@@ -1196,13 +1269,7 @@ func _process(delta: float) -> void:
 				battle.send_next()
 				_after_action()
 		Battle.Phase.DODGE:
-			dodge_time += step
-			_draw_dodge()
-			if dodge_time >= BattleRules.DODGE_TIME:
-				overlay.visible = false
-				screen_fx.hide_dodge()
-				battle.dodge(BattleRules.DODGE_TIME - dodge_pressed if dodge_pressed >= 0.0 else -1.0)
-				_after_action()
+			duel.advance(step)
 		Battle.Phase.THROWN:
 			_ball_wait += step
 			ball_throw.wait_pose(_ball_wait)
@@ -1222,6 +1289,8 @@ func _play_growth(step: float) -> void:
 		_scene = GrowthScene.make(next, battle.titans, MINE_AT + Vector3(0.0, PAD_TOP, 0.0), camera)
 		_scene_t = 0.0
 		fx.finish_all()
+		if tamer != null:
+			tamer.visible = false
 		for figure: TitanFigure in [mine_figure, foe_figure]:
 			if figure != null:
 				figure.set_meta(&"was_shown", figure.visible)
@@ -1232,7 +1301,8 @@ func _play_growth(step: float) -> void:
 		_say_line(_scene.before if _scene.evolving else _scene.title, next["fighter"])
 		if _scene.evolving:
 			# What it turns into, name and face, is told as it is seen.
-			FightHud.show_species(log_face, battle.titans.get_titan(str(next["from"])))
+			var was: String = str(next["from"])
+			FightHud.show_species(log_face, battle.titans.dark_of(was) if (next["fighter"] as Fighter).species.dark else battle.titans.get_titan(was))
 		_update_view()
 		if not _scene.evolving:
 			var s: Vector2 = screen_fx.screen_size()
@@ -1250,6 +1320,8 @@ func _play_growth(step: float) -> void:
 	_scene.end()
 	_scene.queue_free()
 	_scene = null
+	if tamer != null:
+		tamer.visible = true
 	for figure: TitanFigure in [mine_figure, foe_figure]:
 		if figure != null and figure.has_meta(&"was_shown"):
 			figure.visible = figure.get_meta(&"was_shown")
@@ -1276,16 +1348,13 @@ func _start_dodge() -> void:
 	dodge_pressed = -1.0
 	overlay.visible = true
 	root.get_viewport().gui_release_focus()
+	duel.begin()
 
 
 ## The accept button or a tap while the dodge ring closes.
 func press_dodge() -> void:
-	if battle.phase != Battle.Phase.DODGE or dodge_pressed >= 0.0:
-		return
-	if dodge_time < BattleRules.DODGE_TIME - BattleRules.DODGE_EARLY:
-		_say_line("Too early!", battle.mine())
-		return
-	dodge_pressed = dodge_time
+	if battle.phase == Battle.Phase.DODGE:
+		duel.press()
 
 
 func _on_ball() -> void:
@@ -1303,6 +1372,7 @@ func _start_throw() -> void:
 	# The stars stop: the throw is its own show (and _show_dizzy_and_fainted keeps them off).
 	fx.finish_all()
 	fx.dizzy(foe_figure, false)
+	_kid(FightTamer.AIM)
 	ball_throw.aim(foe_figure, FOE_AT + Vector3(0.0, PAD_TOP, 0.0), camera.position - FOE_AT)
 	ball_throw.wait_pose(0.0)
 	_end_catch_game()
@@ -1339,6 +1409,7 @@ func end_catch(calm: float) -> void:
 	_tell_waiting()
 	_lines.clear()
 	_say_line(THROW_CALL, battle.mine())
+	_kid(FightTamer.PITCH, FightTamer.WATCH)
 
 
 ## A line for each rock of the ball, as it starts (`from` and `to`: seconds into the throw).
@@ -1407,6 +1478,8 @@ func _end_show() -> void:
 		# And in 3D (a titan popping in or dropping from the sky), so the titans stand still on
 		# their pads before the buttons come; the spotlights' sweep and the ring's flare end too.
 		fx.finish_all()
+		if tamer != null:
+			tamer.settle()
 		if stage_set != null:
 			stage_set.finish_all()
 	_show = null
@@ -1435,15 +1508,6 @@ func _go_home() -> bool:
 		_homing = false
 		refresh()
 	return _homing
-
-
-## The dodge ring on our titan as the screen sees it now.
-func _draw_dodge() -> void:
-	var left: float = maxf(0.0, BattleRules.DODGE_TIME - dodge_time) / BattleRules.DODGE_TIME
-	var ready: bool = dodge_time >= BattleRules.DODGE_TIME - BattleRules.DODGE_EARLY
-	var move: GameTitans.Move = battle.incoming
-	var colour: Color = FightScreenFx.type_colour(move.type if move != null else "").lerp(Color(0.9, 0.3, 0.25), 0.5)
-	screen_fx.show_dodge(on_screen(chest_of(0)), left, ready, dodge_pressed >= 0.0, colour)
 
 
 func figure_of(side: int) -> TitanFigure:
@@ -1484,7 +1548,7 @@ func sfx(sound: String, pitch: float = 1.0) -> void:
 func cry(side: int) -> void:
 	var sound: GDScript = _sound_script()
 	if sound.has_method("cry"):
-		sound.call("cry", (battle.mine() if side == 0 else battle.foe()).id)
+		sound.call("cry", (battle.mine() if side == 0 else battle.foe()).species.look_id())
 
 
 ## The fight music kicks in (FightSound's static music_kick, when it has that; see kicks_music).
@@ -1542,9 +1606,9 @@ func _tell_waiting() -> void:
 	_later.clear()
 
 
-## Between turns only the box's newest line, told and stood a moment, keeps the next thing waiting.
+## Between turns, and before the end, only the box's newest line, told and stood a moment, keeps the next thing waiting.
 func _between_turns() -> bool:
-	return (battle.phase == Battle.Phase.ENEMY or battle.phase == Battle.Phase.NEXT) and log_box.visible \
+	return (battle.phase == Battle.Phase.ENEMY or battle.phase == Battle.Phase.NEXT or _end_waiting) and log_box.visible \
 		and not popup.visible and _show == null and _scene == null and not _ball_busy() and not hud.leaving() \
 		and _landed_lines() and _told < 0.0 and _stood >= FightShow.SETTLE
 
@@ -1561,9 +1625,13 @@ func _read_on() -> void:
 		_wait = 0.0
 
 
-## Tells what is still to be told now and brings the buttons.
+## Tells what is still to be told now and brings the buttons; that the foe powers up is not passed over, as its
+## scene comes with it: the hit before it has been read, and no more.
 func _hurry() -> void:
 	if not _reading():
+		return
+	if not _later.is_empty() and str(_later[0][0]).ends_with(" powers up!"):
+		_stood = READ_MOST
 		return
 	_tell_waiting()
 	_hold = 0.0
@@ -1868,6 +1936,8 @@ func open_bag_again() -> void:
 func _use_item(item: String, index: int) -> void:
 	if not battle.use_item(item, index):
 		return
+	if tamer != null:
+		tamer.use(item)
 	popup.visible = false
 	changed.emit()
 	_after_action()
@@ -1893,6 +1963,8 @@ func _stand_low() -> void:
 func _leave() -> void:
 	popup.visible = false
 	battle.run_away()
+	if tamer != null:
+		tamer.run_off()
 	_after_action()
 
 
@@ -1904,17 +1976,23 @@ func end_card_shown() -> bool:
 func _show_end() -> void:
 	_end_shown = true
 	changed.emit()
+	if tamer != null and battle.outcome != "fled":
+		tamer.turn_to_player(true)
+		_kid(FightTamer.SLUMP if battle.outcome == "lost" else FightTamer.CHEER)
 	var title: String = {
 		"won": "You won!", "badge": "You won!" if battle.had_badge else "You won the badge!", "lost": "Your titans are worn out",
 		"fled": "You got away", "caught": "You caught %s!" % battle.foe().title(),
 	}.get(battle.outcome, "Done")
 	var lines: Array[String] = []
 	if battle.outcome == "caught":
-		lines.append("It joins your team." if battle.party.team().has(battle.foe()) else "Your team is full, so it goes home.")
+		lines.append("It joins your team." if battle.party.team().has(battle.foe()) else "Your team is full.\nIt lives in %s now." % TeamSwap.LAND)
 	if battle.outcome == "lost":
 		lines.append("You wake up in the Medical Center. Nothing was lost.")
 	lines.append_array(battle.growth)
-	_open_popup(title, "\n".join(lines), [["GoOn", "Go on", _finish, {"icon": "next", "colour": Color(0.16, 0.6, 0.42)}]], Callable(), true)
+	var choices: Array = [["GoOn", "Go on", _finish, {"icon": "next", "colour": Color(0.16, 0.6, 0.42)}]]
+	if battle.outcome == "caught" and not battle.party.on_team(battle.foe().uid):
+		choices.append(["ToTeam", "Put it on my team", _ask_team, {"icon": "team", "colour": Color(0.86, 0.6, 0.12)}])
+	_open_popup(title, "\n".join(lines), choices, Callable(), true)
 	popup_title.add_theme_color_override("font_color", HudArt.GOLD if battle.outcome in ["won", "badge", "caught"] else HudArt.WORDS)
 	_show_end_art()
 	# The one thing left to press is painted all over.
@@ -1922,6 +2000,22 @@ func _show_end() -> void:
 	on.centred = true
 	on.set_colour(Color(0.16, 0.6, 0.42), 1.6)
 	on.lay_out()
+
+
+## A full team: the one just caught can trade places right here (TeamSwap), or wait in Glimmerland (Titan-dex).
+func _ask_team() -> void:
+	if _done or _team_swap != null:
+		return
+	_team_swap = TeamSwap.make(battle.party, battle.foe().uid)
+	_team_swap.done.connect(func(swapped: bool) -> void:
+		var said: String = _team_swap.said
+		_team_swap = null
+		if swapped:
+			popup_text.text = said
+			(popup_buttons.get_node("ToTeam") as Control).visible = false
+		if GameInput.of(self).wants_highlight():
+			ScreenKit.focus_soon(popup_buttons.get_node("GoOn" if swapped else "ToTeam") as Control))
+	popup.get_parent().add_child(_team_swap)
 
 
 ## The end card's pictures: who evolved (before and after), who was caught, or who fought, with rays of
@@ -1935,6 +2029,8 @@ func _show_end_art() -> void:
 	if battle.outcome == "won" and not _evolved.is_empty():
 		who = _evolved["fighter"]
 		var old: GameTitans.Titan = battle.titans.get_titan(_evolved["from"])
+		if who.species.dark:
+			old = battle.titans.dark_of(old.id)
 		var named: String = who.nickname if not who.nickname.is_empty() else old.name
 		popup_title.text = "%s evolved!" % named
 		# The title and the two faces say it: of its own lines, only what it is now stays.

@@ -118,10 +118,13 @@ func a_missing_save_gets_the_starter() -> void:
 	party.fighters[0].take(99)
 	check(party.visit_healer() == 3 and party.balls == 3 and party.fighters[0].hurt == 0, "the healer heals and gives 3 balls to a player with none and no coins")
 	party.balls = 0
-	party.coins = 20
+	party.coins = GameItems.price(GameItems.TAMER_BALL) - 1
+	check(party.visit_healer() == 3 and party.balls == 3, "one coin short of a ball: the gift")
+	party.balls = 0
+	party.coins = 200
 	check(party.visit_healer() == 0, "no gift to a player who can buy a ball")
-	check(party.buy_balls(1) and party.coins == 10 and party.balls == 1, "a ball costs 10")
-	check(not party.buy_balls(5) and party.coins == 10, "no buying without the coins")
+	check(party.buy_balls(1) and party.coins == 100 and party.balls == 1, "a ball costs 100")
+	check(not party.buy_balls(5) and party.coins == 100, "no buying without the coins")
 
 
 func a_damaged_file_takes_nothing_away() -> void:

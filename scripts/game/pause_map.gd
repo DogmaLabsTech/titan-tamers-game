@@ -50,6 +50,8 @@ var find_me: Button
 var words_sheet: Control
 var buttons: Control
 var _room: String = ""
+## The tamer is behind a star gate: the map shows it in the wild area the gate stands in (GamePlaces.on_map).
+var _beyond: bool = false
 var _wash: Tween
 
 
@@ -249,19 +251,21 @@ func _on_controller() -> bool:
 
 func refresh() -> void:
 	var place: Dictionary = menu.keeper.here() if menu.keeper != null else {}
-	here_area = str(place.get("area", GamePlaces.HEARTHFIELD))
+	var stands_in: String = str(place.get("area", GamePlaces.HEARTHFIELD))
+	here_area = GamePlaces.on_map(stands_in)
+	_beyond = here_area != stands_in
 	_room = str(place.get("room", ""))
 	var at := Vector3(place.get("x", 0.0), place.get("y", 0.0), place.get("z", 0.0))
-	where_label.text = "You are here: %s" % GamePlaces.where(here_area, _room, at)
+	where_label.text = "You are here: %s" % GamePlaces.where(stands_in, _room, at)
 	var party: Party = menu.party
-	var area: String = here_area
+	var area: String = stands_in
 	var goal: String = GamePlaces.goal(party.badges)
 	if party.has_flag(STORY_BEGUN):
 		goal = StoryBook.shared().goal(func(c: String) -> bool: return StoryBook.holds(c, party, area))
 	goal_label.text = "Goal: %s" % goal
 	_fit_words()
 	life.here = here_area
-	life.in_wild = _room.is_empty() and GamePlaces.in_wild(here_area, at)
+	life.in_wild = _room.is_empty() and GamePlaces.in_wild(stands_in, at)
 	life.goal = place_named(goal)
 	for i: int in GamePlaces.ORDER.size():
 		var id: String = GamePlaces.ORDER[i]
@@ -290,6 +294,9 @@ static func place_named(goal: String) -> String:
 		for words: String in [GamePlaces.title(id), str(GamePlaces.PLACES[id]["wild"]), str(gym["leader"]), str(gym["badge_name"])]:
 			if goal.contains(words):
 				return id
+	for id: String in GamePlaces.BEYOND:
+		if goal.contains(GamePlaces.title(id)):
+			return GamePlaces.on_map(id)
 	return ""
 
 
@@ -452,7 +459,7 @@ func _caught() -> Dictionary:
 ## Why the tamer cannot travel from here to place `id` now, in words a child reads; "" when nothing is in the way.
 func travel_problem(id: String) -> String:
 	if id == here_area:
-		return "You are in %s." % GamePlaces.title(id)
+		return "Walk back through the star gate." if _beyond else "You are in %s." % GamePlaces.title(id)
 	if not _open(id):
 		return "%s is not open yet. %s" % [GamePlaces.title(id), GamePlaces.why_closed(id, menu.party.badges, menu.party.flags).trim_prefix("The road is closed. ")]
 	if not _room.is_empty():

@@ -20,14 +20,16 @@ const FRAMING: Dictionary[String, Vector2] = {
 	"driplet": Vector2(1.0, -0.20), "splashfin": Vector2(0.72, 0.06), "gnashor": Vector2(0.74, 0.04),
 	"drageen": Vector2(0.72, 0.06), "darklord": Vector2(0.80, 0.02), "hackeen": Vector2(0.84, 0.0),
 	"diamondhead": Vector2(0.80, 0.0), "gustling": Vector2(0.86, 0.0), "coalcub": Vector2(1.08, 0.0),
-	"magmite": Vector2(1.1, 0.0), "pebblump": Vector2(1.08, 0.0),
+	"magmite": Vector2(0.90, 0.17), "pebblump": Vector2(1.08, 0.0), "sizzlet": Vector2(0.92, 0.10),
 }
 
 static var _taken: Dictionary[String, Texture2D] = {}
 static var _failed: Dictionary[String, bool] = {}
-## What is still to take: [species id, cut].
+## What is still to take: [the titan's look_id (a dark one has pictures of its own), cut].
 static var _asked: Array[Array] = []
 static var _one: PortraitTaker
+## Set by a test that wants a portrait to wait for its picture: without a screen none is ever taken.
+static var takes_in_scripts: bool = false
 
 var _view: SubViewport
 var _at: Array = []
@@ -37,15 +39,20 @@ var _since: int = 0
 var _rest: int = 0
 
 
+## The titan whose model it is.
+static func _model_id(look_id: String) -> String:
+	return look_id.trim_suffix(GameTitans.DARK_MARK)
+
+
 static func _key(id: String, cut: Cut) -> String:
 	return "%s/%d" % [id, cut]
 
 
 ## True when a picture of this titan can be taken here: it has a model, and there is a screen (not in the tests).
 static func can_take(id: String, cut: Cut = Cut.HEAD) -> bool:
-	if cut >= Cut.ASLEEP and not TitanLids.can_close(id):
+	if cut >= Cut.ASLEEP and not TitanLids.can_close(_model_id(id)):
 		return false
-	return DisplayServer.get_name() != "headless" and TitanModel.has_model(id) and not has_failed(id, cut)
+	return (takes_in_scripts or DisplayServer.get_name() != "headless") and TitanModel.has_model(_model_id(id)) and not has_failed(id, cut)
 
 
 static func picture(id: String, cut: Cut) -> Texture2D:
@@ -89,16 +96,16 @@ func _process(_delta: float) -> void:
 		if _taken.has(_key(_at[0], _at[1])):
 			_at = []
 			return
-		_loading = ResourceLoader.load_threaded_request(TitanModel.path_for(_at[0])) == OK
+		_loading = ResourceLoader.load_threaded_request(TitanModel.path_for(_model_id(_at[0]))) == OK
 		if not _loading:
 			_fail()
 		return
 	if _loading:
-		var how: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(TitanModel.path_for(_at[0]))
+		var how: ResourceLoader.ThreadLoadStatus = ResourceLoader.load_threaded_get_status(TitanModel.path_for(_model_id(_at[0])))
 		if how == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return
 		_loading = false
-		if how != ResourceLoader.THREAD_LOAD_LOADED or not _set_up(_at[0], _at[1], ResourceLoader.load_threaded_get(TitanModel.path_for(_at[0]))):
+		if how != ResourceLoader.THREAD_LOAD_LOADED or not _set_up(_at[0], _at[1], ResourceLoader.load_threaded_get(TitanModel.path_for(_model_id(_at[0])))):
 			_fail()
 		return
 	if Engine.get_frames_drawn() - _since < 3:
@@ -127,12 +134,17 @@ func _clear() -> void:
 
 
 ## The model in its own little studio. `_held`: keeps the loaded scene until the model has taken it.
-func _set_up(id: String, cut: Cut, _held: Resource) -> bool:
+func _set_up(look_id: String, cut: Cut, _held: Resource) -> bool:
+	var id: String = _model_id(look_id)
 	var model := TitanModel.new()
 	if model.load_titan(id) != OK:
 		model.free()
 		return false
 	LookToon.apply(model)
+	if look_id != id:
+		NightDust.put_on(model)
+	# In full light: the hour in the town (DayCycle) is written on the looks it shares with the titans out there.
+	TitanFigure.in_full_light(model)
 	if cut >= Cut.ASLEEP and not TitanLids.close(model, cut == Cut.HAPPY):
 		model.free()
 		return false

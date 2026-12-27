@@ -94,6 +94,8 @@ const OLD_SAVE: String = '{"version": 1, "titans": [{"id": "bubbo", "nickname": 
 
 
 func run() -> void:
+	# Checks how a landmark goes see-through, which only the high camera makes it do.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	var watch: ErrorWatch = ErrorWatch.start()
 	await visit_shellport()
 	no_error_lines(watch)

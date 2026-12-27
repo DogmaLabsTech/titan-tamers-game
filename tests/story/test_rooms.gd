@@ -18,6 +18,8 @@ var router: GameRouter
 
 
 func run() -> void:
+	# Checks the distances and shadows as the places are built: the low camera changes them while it is on.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	router = GameRouter.of(root)
 	var save_file: String = made_up_save([])
 	await router.go("story")

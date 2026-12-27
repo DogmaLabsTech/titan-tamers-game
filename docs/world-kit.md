@@ -71,10 +71,12 @@ The room inside is the shared one; the door outside, the step and walking in and
 ### `landmarks`: structures to look at
 
 `[{...}]`, not enterable. Drawn with the model's own materials (as the buildings); one with a `block` fades when it
-hides the tamer (its box is what the camera checks), one without never fades, so keep those low. Fading is a cutaway:
-what stands higher than 2.2 m over the tamer's feet (a roof, its shadow too) goes altogether, walls below stay solid but
-for a soft hole round the tamer (`SeeThrough.CUT_HEIGHT`, `see_through.gdshaderinc`); a building needs a floor and
-inside walls worth seeing from above.
+hides the tamer (its box is what the camera checks), one without never fades, so keep those low. That is the high
+camera. With the low one, which the game opens with, whatever stands between it and the tamer, a landmark with or
+without a `block`, gets the soft hole and no cut roof (`scripts/story/clear_view.gd`), and the camera stops at every
+`block`. With the high one, fading is a cutaway: what stands higher than 2.2 m over the tamer's feet (a roof, its
+shadow too) goes altogether, walls below stay solid but for a soft hole round the tamer (`SeeThrough.CUT_HEIGHT`,
+`see_through.gdshaderinc`); a building needs a floor and inside walls worth seeing from above.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -227,6 +229,7 @@ multiply, the others scale; times of day still change.
 | | `fog_density`, `fog_begin`, `fog_end` | the style's plain haze | how thick the haze is and where it starts and ends (m from the camera) |
 | | `mist` | 0 | how much of Hearthfield's morning valley mist (thicker, nearer haze at dawn and early morning) the place has: 0 none, 1 all of it. The fog keys above still win over it |
 | | `exposure`, `saturation` | 1 | brighter, more colourful |
+| | `hour` | the day's own | a time of day (0 to 1, 0.5 noon) it always is there: Lantern Hollow's lasting evening (0.8) |
 | | `beams` | 1 | how many times stronger than `DayCycle.BEAM_NIGHT` its "Beam" surfaces are at night: 1 for shafts of crossed planes, more for single panes and pools of light (Cinder Hollow's firelight) |
 | `sky` | `tint` | white | a colour, or `{dawn, noon, dusk, night}` blended through the day, over the sky and the haze |
 | | `clouds` | white | over the clouds |
@@ -292,7 +295,8 @@ closed one says "(closed)"), and a line for the road's far end, Fernwick, with i
 
 ### `cuts`: rows that do not reach over the whole place
 
-`[z, ...]` (none by default). Every copy of an own prop or tree is drawn in one row for the whole place, and a row is
+`[z, ...]` (none by default). Every copy of an own prop or tree (and of the edge of a place behind
+a star gate) is drawn in one row for the whole place, and a row is
 drawn whole when any copy of it is in view: a view of the town then pays for the wild area's boulders too. No row
 reaches over a cut, so each side is drawn only when it is seen. A model in view on both sides costs more draw calls, so
 one whose copies come to under 1,000 triangles together (`ModelRows.SPLIT_FROM`) keeps its one row.
@@ -303,13 +307,26 @@ one whose copies come to under 1,000 triangles together (`ModelRows.SPLIT_FROM`)
 
 ### `no_shadow`: small things that cast none
 
-`[model path, ...]` (none by default): the own props and trees among them cast no shadow. Each model costs a draw call
-for every pass of the sun's shadow (up to two a view), whatever its size: name what lies flat or stands no higher than
-the grass.
+`[model path, ...]` (none by default): the own props, trees and edge among them cast no shadow. Each model costs a
+draw call for every pass of the sun's shadow (up to two a view), whatever its size: name what lies flat or stands no
+higher than the grass.
 
 ```gdscript
 "no_shadow": ["res://assets/story/places/shellport/plants/tuft.glb"],
 ```
+
+### A place behind a star gate
+
+One small wild area with no town (`GamePlaces.BEYOND`, `PlaceMaps.BEYOND`; `docs/after-the-ending.md` has the idea).
+All its data is its own file; besides the keys above it has:
+
+| Key | What it is |
+|---|---|
+| `walk` | all the ground there is, a `Rect2` from the place's origin; its four sides are its edges |
+| `start` | where the tamer steps out of the gate |
+| `gate` | `{at, to}`: the gate home (`StarGate`) |
+| `lanterns` | `[[spot, turned], ...]`: flowers to walk up to and light (`HollowLanterns`) |
+| `guardian` | `{titan, at, level, tall, flag}`: the big wild titan that wakes when all of them shine, and the story flag that sets |
 
 ## Fights: the place's own models on its stage
 
@@ -389,6 +406,24 @@ same view, so the check is on the safe side.
 Many copies of one model cost one draw call (props and trees are MultiMesh rows: `PropRows`, `ModelRows`), but each
 landmark, building and distinct model costs its own (and its shadow's); prefer a few detailed landmarks and many shared
 props, and keep models lean.
+
+**That budget, its check and the table are for the high camera** (`capture_place.gd` opens with it unless given
+`--camera=a`). The low camera, which the game opens with, sees further and goes over it in a third to three quarters
+of its views; it has no cap of its own, so keep an eye on its numbers when you add to a place. What it draws in the
+Mobile renderer at 1920x1080 at noon, from 13 to 17 spots in each place and 5 in the rooms, 8 ways round (draw calls /
+triangles):
+
+| Place | Most | Middle view | Views over 245 / 132k |
+|---|---|---|---|
+| Hearthfield | 293 / 201k | 148 / 141k | 74 of 112 |
+| Galecrest | 138 / 210k | 68 / 135k | 56 of 104 |
+| Cinder Hollow | 175 / 181k | 88 / 127k | 53 of 136 |
+| Shellport | 189 / 215k | 118 / 143k | 76 of 104 |
+| Starfall Summit | 141 / 188k | 86 / 137k | 63 of 104 |
+| The rooms | 63 / 188k | 41 / 126k | 13 of 40 |
+
+`tests/story/camera_look.gd` measures them again (`--mode round --place <id> --out <folder>`; the whole command is at
+its top).
 
 ## Seeing a place
 

@@ -15,6 +15,8 @@ const MOST_AT_ONCE: int = 6
 
 
 func run() -> void:
+	# Steers by the compass, which holds while the camera never turns.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	if not await open_story():
 		return
 	ground_kinds_at_known_spots()

@@ -17,6 +17,8 @@ var router: GameRouter
 
 
 func run() -> void:
+	# Checks the high camera (how it follows, what it fades) and steers by the compass; test_shoulder_camera walks with the low one.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	router = GameRouter.of(root)
 	await router.go("story")
 	await settle()

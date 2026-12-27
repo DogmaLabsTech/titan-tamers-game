@@ -9,6 +9,8 @@
 				{"if": ["ch2_done"], "say": ["Every badge makes me prouder. Keep going!", "And take a nap now and then. Tamers need sleep too."]},
 				{"if": ["ch1_done"], "say": ["The road to Shellport is long. Take care, and come home when you like!"]},
 				{"if": ["badge:first"], "say": ["Is that... the Sprout Badge?"], "then": "closing"},
+				{"if": ["woke_up", "!met_rowan"], "say": ["There you are! {hero}, you are a titan tamer now!", "Here are 5 Tamer Balls and 2 Potions.",
+					"Go through the north gate to Whisper Meadow and catch your first titan!"], "then": "first_gift"},
 				{"say": ["The north gate leads to Whisper Meadow.", "Tire a titan out, then throw a Tamer Ball!"]}
 			]
 		},
@@ -90,7 +92,8 @@
 		{"until": ["ch1_done", "badge:tide"], "goal": "Show Grandpa Rowan your badge at home"}
 	],
 	"triggers": [
-		{"on": "open", "if": ["!met_rowan", "!badge:first", "!team:2"], "do": "welcome"},
+		{"on": "open", "if": ["!met_rowan", "!woke_up", "!badge:first", "!team:2"], "do": "welcome"},
+		{"on": "walk", "meters": 2, "if": ["!met_rowan", "woke_up"], "do": "welcome_outside"},
 		{"on": "open", "if": ["!met_rowan", "!badge:first", "team:2"], "do": "welcome_tamer"},
 		{"on": "open", "if": ["badge:first", "!badge:tide", "!met_rowan"], "do": "welcome_back"},
 		{"on": "fight:caught", "if": ["!first_catch"], "do": "first_catch"},
@@ -103,6 +106,13 @@
 			"come": "rowan", "from": [3.0, 2.0], "leave": true,
 			"say": ["Good morning, sleepyhead! Today is the big day.", "{hero}, you are a titan tamer now!",
 				"Here are 5 Tamer Balls and 2 Potions.", "Go through the north gate to Whisper Meadow and catch your first titan!"],
+			"give": {"balls": 5, "potion": 2}, "set": ["met_rowan"]
+		},
+		"first_gift": {"give": {"balls": 5, "potion": 2}, "set": ["met_rowan"]},
+		"welcome_outside": {
+			"come": "rowan", "from": [3.0, 2.0], "leave": true,
+			"say": ["Wait for me! {hero}, you are a titan tamer now!", "Here are 5 Tamer Balls and 2 Potions.",
+				"Go through the north gate to Whisper Meadow and catch your first titan!"],
 			"give": {"balls": 5, "potion": 2}, "set": ["met_rowan"]
 		},
 		"welcome_tamer": {
@@ -132,6 +142,7 @@
 	},
 	"tips": [
 		{"id": "move", "on": "flag:met_rowan", "if": ["!badge:first"], "text": "Move with the stick or the arrow keys. Push all the way to run."},
+		{"id": "move", "on": "flag:woke_up", "text": "Move with the stick or the arrow keys. Push all the way to run."},
 		{"id": "bike", "on": "walk", "meters": 25, "text": "Press the bike button (B, or Y on a controller) to ride your bike!"},
 		{"id": "catch", "on": "area:wild", "text": "Tire a wild titan out. Then throw a Tamer Ball to catch it!"},
 		{"id": "grass", "on": "near_grass", "text": "Titans hide in tall grass. Walk in to find one!"},

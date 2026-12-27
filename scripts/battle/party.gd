@@ -160,6 +160,24 @@ func team() -> Array[Fighter]:
 	return fighters.slice(0, BattleRules.TEAM_SIZE)
 
 
+## The titans that are not on the team (they live in Glimmerland: scripts/dex/land/titan_land.gd).
+func at_home() -> Array[Fighter]:
+	return fighters.slice(BattleRules.TEAM_SIZE)
+
+
+## Where the fighter with this uid stands in `fighters` (-1: they have none).
+func index_of(uid: String) -> int:
+	for i: int in fighters.size():
+		if fighters[i].uid == uid:
+			return i
+	return -1
+
+
+func on_team(uid: String) -> bool:
+	var at: int = index_of(uid)
+	return at >= 0 and at < BattleRules.TEAM_SIZE
+
+
 func has_healthy() -> bool:
 	return team().any(func(f: Fighter) -> bool: return f.is_up())
 
@@ -173,9 +191,10 @@ func buy_balls(count: int) -> bool:
 	return buy(GameItems.TAMER_BALL, count)
 
 
-## The places this player can go (GamePlaces.opened: Hearthfield, and each whose road is open).
+## The places this player can stand in (GamePlaces.reachable: Hearthfield, each whose road is open, and those
+## behind an open star gate).
 func opened() -> Array[String]:
-	return GamePlaces.opened(badges, flags)
+	return GamePlaces.reachable(badges, flags)
 
 
 func has_flag(flag: String) -> bool:

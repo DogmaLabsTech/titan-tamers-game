@@ -52,6 +52,8 @@ var _going: String = ""
 var _time: float = 0.0
 var _coming: bool = false
 var _hidden: Array[Node3D] = []
+## The trip under way is through a star gate (go_through): it comes out at the gate, not at the place's start.
+var _by_gate: bool = false
 
 
 static func attach(story: StoryScreen) -> PlaceTravel:
@@ -168,6 +170,8 @@ func sign_spot() -> Vector3:
 ## True when the tamer stands by the signpost, free to travel (outdoors, on foot or riding, nothing
 ## else going on, no one near to talk to: Talk stands on the same spot, and the accept button talks).
 func at_sign() -> bool:
+	if area != GamePlaces.HEARTHFIELD and PlaceMaps.is_pocket(area):
+		return false  # Behind a star gate there is no signpost: the gate leads home.
 	if panel.visible or not _going.is_empty() or doors.trip != BuildingDoors.Trip.OUTSIDE or tamer.held:
 		return false
 	if life.fight != null or life.panel.visible or life.shop.visible or life.meeting():
@@ -228,6 +232,7 @@ func open_panel() -> void:
 	panel.reset_size()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	tamer.held = true
+	tamer.act(Tamer.LOOK_MAP, TamerThing.MAP)
 	tamer.held_push = Vector2.ZERO
 	prompt.visible = false
 	if GameInput.of(self).wants_highlight():
@@ -251,6 +256,7 @@ func close_panel() -> void:
 		return
 	panel.visible = false
 	tamer.held = false
+	tamer.end_act()
 
 
 ## A press on place `id` in the panel: an open one goes there, a closed one says why.
@@ -275,6 +281,14 @@ func go(id: String) -> bool:
 	tamer.held = true
 	tamer.held_push = Vector2.ZERO
 	_veil.visible = true
+	return true
+
+
+## Travels through a star gate to place `id` (StarGate), as go().
+func go_through(id: String) -> bool:
+	if not go(id):
+		return false
+	_by_gate = true
 	return true
 
 
@@ -303,6 +317,8 @@ func _fade_on(delta: float) -> void:
 ## Puts the tamer in place `id` at once (no fade): its start, its area built and shown, Hearthfield's
 ## hidden (or shown again, for Hearthfield). StoryPlace calls this to put a saved tamer back.
 func go_now(id: String) -> void:
+	var by_gate: bool = _by_gate
+	_by_gate = false
 	if place != null:
 		life.drop_wild(place.wild)
 		places.remove_child(place)
@@ -332,8 +348,14 @@ func go_now(id: String) -> void:
 			if place.sounds != null:
 				place.sounds.master = sound
 	tamer.place_at(tamer.start)
+	if by_gate and StarGate.HOMES.has(id):
+		tamer.place_at(StarGate.way_out(id), PI)
 	screen.camera().snap()
 	var day: DayCycle = screen.get_node_or_null("World/DayCycle") as DayCycle
+	# DayCycle must find everything's own materials, not the ones it is opened with.
+	var clear: ClearView = screen.get_node_or_null("ClearView") as ClearView
+	if clear != null:
+		clear.put_back()
 	if day != null:
 		day.find_shaded()
 		day.watch_place(place.get_node("Props") as PropRows if place != null else null, place)

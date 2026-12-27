@@ -7,7 +7,7 @@ extends GameTest
 ## (the referee's messages, deal messages to itself, junk) is dropped.
 
 const SAVES: Array[String] = [
-	'{"version": 1, "titans": [], "badges": ["first"], "fighters": [{"uid": "h1", "id": "cinderpup", "nickname": "Toasty", "level": 9, "xp": 0, "hurt": 0}, {"uid": "h2", "id": "bubbo", "nickname": "", "level": 4, "xp": 0, "hurt": 0}]}',
+	'{"version": 1, "titans": [], "badges": ["first"], "fighters": [{"uid": "h1", "id": "cinderpup", "nickname": "Toasty", "level": 9, "xp": 0, "hurt": 0, "dark": true}, {"uid": "h2", "id": "bubbo", "nickname": "", "level": 4, "xp": 0, "hurt": 0}]}',
 	'{"version": 1, "titans": [], "fighters": [{"uid": "j1", "id": "vinelet", "nickname": "Leafy", "level": 8, "xp": 0, "hurt": 5}, {"uid": "j2", "id": "zaplet", "nickname": "", "level": 3, "xp": 0, "hurt": 0}]}',
 	'{"version": 1, "titans": [], "fighters": [{"uid": "k1", "id": "sparkit", "nickname": "Zappo", "level": 6, "xp": 0, "hurt": 0}, {"uid": "k2", "id": "pebblump", "nickname": "", "level": 5, "xp": 0, "hurt": 0}]}',
 ]
@@ -125,6 +125,8 @@ func fight_to_a_winner(a: int, b: int) -> void:
 	var both_fighting: Callable = func() -> bool: return desks[a].stage == DealDesk.Stage.FIGHTING and desks[b].stage == DealDesk.Stage.FIGHTING
 	check(await MpTestKit.until(self, both_fighting), "the fight starts on both")
 	check(desks[a].fighters[desks[a].my_side].title() == desks[a].party.fighters[0].title(), "each fights with the lead they picked")
+	# (Tamer 0's lead is a dark titan. It goes over the line as a plain one, which every version of the game knows.)
+	check(desks[a].fighters[desks[a].my_side].species.dark == (a == 0) and not desks[b].fighters[1 - desks[b].my_side].species.dark, "a dark lead is dark on its tamer's own screen")
 	check(desks[a].fighters[desks[a].my_side].hurt == 0 and desks[b].fighters[desks[b].my_side].hurt == 0, "both start rested")
 	var rounds: int = 0
 	while rounds < 60 and desks[a].stage == DealDesk.Stage.FIGHTING:

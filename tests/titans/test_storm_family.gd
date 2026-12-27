@@ -2,15 +2,15 @@ extends "res://tests/titans/test_fire_family.gd"
 ## The storm family in 3D (Sparkit, Voltjaw, Stormzilla, Gustling, Galeforce and Zaplet;
 ## docs/titan-bar.md): each has a model with idle, attack, hit and walk;
 ## each stage of the storm lines (Sparkit to Voltjaw to Stormzilla, Gustling to Galeforce) stands
-## at least STAGE_GROWTH times as tall as the one before it; Voltjaw's skin carries its baked glow
-## picture; and none goes below the ground in any frame, nor snaps a bone when a move starts or idle
+## at least STAGE_GROWTH times as tall as the one before it; Voltjaw's and Stormzilla's skins carry their baked glow
+## pictures; and none goes below the ground in any frame, nor snaps a bone when a move starts or idle
 ## comes back (test_titan_motion.gd's checks). Reuses the fire family test's helpers.
 
 const STORM: Array[String] = ["sparkit", "voltjaw", "stormzilla", "gustling", "galeforce", "zaplet"]
 ## The storm evolution steps, as data/titans.json has them: [from, to].
 const STORM_LINES: Array = [["sparkit", "voltjaw"], ["voltjaw", "stormzilla"], ["gustling", "galeforce"]]
-## Storm titans whose skin glows (Voltjaw's cyan jaws and lime plates): the baked <id>-glow picture.
-const STORM_GLOWING: Array[String] = ["voltjaw"]
+## Storm titans whose skin glows (Voltjaw's cyan jaws and lime plates, the lightning over Stormzilla's hide): the baked <id>-glow picture.
+const STORM_GLOWING: Array[String] = ["voltjaw", "stormzilla"]
 
 
 func run() -> void:

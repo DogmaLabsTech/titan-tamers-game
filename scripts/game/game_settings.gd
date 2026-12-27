@@ -1,11 +1,11 @@
 class_name GameSettings
 extends RefCounted
-## The player's settings: music volume, sound volume and text speed, kept in their own small file
+## The player's settings: music volume, sound volume, text speed and how the view turns, kept in their own small file
 ## (user://settings.json), never in the save, so a damaged settings file can never cost a titan.
 ## A missing, damaged or odd file gives the defaults (a value of the wrong kind or out of range
 ## gives that one's default). Fields this version does not know are kept and written back.
 ## The Audio autoload (GameAudio) reads it on start; the pause menu's Settings page (PauseSettings) changes it
-## through GameAudio.set_music_volume() and friends, or sets text_speed and calls write().
+## through GameAudio.set_music_volume() and friends, or sets text_speed, view_speed or view_flipped and calls write().
 
 const DEFAULT_PATH: String = "user://settings.json"
 ## Defaults (the music a little under the sounds, so talking and fight sounds stay clear).
@@ -14,12 +14,18 @@ const SOUND_DEFAULT: float = 1.0
 ## Text speed: a multiplier on how fast lines type out (1 normal, 2 twice as fast).
 const TEXT_SPEED_DEFAULT: float = 1.0
 const TEXT_SPEED_RANGE: Vector2 = Vector2(0.25, 4.0)
+## How fast the player turns Story Mode's view (a multiplier for the right stick, the mouse and a finger).
+const VIEW_SPEED_DEFAULT: float = 1.0
+const VIEW_SPEED_RANGE: Vector2 = Vector2(0.25, 3.0)
 
 var path: String = DEFAULT_PATH
 ## 0 (silent) to 1 (full).
 var music_volume: float = MUSIC_DEFAULT
 var sound_volume: float = SOUND_DEFAULT
 var text_speed: float = TEXT_SPEED_DEFAULT
+var view_speed: float = VIEW_SPEED_DEFAULT
+## Pushing or dragging up looks down, and down looks up.
+var view_flipped: bool = false
 var _extra: Dictionary = {}
 
 
@@ -39,8 +45,14 @@ static func read_from(file_path: String = DEFAULT_PATH) -> GameSettings:
 	s.music_volume = _share(data, "music_volume", MUSIC_DEFAULT)
 	s.sound_volume = _share(data, "sound_volume", SOUND_DEFAULT)
 	s.text_speed = _number(data, "text_speed", TEXT_SPEED_DEFAULT, TEXT_SPEED_RANGE)
+	s.view_speed = _number(data, "view_speed", VIEW_SPEED_DEFAULT, VIEW_SPEED_RANGE)
+	var flipped: Variant = data.get("view_flipped", false)
+	if flipped is bool:
+		s.view_flipped = flipped
+	else:
+		push_warning("GameSettings: view_flipped is not true or false; using false")
 	for key: Variant in data:
-		if not key in ["music_volume", "sound_volume", "text_speed"]:
+		if not key in ["music_volume", "sound_volume", "text_speed", "view_speed", "view_flipped"]:
 			s._extra[key] = data[key]
 	return s
 
@@ -61,7 +73,8 @@ static func _number(data: Dictionary, key: String, fallback: float, allowed: Vec
 
 func to_dict() -> Dictionary:
 	var out: Dictionary = _extra.duplicate(true)
-	out.merge({"music_volume": music_volume, "sound_volume": sound_volume, "text_speed": text_speed}, true)
+	out.merge({"music_volume": music_volume, "sound_volume": sound_volume, "text_speed": text_speed,
+			"view_speed": view_speed, "view_flipped": view_flipped}, true)
 	return out
 
 

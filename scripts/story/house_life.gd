@@ -44,7 +44,7 @@ static var _puff: QuadMesh
 var tamer: Node3D
 ## Each house's measures (TownLayout.house_shape()) and the building its door leads into, by child
 ## index: Hearthfield's from TownLayout.HOUSES when left empty; another place (PlaceArea) sets its own
-## before this node is in the tree.
+## before this node is in the tree. A place with no houses has none of either.
 var shapes: Array[Dictionary] = []
 var buildings: Array[String] = []
 ## Per house: [house, its door, how open (0 to 1), opening or closing (target), seconds on the step,
@@ -57,7 +57,7 @@ func _ready() -> void:
 		tamer = get_node_or_null("../Tamer") as Node3D
 	if tamer == null:
 		push_error("HouseLife: no Tamer next to %s, so no door will open" % get_path())
-	if shapes.is_empty():
+	if shapes.is_empty() and get_child_count() > 0:
 		for index: int in TownLayout.HOUSES.size():
 			shapes.append(TownLayout.house_shape(index))
 			buildings.append(str(TownLayout.HOUSES[index][3]))
@@ -144,6 +144,8 @@ func _update_door(entry: Array, delta: float) -> void:
 	var door: Node3D = entry[1]
 	if door != null and (was == 0.0) != (open == 0.0):
 		door_moved.emit(house, open > 0.0)
+		if open > 0.0 and tamer is Tamer:
+			(tamer as Tamer).act(Tamer.REACH)
 	if door != null:
 		door.rotation.y = deg_to_rad(OPEN_ANGLE) * ease(open, -2.0)
 	var riding: bool = tamer is Tamer and (tamer as Tamer).is_riding()

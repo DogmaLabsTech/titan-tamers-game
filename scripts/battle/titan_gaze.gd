@@ -13,6 +13,10 @@ const MOST_UP: float = 22.0
 const FOLLOW: float = 5.0
 ## The same for a droop, a sniff or a tilt: a move that cuts one short does not jerk the head.
 const LEAN_FOLLOW: float = 11.0
+## Titans that are all head, or whose big head sits right on the body, and the most they droop, sniff or tilt (radians): their whole body goes down with it, and
+## a droop as deep as a neck's puts the face on the ground.
+const ALL_HEAD: Dictionary[String, float] = {"magmite": 0.24, "magmaw": 0.18, "frostnip": 0.14, "coalcub": 0.18, "voltjaw": 0.18, "stormzilla": 0.14, "abyssa": 0.14, "frostfang": 0.18, "boulderback": 0.14, "rockceen": 0.18,
+	"sizzlet": 0.24, "hailjaw": 0.18}
 
 ## Where it looks (world space); INF: straight ahead, as its move has it.
 var target: Vector3 = Vector3.INF

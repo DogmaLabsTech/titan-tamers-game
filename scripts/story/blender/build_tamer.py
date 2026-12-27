@@ -3,19 +3,22 @@
 Run from the repo root:
   blender -b --factory-startup --python-exit-code 1 -P scripts/story/blender/build_tamer.py -- \
       --out assets/story/tamer --blend-dir <scratch folder>
+It needs the tamer's base model (source/), which is not in this repository (CONTRIBUTING.md); the finished tamer.glb is.
 The finished scene is also saved as <blend-dir>/tamer.blend so an asset check can read it, with
 the baked paint as <blend-dir>/tamer-colour.png and its relief as <blend-dir>/tamer-normal.png. Rebuilds give the same model and size; the bytes
 can still differ a little (shading normals, the order of triangles and the bake's noise come from
 Blender's threaded maths), so compare triangles and size, not the file.
 
-The tamer is a kid about 1.6 m tall (cap included), feet on z = 0, facing +Y in Blender, which is -Z
+The tamer is a kid about 1.6 m tall (hair included), feet on z = 0, facing +Y in Blender, which is -Z
 (Godot's forward) in the game. The look follows docs/art-style.md: natural kid proportions, smooth
-surfaces and soft painted colour (the kid is made in tamer_kid.py, on the measures of tamer_body.py). The body bends: the torso,
-legs, arms and fingers are smooth skinned tubes whose skin follows two bones near each joint.
+surfaces and soft painted colour (the kid is made in tamer_hero.py, on the measures of tamer_body.py). The body bends: the skin
+of the torso, legs, arms and fingers follows two bones near each joint.
 
-Bones (24): root, hips, spine, chest, neck, head, and per side thigh, shin, foot, upper_arm, forearm,
-hand, fingers, thumb; plus pack (the backpack, hanging from the straps) and cap. The mesh shape `blink` shuts the eyes. Story Mode finds
-hips to head, the legs, feet and hands by name (scripts/story/tamer_pose.gd, tamer.gd).
+Bones (46, and ten for the hair): root, hips, spine, chest, neck, head, and per side thigh, shin, foot, upper_arm, forearm,
+hand, fingers (the knuckles as one), thumb, and the small ones of tamer_joints.py (shoulder, toes, two for each finger, thumb_tip), which it
+works out for every pose; plus pack (the backpack, hanging from the straps) and cap (what the hair's own bones hang from; on people
+with caps, who share the skeleton, it carries the cap). The face, breath, raised shoulders and hem are mesh shapes
+(tamer_hero.py mesh_shapes()). Story Mode finds hips to head, the legs, feet and hands by name (scripts/story/tamer_pose.gd, tamer.gd).
 
 Moves (30 frames a second, every frame keyed; a looping move's first frame equals its last, a
 one-shot's last frame is its end). The names are listed in MOVES, in scripts/story/tamer.gd and
@@ -45,22 +48,28 @@ feet pinned to the ground, the travel taken out, a light cartoon push):
   (STOP_BRAKE, tamer.gd) taken out so the planted foot stays put, then two settling steps into idle.
 - throw: an overhand throw of a Tamer Ball from idle and back to it (made here, no throw in the packs);
   the hand lets go at THROW_RELEASE of the move.
+- the acts (stretch, shove, land, everything in a fight, talk): keys in tamer_acts.py, on top of idle's first pose.
 - jump and land: Mixamo's jump cut at its highest point (not used by Story Mode yet; they carry
   their own height).
-- ride (one turn of the crank: feet on the pedals, hands gripping), ride_idle (stopped, left foot
-  down, right foot on the raised pedal), mount (standing to ride_idle; played backwards to get off).
+- ride (one turn of the crank: feet on the pedals, hands gripping), ride_fast and ride_brake (the same turn of the
+  crank up on the pedals, and sat back), ride_idle (stopped, left foot down, right foot on the raised pedal), mount (standing to ride_idle; played backwards to get off).
   These are made here (no bike in the packs) and read the bike's measures from build_bike.py.
 Moves that begin or end standing meet idle's first frame exactly (tests/story/test_tamer.gd).
-Overlapping motion (follow_through): the backpack and the cap are springs driven by how their
+Overlapping motion (follow_through): the backpack and the hair's loose ends are springs driven by how their
 mount moves (and, in start and stop, by the body speeding up or slowing down in the world), so the
 pack bounces and swings a beat behind the body and settles after a stop.
 The build stops if a pose asks a limb to reach further than it can (REACH_LIMIT).
 """
 
 import argparse
+import functools
+import gzip
+import json
 import math
 import os
+import re
 import sys
+from collections.abc import Callable
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
@@ -68,11 +77,16 @@ from mathutils import Matrix, Quaternion, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_bike as bike  # noqa: E402  (the bike's measures: pedals, saddle, grips)
 import retarget_tamer as mocap  # noqa: E402  (Mixamo's moves fitted onto the kid)
-import tamer_kid as kid  # noqa: E402  (the kid's model: parts, face, clothes, paint)
+from tamer_acts import ACTS, CARRY, Act  # noqa: E402  (the hand-made acts' keys)
+import tamer_hair  # noqa: E402  (its locks, and the bones that swing them)
+import tamer_joints  # noqa: E402  (collar bones, toes, fingers: worked out from the rest of a pose)
+import tamer_hero as kid  # noqa: E402  (the kid's model: parts, face, clothes, paint)
 import tamer_body as base  # noqa: E402  (the measures and the mesh tools shared with the keepers)
 from tamer_body import ANKLE_Z, ELBOW, HIP_X, HIP_Z, KNEE_Z, SHOULDER, WRIST, ease, mirror  # noqa: E402
 
 FPS = 30
+## The pictures inside the GLB: with Blender's usual 75 the red stripes smear over their edges.
+JPEG_QUALITY = 100
 ## The game's walking and running speeds (tamer.gd WALK_SPEED and SPEED, m/s): each cycle lasts
 ## its stride over its speed, so the follow-through springs see the game's own timing.
 WALK_SPEED = 2.0
@@ -95,12 +109,25 @@ START_OVER = 1.1
 ## The start's right foot: its heel peels up (the toe staying put) for the first START_PEEL of the
 ## move, to START_PEEL_DEG, then it swings through, START_LIFT up at the most, to land on the walk's
 ## own right contact (phase 0.5).
-START_PEEL = 0.16
-START_PEEL_DEG = 22.0
-START_LIFT = 0.06
+START_PEEL = 0.08
+START_PEEL_DEG = 18.0
+START_LIFT = 0.055
 ## The share of the start by which the arms have taken up the walk's swing.
 START_ARMS = 0.5
-TURN_FRAMES = 15
+TURN_FRAMES = 18
+## Turning round on the spot: the body goes round between these shares of the move (tamer.gd TURN_BEGINS, TURN_ENDS), the
+## steps are in the air between these (turn_foot), the first one lands this far (metres) behind the middle; the hips go down
+## TURN_DIP (metres) and the body leans in TURN_LEAN (degrees).
+TURN_BEGINS = 0.04
+TURN_ENDS = 0.86
+TURN_OPENS = (0.06, 0.36)
+TURN_PASSES = (0.34, 0.72)
+TURN_CLOSES = (0.70, 0.96)
+TURN_BACK = 0.17
+TURN_DIP = 0.070
+TURN_LEAN = 13.0
+## Degrees the standing foot's heel comes up over its toes while the body goes round past it.
+TURN_PIVOT = 26.0
 ## The stop's two settling steps into idle (frames after the captured stop).
 STOP_SETTLE = 16
 ## One turn of the crank.
@@ -117,20 +144,29 @@ SHIN = KNEE_Z - ANKLE_Z
 ## average. A little more arm swing and body turn in the walk and run, a little more bounce in the
 ## walk's hips (the run's is the capture's own: its head already bobs about 8 cm at the kid's size,
 ## tests/story/test_motion.gd keeps it under 9); the idle's breathing and sway a touch bigger.
-WALK_PUSH = {"upper_arm.L": 1.3, "upper_arm.R": 1.3, "forearm.L": 1.15, "forearm.R": 1.15, "chest": 1.2, "spine": 1.1}
+WALK_PUSH = {"upper_arm.L": 1.3, "upper_arm.R": 1.3, "forearm.L": 1.15, "forearm.R": 1.15, "chest": 1.9, "spine": 1.4}
 WALK_BOUNCE = 1.1
 RUN_PUSH = {"upper_arm.L": 1.15, "upper_arm.R": 1.15, "forearm.L": 1.1, "forearm.R": 1.1, "chest": 1.15}
 RUN_BOUNCE = 1.0
 IDLE_PUSH = {"spine": 1.4, "chest": 1.4, "neck": 1.3, "head": 1.3, "upper_arm.L": 1.3, "upper_arm.R": 1.3}
 IDLE_BOUNCE = 1.4
+## Standing, the hips go this far (metres) to either side, tipping this much (degrees), IDLE_SHIFTS times in the idle's round
+## (about every four seconds).
+IDLE_SHIFT = 0.021
+IDLE_SHIFTS = 2
+## The hips sink this much (metres) as the weight settles on one leg: the other one still reaches the ground.
+IDLE_SINK = 0.006
+IDLE_SHIFT_ROLL = 2.4
 ## The captured idle hangs its arms almost straight (6 to 7 degrees at the elbow); a kid at ease
 ## bends them a little more (never at attention): each elbow bends this many degrees more
 ## forward in idle (the hand going with its forearm), so every move that meets idle meets it bent.
 IDLE_ELBOW = 18.0
-## The captured arms hang close to a slimmer body than the kid's (its hips and shorts are wider):
+## The captured arms hang close to a slimmer body than the kid's (its hips and joggers are wider):
 ## in every captured move each whole arm swings this many degrees out from the shoulder, so the
-## hands pass the shorts with a gap (tests/story/test_moves.gd checks the skin).
+## hands pass the joggers with a gap (tests/story/test_moves.gd checks the skin).
 ARM_OUT = 7.2
+## Degrees every captured pose lifts the head.
+HEAD_UP = 6.0
 ## Our one finger bone curls this share of the captured middle finger's whole curl (its three
 ## joints), never less than FINGER_MIN degrees (loose, never stiff-straight); the thumb bends
 ## THUMB_SHARE of the fingers' curl.
@@ -167,7 +203,7 @@ BONES = [
     ("chest", (0, 0, 1.08), (0, 0, 1.27), "spine", True),
     ("neck", (0, 0, 1.27), (0, 0, 1.34), "chest", True),
     ("head", (0, 0, 1.34), (0, 0, 1.6), "neck", True),
-    # The backpack hangs from the straps' top; the cap turns about the back of its band.
+    # The backpack hangs from the straps' top; the hair's own bones hang from the back of the crown (cap).
     ("pack", (0, -0.15, 1.2), (0, -0.17, 0.95), "chest", False),
     ("cap", (0, -0.09, 1.49), (0, 0.06, 1.52), "head", False),
 ]
@@ -176,14 +212,19 @@ for _s, _t in ((-1.0, "L"), (1.0, "R")):
         ("thigh." + _t, (_s * HIP_X, 0, HIP_Z), (_s * HIP_X, 0, KNEE_Z), "hips", False),
         ("shin." + _t, (_s * HIP_X, 0, KNEE_Z), (_s * HIP_X, 0, ANKLE_Z), "thigh." + _t, True),
         ("foot." + _t, (_s * HIP_X, 0, ANKLE_Z), (_s * HIP_X, 0.15, ANKLE_Z), "shin." + _t, True),
-        ("upper_arm." + _t, tuple(mirror(SHOULDER, _s)), tuple(mirror(ELBOW, _s)), "chest", False),
+        tamer_joints.collar(_t, _s),
+        ("upper_arm." + _t, tuple(mirror(SHOULDER, _s)), tuple(mirror(ELBOW, _s)), "shoulder." + _t, True),
         ("forearm." + _t, tuple(mirror(ELBOW, _s)), tuple(mirror(WRIST, _s)), "upper_arm." + _t, True),
         ("hand." + _t, tuple(mirror(WRIST, _s)), (_s * WRIST[0], 0, WRIST[2] - 0.075), "forearm." + _t, True),
         ("fingers." + _t, (_s * (WRIST[0] + 0.003), 0, WRIST[2] - 0.076), (_s * (WRIST[0] + 0.003), 0, WRIST[2] - 0.15),
          "hand." + _t, False),
         ("thumb." + _t, (_s * (WRIST[0] - 0.008), 0.03, WRIST[2] - 0.03), (_s * (WRIST[0] - 0.02), 0.056, WRIST[2] - 0.075),
          "hand." + _t, False),
+        *tamer_joints.bones(_t, _s),
     ]
+## The hair's own bones come last, so the others keep their places (tamer_hair.py; scripts/story/tamer_hair.gd swings them).
+for _name, (_parent, _turns, _tip) in tamer_hair.SWINGS.items():
+    BONES.append((_name, tuple(kid.on_big_head(tamer_hair.form(*_turns))), tuple(kid.on_big_head(tamer_hair.form(*_tip))), _parent, False))
 
 
 def build_armature() -> bpy.types.Object:
@@ -211,6 +252,16 @@ def build_armature() -> bpy.types.Object:
 
 
 def bind(mesh: bpy.types.Object, rig: bpy.types.Object) -> None:
+    """Hangs the mesh on the skeleton, each point on its four strongest bones at most (the engine draws no more)."""
+    names = {g.index: g for g in mesh.vertex_groups}
+    for v in mesh.data.vertices:
+        held = sorted(((g.weight, g.group) for g in v.groups), reverse=True)
+        total = sum(w for w, _g in held[:4])
+        for i, (weight, group) in enumerate(held):
+            if i < 4 and weight > 0.0:
+                names[group].add([v.index], weight / total, "REPLACE")
+            else:
+                names[group].remove([v.index])
     mesh.parent = rig
     mod = mesh.modifiers.new("Armature", "ARMATURE")
     mod.object = rig
@@ -239,6 +290,11 @@ class Pose:
         ## Each hand's finger curl and thumb bend (degrees towards the palm).
         self.curl = {"L": FINGER_MIN, "R": FINGER_MIN}
         self.thumb = {"L": THUMB_SHARE * FINGER_MIN, "R": THUMB_SHARE * FINGER_MIN}
+        ## For tamer_joints: what each collar bone lifts by itself (degrees), the index finger's own curl (None: the hand's),
+        ## and whether the collar bones are turned yet (until then they go with the chest).
+        self.shrug = {"L": 0.0, "R": 0.0}
+        self.index: dict = {"L": None, "R": None}
+        self.collared = False
 
 
 def apply(rig: bpy.types.Object, pose: Pose, frame: int) -> None:
@@ -291,7 +347,8 @@ def fk(pose: Pose) -> dict:
         if parent is None:
             out[name] = HEADS[name].copy()
             continue
-        out[name] = out[parent] + pose.turn[parent] @ (HEADS[name] - HEADS[parent])
+        carrier = "chest" if parent.startswith("shoulder.") and not pose.collared else parent
+        out[name] = out[parent] + pose.turn[carrier] @ (HEADS[name] - HEADS[parent])
         if name == "hips":
             out[name] += pose.hips_shift
     return out
@@ -354,12 +411,45 @@ def fitter() -> mocap.Fitter:
     return mocap.Fitter(rest_dir, HIP_Z, HIP_X, ANKLE_Z, HEEL, TOE)
 
 
+## The fitted takes by themselves (read back out of a built tamer.glb), to build the kid without Mixamo's packs.
+## The file is not in this repository: Mixamo's moves may not be passed on by themselves (CONTRIBUTING.md).
+TAKES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "source", "tamer-takes.json.gz")
+
+
+def read_takes() -> None:
+    """The fitted takes from TAKES_FILE, instead of fitting them again from Mixamo's packs."""
+    with gzip.open(TAKES_FILE) as f:
+        doc = json.load(f)
+    for name, rows in doc["takes"].items():
+        frames = []
+        for row in rows:
+            fr = mocap.Frame()
+            fr.turn = {k: Quaternion(q).normalized() for k, q in row["turn"].items()}
+            fr.hips = Vector(row["hips"])
+            fr.ankle = {k: Vector(p) for k, p in row["ankle"].items()}
+            fr.knee = {k: Vector(p) for k, p in row["knee"].items()}
+            fr.curl = dict(row["curl"])
+            fr.thumb = {k: 0.0 for k in fr.curl}
+            frames.append(fr)
+        TAKES[name] = mocap.Take(frames, [])
+    STOP_RATE[0] = doc["stop_rate"]
+    print("TAMER takes read from %s (Mixamo's packs are not here)" % os.path.basename(TAKES_FILE))
+
+
 def make_takes() -> None:
-    """Reads Mixamo's moves and fits them (before anything else is built: reading leaves nothing)."""
-    sources = mocap.load(["idle", "walk", "run", "stop", "turn", "jump"])
+    """Reads Mixamo's moves and fits them (before anything else is built: reading leaves nothing). Without the packs: read_takes()."""
+    if not os.path.isdir(mocap.ZIPS) and not os.path.isdir(mocap.CACHE):
+        read_takes()
+        return
+    sources = mocap.load(["idle", "walk", "run", "stop", "jump"])
     fit = fitter()
     idle = mocap.still_loop(fit, sources["idle"], IDLE_PUSH, IDLE_BOUNCE)
-    for fr in idle.frames:
+    for i, fr in enumerate(idle.frames):
+        # The weight goes over to one foot and back to the other, the shoulders staying behind a little.
+        over = math.sin(2.0 * math.pi * IDLE_SHIFTS * i / (len(idle.frames) - 1))
+        fr.hips += Vector((IDLE_SHIFT * over, 0.0, -IDLE_SINK * over * over))
+        for bone in ("hips", "spine"):
+            fr.turn[bone] = ry(-IDLE_SHIFT_ROLL * over) @ fr.turn[bone]
         for tag in ("L", "R"):
             for bone in ("forearm.", "hand."):
                 fr.turn[bone + tag] = fr.turn[bone + tag] @ rx(IDLE_ELBOW)
@@ -367,8 +457,7 @@ def make_takes() -> None:
     TAKES["idle"] = idle
     TAKES["walk"] = mocap.cycle(fit, sources["walk"], WALK_SPEED, WALK_PUSH, WALK_BOUNCE)
     TAKES["run"] = mocap.cycle(fit, sources["run"], RUN_SPEED, RUN_PUSH, RUN_BOUNCE)
-    TAKES["turn"] = mocap.one_shot(fit, sources["turn"], TURN_FRAMES, "turn", facing)
-    jump = mocap.one_shot(fit, sources["jump"], len(sources["jump"].frames) - 1, "still", facing)
+    jump = mocap.one_shot(fit, sources["jump"], len(sources["jump"].frames) - 1, facing)
     TAKES["jump"] = mocap.Take(jump.frames[:JUMP_SPLIT + 1], jump.contacts)
     TAKES["land"] = mocap.Take(jump.frames[JUMP_SPLIT:], jump.contacts)
     TAKES["stop"], STOP_RATE[0] = mocap.braked(fit, sources["stop"], RUN_SPEED)
@@ -408,6 +497,9 @@ def frame_pose(fr: mocap.Frame) -> "Pose":
         pose.turn[bone] = q.copy()
     pose.hips_shift = fr.hips - HEADS["hips"]
     legs_to(pose, fr.ankle, fr.knee)
+    # The captured actor looks at the floor ahead; the kid looks up at the world.
+    pose.turn["neck"] = pose.turn["neck"] @ rx(HEAD_UP * 0.4)
+    pose.turn["head"] = pose.turn["head"] @ rx(HEAD_UP)
     chest = pose.turn["chest"]
     for tag, s in (("L", 1.0), ("R", -1.0)):
         # The arm out from the body, about the chest's forward axis (the shoulder stays put).
@@ -504,7 +596,7 @@ START_REACH_STEPS = 96
 _start_drop: list = []
 
 
-def unnoted(make, *args):
+def unnoted(make: Callable, *args: float) -> "Pose | tuple":
     """make(*args) without noting its limbs' reach (a first try the caller bends again)."""
     key = _building[0]
     had = key in _overreach
@@ -547,6 +639,12 @@ def start_pose(t: float) -> "Pose":
     pose.hips_shift.z -= unnoted(start_drop, t)
     legs_to(pose, fr.ankle, fr.knee)
     return pose
+
+
+def start_lift(s: float) -> float:
+    """How high the start's right foot is lifted at `s` of its swing. It comes down softly: a foot still falling as it lands
+    stops the shin with a jolt."""
+    return START_LIFT * math.sin(math.pi * s) * (1.0 - s * s)
 
 
 def start_pose_raw(t: float) -> tuple:
@@ -618,7 +716,7 @@ def start_pose_raw(t: float) -> tuple:
                   - take_at("walk", start_phase(land_t - h), True).ankle["R"]) * (span / (2.0 * h))
         b = land.ankle["R"]
         at = Vector((hermite(a.x, b.x, 0.0, land_v.x, s), hermite(a.y, b.y, ground, land_v.y, s),
-                     hermite(a.z, b.z, 0.0, land_v.z, s) + START_LIFT * math.sin(math.pi * s)))
+                     hermite(a.z, b.z, 0.0, land_v.z, s) + start_lift(s)))
         fr.ankle["R"] = at
         fr.turn["foot.R"] = qa.slerp(mocap.short(land.turn["foot.R"], qa), ease(s))
     for tag, s in (("L", -1.0), ("R", 1.0)):
@@ -636,10 +734,70 @@ def start_pose_raw(t: float) -> tuple:
     return pose, fr
 
 
-def turn_pose(t: float) -> "Pose":
-    """t in [0, 1]: the captured quarter turn with its turn taken out (the game turns the body):
-    the feet step round on the spot; begins and ends on idle's pose."""
-    return frame_pose(meet_idle(take_at("turn", t, False), t, True, True, 0.25))
+def turned(t: float) -> float:
+    """How much of a turn on the spot is done at `t` of its time (tamer.gd turned())."""
+    return ease((t - TURN_BEGINS) / (TURN_ENDS - TURN_BEGINS))
+
+
+def turn_foot(tag: str, way: float, t: float) -> tuple:
+    """(ankle, turn) of a foot at t of a half turn to the left (`way` 1) or the right (-1), against the body, which goes
+    round by turned(). In the world a foot stands still or steps: the inside one steps round first (TURN_OPENS), the
+    outside one goes past it to its new place (TURN_PASSES), then the inside one closes up (TURN_CLOSES)."""
+    rest = idle_frame()
+    stand, flat = rest.ankle[tag], rest.turn["foot." + tag]
+    home = rz(180.0 * way) @ stand
+
+    def step(a: Vector, b: Vector, from_deg: float, to_deg: float, span: tuple, lift: float, wide: float, heel: float = 0.0) -> tuple:
+        u = ease((t - span[0]) / (span[1] - span[0]))
+        up = bump(t, span[0], span[1])
+        at = a.lerp(b, u) + rz(90.0 * way) @ Vector((stand.x, 0.0, 0.0)).normalized() * (wide * up)
+        at.z = stand.z + lift * up
+        heading = rz(way * (from_deg + (to_deg - from_deg) * u))
+        # On its ball: the heel comes up about the toes, which stay where they are.
+        at += heading @ (TOE - rx(-heel) @ TOE)
+        return at, heading @ rx(-22.0 * up - heel) @ flat
+    if (tag == "L") == (way > 0.0):
+        open_at = Vector((-stand.x, -TURN_BACK, stand.z))
+        if t < TURN_CLOSES[0]:
+            at, foot = step(stand, open_at, 0.0, 112.0, TURN_OPENS, 0.075, 0.07)
+        else:
+            at, foot = step(open_at, home, 112.0, 180.0, TURN_CLOSES, 0.05, 0.0)
+    else:
+        at, foot = step(stand, home, 0.0, 180.0, TURN_PASSES, 0.085, 0.16, TURN_PIVOT * bump(t, 0.10, TURN_PASSES[0] + 0.12))
+    back = rz(-180.0 * way * turned(t))
+    return back @ at, back @ foot
+
+
+def turn_pose(t: float, way: float = 1.0) -> "Pose":
+    """t in [0, 1]: half round on the spot in three quick steps (turn_foot); begins and ends on idle's pose. The shoulders lead
+    the hips, the body goes down into its knees and leans in, and it is still low as the last foot closes, so it comes up
+    into whatever follows."""
+    fr = idle_frame()
+    low = ease(t / 0.22) * (1.0 - ease((t - 0.68) / 0.32))
+    lead = 24.0 * way * bump(t, 0.0, 0.62) - 9.0 * way * bump(t, 0.60, 1.0)
+    over = rz(-180.0 * way * turned(t)) @ Vector((-idle_frame().ankle["L" if way > 0.0 else "R"].x * 0.45, -TURN_BACK * 0.45, 0.0))
+    fr = fr.copy()
+    fr.hips = fr.hips + over * bump(t, TURN_OPENS[1] - 0.12, TURN_CLOSES[1]) + Vector((0.0, 0.0, -TURN_DIP * low))
+    for tag, s in (("L", -1.0), ("R", 1.0)):
+        fr.ankle[tag], fr.turn["foot." + tag] = turn_foot(tag, way, t)
+        toes = fr.turn["foot." + tag] @ Vector((0.0, 1.0, 0.0))
+        hip = fr.hips + Vector((s * HIP_X, 0.0, 0.0))
+        out = ease(t / 0.15) * (1.0 - ease((t - 0.85) / 0.15))
+        bent = (hip + fr.ankle[tag]) * 0.5 + (Vector((0.0, 1.0, 0.0)) + toes).normalized() * 0.4
+        fr.knee[tag] = idle_frame().knee[tag].lerp(bent, out)
+    pose = frame_pose(fr)
+    body = rz(lead) @ rx(-TURN_LEAN * low) @ ry(-11.0 * way * low)
+    for bone, share in (("spine", 0.5), ("chest", 1.0), ("neck", 0.8), ("head", 0.8)):
+        pose.turn[bone] = Quaternion().slerp(body, share) @ pose.turn[bone]
+    for tag, s in (("L", -1.0), ("R", 1.0)):
+        # The outside arm swings round in front, the inside one opens behind.
+        inside = s * way < 0.0
+        swing = rx(-26.0 * low) if inside else rx(12.0 * low)
+        out = body @ swing @ ry(-20.0 * s * low)
+        pose.turn["upper_arm." + tag] = out @ pose.turn["upper_arm." + tag]
+        for bone in ("forearm.", "hand."):
+            pose.turn[bone + tag] = out @ rx(52.0 * low) @ pose.turn[bone + tag]
+    return fists(pose, RUN_FIST * low)
 
 
 def stop_frames() -> int:
@@ -648,10 +806,11 @@ def stop_frames() -> int:
 
 ## The game's copy of the numbers the clips are made with (scripts/story/tamer.gd).
 TAMER_GD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tamer.gd")
+HAIR_GD = os.path.join(os.path.dirname(TAMER_GD), "tamer_hair.gd")
 
 
 def game_numbers_match() -> None:
-    """Stops the build when tamer.gd's numbers no longer match the clips just made (strides, the
+    """Stops the build when tamer.gd's numbers no longer match the clips it makes (strides, the
     start, the stop's length and braking, the turn's length): the game would play them out of step
     with the ground, and the planted feet would slide."""
     want = {
@@ -659,6 +818,8 @@ def game_numbers_match() -> None:
         "START_PHASE": (START_PHASE, 0.0005), "START_OVER": (START_OVER, 0.0005),
         "START_DISTANCE": (start_distance(), 0.0005), "STOP_BRAKE": (STOP_RATE[0], 0.0005),
         "STOP_TIME": (stop_frames() / FPS, 0.0005), "TURN_TIME": (TURN_FRAMES / FPS, 0.0005),
+        "TURN_BEGINS": (TURN_BEGINS, 0.0005), "TURN_ENDS": (TURN_ENDS, 0.0005),
+        "TURN_LANDS_1": (TURN_OPENS[1], 0.0005), "TURN_LANDS_2": (TURN_PASSES[1], 0.0005), "TURN_LANDS_3": (TURN_CLOSES[1], 0.0005),
         "MOUNT_TIME": (MOUNT_FRAMES / FPS, 0.0005),
     }
     consts = {}
@@ -676,7 +837,30 @@ def game_numbers_match() -> None:
             raise SystemExit("tamer.gd has no const %s: float = <number> (build_tamer.py checks it)" % name)
         if abs(consts[name] - value) > slack:
             raise SystemExit("tamer.gd says %s = %s, the clips need %.4f: change it there" % (name, consts[name], value))
+    with open(HAIR_GD) as f:
+        lengths = {name: float(long) for name, long in re.findall(r'&"(hair_[^"]+)": \[([0-9.]+),', f.read())}
+    for name, head, tail, *_ in BONES:
+        long = (Vector(tail) - Vector(head)).length
+        if name in tamer_hair.SWINGS and abs(lengths.get(name, 0.0) - long) > 0.002:
+            raise SystemExit("tamer_hair.gd says %s is %s long, it is %.4f: change it there" % (name, lengths.get(name), long))
     print("TAMER tamer.gd numbers match: " + ", ".join("%s %.4f" % (k, v[0]) for k, v in want.items()))
+
+
+## Braking, the chest leans back against it by this many degrees over the first STOP_BACK_FOR frames, the arms coming up, and rocks
+## forward again as the body comes to rest.
+STOP_BACK = 31.0
+STOP_BACK_FOR = 15.0
+
+
+def lean_back(pose: "Pose", f: float) -> "Pose":
+    """The stop's pose `f` frames in, thrown back against the braking."""
+    back = STOP_BACK * ease(f / 3.0) * (1.0 - ease((f - 6.0) / (STOP_BACK_FOR - 6.0)))
+    pose.turn["spine"] = rx(back * 0.5) @ pose.turn["spine"]
+    for bone in ("chest", "upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R"):
+        pose.turn[bone] = rx(back) @ pose.turn[bone]
+    for bone, share in (("neck", 0.6), ("head", 0.35)):
+        pose.turn[bone] = rx(back * share) @ pose.turn[bone]
+    return pose
 
 
 def stop_pose(t: float) -> "Pose":
@@ -687,7 +871,8 @@ def stop_pose(t: float) -> "Pose":
     f = t * stop_frames()
     least = RUN_FIST + (FINGER_MIN - RUN_FIST) * ease(t)  # the fists open as it comes to rest
     if f <= braking:
-        return fists(frame_pose(TAKES["stop"].frames[0] if braking == 0 else take_at("stop", f / braking, False)), least)
+        fr = TAKES["stop"].frames[0] if braking == 0 else take_at("stop", f / braking, False)
+        return lean_back(fists(frame_pose(fr), least), f)
     last = TAKES["stop"].frames[-1]
     rest = idle_frame()
     u = (f - braking) / STOP_SETTLE
@@ -719,12 +904,12 @@ def look_about(pose: "Pose", nod: float, look: float) -> None:
 
 
 ## Shading the eyes (idle_look's end), set against the head at rest (shade_target carries it onto
-## the head as idle holds it against the chest): the right wrist ends just in front of the cap's peak
+## the head as idle holds it against the chest): the right wrist ends just in front of the fringe
 ## at brow height with the elbow out and up to the side; on the way up it
 ## comes forward and up in front of the body first (SHADE_LIFT, SHADE_COME_IN bend its path). The
 ## hand lies flat across the brows, pointing to the kid's left and a little forward, its palm down
 ## and a little forward.
-SHADE_WRIST = Vector((0.15, 0.205, 1.465))
+SHADE_WRIST = Vector((0.15, 0.205, 1.505))
 SHADE_ELBOW_POLE = Vector((1.0, -0.5, 0.4))
 SHADE_LIFT = Vector((0.0, 0.16, 0.14))
 SHADE_COME_IN = Vector((0.07, 0.0, -0.14))
@@ -741,6 +926,8 @@ SHADE_HAND_LAG = 0.0225
 ## the thumb tucks in against the palm, and how far behind the arm the fingers follow.
 SHADE_FINGERS_OPEN = 16.0
 SHADE_THUMB_TUCK = 30.0
+## The shoulders turn this much later than the head (a share of the move).
+LOOK_LAG = 0.012
 SHADE_FINGER_LAG = 0.034
 
 
@@ -864,11 +1051,12 @@ def idle_look_pose(t: float) -> "Pose":
     # Looking into the distance: the chin lifts a touch, the head turns a little to the hand's side
     # and scans slowly.
     look = 42.0 * (bump(t, 0.02, 0.21) - bump(t, 0.18, 0.36)) + 8.0 * up
-    look += 4.0 * hold * math.sin(2.0 * math.pi * (t - SHADE_UP[1]) / 0.19)
+    look += 9.0 * hold * math.sin(2.0 * math.pi * (t - SHADE_UP[1]) / 0.19)
     # The shoulders turn a little with the head; the right shoulder rises with the arm (the chest
     # rolls a little to the left) and the body leans a touch forward. Everything on the chest goes
     # with it.
-    lift = rz(look * 0.15) @ ry(-3.0 * up) @ rx(-1.5 * up)
+    behind = 42.0 * (bump(t - LOOK_LAG, 0.02, 0.21) - bump(t - LOOK_LAG, 0.18, 0.36)) + 8.0 * up  # the shoulders follow the head
+    lift = rz(behind * 0.30) @ ry(-3.0 * up) @ rx(-1.5 * up)
     for bone in ("chest", "neck", "head", "upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R"):
         pose.turn[bone] = lift @ pose.turn[bone]
     look_about(pose, 5.0 * up, look)
@@ -897,7 +1085,7 @@ THROW_ELBOW = [(0.0, None), (0.16, Vector((0.8, -0.8, -0.1))), (0.30, Vector((0.
                (0.50, Vector((1.0, 0.1, -0.3))), (0.58, Vector((0.9, -0.1, -0.35))), (0.67, Vector((0.8, -0.3, -0.4))), (0.80, Vector((0.9, -0.5, 0.1))), (1.0, None)]
 
 
-def track(t: float, keys: list):
+def track(t: float, keys: list) -> Vector | float:
     """A smooth curve through (time, value) keys (numbers or vectors), at rest at both ends."""
     if t <= keys[0][0]:
         return keys[0][1]
@@ -905,7 +1093,7 @@ def track(t: float, keys: list):
         return keys[-1][1]
     i = next(k for k in range(len(keys) - 1) if t < keys[k + 1][0])
 
-    def slope(k: int):
+    def slope(k: int) -> Vector | float:
         if k <= 0 or k >= len(keys) - 1:
             return keys[0][1] * 0.0
         return (keys[k + 1][1] - keys[k - 1][1]) / (keys[k + 1][0] - keys[k - 1][0])
@@ -960,7 +1148,7 @@ def throw_pose(t: float) -> "Pose":
     throw_arm(pose, t)
     # The left arm reaches out at the target for balance, then tucks in as the body turns.
     reach = bump(t, 0.02, 0.56)
-    for bone, deg in (("upper_arm.L", 62.0), ("forearm.L", 74.0), ("hand.L", 74.0)):
+    for bone, deg in (("upper_arm.L", 52.0), ("forearm.L", 62.0), ("hand.L", 62.0)):
         pose.turn[bone] = chest @ rx(deg * reach) @ ry(10.0 * reach) @ chest.inverted() @ pose.turn[bone]
     tuck = bump(t, 0.44, 0.92)
     pose.turn["forearm.L"] = chest @ rx(34.0 * tuck) @ chest.inverted() @ pose.turn["forearm.L"]
@@ -1009,6 +1197,133 @@ def throw_arm(pose: Pose, t: float) -> None:
     pose.turn["forearm.R"] = chest @ fore @ rz(THROW_ROLL_FOREARM * roll)
     pose.turn["hand.R"] = chest @ fore @ rz(THROW_ROLL_HAND * roll) @ ry(-snap) @ (fore0.inverted() @ hand0)
 
+
+# ---------------------------------------------------------------- hand-made acts (tamer_acts.py)
+
+def mirrored(q: Quaternion) -> Quaternion:
+    """The turn as seen in a mirror that swaps right and left."""
+    return Quaternion((q.w, q.x, -q.y, -q.z))
+
+
+def act_value(act: Act, channel: str, s: float, own: "Vector | float | None" = None) -> "Vector | float | None":
+    """A channel's value `s` seconds in; where a key says None it is `own`. None: the act leaves it alone."""
+    keys = act.keys.get(channel)
+    if keys is None:
+        return None
+    if callable(keys):
+        return keys(s)
+    return track(s, [(at, own if value is None else value) for at, value in keys])
+
+
+def act_away(act: Act, channel: str, s: float) -> float:
+    """How far a channel is from idle's own at `s` seconds (0 where its keys say None, 1 where they say something)."""
+    keys = act.keys[channel]
+    if callable(keys):
+        return 1.0
+    return max(0.0, min(1.0, track(s, [(at, 0.0 if value is None else 1.0) for at, value in keys])))
+
+
+def act_arm(pose: Pose, act: Act, tag: str, s: float) -> None:
+    """Puts one arm where the act's wrist keys want it, the elbow a hinge (hinge_arm), blending from and to the arm
+    `pose` has. The left arm is worked out in the mirror."""
+    if "wrist_" + tag not in act.keys:
+        return
+    glass = mirrored if tag == "L" else (lambda q: q)
+    chest = pose.turn["chest"]
+    upper0, fore0, hand0 = (glass(chest.inverted() @ pose.turn[bone + tag]) for bone in ("upper_arm.", "forearm.", "hand."))
+    shoulder, elbow_rest, wrist_rest = (Vector(p) for p in (SHOULDER, ELBOW, WRIST))
+    elbow0 = shoulder + upper0 @ (elbow_rest - shoulder)
+    wrist0 = elbow0 + fore0 @ (wrist_rest - elbow_rest)
+    away = act_away(act, "wrist_" + tag, s)
+    wrist = act_value(act, "wrist_" + tag, s, wrist0)
+    if act.world:
+        side = -1.0 if tag == "L" else 1.0
+        wrist = HEADS["chest"] + chest.inverted() @ (Vector(mirror(wrist, side)) - fk(pose)["chest"])
+        wrist.x *= side
+    # Near full stretch the way eases off, so the arm never asks for more than its length.
+    out = wrist - shoulder
+    full = (elbow_rest - shoulder).length + (wrist_rest - elbow_rest).length - 0.001
+    free = full - 0.030
+    if out.length > free:
+        wrist = wrist.lerp(shoulder + out.normalized() * (free + 0.030 * math.tanh((out.length - free) / 0.030)), away)
+    along = (wrist0 - shoulder).normalized()
+    pole0 = ((elbow0 - shoulder) - along * (elbow0 - shoulder).dot(along)).normalized()
+    pole = act_value(act, "elbow_" + tag, s) or Vector((1.0, -0.6, -0.5))
+    upper, fore = hinge_arm(wrist, pole0.lerp(pole.normalized(), away))
+    # Idle's own small twist against the hinge fades out as the arm goes and in as it comes home.
+    upper_h, fore_h = hinge_arm(wrist0, pole0)
+    upper = upper @ Quaternion().slerp(upper_h.inverted() @ upper0, 1.0 - away)
+    fore = fore @ Quaternion().slerp(fore_h.inverted() @ fore0, 1.0 - away)
+    turn = act_value(act, "hand_" + tag, s) or Vector()
+    # The forearm takes half the roll, as a real one does.
+    pose.turn["upper_arm." + tag] = chest @ glass(upper)
+    pose.turn["forearm." + tag] = chest @ glass(fore @ rz(turn.x * 0.5))
+    hand = chest @ glass(fore @ rz(turn.x) @ ry(-turn.y) @ (fore0.inverted() @ hand0))
+    flat = act_value(act, "flat_" + tag, s)
+    if flat:
+        hand = hand.slerp(short(glass(PALM_ON_WALL), hand), flat)
+    pose.turn["hand." + tag] = hand
+
+
+## The right hand flat on a wall ahead: hanging down with its palm in at rest, the fingers point up, the palm forward.
+PALM_ON_WALL = frame_turn(Vector((0.0, 0.0, -1.0)), Vector((-1.0, 0.0, 0.0)), Vector((0.10, 0.06, 1.0)), Vector((0.0, 1.0, 0.0)))
+
+
+def act_foot(act: Act, tag: str, s: float, foot: Quaternion) -> tuple:
+    """(the ankle's shift, the foot's turn) of an act: moved, rolled up over its toe or back on its heel."""
+    side = -1.0 if tag == "L" else 1.0
+    shift = Vector(mirror(act_value(act, "foot_" + tag, s) or Vector(), side))
+    lift = [act_value(act, name + tag, s) or 0.0 for name in ("heel_", "toe_")]
+    lift = [x.x if isinstance(x, Vector) else x for x in lift]
+    for spot, deg in ((TOE, -lift[0]), (HEEL, lift[1])):
+        at = foot @ spot
+        shift = shift + at - rx(deg) @ at
+        foot = rx(deg) @ foot
+    return shift, foot
+
+
+def act_pose(act: Act, t: float) -> "Pose":
+    """An act at t (0 to 1), on top of idle's first pose."""
+    s = t * act.seconds
+    pose = idle_pose(0.0)
+    stand = fk(pose)
+    knees = {tag: stand["shin." + tag].copy() for tag in ("L", "R")}
+    ankles = {tag: stand["foot." + tag].copy() for tag in ("L", "R")}
+    shift = act_value(act, "hips", s) or Vector()
+    hip, up, look = (act_value(act, name, s) or Vector() for name in ("hip", "chest", "head"))
+
+    def lean(d: Vector, share: float = 1.0) -> Quaternion:
+        return rz(d.z * share) @ rx(-d.x * share) @ ry(d.y * share)
+    pose.hips_shift = pose.hips_shift + shift
+    hips = lean(hip)
+    chest = hips @ lean(up)
+    middle = hips @ lean(up, 0.5)
+    aim = Quaternion().slerp(chest, CARRY) @ rz(look.z) @ rx(look.x) @ ry(look.y)
+    pose.turn["hips"] = hips @ pose.turn["hips"]
+    pose.turn["spine"] = middle @ pose.turn["spine"]
+    pose.turn["neck"] = chest.slerp(aim, 0.5) @ pose.turn["neck"]
+    pose.turn["head"] = aim @ pose.turn["head"]
+    for bone in ("chest", "upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R"):
+        pose.turn[bone] = chest @ pose.turn[bone]
+    turns = {}
+    for tag in ("L", "R"):
+        moved, turns[tag] = act_foot(act, tag, s, pose.turn["foot." + tag])
+        ankles[tag] = ankles[tag] + moved
+        knees[tag] = knees[tag] + (moved + shift) * 0.5 + Vector((0.0, 0.4 * (moved - shift).length, 0.0))
+    legs_to(pose, ankles, knees)
+    for tag in ("L", "R"):
+        pose.turn["foot." + tag] = turns[tag]
+        act_arm(pose, act, tag, s)
+        curl = act_value(act, "curl_" + tag, s, pose.curl[tag])
+        if curl is not None:
+            pose.curl[tag] = curl
+            pose.thumb[tag] = THUMB_SHARE * curl
+        pose.shrug[tag] = act_value(act, "shrug_" + tag, s) or 0.0
+        pose.index[tag] = act_value(act, "index_" + tag, s)
+    return pose
+
+
+# ---------------------------------------------------------------- the bike
 
 def pedal_at(angle: float, tag: str) -> Vector:
     """The middle of a pedal at crank angle `angle` (radians); see build_bike.py."""
@@ -1061,11 +1376,14 @@ def sit_up(pose: Pose, hips: Vector, lean: float) -> None:
 ## On the saddle (ride). Standing over the bike (ride_idle): the left foot down where idle stands
 ## it, the hips shifted over it and down (the weight on that leg), the pelvis tipped STAND_HIP_ROLL
 ## degrees (the free right side up, its foot on the raised pedal).
-SADDLE_HIPS = Vector((0.0, bike.SEAT[1] - 0.032, bike.SEAT[2] + 0.090 - HIP_Z))
+SADDLE_HIPS = Vector((0.0, bike.SEAT[1] - 0.032, bike.SEAT[2] + 0.116 - HIP_Z))
 STAND_HIPS = Vector((-0.025, 0.0, -0.035))
 STAND_HIP_ROLL = 3.0
-RIDE_LEAN = 24.0
+RIDE_LEAN = 27.0
 STAND_LEAN = 15.0
+## As the bike comes to a stand the body goes on a little: this much further forward (degrees, metres).
+LURCH_LEAN = 7.0
+LURCH_HIPS = Vector((0.0, 0.018, 0.0))
 ## Standing on the bike breathes and sways with the captured idle (one idle cycle long, so it is
 ## never a frozen pose): this share of the idle's own spine, chest, neck and head motion and of its
 ## hips' sway rides along; the head looks about now and then (STAND_LOOK degrees at the most).
@@ -1077,13 +1395,20 @@ STAND_LOOK = 14.0
 ## degrees further into each push; the head stays steady, a beat behind (RIDE_HEAD_LAG of a turn).
 ## The feet ankle: the toes come up over the top and point down at the back (RIDE_ANKLE degrees
 ## either side of RIDE_PITCH).
-RIDE_HIP_ROLL = 3.0
-RIDE_HIP_SWAY = 0.008
-RIDE_CHEST_YAW = 3.5
-RIDE_CHEST_ROLL = 1.5
-RIDE_PUSH = 1.2
+RIDE_HIP_ROLL = 4.2
+RIDE_HIP_SWAY = 0.013
+RIDE_CHEST_YAW = 4.5
+RIDE_CHEST_ROLL = 3.0
+RIDE_PUSH = 2.0
 RIDE_HEAD_LAG = 0.08
 RIDE_PITCH = -10.0
+## Speeding up (ride_fast): the hips up off the saddle and forward, leaning FAST_LEAN more, rocking FAST_ROCK as much again.
+## Braking (ride_brake): the hips back, the chest BRAKE_LEAN more upright on straight arms, nothing rocks.
+FAST_HIPS = Vector((0.0, 0.045, 0.055))
+FAST_LEAN = 10.0
+FAST_ROCK = 0.5
+BRAKE_HIPS = Vector((0.0, -0.040, -0.006))
+BRAKE_LEAN = 9.0
 RIDE_ANKLE = 8.0
 ## The fingers squeeze the grip a little harder on the pushing side's stroke (degrees).
 RIDE_SQUEEZE = 4.0
@@ -1095,23 +1420,28 @@ def on_pedal(pedal: Vector, pitch: float) -> Vector:
     return pedal + rx(pitch) @ (rx(8.0) @ ON_PEDAL)
 
 
-def ride_pose(t: float) -> Pose:
+def ride_pose(t: float, haste: float = 0.0) -> Pose:
     """t in [0, 1): one turn of the crank, feet on the pedals, hands on the grips, the weight going
     into each pedal in turn (the hips rock towards it, the chest pulls against it, the body leans
-    into the push) while the head stays steady."""
+    into the push) while the head stays steady. `haste` 1: up off the saddle, stamping on the pedals to speed up;
+    -1: braking, pushed back on straight arms (the game blends the three at the same turn of the crank)."""
     angle = 2.0 * math.pi * t
     # The right pedal is lowest at angle pi/2: the pelvis rocks down to that side, then the left.
     low = math.sin(angle)
     push = math.cos(2.0 * angle)
+    fast, brake = max(0.0, haste), max(0.0, -haste)
+    rock = 1.0 + FAST_ROCK * fast - brake
+    ride_lean = RIDE_LEAN + FAST_LEAN * fast - BRAKE_LEAN * brake
     pose = Pose()
-    sit_up(pose, SADDLE_HIPS + Vector((RIDE_HIP_SWAY * low, 0.0, 0.003 * push)), RIDE_LEAN + RIDE_PUSH * push)
-    pose.turn["hips"] = ry(RIDE_HIP_ROLL * low)
+    sit_up(pose, SADDLE_HIPS + Vector((RIDE_HIP_SWAY * low * rock, 0.0, 0.003 * push * rock)) + FAST_HIPS * fast + BRAKE_HIPS * brake,
+           ride_lean + RIDE_PUSH * push * rock)
+    pose.turn["hips"] = ry(RIDE_HIP_ROLL * low * rock)
     # The chest turns against the hips: the right arm pulls (shoulder back) as the right leg pushes.
-    pose.turn["chest"] = pose.turn["chest"] @ rz(-RIDE_CHEST_YAW * math.cos(angle)) @ ry(-RIDE_CHEST_ROLL * low)
+    pose.turn["chest"] = pose.turn["chest"] @ rz(-RIDE_CHEST_YAW * rock * math.cos(angle)) @ ry(-RIDE_CHEST_ROLL * rock * low)
     # The head keeps the eyes ahead: the base lean only, plus a small nod a beat behind each push.
     steady = Pose()
-    sit_up(steady, Vector(), RIDE_LEAN)
-    nod = 0.8 * math.cos(2.0 * (angle - 2.0 * math.pi * RIDE_HEAD_LAG))
+    sit_up(steady, Vector(), ride_lean)
+    nod = 1.8 * rock * math.cos(2.0 * (angle - 2.0 * math.pi * RIDE_HEAD_LAG))
     pose.turn["neck"] = steady.turn["neck"].slerp(pose.turn["neck"], 0.4) @ rx(nod * 0.4)
     pose.turn["head"] = steady.turn["head"] @ rx(nod)
     feet = {}
@@ -1135,15 +1465,16 @@ def stand_look(t: float) -> float:
     return STAND_LOOK * (bump(t, 0.12, 0.42) - 0.7 * bump(t, 0.55, 0.85))
 
 
-def ride_idle_pose(t: float) -> Pose:
+def ride_idle_pose(t: float, lurch: float = 0.0) -> Pose:
     """t in [0, 1): stopped on the bike, the weight on the left foot (on the ground where idle stands
     it), the right foot on the raised pedal, hands on the grips; breathing and swaying with the
-    captured idle and looking about now and then."""
+    captured idle and looking about now and then. `lurch` 1: thrown forward over the bar as it stops
+    (ride_lurch, which the game lets swing back into this)."""
     first = idle_pose(0.0)
     now = idle_pose(t)
     pose = Pose()
     sway = (now.hips_shift - first.hips_shift) * STAND_LIFE
-    sit_up(pose, STAND_HIPS + sway, STAND_LEAN)
+    sit_up(pose, STAND_HIPS + sway + LURCH_HIPS * lurch, STAND_LEAN + LURCH_LEAN * lurch)
     pose.turn["hips"] = Quaternion().slerp(now.turn["hips"] @ first.turn["hips"].inverted(), STAND_LIFE) @ ry(-STAND_HIP_ROLL)
     for bone in ("spine", "chest", "neck", "head"):
         life = Quaternion().slerp(now.turn[bone] @ first.turn[bone].inverted(), STAND_LIFE)
@@ -1284,12 +1615,19 @@ class Spring:
 
 
 ## The backpack swings about the straps' top: pitch (bottom back, away from the body) lags the
-## body's forward and upward acceleration, roll its sideways sway. The cap's peak bobs a little.
+## body's forward and upward acceleration, roll its sideways sway. The hair as a whole (the bone `cap`) bobs and sways a
+## little with the head: the locks swing in the game itself (tamer_hair.gd), on top of this. HAIR_IN is how far the fringe
+## may dip towards the face.
 PACK_PITCH = Spring(2.4, 0.3, 1.0)
 PACK_ROLL = Spring(2.2, 0.3, 1.1)
-CAP_NOD = Spring(6.5, 0.25, 0.08)
+CAP_NOD = Spring(3.6, 0.24, 0.12)
+CAP_SWAY = Spring(3.2, 0.24, 0.17)
+HAIR_IN = 1.6
+HAIR_OUT = 9.0
 ## Degrees the pack's bottom may swing in towards the back (it stops against it, softly).
 PACK_IN = 1.5
+## Degrees it may swing out behind: the straps hold it.
+PACK_OUT = 8.0
 ## How far the body itself speeds up along its way in the world (m/s²), for the moves the game
 ## plays while it does: start gets going from standing, stop brakes from a run at the game's own
 ## braking rate (STOP_RATE) until the captured stop ends.
@@ -1325,7 +1663,7 @@ def accelerations(points: list, loop: bool, extra: list) -> list:
 
 
 def follow_through(name: str, poses: list, loop: bool) -> None:
-    """Sets the pack and cap bones on every pose: springs driven by their mounts' acceleration."""
+    """Sets the pack and hair (`cap`) bones on every pose: springs driven by their mounts' acceleration."""
     n = len(poses)
     ts = [i / n if loop else i / max(n - 1, 1) for i in range(n)]
     extra = [poses[i].turn["root"] @ Vector((0.0, body_accel(name, t), 0.0)) for i, t in enumerate(ts)]
@@ -1336,12 +1674,19 @@ def follow_through(name: str, poses: list, loop: bool) -> None:
     local = [p.turn["chest"].inverted() @ a for p, a in zip(poses, pack_acc)]
     pitch = PACK_PITCH.follow([-(a.y + 0.6 * a.z) for a in local], loop)
     roll = PACK_ROLL.follow([a.x for a in local], loop)
-    nod = CAP_NOD.follow([-(p.turn["head"].inverted() @ a).z for p, a in zip(poses, cap_acc)], loop)
-    for p, th, ph, cn in zip(poses, pitch, roll, nod):
+    on_head = [p.turn["head"].inverted() @ a for p, a in zip(poses, cap_acc)]
+    nod = CAP_NOD.follow([-(a.z + 0.5 * a.y) for a in on_head], loop)
+    sway = CAP_SWAY.follow([a.x for a in on_head], loop)
+    for p, th, ph, cn, cs in zip(poses, pitch, roll, nod, sway):
         if th > 0.0:  # in towards the back: softly stopped by it
             th = PACK_IN * math.tanh(th / PACK_IN)
+        else:
+            th = PACK_OUT * math.tanh(th / PACK_OUT)
         p.turn["pack"] = p.turn["chest"] @ rx(th) @ ry(ph)
-        p.turn["cap"] = p.turn["head"] @ rx(cn)
+        limit = HAIR_OUT if cn > 0.0 else HAIR_IN
+        p.turn["cap"] = p.turn["head"] @ rx(limit * math.tanh(cn / limit)) @ ry(HAIR_OUT * math.tanh(cs / HAIR_OUT))
+        for bone in tamer_hair.SWINGS:
+            p.turn[bone] = p.turn["cap"].copy()
 
 
 def set_fingers(poses: list) -> None:
@@ -1352,16 +1697,39 @@ def set_fingers(poses: list) -> None:
             p.turn["thumb." + tag] = p.turn["hand." + tag] @ ry(p.thumb[tag] * s)
 
 
-def make_action(rig: bpy.types.Object, name: str, frames: int, pose_at, loop: bool = True) -> bpy.types.Action:
+class Kin:
+    """The sums tamer_joints takes from here."""
+    fk = staticmethod(fk)
+    legs_to = staticmethod(legs_to)
+    ## The fingers trail behind the hand on a soft spring.
+    follow = staticmethod(Spring(4.6, 0.42, 1.0).follow)
+
+    @staticmethod
+    def two_bone(*limb: "Vector | float") -> tuple:
+        return unnoted(two_bone, *limb)
+
+
+def finished(name: str, poses: list, loop: bool) -> list:
+    """The poses with everything that follows from the rest of the body: the small joints (tamer_joints.py), the pack and the hair."""
+    joints = tamer_joints.Joints(Kin, idle_pose(0.0), Vector(ELBOW), Vector(WRIST))
+    joints.collars(name, poses)
+    joints.toes(poses, loop)
+    follow_through(name, poses, loop)
+    set_fingers(poses)
+    still = [Vector()] * len(poses)
+    hands = [accelerations([fk(p)["hand." + tag] for p in poses], loop, still) if len(poses) > 2 else still for tag in ("L", "R")]
+    joints.fingers(poses, loop, len(poses) / FPS, hands)
+    return poses
+
+
+def make_action(rig: bpy.types.Object, name: str, frames: int, pose_at: Callable, loop: bool = True) -> bpy.types.Action:
     """Keys every frame; a looping move's last frame is its first, a one-shot's last is t = 1."""
     _building[0] = name
     act = bpy.data.actions.new(name)
     act.use_fake_user = True
     rig.animation_data.action = act
     count = frames if loop else frames + 1
-    poses = [pose_at(f / frames) for f in range(count)]
-    follow_through(name, poses, loop)
-    set_fingers(poses)
+    poses = finished(name, [pose_at(f / frames) for f in range(count)], loop)
     for f in range(frames + 1):
         bpy.context.scene.frame_set(f)
         apply(rig, poses[f % count], f)
@@ -1377,15 +1745,21 @@ def moves() -> dict:
         "run": (len(TAKES["run"].frames) - 1, run_pose, True),
         "idle_look": (idle_frames, idle_look_pose, False),
         "turn": (TURN_FRAMES, turn_pose, False),
+        "turn_right": (TURN_FRAMES, functools.partial(turn_pose, way=-1.0), False),
         "start": (START_FRAMES, lambda c: start_pose(c * START_OVER), False),
         "stop": (stop_frames(), stop_pose, False),
         "jump": (len(TAKES["jump"].frames) - 1, jump_pose, False),
         "land": (len(TAKES["land"].frames) - 1, land_pose, False),
         "ride": (RIDE_FRAMES, ride_pose, True),
         "ride_idle": (idle_frames, ride_idle_pose, True),
+        "ride_lurch": (2, lambda _t: ride_idle_pose(0.0, 1.0), False),
         "mount": (MOUNT_FRAMES, mount_pose, False),
         "throw": (THROW_FRAMES, throw_pose, False),
         "idle": (idle_frames, idle_pose, True),
+        "ride_fast": (RIDE_FRAMES, lambda c: ride_pose(c, 1.0), True),
+        "ride_brake": (RIDE_FRAMES, lambda c: ride_pose(c, -1.0), True),
+        **{name: (round(act.seconds * FPS), functools.partial(act_pose, act), act.loop)
+           for name, act in ACTS.items()},
     }
 
 
@@ -1420,8 +1794,6 @@ def build_moves(rig: bpy.types.Object, only: list) -> None:
             continue
         make_action(rig, name, frames, pose_at, loop)
         print("TAMER move %s: %d frames (%.2f s)" % (name, frames, frames / FPS))
-    print("TAMER start distance %.4f (walk foot down at %.4f)" % (start_distance(), walk_foot_down()))
-    game_numbers_match()
     scene.frame_start = 0
     scene.frame_end = len(TAKES["idle"].frames) - 1
     # Rest the rig on the idle's first frame, so the saved scene shows a natural stance.
@@ -1516,7 +1888,7 @@ def export(rig: bpy.types.Object, mesh: bpy.types.Object, out_dir: str, blend_di
     bpy.context.view_layer.objects.active = rig
     glb = os.path.join(out_dir, "tamer.glb")
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True, export_yup=True,
-                              export_materials="EXPORT", export_image_format="JPEG", export_jpeg_quality=88,
+                              export_materials="EXPORT", export_image_format="JPEG", export_image_quality=JPEG_QUALITY,
                               export_animations=True, export_animation_mode="ACTIONS",
                               export_force_sampling=True, export_frame_step=1, export_anim_slide_to_zero=True,
                               export_def_bones=False, export_skins=True, export_all_influences=False,
@@ -1540,16 +1912,21 @@ def main() -> None:
     if a.only_moves and os.path.realpath(a.out) == os.path.realpath(GAME_FOLDER):
         raise SystemExit("--only-moves makes a tamer with some moves missing: give another --out than the game's folder")
     check_reach([m for m in a.only_moves.split(",") if m])
+    print("TAMER start distance %.4f (walk foot down at %.4f)" % (start_distance(), walk_foot_down()))
+    game_numbers_match()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mesh = base.join(kid.build_parts(), "tamer_body")
     print("TAMER shading normals: %d points" % kid.shading_normals(mesh))
     kid.unwrap(mesh)
     kid.bake_paint(mesh, "tamer", a.texture_size, a.blend_dir)
-    print("TAMER shapes: %s" % ", ".join("%s %d points" % (n, k) for n, k in kid.face_shapes(mesh).items()))
+    print("TAMER shapes: %s" % ", ".join("%s %d points" % (n, k) for n, k in kid.mesh_shapes(mesh).items()))
+    kid.grow_ends(mesh)
+    print("TAMER small joints: %s" % ", ".join("%s %d points" % (n, k) for n, k in sorted(tamer_joints.weights(mesh).items())))
     rig = build_armature()
     bind(mesh, rig)
     build_moves(rig, [m for m in a.only_moves.split(",") if m])
     export(rig, mesh, a.out, a.blend_dir)
 
 
-main()
+if __name__ == "__main__":
+    main()

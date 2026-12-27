@@ -255,6 +255,8 @@ func _ready() -> void:
 	else:
 		_play_return()
 		_highlight_if_wanted.call_deferred()
+	if ReadAhead.wanted():
+		GameRouter.of(self).ahead.read(StoryAhead.files())
 	# tests/check.sh looks for this line to know the game reached its first screen.
 	print(READY_MARK)
 

@@ -254,8 +254,9 @@ func put(save: GameSave) -> void:
 
 
 ## A fighter as it is sent: species id, nickname, level and xp.
+## (A dark titan goes under its look_id: a game from before the dark ones turns that offer away, so nobody's dust is lost in a trade.)
 static func wire_fighter(f: Fighter) -> Dictionary:
-	return {"id": f.id, "nickname": f.nickname, "level": f.level, "xp": f.xp}
+	return {"id": f.species.look_id(), "nickname": f.nickname, "level": f.level, "xp": f.xp}
 
 
 ## A fighter another device sent, checked: exactly the wire fields, a titan that exists in this game,

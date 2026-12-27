@@ -46,9 +46,10 @@ const CREST_HIGH: float = 0.74
 const POST_CROWN: float = 2.75
 const FLAG_HIGH: float = 2.35
 
-## A field's ring: [piece, degrees from straight behind (+ to the right), metres from the middle, size].
-const FIELD_RING: Array[Array] = [["MarkB", -90.0, 6.1, 1.0], ["MarkA", -74.0, 6.0, 1.05], ["Tall", -56.0, 6.7, 1.0],
-	["MarkC", -35.0, 6.2, 0.95], ["MarkA", -17.0, 6.5, 0.85], ["MarkB", 12.0, 6.4, 0.9], ["MarkA", 30.0, 6.4, 0.95],
+## A field's ring: [piece, degrees from straight behind (+ to the right), metres from the middle, size]. The tall one on the left stands
+## beside our tamer in the picture, not right behind their head.
+const FIELD_RING: Array[Array] = [["MarkB", -90.0, 6.1, 1.0], ["MarkA", -74.0, 6.0, 1.05], ["Tall", -42.0, 7.0, 1.0],
+	["MarkC", -57.0, 6.2, 0.95], ["MarkA", -17.0, 6.5, 0.85], ["MarkB", 12.0, 6.4, 0.9], ["MarkA", 30.0, 6.4, 0.95],
 	["MarkC", 46.0, 6.0, 1.0], ["Tall", 62.0, 6.9, 1.0], ["MarkA", 79.0, 6.0, 1.1], ["MarkC", 96.0, 6.1, 1.0],
 	["MarkB", 124.0, 6.2, 1.0], ["MarkA", -126.0, 6.2, 1.0], ["MarkC", -152.0, 6.5, 0.9]]
 ## The small things on the ground: [beside which titan, degrees, metres from it, size].

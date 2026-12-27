@@ -22,6 +22,8 @@ var wild: WildLife
 
 
 func run() -> void:
+	# It steers by the compass (right is east), which holds while the camera never turns.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	router = GameRouter.of(root)
 	var checkout: String = ProjectSettings.globalize_path("res://").md5_text().substr(0, 12)
 	file = "user://tests/%s/wild-life-save.json" % checkout
@@ -231,6 +233,7 @@ func it_leans_with_the_slope() -> void:
 				worst = maxf(worst, absf(foot.y - WildLayout.height(foot.x, foot.z)))
 		check(worst <= 0.035, "%s's front and back stand on the slope (off by up to %.3f m)" % [species, worst])
 		check(absf(figure.position.y - WildLayout.height(at.x, at.y)) < 0.005, "%s stands on the ground" % species)
+		check(figure.contact.position.y > 0.0 and figure.contact.position.y <= 0.015, "%s's dark patch lies under its soles, not over its toes (%.3f m up)" % [species, figure.contact.position.y])
 		wild._stand(w, at, 0.9)
 		var patch: Vector3 = figure.contact.global_position
 		check(absf(patch.y - WildLayout.height(at.x, at.y) - TitanFigure.CONTACT_LIFT) < 0.03 and flat(patch).distance_to(at) < 0.03, "%s's dark patch stays on the ground under it in a leap (%.2f m over it)" % [species, patch.y - WildLayout.height(at.x, at.y)])

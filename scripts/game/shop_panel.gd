@@ -13,7 +13,7 @@ signal closed
 ## Size of each item's turning picture, and how fast it turns (radians a second).
 const PICTURE: int = 112
 const TURN_SPEED: float = 0.8
-## Every Buy button's size: wide enough for "Need 50 more" and the coin.
+## Every Buy button's size: wide enough for "Need 300 more" and the coin.
 const BUY_SIZE: Vector2 = Vector2(380.0, 96.0)
 ## The coin on the Buy buttons (pixels).
 const COIN_ICON: int = 44

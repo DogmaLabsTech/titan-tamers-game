@@ -821,10 +821,13 @@ func _dust() -> CPUParticles3D:
 	dust.emitting = false
 	dust.amount = 14
 	dust.lifetime = 0.6
+	# Every puff is born at once the first time: one not born yet is drawn as a black dot at the feet.
+	dust.preprocess = 0.6
 	dust.local_coords = false
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	dust.emission_box_extents = Vector3(0.15, 0.02, 0.15)
-	dust.position = Vector3(0.0, 0.05, 0.1)
+	# Behind the heels, and as high as a puff is round, so neither the shoes nor the ground cut into it.
+	dust.position = Vector3(0.0, 0.12, 0.24)
 	dust.direction = Vector3(0.0, 1.0, 0.4)
 	dust.spread = 35.0
 	dust.initial_velocity_min = 0.3
@@ -843,7 +846,7 @@ func _dust() -> CPUParticles3D:
 	fade.set_color(1, Color(DUST_COLOR, 0.0))
 	dust.color_ramp = fade
 	var puff := QuadMesh.new()
-	puff.size = Vector2(0.28, 0.28)
+	puff.size = Vector2(0.24, 0.24)
 	var look := StandardMaterial3D.new()
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

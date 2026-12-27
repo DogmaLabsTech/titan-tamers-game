@@ -78,11 +78,12 @@ def sunhat(name):
 
 
 def ranger_hat(name):
-    """The ranger's wide flat-brimmed hat with a pinched crown and a dark band."""
+    """The ranger's wide flat-brimmed hat with a pinched crown and a dark band. The crown is round all the way
+    up: with four flat sides it would cut into the hair."""
     p = K.KPiece(name)
     khaki = hexc("A88A5A")
     p.gcyl(0.26, 0.26, 0.012, (0, BAND_Y - 0.006, 0), khaki, sides=16)
-    p.gcyl(BAND_R + 0.008, 0.08, 0.1, (0, BAND_Y, 0), khaki, sides=4)
+    p.gcyl(BAND_R + 0.008, 0.09, 0.105, (0, BAND_Y, 0), khaki, sides=14)
     p.gcyl(BAND_R + 0.012, BAND_R + 0.01, 0.022, (0, BAND_Y + 0.004, 0), hexc("4A3A28"), sides=16)
     return p.finish()
 

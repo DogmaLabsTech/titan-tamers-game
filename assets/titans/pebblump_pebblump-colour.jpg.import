@@ -2,7 +2,7 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cf2oepfu8c4vf"
+uid="uid://pdrnw5gwdcmt"
 path.s3tc="res://.godot/imported/pebblump_pebblump-colour.jpg-db761776f6401820ec02437d9f90c5a7.s3tc.ctex"
 path.etc2="res://.godot/imported/pebblump_pebblump-colour.jpg-db761776f6401820ec02437d9f90c5a7.etc2.ctex"
 metadata={
@@ -10,7 +10,7 @@ metadata={
 "vram_texture": true
 }
 generator_parameters={
-"md5": "de8f4f8b055a3dc8f442df49c5702973"
+"md5": "a6788b532f2ee817454c07c9f83d480f"
 }
 
 [deps]

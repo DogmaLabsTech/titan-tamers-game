@@ -87,6 +87,13 @@ const BRIDGE_RAIL: float = 0.24
 const BRIDGE_PAD: float = 0.8
 const BRIDGE_PAD_EASE: float = 2.5
 
+## The star gate (StarGate: opened by the story's ending) stands before the cliff in the north-west; the middle of its
+## round floor, the height the ground lies level at there, how far out, and how far it eases back to the hills.
+const STAR_GATE_FLOOR: Vector2 = Vector2(-9.5, -51.45)
+const STAR_GATE_LEVEL: float = 0.1
+const STAR_GATE_PAD: float = 3.0
+const STAR_GATE_EASE: float = 1.8
+
 ## Tall grass patches: [middle (x, z), size (x, z)].
 const TALL_GRASS: Array[Array] = [
 	[Vector2(-10.0, -29.0), Vector2(7.0, 6.0)],
@@ -232,6 +239,8 @@ static func height(x: float, z: float) -> float:
 	h *= smoothstep(POND_RADIUS + 1.0, POND_RADIUS + 5.0, from_pond)
 	h = lerpf(h, POND_BED, 1.0 - smoothstep(POND_RADIUS - 1.2, POND_RADIUS + 0.8, from_pond))
 	h = _carve_river(Vector2(x, z), h, from_pond)
+	# Level round the star gate's floor (StarGate).
+	h = lerpf(h, STAR_GATE_LEVEL, 1.0 - smoothstep(STAR_GATE_PAD, STAR_GATE_PAD + STAR_GATE_EASE, Vector2(x, z).distance_to(STAR_GATE_FLOOR)))
 	# Up the cliff (the rock pieces hide the steep part) to the plateau behind it.
 	h = lerpf(h, CLIFF_TOP + 0.4 * hills, smoothstep(CLIFF_FOOT, CLIFF_CREST, z))
 	return h

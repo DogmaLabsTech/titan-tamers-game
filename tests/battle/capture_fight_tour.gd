@@ -7,7 +7,8 @@ extends SceneTree
 ##   levelup  a win that levels a titan up
 ##   evolve   a win that evolves a titan (its 3D model, old to new)
 ##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --display-driver x11 --audio-driver Dummy \
-##     --resolution 1920x1080 --fixed-fps 30 --script tests/battle/capture_fight_tour.gd -- --out <folder> [--only <clip>] [--stills]
+##     --resolution 1920x1080 --fixed-fps 30 --script tests/battle/capture_fight_tour.gd -- --out <folder> [--only <clip>] [--stills] [--shows]
+## --shows plays the entrance, the attack scenes and the win as in the game (they are skipped in scripts otherwise).
 ## --stills saves only the stills (no frames). Frames are JPEGs (a clip is a few hundred). A video:
 ##   ffmpeg -framerate 30 -i <folder>/<clip>/%04d.jpg -pix_fmt yuv420p <clip>.mp4
 
@@ -31,6 +32,7 @@ func _run() -> void:
 	if args.has("--only"):
 		only = args[args.find("--only") + 1]
 	frames_on = not args.has("--stills")
+	BattleScreen.shows_in_scripts = args.has("--shows")
 	DirAccess.make_dir_recursive_absolute(out)
 	GameRouter.of(root).fade_time = 0.0
 	for name: String in ["fight", "catch", "swap", "levelup", "evolve"]:
@@ -97,13 +99,13 @@ func until(done: Callable, limit: int = 600) -> void:
 
 
 func choosing() -> bool:
-	return fight.battle.phase == Battle.Phase.CHOOSE and not fight.popup.visible and not fight._ball_busy() \
-			and (not fight.has_method("busy") or not fight.call("busy"))
+	return fight.battle.phase == Battle.Phase.CHOOSE and not fight.popup.visible and not fight._ball_busy() and fight._show == null
 
 
 func clip_fight() -> void:
 	start_clip("fight")
 	await open(party(["cinderpup", "bubbo"], 6), [["vinelet", 6]], "A wild Vinelet!")
+	await until(choosing, 900)
 	await wait(45)
 	still("fight-start")
 	fight._on_move(0)
@@ -127,6 +129,7 @@ func clip_fight() -> void:
 func clip_catch() -> void:
 	start_clip("catch")
 	await open(party(["cinderpup"], 6), [["vinelet", 5]], "A wild Vinelet!", 3)
+	await until(choosing, 900)
 	await wait(30)
 	fight.battle.foe().take(fight.battle.foe().hp() - 3)
 	fight.refresh()
@@ -170,6 +173,7 @@ func clip_catch() -> void:
 func clip_swap() -> void:
 	start_clip("swap")
 	await open(party(["cinderpup", "bubbo", "vinelet", "sparkit", "pebblump", "zaplet"], 6), [["splashfin", 7]], "A wild Splashfin!")
+	await until(choosing, 900)
 	await wait(30)
 	fight._on_swap()
 	await wait(30)
@@ -188,6 +192,7 @@ func clip_levelup() -> void:
 	var p: Party = party(["vinelet", "bubbo"], 3)
 	p.fighters[0].xp = BattleRules.XP_PER_LEVEL - 1
 	await open(p, [["sparkit", 2]], "A wild Sparkit!")
+	await until(choosing, 900)
 	await wait(20)
 	await win()
 	await wait(50)
@@ -206,6 +211,7 @@ func clip_evolve() -> void:
 	lead.level = maxi(1, titans.get_titan("cinderpup").evolves_at_level - 1)
 	lead.xp = BattleRules.XP_PER_LEVEL - 1
 	await open(p, [["vinelet", 3]], "A wild Vinelet!")
+	await until(choosing, 900)
 	await wait(20)
 	await win()
 	await wait(60)

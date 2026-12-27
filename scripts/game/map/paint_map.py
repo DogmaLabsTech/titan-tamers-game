@@ -398,12 +398,12 @@ def paint_marks(work, out):
     raw = brush.load(f"{work}/tamer.png")
     raw[..., :3] = brush.spread(raw[..., :3], raw[..., 3], 24)
     side = raw.shape[0]
-    a, b, w = int(side * .165), int(side * .02), int(side * .66)  # The head, chin and collar.
+    a, b, w = int(side * .015), 0, int(side * .97)  # The head, chin and collar.
     head = resize(raw[b:b + w, a:a + w], n, n)
     # Sunlit: the shade lifted, a warm light and rosy cheeks.
     tone = np.clip(head[..., :3], 0, 1) ** .70 * rgb("fff0d2") * 1.14
     skin = step(.05, .16, tone[..., 0] - tone[..., 2]) * step(.42, .60, tone[..., 1]) * step(.60, .40, tone[..., 0] - tone[..., 1])
-    for x, y in ((.44, .66), (.70, .64)):
+    for x, y in ((.46, .71), (.76, .67)):
         glow = np.exp(-(((u / n - x) / .055) ** 2 + ((v / n - y) / .042) ** 2)) * skin * .42
         tone = mix(tone, rgb("f58f7c"), glow[..., None])
     tone = np.clip(lively(tone, 1.22), 0, 1)

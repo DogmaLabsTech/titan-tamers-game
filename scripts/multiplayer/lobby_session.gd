@@ -82,6 +82,8 @@ var bind_address: String = "*"
 var port: int = PORT
 ## The version this copy says it is (tests change it to play an old copy).
 var version: int = VERSION
+## True: this copy tells the others which titans it knows (knows_titan). Tests turn it off to play a copy from before that.
+var tells_titans: bool = true
 ## Seconds a joiner waits for the host before saying NOT_FOUND.
 var join_timeout: float = 6.0
 ## Seconds a new joiner has to say hello before the host drops it.
@@ -94,6 +96,7 @@ var state: State = State.IDLE
 var my_id: int = 0
 ## Peer id -> {"name": String, "team": Array[{"id", "nickname"}], "host": bool, "seat": int}, everyone
 ## in the lobby. Seats count up in join order (peer ids are random), so every device lists the same order.
+## And "titans": the ids of the titans that player's game knows, missing when it is a game from before it told (knows_titan).
 var players: Dictionary[int, Dictionary] = {}
 
 var _peer: ENetMultiplayerPeer
@@ -142,6 +145,8 @@ func host(player_name: String, team: Array) -> String:
 	_my_name = clean_name(player_name)
 	_my_team = clean_team(team)
 	players = {1: {"name": _my_name, "team": _my_team, "host": true, "seat": 0}}
+	if tells_titans:
+		players[1]["titans"] = known_titans()
 	_next_seat = 1
 	joined.emit()
 	players_changed.emit()
@@ -190,6 +195,39 @@ func change_team(team: Array) -> void:
 		_team_changed(1, fresh)
 	else:
 		_send(1, {"t": "team", "team": fresh})
+
+
+## True when player `id`'s game has the titan with this look_id. An older game does not tell which titans it knows (no
+## "titans" in its entry) and has no fused and no dark one: a titan such a game cannot read is a
+## message it drops without a word, and its player would wait for ever. (Older games leave the list out and skip it when
+## they get it: no reason to turn them away, so VERSION is the same.)
+func knows_titan(id: int, look_id: String) -> bool:
+	var titans: GameTitans = _titans()
+	var titan: GameTitans.Titan = titans.get_titan(look_id) if titans != null else null
+	if titan == null:
+		return false
+	if id == my_id:
+		return true
+	var told: Variant = players.get(id, {}).get("titans")
+	if told is Array:
+		return titan.id in (told as Array)
+	return not titan.dark and titan.fused_from.is_empty()
+
+
+## The ids of all titans this game knows, the fused ones too.
+static func known_titans() -> Array:
+	var titans: GameTitans = _titans()
+	if titans == null:
+		return []
+	return (titans.all() + titans.fusions()).map(func(t: GameTitans.Titan) -> String: return t.id)
+
+
+## The titans another device says it knows, as far as this game knows them too (so the list never grows past this game's own).
+## Null when it said nothing of the kind.
+static func clean_known(raw: Variant) -> Variant:
+	if not raw is Array:
+		return null
+	return known_titans().filter(func(id: String) -> bool: return id in (raw as Array))
 
 
 func _team_changed(id: int, team: Array) -> void:
@@ -424,7 +462,10 @@ func _on_peer_connected(id: int) -> void:
 			return
 		_waiting[id] = Time.get_ticks_msec()
 	elif state == State.JOINING and id == 1:
-		_send(1, {"t": "hello", "game": GAME_ID, "v": version, "name": _my_name, "team": _my_team})
+		var hello: Dictionary = {"t": "hello", "game": GAME_ID, "v": version, "name": _my_name, "team": _my_team}
+		if tells_titans:
+			hello["titans"] = known_titans()
+		_send(1, hello)
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -495,10 +536,18 @@ func _welcome(from: int, hello: Dictionary) -> void:
 		_refuse(from, "full")
 	else:
 		players[from] = {"name": _unique_name(clean_name(hello.get("name"))), "team": clean_team(hello.get("team")), "host": false, "seat": _next_seat}
+		_note_titans(players[from], hello.get("titans"))
 		_next_seat += 1
 		_send(from, {"t": "welcome", "you": from})
 		_send_lobby()
 		players_changed.emit()
+
+
+## Keeps what a player's game said it knows with their entry (nothing when it did not say).
+func _note_titans(entry: Dictionary, raw: Variant) -> void:
+	var known: Variant = clean_known(raw)
+	if known != null:
+		entry["titans"] = known
 
 
 ## Two players with the same name (two ROGs both "ROG player") become "ROG player" and "ROG player 2".
@@ -575,7 +624,10 @@ func _connected(id: int) -> bool:
 
 func _send_lobby() -> void:
 	_send_to_players({"t": "lobby", "players": player_list().map(func(p: Dictionary) -> Dictionary:
-		return {"id": p["id"], "name": p["name"], "team": p["team"], "host": p["host"]})})
+		var entry: Dictionary = {"id": p["id"], "name": p["name"], "team": p["team"], "host": p["host"]}
+		if p.has("titans") and tells_titans:
+			entry["titans"] = p["titans"]
+		return entry)})
 
 
 func _joiner_receive(message: Dictionary) -> void:
@@ -633,6 +685,7 @@ func _take_lobby(raw: Variant) -> void:
 		if not (id is float or id is int):
 			continue
 		fresh[int(id)] = {"name": clean_name(entry.get("name")), "team": clean_team(entry.get("team")), "host": int(id) == 1, "seat": fresh.size()}
+		_note_titans(fresh[int(id)], entry.get("titans"))
 	var gone: Array[int] = []
 	for id: int in players:
 		if not fresh.has(id):

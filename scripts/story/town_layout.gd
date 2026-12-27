@@ -162,7 +162,7 @@ const PROPS: Array[Array] = [
 	["little-library", Vector3(-3.6, 0.0, 8.25), 0.0],
 	["tire-swing", Vector3(-12.8, 0.0, 5.5), 0.0],
 	["birdbath", Vector3(-13.0, 0.0, 8.6), 0.0],
-	["clothes-line", Vector3(-14.3, 0.0, 2.2), 90.0],
+	["clothes-line", Vector3(-14.3, 0.0, 2.8), 90.0],
 	["dog-house", Vector3(-13.3, 0.0, 3.3), 90.0],
 	["flower-bed", Vector3(-6.7, 0.0, 2.3), 0.0],
 	["bench-park", Vector3(-4.0, 0.0, 1.4), 180.0],

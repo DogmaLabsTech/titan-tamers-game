@@ -3,10 +3,11 @@ extends SceneTree
 ## and the toon shading, LookToon), on a hidden screen. From the repo root:
 ##   env -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1600x400x24" godot --path . --display-driver x11 --rendering-driver opengl3 --resolution 1600x400 \
 ##     --audio-driver Dummy --fixed-fps 30 --script tests/titans/capture_titan_sheet.gd -- --titan <id> \
-##     --out <sheet.png> [--move attack --at 0.45] [--frames <folder> --move <clip>]
+##     --out <sheet.png> [--move attack --at 0.45] [--turn 42] [--frames <folder> --move <clip>]
 ## The sheet is one row of
 ## square tiles as tall as the window: the card, then the model from the front, three-quarter, side and
 ## back, the camera fitted to the model. --move holds the model at --at seconds of that move.
+## --turn turns its head to its side (degrees), as a fight does (TitanGaze).
 ## --frames saves every frame of --move (one loop or one play) from the three-quarter view, as
 ## frame-0000.png ..., to make a moves video:
 ##   ffmpeg -framerate 30 -i <folder>/frame-%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 moves.mp4
@@ -67,6 +68,10 @@ func _run() -> void:
 		push_error("capture_titan_sheet: %s has no move '%s'" % [id, move])
 		quit(1)
 		return
+	if _degrees() != 0.0 and not await _turn_head(_degrees()):
+		push_error("capture_titan_sheet: %s has no head to turn" % id)
+		quit(1)
+		return
 	var size: int = root.get_visible_rect().size.y
 	var tiles: Array[Image] = [_card(id, size)]
 	for turn: float in VIEWS:
@@ -84,6 +89,25 @@ func _run() -> void:
 	quit(0 if err == OK else 1)
 
 
+func _degrees() -> float:
+	return float(_arg("--turn", "0"))
+
+
+## Turns its head `degrees` to its side and lets it get there.
+func _turn_head(degrees: float) -> bool:
+	var bones: Array[Node] = _titan.find_children("*", "Skeleton3D", true, false)
+	if bones.is_empty():
+		return false
+	var gaze := TitanGaze.new()
+	bones.front().add_child(gaze)
+	if not gaze.find_bones():
+		return false
+	gaze.target = _titan.global_position + Basis(Vector3.UP, deg_to_rad(degrees)) * Vector3(0.0, 0.5, 60.0)
+	for i: int in 60:
+		await process_frame
+	return true
+
+
 ## Every frame of a move from the three-quarter view (a loop once, a move once, then a little idle).
 func _film(folder: String, move: String, box: AABB) -> bool:
 	var player: AnimationPlayer = _titan.animation_player()
@@ -91,6 +115,8 @@ func _film(folder: String, move: String, box: AABB) -> bool:
 		push_error("capture_titan_sheet: --frames needs a --move the titan has")
 		return false
 	DirAccess.make_dir_recursive_absolute(folder)
+	if _degrees() != 0.0 and not await _turn_head(_degrees()):
+		return false
 	_aim(-35.0, box)
 	var length: float = player.get_animation(move).length
 	var count: int = int(ceil(length * 30.0)) + (0 if move in TitanModel.LOOPS else 15)

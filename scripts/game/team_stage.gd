@@ -221,7 +221,7 @@ func wants(id: String) -> bool:
 
 
 func _key() -> String:
-	return TeamStudio.key_of(species.id, asleep)
+	return TeamStudio.key_of(species.look_id(), asleep)
 
 
 func _put_place() -> void:
@@ -287,7 +287,7 @@ func _stand_up() -> void:
 	if TitanModel.has_model(species.id) and made.load_titan(species.id) == OK:
 		if asleep:
 			TeamSleep.put(made, species.id)
-		TeamStudio.dress(made, species.type, false)
+		TeamStudio.dress(made, species, false)
 		figure = made
 	else:
 		made.free()
@@ -478,4 +478,4 @@ func hello() -> void:
 	if model() != null:
 		model().play_once("attack")
 	if is_inside_tree() and has_node("/root/Audio"):
-		GameAudio.of(self).cry(species.id)
+		GameAudio.of(self).cry(species.look_id())

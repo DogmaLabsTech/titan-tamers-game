@@ -367,7 +367,7 @@ func refresh() -> void:
 		if i == 0:
 			_heading("Team", "Team")
 		elif i == BattleRules.TEAM_SIZE:
-			_heading("AtHome", "At home")
+			_heading("AtHome", "In %s" % TeamSwap.LAND)
 		var made: TeamCard = TeamCard.make(party.fighters[i], i)
 		made.pressed.connect(_on_row_pressed.bind(i))
 		made.focus_entered.connect(_on_row_focused.bind(i))
@@ -462,7 +462,7 @@ func _fade_edges() -> void:
 	_more.modulate.a = 1.0 if scroll.scroll_vertical + scroll.size.y < rows.size.y - TeamCard.TALL * 0.4 else 0.0
 	var home := rows.get_node_or_null("AtHome") as Control
 	_home.visible = home != null and home.modulate.a < 0.5 and home.position.y > scroll.scroll_vertical
-	_home.text = "%d at home" % (party.fighters.size() - BattleRules.TEAM_SIZE)
+	_home.text = "%d in %s" % [party.fighters.size() - BattleRules.TEAM_SIZE, TeamSwap.LAND]
 
 
 func _input(event: InputEvent) -> void:
@@ -662,7 +662,7 @@ func _fly(uids: Array[String], places: Array[Vector2], landed: Callable) -> void
 
 
 ## Right after the list laid its cards out, before they are drawn: the one that moved goes first, in front and a
-## little to the right; the other gives way behind it, to the left.
+## little to the right; the other gives way to the left, under it. Neither goes behind a card they pass.
 func _place_flying() -> void:
 	_rest.clear()
 	for i: int in party.fighters.size():
@@ -672,10 +672,6 @@ func _place_flying() -> void:
 	if _from.is_empty():
 		return
 	row(0).lead(not _led)
-	# The ones they pass stay where they are: before the one that gives way, behind the one that comes.
-	var ends: Array[int] = [_index_of(_from.keys()[0]), _index_of(_from.keys()[1])]
-	for i: int in range(mini(ends[0], ends[1]) + 1, maxi(ends[0], ends[1])):
-		row(i).z_index = 2
 	var first: bool = true
 	for uid: String in _from:
 		var made: TeamCard = row(_index_of(uid))
@@ -687,7 +683,8 @@ func _place_flying() -> void:
 			made.position.x += sin(gone * PI) * (APART.x if first else APART.y)
 			made.pivot_offset = made.size / 2.0
 			made.scale = Vector2.ONE * lerpf(1.0, PASSING, sin(gone * PI))
-			made.z_index = 3 if first else 1
+			# Both in front of the cards they pass, the one that was moved on top.
+			made.z_index = 3 if first else 2
 		first = false
 
 
@@ -737,7 +734,7 @@ func show_fighter(index: int) -> void:
 ## What kind it is and where it stands: first only when its card is there (_fly).
 func _say_where() -> void:
 	var f: Fighter = party.fighters[selected]
-	var where: String = "in the team" if selected < BattleRules.TEAM_SIZE else "at home"
+	var where: String = "in the team" if selected < BattleRules.TEAM_SIZE else "lives in %s" % TeamSwap.LAND
 	if selected == 0 and f.is_up() and not _led:
 		where = "goes first in a fight"
 	species_label.text = "%s, %s" % [f.species.name, where] if not f.nickname.is_empty() else where.substr(0, 1).to_upper() + where.substr(1)

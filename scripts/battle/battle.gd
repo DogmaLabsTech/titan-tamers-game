@@ -5,7 +5,7 @@ extends RefCounted
 ## one; the party, the fighters and the rules stay.
 ##
 ## CHOOSE (the player picks) -> play() / swap() / use_item() / throw_ball() -> ENEMY (foe_turn()) ->
-## DODGE (the foe's attack is coming: dodge()) -> CHOOSE. A wild titan at 0 health with a ball left
+## DODGE (the foe's attack is coming: dodge(), again while a chain of counters goes on) -> CHOOSE. A wild titan at 0 health with a ball left
 ## is DIZZY (throw_ball() or let_go()). NEXT is between two of the leader's titans, or after ours
 ## fell (send_next()). OVER: `outcome` says how.
 ##
@@ -13,7 +13,9 @@ extends RefCounted
 ## GATHER: its next attack is a big hit) or guard (GUARD: our next attack is halved), and shows it a
 ## turn ahead. A SUPER hit or a fired-up one breaks either; our guard, or a titan swapped in (it comes
 ## in on guard), stops a big hit cold. A block, a counter or two dodges in a row leave ours `fired_up`:
-## its next attack hits harder. An attack other than the last one is a combo (combo_with). It is meant
+## its next attack hits harder. A counter can be countered: the foe may answer ours, and then the phase
+## stays DODGE for its strike back, faster each round (`chain`), until one side misses. Pressing over and
+## over makes ours stumble, then trip (stumble()). An attack other than the last one is a combo (combo_with). It is meant
 ## for a child: every way to answer works, a titan of ours hangs on, a tired wild titan hits
 ## softly, and a foe lost to before is gentler (`ease_by`).
 
@@ -58,6 +60,14 @@ var guarding: bool = false
 ## The attack the player is dodging, and whether it is the big hit the foe gathered power for.
 var incoming: GameTitans.Move
 var incoming_big: bool = false
+## Counters in a row in this exchange, both sides' (0: the foe's own attack is coming; even: the foe's
+## strike back is), and how many the last exchange had, for the view.
+var chain: int = 0
+var last_chain: int = 0
+## Presses far too early at the attack that is coming (stumble()).
+var stumbles: int = 0
+## How readily the foe answers a counter, times its usual chance (0: never; for tests and tours).
+var foe_answers: float = 1.0
 ## What the foe is up to: its next attack is a big one, or our next attack is halved.
 var foe_plan: Plan = Plan.NONE
 ## Ours hits harder with its next attack.
@@ -212,9 +222,45 @@ func has_guard() -> bool:
 	return moves().any(func(m: GameTitans.Move) -> bool: return m.kind == "guard")
 
 
-## The seconds before the ring closes in which a press dodges.
+## Which round of a chain the ring now is (0: the foe's own attack).
+func chain_round() -> int:
+	return chain / 2
+
+
+func ring_time() -> float:
+	return BattleRules.ring_time(chain_round())
+
+
+## The seconds before the ring closes in which a press counters (none once ours has stumbled), dodges, and
+## counts at all.
+func counter_window() -> float:
+	return BattleRules.counter_window(chain_round()) if stumbles == 0 else 0.0
+
+
 func dodge_window() -> float:
-	return minf(BattleRules.DODGE_EARLY, BattleRules.DODGE_OK + ease_by * BattleRules.EASE_DODGE)
+	return minf(BattleRules.DODGE_EARLY, BattleRules.dodge_window(chain_round()) + ease_by * BattleRules.EASE_DODGE)
+
+
+func early_window() -> float:
+	return maxf(dodge_window(), BattleRules.DODGE_EARLY * BattleRules.dodge_window(chain_round()) / BattleRules.DODGE_OK)
+
+
+## Ours has pressed too often at this attack: it lies there, whatever is pressed now.
+func tripped() -> bool:
+	return stumbles >= BattleRules.STUMBLES_TO_TRIP
+
+
+## A press far too early. True when that trips ours.
+func stumble() -> bool:
+	if phase != Phase.DODGE or tripped():
+		return false
+	stumbles += 1
+	if tripped():
+		_dodges = 0
+		if fired_up:
+			fired_up = false
+			_say("%s's fire goes out!" % mine().title())
+	return tripped()
 
 
 func foe_is_low() -> bool:
@@ -458,13 +504,15 @@ func _foe_acts() -> void:
 		Plan.GATHER:
 			foe_plan = Plan.GATHER
 			_plan_rest = 3
-			_say("%s gathers power for a BIG move!" % foe().title())
+			_say("%s powers up!" % foe().title())
 			return
 	_attack_us(_pick_attack(attacks))
 
 
 func _attack_us(move: GameTitans.Move) -> void:
 	incoming = move
+	chain = 0
+	stumbles = 0
 	_say_move("foe", move)
 	phase = Phase.DODGE
 
@@ -519,24 +567,30 @@ func _best_of(attacks: Array[GameTitans.Move]) -> GameTitans.Move:
 
 ## The foe's attack lands. `before_end` is how many seconds before the ring closed the player
 ## pressed; a negative number when they did not (in time). A big hit on our guard needs no press: it
-## stops there.
+## stops there. A counter the foe answers leaves the phase at DODGE: its strike back is on its way.
 func dodge(before_end: float) -> void:
 	if phase != Phase.DODGE:
 		return
 	var blocked: bool = will_block()
+	var pressed: bool = before_end >= 0.0 and not tripped()
+	var counters: bool = not blocked and pressed and before_end <= counter_window()
+	if counters and _foe_answers():
+		return
 	phase = Phase.CHOOSE
-	var pressed: bool = before_end >= 0.0
 	if blocked:
 		_dodges = 0
+	elif counters:
+		_dodges += 1
+		_counter_lands()
 	elif pressed and before_end <= dodge_window():
 		_dodges += 1
-		if before_end <= BattleRules.DODGE_COUNTER:
-			_counter()
-		else:
-			_say("Dodged!", "me")
+		_say("Dodged!", "me")
 	else:
 		_dodges = 0
-		_take_hit(guarding, pressed)
+		_take_hit(guarding, pressed and before_end <= early_window())
+	last_chain = chain
+	chain = 0
+	stumbles = 0
 	guarding = false
 	incoming_big = false
 	if phase != Phase.CHOOSE:
@@ -545,10 +599,10 @@ func dodge(before_end: float) -> void:
 		_fire_up("Blocked!")
 	elif fired_up:
 		return
-	elif pressed and before_end <= BattleRules.DODGE_COUNTER:
+	elif counters:
 		_fire_up("Perfect!")
 	elif _dodges >= BattleRules.DODGES_TO_FIRE:
-		_fire_up("Two in a row!")
+		_fire_up()
 
 
 ## The big hit on its way now meets our guard.
@@ -556,18 +610,36 @@ func will_block() -> bool:
 	return phase == Phase.DODGE and guarding and incoming_big
 
 
-func _fire_up(why: String) -> void:
+## `why` comes before it ("Blocked!"). Two dodges need no word more: each has had its big DODGE!
+func _fire_up(why: String = "") -> void:
 	fired_up = true
 	_dodges = 0
-	_say("%s %s is fired up!" % [why, mine().title()])
+	_say(("%s %s is fired up!" % [why, mine().title()]).strip_edges())
 
 
-## A dodge at the last moment hits back.
-func _counter() -> void:
+## Ours counters. Whether the foe answers with a counter of its own, which is then on its way.
+func _foe_answers() -> bool:
 	_say("COUNTER!", "me")
+	var tired: bool = not gym and foe_is_low()
+	var chance: float = BattleRules.answer_chance(wits(), chain_round(), tired) * foe_answers
+	chain += 1
+	if rng.randf() >= chance:
+		return false
+	chain += 1
+	_say("COUNTER!", "foe")
+	# Its strike back is quick: a guard and the power it had gathered went into the first one.
+	stumbles = 0
+	guarding = false
+	incoming_big = false
+	return true
+
+
+## Our counter hits, harder the longer the chain.
+func _counter_lands() -> void:
 	var target: Fighter = foe()
 	var plain: int = BattleRules.damage(mine().attack(), target.defence(), BattleRules.PLAIN_POWER, "", target.species.type)
-	var amount: int = maxi(1, roundi(BattleRules.evened(plain, target.max_hp(), plain, BattleRules.FOE_LASTS[wits()]) * 0.4))
+	var share: float = BattleRules.counter_share(chain)
+	var amount: int = maxi(1, roundi(BattleRules.evened(plain, target.max_hp(), plain, BattleRules.FOE_LASTS[wits()]) * share))
 	target.take(amount)
 	_say("-%d" % amount, "foe")
 	if not target.is_up():
@@ -578,6 +650,10 @@ func _counter() -> void:
 func _take_hit(behind_guard: bool, close: bool) -> void:
 	var us: Fighter = mine()
 	var amount: int = _foe_hit(incoming, incoming_big)
+	if chain > 0:
+		amount = ceili(amount * BattleRules.chain_hit_share(chain))
+	if tripped():
+		amount = ceili(amount * BattleRules.TRIP_HIT)
 	if behind_guard:
 		amount = ceili(amount * BattleRules.GUARDED)
 	if close:

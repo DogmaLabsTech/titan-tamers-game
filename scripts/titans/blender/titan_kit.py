@@ -62,6 +62,7 @@ from mathutils.kdtree import KDTree
 MB_SCALE = 0.574  # a lone metaball of radius r shows a surface of radius 0.574 r
 BODY_COLOURS = "BodyColour"  # soft base colour per vertex (read by the bake shader only)
 BODY_MASKS = "BodyMask"  # three soft masks per vertex (0.5 is the edge), read by the bake shader
+BODY_RELIEF = "BodyRelief"  # on the dense copy (with_relief): how high the relief stands, -1 (a groove) to 1 (a ridge)
 UV_MARGIN = 0.006  # UV island spacing (about 12 px at 2048)
 
 
@@ -734,9 +735,14 @@ def decimate(ob: bpy.types.Object, target: int) -> None:
 
 
 def soft_body(name: str, blobs: list, voxel: float, tri_budget: int, sole: bool = True,
-              relax: int = 0) -> bpy.types.Object:
+              relax: int = 0, shape=None) -> bpy.types.Object:
+    """The blobs fused, smoothed (`relax` rounds) and thinned out to `tri_budget` triangles. `shape(ob)` is called in between,
+    on the dense smooth sculpt: press the small forms in there (limb_kit.pinch and toe_clefts, eye_socket, eye_rest), and the
+    thinning out keeps triangles for them. Pressed into the finished body they come out ragged."""
     ob = metaball_mesh(name, blobs)
     remesh_and_sole(ob, voxel, sole, relax)
+    if shape:
+        shape(ob)
     decimate(ob, tri_budget)
     for p in ob.data.polygons:
         p.use_smooth = True
@@ -794,6 +800,18 @@ class Shader:
         self.masks = [sep.outputs[i] for i in range(3)]
         self.pos = self.node("ShaderNodeTexCoord").outputs["Object"]
         self.height = self.value(0.0)
+        self.base_rough = 0.55  # bake_body sets the body's own
+        self.roughness = None  # these two only once rough(), fuzz() or clear() is called: the surface picture
+        self.nature = None
+        # How high the relief stands here (bake_body's `relief`): -1 the bottom of a groove, 1 a ridge, 0 without a relief.
+        # Paint and glow that must lie in its grooves read this (groove()): a pattern of their own would run beside them.
+        self.relief = self.node("ShaderNodeAttribute", attribute_name=BODY_RELIEF).outputs["Fac"]
+        self.curve = None  # the game mesh's own curvature, while a dense copy is baked from
+
+    def groove(self, at: float = -0.5, full: float = -0.92):
+        """A mask of the relief's grooves (rk.plates, rk.folds): 0 where it stands higher than `at`, 1 at `full` and
+        deeper. For what lies in them: lava (tint() and add_glow() with it), moss, dirt. 0 everywhere without a relief."""
+        return self.ramp(self.relief, at, full)
 
     def node(self, kind: str, **props):
         n = self.tree.nodes.new(kind)
@@ -973,7 +991,7 @@ class Shader:
             self.colour = self.mix(self.colour, self.grey(self.math("ADD", 1.0, self.math("MULTIPLY", nz.outputs["Z"], top))),
                                    1.0, "MULTIPLY")
         if rich:
-            point = self.node("ShaderNodeNewGeometry").outputs["Pointiness"]
+            point = self.curve or self.node("ShaderNodeNewGeometry").outputs["Pointiness"]
             ridge = self.math("MULTIPLY", self.ramp(point, 0.515, 0.6), 0.55 * rich)
             hollow_ = self.math("MULTIPLY", self.ramp(point, 0.485, 0.4), 0.6 * rich)
             self.colour = self.mix(self.colour, self.hue_sat(self.colour, 0.008, 0.9, 1.3), ridge)
@@ -983,6 +1001,13 @@ class Shader:
             node.inputs["Distance"].default_value = 0.12
             deep = self.hue_sat(self.colour, -0.008 * rich, 1.0 + 0.08 * rich, 1.0 - ao)
             self.colour = self.mix(deep, self.colour, node.outputs["AO"])
+
+    def relief_light(self, rich: float = 1.0) -> None:
+        """Paints the relief (with_relief) as soft_light paints the big shapes: its creases deeper and more colourful, its
+        ridges a little lighter."""
+        high = self.relief
+        self.colour = self.mix(self.colour, self.hue_sat(self.colour, -0.012, 1.08, 0.58), self.math("MULTIPLY", self.ramp(high, -0.1, -0.8), 0.8 * rich))
+        self.colour = self.mix(self.colour, self.hue_sat(self.colour, 0.01, 0.94, 1.4), self.math("MULTIPLY", self.ramp(high, 0.2, 0.9), 0.7 * rich))
 
     def noise(self, weight, size: float, amount: float, stretch: tuple = (1.0, 1.0, 1.0), depth: float = 0.0) -> None:
         """Soft colour breakup (fur streaks with a stretch, mottling without)."""
@@ -1001,7 +1026,8 @@ class Shader:
         """Painted fur: soft overlapping tufts `length` by `width` metres that run down the sides and back
         along the top (front faces -Y), each deeper at its root and lighter at its tip, with fine strands,
         painted and in the normal map (`depth`, metres). `patchy` (0 to 1) lets them fade out in places,
-        so it reads as brush work, not as a pattern of scales."""
+        so it reads as brush work, not as a pattern of scales. Real locks that the light catches come from
+        relief_kit.fur_clumps (bake_body(..., relief=)): use this for the fine strands over them."""
         w = weight if not isinstance(weight, (int, float)) else self.value(weight)
         nz = self.node("ShaderNodeSeparateXYZ")
         self.link(self.node("ShaderNodeNewGeometry").outputs["Normal"], nz.inputs[0])
@@ -1025,8 +1051,9 @@ class Shader:
             p = self.node("ShaderNodeVectorMath", operation="MULTIPLY")
             self.link(bent.outputs[0], p.inputs[0])
             p.inputs[1].default_value = scale
-            cell = self.node("ShaderNodeTexVoronoi", voronoi_dimensions="3D", feature="F1")
+            cell = self.node("ShaderNodeTexVoronoi", voronoi_dimensions="3D", feature="SMOOTH_F1")  # F1's cells end in hard borders: scales
             cell.inputs["Randomness"].default_value = 0.9
+            cell.inputs["Smoothness"].default_value = 0.55
             self.link(p.outputs[0], cell.inputs["Vector"])
             d = self.node("ShaderNodeVectorMath", operation="SUBTRACT")
             self.link(p.outputs[0], d.inputs[0])
@@ -1095,9 +1122,43 @@ class Shader:
         """Paints `colour` where `mask` (a socket: oval(), edge()) is."""
         self.colour = self.mix(self.colour, tuple(colour), self.math("MULTIPLY", mask, amount))
 
+    def _surface(self) -> None:
+        """Starts the surface picture: everywhere the body's own roughness, plain skin."""
+        if self.nature is None:
+            self.roughness, self.nature = self.value(self.base_rough), self.value(0.5)
+
+    def _towards(self, now, to: float, mask, amount: float):
+        """`now` moved to the number `to` where `mask` (a socket or a number) is, by `amount`."""
+        share = self.math("MULTIPLY", mask if not isinstance(mask, (int, float)) else self.value(mask), amount)
+        return self.math("ADD", now, self.math("MULTIPLY", self.math("SUBTRACT", to, now), share))
+
+    def rough(self, mask, value: float, *, amount: float = 1.0) -> None:
+        """How the skin takes the light, per spot: `value` 0.15 wet or polished (a nose, an eye's rim, a gem), 0.35 horn,
+        claws and beaks, 0.5 satin scales, 0.6 and over dull. The game draws the highlight itself, where the sun
+        and the sky stand: never paint a white glint. `mask` is a socket (edge(), oval()) or a number. These paint over each other like
+        colour does. It leaves fuzz and clear water what they are: for a nose or horn on a furry body say plain(mask) first."""
+        self._surface()
+        self.roughness = self._towards(self.roughness, value, mask, amount)
+
+    def fuzz(self, mask, *, amount: float = 1.0) -> None:
+        """Fur, down, moss or velvet: the light lies soft on it, its outline catches a halo and it never shines."""
+        self._surface()
+        self.nature = self._towards(self.nature, 1.0, mask, amount)
+        self.roughness = self._towards(self.roughness, 0.9, mask, amount)
+
+    def plain(self, mask, *, amount: float = 1.0) -> None:
+        """Bare skin, horn, a nose, hoof or shell on a body that is fuzz() or clear(): takes both off again. Then rough(mask, ...)."""
+        self._surface()
+        self.nature = self._towards(self.nature, 0.5, mask, amount)
+
+    def clear(self, mask, *, amount: float = 1.0) -> None:
+        """Water, jelly, ice or crystal: light goes into it. Give it a low roughness too (rough(mask, 0.15))."""
+        self._surface()
+        self.nature = self._towards(self.nature, 0.0, mask, amount)
+
     def water(self, deep: tuple, light: tuple, size: float = 0.1, amount: float = 0.5) -> None:
-        """Water in the skin: slow swirls of a deeper colour and a soft web of light lines, as light
-        makes on the bottom of a pool, `size` metres across."""
+        """Water in the skin: slow swirls of a deeper colour and a faint web of light, `size` metres across. The game
+        draws the depth, the moving light and the wet shine itself where clear() and a low rough() say so."""
         warp = self.node("ShaderNodeTexNoise", noise_dimensions="3D")
         warp.inputs["Detail"].default_value = 1.0
         self.link(self.scaled_pos(1 / (size * 1.3)), warp.inputs["Vector"])
@@ -1109,7 +1170,7 @@ class Shader:
         self.link(bent.outputs[0], web.inputs["Vector"])
         line = self.math("POWER", self.ramp(web.outputs["Distance"], 0.0, 0.42, 1.0, 0.0), 2.0)
         here = self.ramp(warp.outputs["Fac"], 0.55, 0.38)  # the web shows only where the water is light, in broken pieces
-        self.colour = self.mix(self.colour, light, self.math("MULTIPLY", self.math("MULTIPLY", line, here), amount))
+        self.colour = self.mix(self.colour, light, self.math("MULTIPLY", self.math("MULTIPLY", line, here), amount * 0.5))
 
 
 def uv_unwrap(ob: bpy.types.Object) -> None:
@@ -1122,21 +1183,32 @@ def uv_unwrap(ob: bpy.types.Object) -> None:
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def _bake(ob: bpy.types.Object, mat: bpy.types.Material, img: bpy.types.Image, kind: str, samples: int) -> None:
-    node = mat.node_tree.nodes.new("ShaderNodeTexImage")
+def _bake(ob: bpy.types.Object, mat: bpy.types.Material, img: bpy.types.Image, kind: str, samples: int, dense=None, clear: bool = True) -> None:
+    """Bakes `mat` into `img` over ob's UVs, from its own skin or from its `dense` copy (with_relief)."""
+    target = bpy.data.materials.new("BakeTarget") if dense else mat
+    node = target.node_tree.nodes.new("ShaderNodeTexImage")
     node.image = img
-    mat.node_tree.nodes.active = node
+    target.node_tree.nodes.active = node
     ob.data.materials.clear()
-    ob.data.materials.append(mat)
+    ob.data.materials.append(target)
+    if dense:
+        dense.data.materials.clear()
+        dense.data.materials.append(mat)
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
     scene.cycles.samples = samples
     scene.render.bake.margin = 12
+    scene.render.bake.use_clear = clear
     scene.render.bake.margin_type = "EXTEND"
-    scene.render.bake.use_selected_to_active = False
+    for copy in _DENSE.values():
+        copy.hide_render = copy is not dense  # one that waits for bake_glow may not shade another bake
+    scene.render.bake.use_selected_to_active = dense is not None
+    if dense:
+        scene.render.bake.cage_extrusion = dense["reach"]
+        scene.render.bake.max_ray_distance = dense["reach"] * 2.0
     for o in bpy.context.view_layer.objects:
-        o.select_set(o is ob)
+        o.select_set(o is ob or o is dense)
     bpy.context.view_layer.objects.active = ob
     if kind == "EMIT":
         result = bpy.ops.object.bake(type="EMIT")
@@ -1145,17 +1217,165 @@ def _bake(ob: bpy.types.Object, mat: bpy.types.Material, img: bpy.types.Image, k
         result = bpy.ops.object.bake(type="NORMAL")
     if result != {"FINISHED"}:
         raise RuntimeError(f"bake {kind} failed: {result}")
+    if dense:
+        ob.data.materials.clear()
+        bpy.data.materials.remove(target)
+
+
+DENSE_TRIS = 200000  # the dense copy has about this many triangles or more: about 3 mm between points on a small titan
+MOST_MISSED = 0.02  # the share of faces the relief's bake may miss (tight corners between toes)
+BODY_CURVE = "BodyCurve"  # the game mesh's curvature (Cycles' Pointiness), kept for the dense copy: its own would read every lock as a ridge
+_DENSE: dict[str, bpy.types.Object] = {}  # a body's dense copy, from bake_body until its last bake
+
+
+def _keep_curvature(ob: bpy.types.Object) -> None:
+    """Writes the curvature Cycles sees on this mesh into its points (BODY_CURVE)."""
+    curve = ob.data.color_attributes.new(BODY_CURVE, "FLOAT_COLOR", "POINT")
+    ob.data.color_attributes.active_color = curve
+    mat = bpy.data.materials.new("BakeCurve")
+    mat.node_tree.nodes.clear()
+    point, emission, out = (mat.node_tree.nodes.new(kind) for kind in ("ShaderNodeNewGeometry", "ShaderNodeEmission", "ShaderNodeOutputMaterial"))
+    mat.node_tree.links.new(point.outputs["Pointiness"], emission.inputs["Color"])
+    mat.node_tree.links.new(emission.outputs[0], out.inputs["Surface"])
+    ob.data.materials.clear()
+    ob.data.materials.append(mat)
+    scene = bpy.context.scene
+    scene.render.engine, scene.cycles.device, scene.cycles.samples = "CYCLES", "CPU", 1
+    scene.render.bake.use_selected_to_active = False
+    for o in bpy.context.view_layer.objects:
+        o.select_set(o is ob)
+    bpy.context.view_layer.objects.active = ob
+    result = bpy.ops.object.bake(type="EMIT", target="VERTEX_COLORS")
+    if result != {"FINISHED"}:
+        raise RuntimeError(f"bake of the curvature failed: {result}")
+    ob.data.materials.clear()
+    bpy.data.materials.remove(mat)
+
+
+def _check_hits(ob: bpy.types.Object, dense: bpy.types.Object) -> None:
+    """Stops the build when the bake would miss the dense copy: a missed spot comes out as flat, plain skin, so the pictures do not
+    show it. Sends the bake's own ray through the middle of every face; one that starts inside a neighbour (toes, lips, an
+    ear on the head) meets the skin from behind, and counts as missed too."""
+    tree = BVHTree.FromPolygons([v.co for v in dense.data.vertices], [p.vertices[:] for p in dense.data.polygons])
+    reach, missed = dense["reach"], 0
+    for p in ob.data.polygons:
+        hit, normal, _, _ = tree.ray_cast(p.center + p.normal * reach, -p.normal, reach * 2.0)
+        missed += hit is None or normal.dot(p.normal) < 0.0
+    share = missed / max(1, len(ob.data.polygons))
+    print(f"relief: {missed} of {len(ob.data.polygons)} faces missed")
+    if share > MOST_MISSED:
+        raise RuntimeError(f"with_relief: the bake misses {share * 100:.1f}% of the faces: make the relief less deep (`where`) where the skin runs close to itself")
+
+
+def _drop_dense(ob: bpy.types.Object) -> None:
+    """Removes the body's dense copy once everything is baked from it."""
+    dense = _DENSE.pop(ob.name, None)
+    if dense is None:
+        return
+    copy = dense.data
+    bpy.data.objects.remove(dense)
+    bpy.data.meshes.remove(copy)
+    if BODY_CURVE in ob.data.color_attributes:
+        ob.data.color_attributes.remove(ob.data.color_attributes[BODY_CURVE])
+    bpy.context.view_layer.update()  # or the next bake still finds the removed copy in the scene
+
+
+def with_relief(ob: bpy.types.Object, relief) -> bpy.types.Object:
+    """A dense, smooth copy of the finished body with `relief` (relief_kit) pressed into it, to bake from; the body
+    itself follows the broad part of it, so its outline shows the shapes too."""
+    _keep_curvature(ob)
+    def arrays(me) -> tuple:
+        co, n = np.empty(len(me.vertices) * 3), np.empty(len(me.vertices) * 3)
+        me.vertices.foreach_get("co", co)
+        me.vertices.foreach_get("normal", n)
+        return co.reshape(-1, 3), n.reshape(-1, 3)
+
+    dense = ob.copy()
+    dense.data = ob.data.copy()
+    dense.name = ob.name + "Dense"
+    bpy.context.collection.objects.link(dense)
+    tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    sub = dense.modifiers.new("Dense", "SUBSURF")
+    sub.levels = sub.render_levels = max(1, math.ceil(math.log(DENSE_TRIS / (tris * 1.5), 4))) if tris < DENSE_TRIS else 1
+    bake_modifiers(dense)
+    co, n = arrays(dense.data)
+    low_co, low_n = arrays(ob.data)
+    on_ground = float(low_co[:, 2].min()) > -0.01
+
+    def grounded(p) -> np.ndarray:  # flat soles stay flat
+        return np.clip(p[:, 2] / 0.012, 0.0, 1.0) if on_ground else np.ones(len(p))
+    high = np.asarray(relief(co, n), dtype=float) * grounded(co)
+    dense.data.vertices.foreach_set("co", (co + n * high[:, None]).ravel())
+    dense.data.update()
+    # Hills and hollows each by their own measure: -1 is the floor of the grooves, however high the plates between them stand.
+    # A muscle's broad swell stays out of it (rk.together keeps it apart), or it would lift the grooves that cross it.
+    fine = np.asarray(relief.fine(co, n), dtype=float) * grounded(co) if hasattr(relief, "fine") else high
+    hills, hollows = fine[fine > 1e-6], -fine[fine < -1e-6]
+    up, down = (max(float(np.percentile(part, 92)) if len(part) else 0.0, 1e-5) for part in (hills, hollows))
+    tone = dense.data.attributes.new(BODY_RELIEF, "FLOAT", "POINT")
+    tone.data.foreach_set("value", np.clip(np.where(fine > 0.0, fine / up, fine / down), -1.0, 1.0))
+    # The body: each point goes along with the mean of the relief round it.
+    kd = KDTree(len(co))
+    for i, p in enumerate(co):
+        kd.insert(p, i)
+    kd.balance()
+    edges = np.array([e.vertices[:] for e in ob.data.edges])
+    round_ = float(np.median(np.linalg.norm(low_co[edges[:, 0]] - low_co[edges[:, 1]], axis=1))) * 0.6
+    broad = np.array([np.mean([high[i] for _, i, _ in kd.find_range(p, round_)] or [0.0]) for p in low_co]) * grounded(low_co)
+    ob.data.vertices.foreach_set("co", (low_co + low_n * broad[:, None]).ravel())
+    ob.data.update()
+    # How far the two skins really lie apart: the rays start just outside that. From further out they would start inside a
+    # neighbour where the skin runs close to itself (toes, lips, an ear on the head).
+    skin = BVHTree.FromPolygons([v.co for v in ob.data.vertices], [p.vertices[:] for p in ob.data.polygons])
+    step = max(1, len(co) // 60000)
+    apart = max(skin.find_nearest(Vector(p))[3] for p in (co + n * high[:, None])[::step])
+    dense["reach"] = apart * 1.2 + 0.001  # a slanted ray goes a little further than the nearest way
+    print(f"relief: {len(co)} points, up to {np.abs(high).max() * 1000:.1f} mm, baked from {dense['reach'] * 1000:.1f} mm out")
+    _DENSE[ob.name] = dense
+    _check_hits(ob, dense)
+    return dense
+
+
+def _bake_surface(ob: bpy.types.Object, titan_id: str, shade_fn, roughness: float, size: int, dense=None):
+    """The surface picture `<id>-surface`, when shade_fn asks for one (Shader.rough, fuzz, clear; None when not):
+    red what it is made of (0 clear, 0.5 plain skin, 1 fuzz), green its roughness."""
+    mat = bpy.data.materials.new("BakeSurface")
+    sh = Shader(mat)
+    sh.base_rough = roughness
+    shade_fn(sh)
+    if sh.nature is None:
+        bpy.data.materials.remove(mat)
+        return None
+    img = bpy.data.images.new(f"{titan_id}-surface", size, size, alpha=False)
+    img.colorspace_settings.name = "Non-Color"
+    img.generated_color = (0.5, roughness, 0.0, 1.0)  # plain skin wherever no ray lands: black would be clear water
+    pack = sh.node("ShaderNodeCombineColor")
+    sh.link(sh.nature, pack.inputs[0])
+    sh.link(sh.roughness, pack.inputs[1])
+    pack.inputs[2].default_value = 0.0
+    emission = sh.node("ShaderNodeEmission")
+    sh.link(pack.outputs[0], emission.inputs["Color"])
+    out = sh.node("ShaderNodeOutputMaterial")
+    sh.link(emission.outputs[0], out.inputs["Surface"])
+    _bake(ob, mat, img, "EMIT", 4, dense, clear=False)
+    ob.data.materials.clear()
+    bpy.data.materials.remove(mat)
+    return img
 
 
 def bake_body(ob: bpy.types.Object, titan_id: str, shade_fn, blend_dir: str, size: int,
               roughness: float = 0.55, bump_distance: float = 1.0, ao: float = 0.0,
-              top: float = 0.0, keep_paint: bool = False, rich: float = 1.0) -> bpy.types.Material:
+              top: float = 0.0, keep_paint: bool = False, rich: float = 1.0, relief=None) -> bpy.types.Material:
     """Bakes the body's paint into a colour texture and a normal map and gives the body its final
     material M_Body (texture-painted; the vertex fields are removed after, unless keep_paint: a
     glowing titan keeps them for bake_glow, which removes them). shade_fn(Shader) grows the colour
     and height chains; ao and top paint in soft shade (Shader.soft_light); `rich` (0: none
     of it) is the painter's finish every titan gets: colour that drifts (Shader.drift), deep
-    colourful creases and lighter ridges."""
+    colourful creases and lighter ridges. `relief` (relief_kit: locks of fur, plates, folds, muscles) is real shape:
+    it is pressed into a dense copy of the body, and the pictures are baked from that (with_relief), the glow too; paint
+    that belongs in its grooves reads sh.relief or sh.groove(). It also moves the body's own points a little: take a
+    body_bvh() or surface() after it, not before. Call bake_body after everything else that moves the body's points."""
+    dense = with_relief(ob, relief) if relief else None
     uv_unwrap(ob)
     colour_img = bpy.data.images.new(f"{titan_id}-colour", size, size, alpha=False)
     normal_img = bpy.data.images.new(f"{titan_id}-normal", size // 2, size // 2, alpha=False)
@@ -1163,15 +1383,21 @@ def bake_body(ob: bpy.types.Object, titan_id: str, shade_fn, blend_dir: str, siz
 
     emit_mat = bpy.data.materials.new("BakeColour")
     sh = Shader(emit_mat)
+    sh.base_rough = roughness
     if rich:
         sh.drift(0.8 * rich)
+    if dense:
+        sh.curve = sh.node("ShaderNodeAttribute", attribute_name=BODY_CURVE).outputs["Fac"]
     shade_fn(sh)
     sh.soft_light(ao, top, rich)
+    if dense:
+        sh.relief_light(rich)
     emission = sh.node("ShaderNodeEmission")
     sh.link(sh.colour, emission.inputs["Color"])
     out = sh.node("ShaderNodeOutputMaterial")
     sh.link(emission.outputs[0], out.inputs["Surface"])
-    _bake(ob, emit_mat, colour_img, "EMIT", 4)
+    _bake(ob, emit_mat, colour_img, "EMIT", 4, dense)
+    surface_img = _bake_surface(ob, titan_id, shade_fn, roughness, size // 4, dense)
 
     bump_mat = bpy.data.materials.new("BakeNormal")
     sh = Shader(bump_mat)
@@ -1184,13 +1410,21 @@ def bake_body(ob: bpy.types.Object, titan_id: str, shade_fn, blend_dir: str, siz
     sh.link(bump.outputs["Normal"], bsdf.inputs["Normal"])
     out = sh.node("ShaderNodeOutputMaterial")
     sh.link(bsdf.outputs[0], out.inputs["Surface"])
-    _bake(ob, bump_mat, normal_img, "NORMAL", 8)
+    _bake(ob, bump_mat, normal_img, "NORMAL", 8, dense)
+    if not keep_paint:
+        _drop_dense(ob)
 
     os.makedirs(blend_dir, exist_ok=True)
-    for img in (colour_img, normal_img):
+    for img in (colour_img, normal_img, surface_img):
+        if img is None:
+            continue
         img.filepath_raw = os.path.join(os.path.abspath(blend_dir), img.name + ".png")
         img.file_format = "PNG"
         img.save()
+    if dense or surface_img:  # numbers, not colours: a JPEG bends them (export)
+        for img in (normal_img, surface_img):
+            if img is not None:
+                img[LOSSLESS] = True
 
     body = bpy.data.materials.new("M_Body")
     body.use_backface_culling = True
@@ -1205,6 +1439,15 @@ def bake_body(ob: bpy.types.Object, titan_id: str, shade_fn, blend_dir: str, siz
     nmap = tree.nodes.new("ShaderNodeNormalMap")
     tree.links.new(ntex.outputs["Color"], nmap.inputs["Color"])
     tree.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    if surface_img is not None:
+        # glTF's own place for roughness (green), so any viewer reads it; red is ours (LookToon).
+        stex = tree.nodes.new("ShaderNodeTexImage")
+        stex.image = surface_img
+        channels = tree.nodes.new("ShaderNodeSeparateColor")
+        tree.links.new(stex.outputs["Color"], channels.inputs[0])
+        tree.links.new(channels.outputs["Green"], bsdf.inputs["Roughness"])
+        # Blue (0: no metal) must be linked too: with green alone the exporter composes a new picture and red is gone.
+        tree.links.new(channels.outputs["Blue"], bsdf.inputs["Metallic"])
     ob.data.materials.clear()
     ob.data.materials.append(body)
     if not keep_paint:
@@ -1656,7 +1899,27 @@ def _turn(pb, now: Vector, want: Vector) -> None:
 
 
 # ---- 6. export --------------------------------------------------------------------------------
+LOSSLESS = "lossless"  # marks a picture that goes into the GLB as PNG
+
+
+def _pictures(body: bpy.types.Object) -> list:
+    return list({n.image: None for m in body.data.materials if m for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image})
+
+
 def export(body: bpy.types.Object, rig: bpy.types.Object, out: str) -> None:
+    """Writes the GLB. Its pictures go in as JPEG (quality 88); but where bake_body baked a relief or a surface
+    picture, that one and the normal map go in as PNG: on a coat of fur a JPEG turns the relief's normals by 2.8 degrees on average and 7.4 at
+    the 95th percentile, where the relief itself tilts them by 11."""
+    exact = any(LOSSLESS in img for img in _pictures(body))
+    was = []
+    folder = tempfile.mkdtemp(prefix="titan-pictures-") if exact else ""
+    if exact:  # the exporter then takes every picture in the format of its file
+        for img in _pictures(body):
+            if LOSSLESS not in img:
+                was.append((img, img.filepath_raw, img.file_format))
+                img.filepath_raw = os.path.join(folder, img.name + ".jpg")
+                img.file_format = "JPEG"
+                img.save(quality=88)
     for ob in bpy.context.view_layer.objects:
         ob.select_set(ob in (body, rig))
     bpy.context.view_layer.objects.active = rig
@@ -1664,10 +1927,14 @@ def export(body: bpy.types.Object, rig: bpy.types.Object, out: str) -> None:
     bpy.ops.export_scene.gltf(
         filepath=out, export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
         export_texcoords=True, export_normals=True, export_tangents=True, export_materials="EXPORT",
-        export_image_format="JPEG", export_jpeg_quality=88, export_vertex_color="MATERIAL",
+        export_image_format="AUTO" if exact else "JPEG", export_jpeg_quality=88, export_vertex_color="MATERIAL",
         export_skins=True, export_animations=True, export_animation_mode="ACTIONS",
         export_force_sampling=True, export_frame_step=1, export_reset_pose_bones=True, export_extras=False,
         export_cameras=False, export_lights=False)
+    for img, path, kind in was:
+        img.filepath_raw, img.file_format = path, kind
+    if exact:
+        shutil.rmtree(folder)
     strip_jpeg_profiles(out)
 
 
@@ -1859,6 +2126,7 @@ def finish(titan_id: str, a: argparse.Namespace, body: bpy.types.Object, rig: bp
     """Joins, cleans weights, makes the part map, saves the .blend, exports and
     prints the numbers (and writes the part map with --parts-out)."""
     check_part_labels(parts)
+    _drop_dense(body)
     unwrap_parts(parts)
     contact_shade(body, parts)
     join_all(body, parts)
@@ -1980,6 +2248,7 @@ def bake_glow(ob: bpy.types.Object, titan_id: str, shade_fn, blend_dir: str, siz
     if sh.glow is None:
         bpy.data.materials.remove(mat)
         _drop_paint(ob)
+        _drop_dense(ob)
         return False
     emission = sh.node("ShaderNodeEmission")
     sh.link(sh.glow, emission.inputs["Color"])
@@ -1987,7 +2256,7 @@ def bake_glow(ob: bpy.types.Object, titan_id: str, shade_fn, blend_dir: str, siz
     sh.link(emission.outputs[0], out.inputs["Surface"])
     body = ob.data.materials[0]
     img = bpy.data.images.new(f"{titan_id}-glow", size // 2, size // 2, alpha=False)
-    _bake(ob, mat, img, "EMIT", 4)
+    _bake(ob, mat, img, "EMIT", 4, _DENSE.get(ob.name))
     img.filepath_raw = os.path.join(os.path.abspath(blend_dir), img.name + ".png")
     img.file_format = "PNG"
     img.save()
@@ -2001,6 +2270,7 @@ def bake_glow(ob: bpy.types.Object, titan_id: str, shade_fn, blend_dir: str, siz
     tree.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
     bsdf.inputs["Emission Strength"].default_value = min(2.5, strength)
     _drop_paint(ob)
+    _drop_dense(ob)
     return True
 
 
@@ -2407,6 +2677,81 @@ def rock_on(bvh: BVHTree, inside, out, half, sink: float = 0.35, seed: int = 0, 
     return rock(loc + nrm * Vector(half)[2] * (1.0 - sink - 0.45), half, seed, lumps, m)
 
 
+def _plate_frame(bvh: BVHTree, inside, out, half, up) -> tuple:
+    """Where a plate lies and which way it is turned: its height runs up the body, on a back or the top of a head (`out` more
+    than 45 degrees up) towards the tail, or along `up`. Chosen from `out`, not from the one triangle the ray meets: that
+    turns a plate on a back by 46 degrees for a triangle tipped 2 more, and the seat and the plate meet different ones."""
+    if min(half) <= 0.0:
+        raise ValueError(f"a plate needs a size in every direction, not {tuple(half)}")
+    loc, nrm = surface(bvh, inside, out)
+    way = Vector(up if up is not None else (0, 1, 0) if abs(Vector(out).normalized().z) > 0.7 else (0, 0, 1)).normalized()
+    upward = way - nrm * nrm.dot(way)
+    if upward.length < 0.3:
+        raise ValueError("a plate's height would run straight into the skin here: say which way it lies with up=")
+    upward.normalize()
+    return loc, nrm, upward.cross(nrm), upward
+
+
+def plate_on(bvh: BVHTree, inside, out, half, seed: int = 0, lumps: float = 0.12, sides: int = 7, *,
+             up=None) -> bmesh.types.BMesh:
+    """A chunky armour plate or rock that belongs to the body: its rim follows the skin wherever that bends (rock_on's flat
+    underside leaves its edges in the air on a round limb), its edges are chamfered and its top is a low, uneven dome.
+    `half`: half its width, half its height up the body, and how far it stands out (m); `sides` corners, moved by up to `lumps`
+    of its size (seeded). `up`: which way its height runs (_plate_frame). Give its part smooth=True. Call plate_seat() with the
+    same numbers in soft_body's `shape` step. 112 triangles at 7 sides."""
+    import random
+    if sides < 3:
+        raise ValueError(f"plate_on: {sides} sides make no plate")
+    rnd = random.Random(seed)
+    loc, nrm, across, upward = _plate_frame(bvh, inside, out, half, up)
+    back = bvh.ray_cast(loc - nrm * 1e-4, -nrm)[3]  # how thick the body is here: on an ear or a fin the underside stays inside it
+    deep = half[2] if back is None else min(half[2], back * 0.9)
+    corners = []
+    for i in range(sides):
+        a = math.tau * (i + 0.5 * (rnd.random() - 0.5)) / sides
+        far = 1.0 + lumps * (rnd.random() * 2 - 1)
+        corners.append((math.cos(a) * far, math.sin(a) * far))
+    outline = []  # each corner cut off: two points, a fifth of the way to its neighbours
+    for i, c in enumerate(corners):
+        for other in (corners[i - 1], corners[(i + 1) % sides]):
+            outline.append((c[0] + (other[0] - c[0]) * 0.2, c[1] + (other[1] - c[1]) * 0.2))
+    tilt = (lumps * (rnd.random() * 2 - 1), lumps * (rnd.random() * 2 - 1))
+    bm = bmesh.new()
+
+    def at(a: float, b: float, lift: float):
+        q = loc + across * (a * half[0]) + upward * (b * half[1])
+        skin, n, _, _ = bvh.find_nearest(q)
+        return bm.verts.new(skin + (n + nrm).normalized() * (lift * (deep if lift < 0.0 else half[2])))
+
+    rings = []
+    for size, lift in ((0.94, -0.35), (1.0, 0.5), (0.9, 0.86), (0.5, 1.0)):
+        rings.append([at(a * size, b * size, lift * (1.0 + (a * tilt[0] + b * tilt[1]) * max(lift, 0.0))) for a, b in outline])
+    for low, high in zip(rings, rings[1:]):
+        for i in range(len(low)):
+            j = (i + 1) % len(low)
+            bm.faces.new((low[i], low[j], high[j], high[i]))
+    top, under = at(0.0, 0.0, 1.06), at(0.0, 0.0, -0.4)
+    for i in range(len(outline)):
+        j = (i + 1) % len(outline)
+        bm.faces.new((rings[-1][i], rings[-1][j], top))
+        bm.faces.new((rings[0][j], rings[0][i], under))
+    return bm
+
+
+def plate_seat(body: bpy.types.Object, inside, out, half, lip: float = 0.22, *, up=None) -> None:
+    """Raises the skin in a soft lip round the place where plate_on(bvh, inside, out, half) will lie, so the plate grows out
+    of the body. `lip` is its height as a share of how far the plate stands out. In soft_body's `shape` step, once for each plate."""
+    loc, nrm, across, upward = _plate_frame(body_bvh(body), inside, out, half, up)
+    reach = max(half[0], half[1])
+    for v in body.data.vertices:
+        rel = v.co - loc
+        if rel.length > reach * 1.9 or v.normal.dot(nrm) < 0.1:
+            continue
+        r = math.hypot(rel.dot(across) / half[0], rel.dot(upward) / half[1])
+        v.co += v.normal * (half[2] * lip * math.exp(-((r - 1.12) / 0.2) ** 2))
+    body.data.update()
+
+
 def leaf(base, direction, normal, length: float, width: float, curl: float = 0.15, fold: float = 0.25,
          steps: int = 6, thickness: float = 0.008) -> bmesh.types.BMesh:
     """A leaf (for grass titans): pointed at both ends, widest at 40 %, folded along its mid-rib by
@@ -2447,12 +2792,28 @@ def leaf(base, direction, normal, length: float, width: float, curl: float = 0.1
 
 
 # ---- 7f. eyes that read as drawn ----------------------------------------------------------------
+def _up_on(nrm: Vector) -> Vector:
+    """Up along the skin where it faces nrm; towards the back for an eye right on top of the head."""
+    way = Vector((0, 0, 1)) if abs(nrm.z) < 0.999 else Vector((0, 1, 0))
+    return (way - nrm * nrm.dot(way)).normalized()
+
+
+def _eye_frame(nrm: Vector, s: int) -> tuple:
+    """(towards the eye's outer corner, up) along the skin. The two are only square to each other where the skin faces
+    forward or to the side; every titan's eyes are built with them, so it stays, and a build says when an eye leans."""
+    lateral = (Vector((s, 0, 0)) - nrm * nrm.x * s).normalized()
+    upward = _up_on(nrm)
+    if abs(lateral.dot(upward)) > 0.5:
+        print(f"WARNING: an eye where the skin faces up ({nrm.x:.2f}, {nrm.y:.2f}, {nrm.z:.2f}) is drawn askew: point it more forward")
+    return lateral, upward
+
+
 def eye_rest(body: bpy.types.Object, head, out, size: tuple, amount: float = 0.45) -> None:
     """Flattens the skin where cartoon_eye(head, out, size) will lie, fading out round it, so a big eye
     keeps its oval from the side instead of wrapping round the head. Call it on the soft body before
     paint_fields and bake_body; `amount` 0 to 1."""
     loc, nrm = surface(body_bvh(body), head, out)
-    upward = (Vector((0, 0, 1)) - nrm * nrm.z).normalized()
+    upward = _up_on(nrm)
     across = upward.cross(nrm)
     for v in body.data.vertices:
         rel = v.co - loc
@@ -2464,10 +2825,32 @@ def eye_rest(body: bpy.types.Object, head, out, size: tuple, amount: float = 0.4
     body.data.update()
 
 
+def eye_socket(body: bpy.types.Object, head, out, size: tuple, depth: float = 0.2, rim: float = 0.4) -> None:
+    """Sets the place where cartoon_eye(head, out, size, bulge=0.2) will lie into the head: a shallow hollow with soft
+    walls and a low swell of skin round it, highest over the top (the brow's side of the lid), so from the side the head
+    covers the eye's edge and it is no disc stuck on. `depth` and `rim` (the hollow's depth, and the swell as a share
+    of it) in shares of the eye's smaller half size. Call it for each eye in soft_body's `shape` step;
+    eye_rest() first when the head is much rounder than the eye."""
+    loc, nrm = surface(body_bvh(body), head, out)
+    upward = _up_on(nrm)
+    across = upward.cross(nrm)
+    deep = depth * min(size)
+    for v in body.data.vertices:
+        rel = v.co - loc
+        if abs(rel.dot(nrm)) > max(size) * 1.2 or v.normal.dot(nrm) < 0.0:
+            continue
+        a, b = rel.dot(across) / size[0], rel.dot(upward) / size[1]
+        r = math.hypot(a, b)
+        over = 0.6 + 0.4 * max(0.0, b / max(r, 1e-6))
+        v.co += nrm * (-deep * smoothstep(1.32, 1.0, r) + deep * rim * over * math.exp(-((r - 1.42) / 0.2) ** 2))
+    body.data.update()
+
+
 def cartoon_eye(bvh: BVHTree, head: Vector, out, mats: dict, s: int, size: tuple = (0.05, 0.06), iris: str = "M_Iris",
                 pupil: str = "M_Pupil", glint: str = "M_Glint", lid: str = "M_Dark", lid_width: float = 0.006,
                 tag: str = "", sink: float = 0.012, slant: float = 0.0, white: tuple | None = None,
-                iris_share: tuple = (0.8, 0.9), look: tuple = (0.0, 0.0), segs: int = 44, blink: bool = True) -> list:
+                iris_share: tuple = (0.8, 0.9), look: tuple = (0.0, 0.0), segs: int = 44, blink: bool = True,
+                bulge: float = 0.42) -> list:
     """A big, shiny, drawn eye laid on the skin where a ray from `head` towards `out` leaves it, every
     bit of it painted by vertex in one material (EYE_MATERIAL: one draw call): a dark line round it, an
     iris in the colour of material `iris` (deep under the lid, bright and warm low down, a darker ring at
@@ -2477,17 +2860,17 @@ def cartoon_eye(bvh: BVHTree, head: Vector, out, mats: dict, s: int, size: tuple
     gently out of it. `white` (a linear colour) gives it a white, the iris then `iris_share` of the eye
     and shifted by `look` (+x to the titan's own side, +y up). `slant` (degrees) tips it so its inner
     corner sits lower: an angry eye (Magmaw's). The toon shader blinks it (`blink`; an eye laid on
-    a separate white does not). `sink` is only used by a glowing iris (its material has emission), which is built from
+    a separate white does not). `bulge` is how far its middle stands out, a share of its smaller half size: 0.42 stands
+    off the head like goggles from the side; with eye_socket() use 0.2. `sink` is only used by a glowing iris (its material has emission), which is built in
     layers (_layered_eye). Returns the parts, labelled "<Left|Right> eye" in group "Eyes"."""
     if _material_emission(mats[iris]) > 0.0:
         if white:
             raise ValueError("cartoon_eye: a glowing iris (_layered_eye) cannot have a white")
-        return _layered_eye(bvh, head, out, mats, s, size, iris, pupil, glint, lid, lid_width, tag, sink, slant)
+        return _layered_eye(bvh, head, out, mats, s, size, iris, pupil, glint, lid, lid_width, tag, sink, slant, bulge / 0.42)
     loc, nrm = surface(bvh, head, out)
     e = {"label": f"{side(s)} eye", "group": "Eyes", "smooth": True}
     sx_, sy_ = size
-    lateral = (Vector((s, 0, 0)) - nrm * nrm.x * s).normalized()
-    upward = (Vector((0, 0, 1)) - nrm * nrm.z).normalized()
+    lateral, upward = _eye_frame(nrm, s)
     if slant:
         a = math.radians(slant)
         lateral, upward = (lateral * math.cos(a) + upward * math.sin(a)).normalized(), \
@@ -2495,7 +2878,7 @@ def cartoon_eye(bvh: BVHTree, head: Vector, out, mats: dict, s: int, size: tuple
     mat = _made_material(EYE_MATERIAL if blink else EYE_STILL_MATERIAL, ((1.0, 1.0, 1.0), 0.3, 0.0, 0.0))
     c_iris, c_pupil, c_lid = (Vector(material_colour(mats[m])) for m in (iris, pupil, lid))
     reach = max(size) * 4.0
-    bulge = min(size) * 0.42
+    swell = min(size) * bulge
 
     def skin(a: float, b: float) -> Vector:
         """The skin under the eye's point (a, b: shares of its half sizes)."""
@@ -2507,7 +2890,7 @@ def cartoon_eye(bvh: BVHTree, head: Vector, out, mats: dict, s: int, size: tuple
 
     def dome(a: float, b: float, lift: float = 0.0) -> Vector:
         r2 = min(1.0, a * a + b * b)
-        return skin(a, b) + nrm * (0.0012 + bulge * math.sqrt(1.0 - r2 * 0.96) * (1.0 - r2 ** 4) + lift)
+        return skin(a, b) + nrm * (0.0012 + swell * math.sqrt(1.0 - r2 * 0.96) * (1.0 - r2 ** 4) + lift)
 
     share = iris_share if white is not None else (0.93, 0.93)
     at_iris = look if white is not None else (0.0, 0.0)
@@ -2614,26 +2997,25 @@ def cartoon_eye(bvh: BVHTree, head: Vector, out, mats: dict, s: int, size: tuple
 
 def _layered_eye(bvh: BVHTree, head: Vector, out, mats: dict, s: int, size: tuple = (0.05, 0.06), iris: str = "M_Iris",
                 pupil: str = "M_Pupil", glint: str = "M_Glint", lid: str = "M_Dark", lid_width: float = 0.006,
-                tag: str = "", sink: float = 0.012, slant: float = 0.0) -> list:
-    """An eye built from separate layers, for a glowing iris (cartoon_eye): on the skin where a ray from
+                tag: str = "", sink: float = 0.012, slant: float = 0.0, stand: float = 1.0) -> list:
+    """The eye with a glowing iris (cartoon_eye), in layers: on the skin where a ray from
     `head` towards `out` leaves it, a coloured iris (material `iris`), a dark pupil, a big and a small catch light, and a bold lid line
     over the top, thickest towards the outer corner (docs/art-style.md, faces). size = (half width,
     half height). `slant` (degrees) tips the eye so its inner corner sits lower: an angry eye
-    (Magmaw's). Returns the parts, labelled "<Left|Right> eye" in group "Eyes"."""
+    (Magmaw's); `stand` is how far it stands out (1: as cartoon_eye's `bulge` of 0.42). Returns the parts, labelled "<Left|Right> eye" in group "Eyes"."""
     loc, nrm = surface(bvh, head, out)
     rot = frame_to(nrm, Vector((0, 0, 0))).to_3x3()
     e = {"label": f"{side(s)} eye", "group": "Eyes", "smooth": True}
     sx_, sy_ = size
-    lateral = (Vector((s, 0, 0)) - nrm * nrm.x * s).normalized()
-    upward = (Vector((0, 0, 1)) - nrm * nrm.z).normalized()
+    lateral, upward = _eye_frame(nrm, s)
     if slant:
         a = math.radians(slant)
         lateral, upward = (lateral * math.cos(a) + upward * math.sin(a)).normalized(), \
             (upward * math.cos(a) - lateral * math.sin(a)).normalized()
         x_axis = lateral * s
         rot = Matrix((x_axis, upward, x_axis.cross(upward).normalized())).transposed()
-    depth = sx_ * 0.45
-    centre = loc - nrm * sink
+    depth = sx_ * 0.45 * stand
+    centre = loc - nrm * (sink * stand)
 
     def on_iris(a: float, b: float, lift: float) -> Vector:
         """A point on the iris's front, a and b shares of its half width and height."""
@@ -2883,14 +3265,14 @@ def ground_soles(rig: bpy.types.Object, body: bpy.types.Object, clips: list, leg
         f0, f1 = (int(x) for x in act.frame_range)
         most = 0.0
         for f in range(f0, f1 + 1):
-            for _ in range(2):  # once more: a raised foot moves its neighbours' skin a little
+            for again in range(8):  # once more: a raised foot moves its neighbours' skin a little; more only where it would fail
                 scene.frame_set(f)
                 ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
                 me = ev.to_mesh()
                 dips = {leg: -min(((world @ me.vertices[i].co).z for i in idx), default=0.0) for leg, idx in soles.items()}
                 ev.to_mesh_clear()
                 worst = [(leg, d) for leg, d in dips.items() if d > tolerance]
-                if not worst:
+                if not worst or (again > 1 and max(dips.values()) <= GROUND_SKIN_TOLERANCE):
                     break
                 for leg, dip in worst:
                     most = max(most, dip)

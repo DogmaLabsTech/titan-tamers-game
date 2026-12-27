@@ -208,7 +208,8 @@ func _process(delta: float) -> void:
 	if tamer == null:
 		return
 	var ears: Vector3 = tamer.drawn_position() + Vector3(0.0, EAR_HEIGHT, 0.0)
-	_listener.global_transform = Transform3D(Basis.IDENTITY, ears)
+	# It hears the way the view looks (north while the camera never turns).
+	_listener.global_transform = Transform3D(Basis(Vector3.UP, tamer.view_yaw), ears)
 	_update_steps()
 	_update_bike()
 	_update_ambient(ears, delta)

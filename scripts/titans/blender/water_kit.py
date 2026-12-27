@@ -1,5 +1,4 @@
-"""Parts the water titans share, on top of titan_kit.py. Imported by build_driplet.py,
-build_tsunamaw.py, build_frostnip.py and build_frostfang.py next to it.
+"""Parts for the water titans, on top of titan_kit.py. Imported by build_tsunamaw.py next to it.
 
 - WATER_PALETTE: the foam and spray materials (white foam, pale blue spray, gold sparkles); a builder
   may override an entry in its own palette (Tsunamaw's teal M_Water).
@@ -7,12 +6,10 @@ build_tsunamaw.py, build_frostnip.py and build_frostfang.py next to it.
   with white foam along its edge, tapering tongues curling outwards (Tsunamaw's wave). Water
   parts read as water only as sheets and tongues: lumps of foam read as cotton balls, thin stalks as
   antennae.
-- ice_shard: a faceted ice crystal (Frostnip's whiskers and tail, Frostfang's armour spikes).
-- ice_plate: a flat faceted ice plate laid on the skin (Frostfang's armour).
 - snowflake: a flat six-armed snowflake laid on the skin.
 - gape_surface: where a ray from the air of an open mouth meets the skin (teeth on the jaws).
 - ride_together: a face's parts (eye, iris, pupil, glint) all ride one set of weights, so they never
-  slide through each other when the body squashes (Driplet's face).
+  slide through each other when the body squashes.
 Front faces -Y, +X is the titan's own left, as in titan_kit.
 """
 
@@ -170,36 +167,6 @@ def splash_sheet(bvh, centre: Vector, mats: dict, height: float, tongues: list, 
             star.faces.new((back, points[i], points[i - 1]))
         parts.append(k.part(f"{label}Sparkle{j}", star, mats["M_Sparkle"], **m))
     return parts
-
-
-def ice_shard(base, direction, length: float, radius: float, curl: float = 0.08, sides: int = 5) -> bmesh.types.BMesh:
-    """A faceted ice crystal from base along direction (titan_kit.shard: flat faces, wider a third
-    of the way up, the tip curling back a little)."""
-    return k.shard(Vector(base), Vector(direction), length, radius, curl=curl, sides=sides)
-
-
-def ice_plate(bvh, inside, out, half, sink: float = 0.4, facets: int = 6, bulge: float = 0.35) -> bmesh.types.BMesh:
-    """A flat faceted ice plate on the skin (Frostfang's armour): found by a ray from `inside`
-    towards `out`, a low cut gem `half` = (across, along, thickness) lying along the skin's normal,
-    sunk by `sink` of its thickness so it never floats. Flat faces read as cut ice."""
-    loc, nrm = k.surface(bvh, inside, out)
-    hx, hy, hz = half
-    bm = bmesh.new()
-    rim, top = [], []
-    for i in range(facets):
-        a = 2 * math.pi * (i + 0.5) / facets
-        rim.append(bm.verts.new((hx * math.cos(a), hy * math.sin(a), -hz * 0.6)))
-        top.append(bm.verts.new((hx * 0.62 * math.cos(a), hy * 0.62 * math.sin(a), hz * (0.6 + bulge * 0.4))))
-    peak = bm.verts.new((0.0, 0.0, hz))
-    low = bm.verts.new((0.0, 0.0, -hz))
-    for i in range(facets):
-        j = (i + 1) % facets
-        bm.faces.new((rim[i], rim[j], top[j], top[i]))
-        bm.faces.new((top[i], top[j], peak))
-        bm.faces.new((rim[j], rim[i], low))
-    m = k.frame_to(nrm, loc + nrm * hz * (0.6 - sink * 2.0))
-    bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
-    return bm
 
 
 def snowflake(bvh, inside, out, size: float, thickness: float = 0.004, arm: float = 0.11, spin: float = 0.0) -> bmesh.types.BMesh:

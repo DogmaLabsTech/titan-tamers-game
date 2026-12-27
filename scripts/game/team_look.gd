@@ -203,7 +203,23 @@ static func place(type: String, front: bool, corner: float) -> TextureRect:
 
 ## Changes the painting of a place().
 static func put_place(t: TextureRect, type: String, front: bool = false) -> void:
-	t.texture = load((FRONT if front else PLACE) % (type if ResourceLoader.exists(PLACE % type) else "nature")) as Texture2D
+	t.texture = load(place_path(type, front)) as Texture2D
+
+
+## The painting behind (front: before) a titan of `type`; a type without one stands in nature's.
+static func place_path(type: String, front: bool = false) -> String:
+	return (FRONT if front else PLACE) % (type if ResourceLoader.exists(PLACE % type) else "nature")
+
+
+## The files the team page opens with for these titans, the first one on its stage.
+static func files(team: Array[Fighter]) -> Array[String]:
+	var out: Array[String] = []
+	if not team.is_empty():
+		out.append(place_path(team[0].species.type, true))
+	for f: Fighter in team:
+		if not out.has(place_path(f.species.type)):
+			out.append(place_path(f.species.type))
+	return out
 
 
 static func set_look(item: CanvasItem, what: StringName, value: Variant) -> void:

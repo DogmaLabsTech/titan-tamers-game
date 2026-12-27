@@ -39,10 +39,22 @@ CELL = 0.03  # m: the grid the body's triangles are sorted into
 # titan: [(what, material, rule, how many, the highest a piece may sit (glTF y, m) to count or None,
 #          the mouth box (lowest and highest corner, glTF axes, m) its pieces' centres lie in or None)]
 CHECKS = {
-    "frostfang": [("tooth", "M_Tooth", "stands", 12, None, ((-0.1, 0.62, 0.6), (0.1, 0.82, 0.85))),
+    "frostfang": [("tooth", "M_Tooth", "stands", 20, None, ((-0.17, 0.55, 0.52), (0.17, 0.80, 0.80))),
                   ("claw", "M_Ice", "stands", 12, 0.1, None)],  # M_Ice higher up is armour
     "tsunamaw": [("tooth", "M_Tooth", "stands", 18, None, ((-0.5, 1.4, 0.8), (0.5, 2.2, 1.45)))],  # teeth 1.5-2.0 high; the head's top is above 2.3
+    "diamondknite": [("claw", "M_Claw", "stands", 12, 1.0, None)],  # higher up M_Claw is the visor's slot and the feather's edge
+    "magmaw": [("tooth", "M_Fang", "stands", 9, None, ((-0.27, 1.02, 0.35), (0.27, 1.45, 0.72)))],
+    "boulderback": [("nail", "M_Nail", "stands", 6, None, None)],
     "splashfin": [("tooth", "M_Tooth", "lies", 10, None, ((-0.1, 1.27, 0.36), (0.1, 1.42, 0.5)))],
+    "voltjaw": [("tooth", "M_Tooth", "stands", 22, None, ((-0.28, 0.42, 0.72), (0.28, 0.86, 1.12))),
+                ("claw", "M_Claw", "stands", 12, None, None)],
+    "stormzilla": [("tooth", "M_Tooth", "stands", 10, None, ((-0.42, 0.82, 1.30), (0.42, 1.08, 1.60))),
+                   ("claw", "M_Claw", "stands", 12, None, None)],
+    "gnashor": [("tooth", "M_Tooth", "stands", 34, None, ((-0.3, 1.6, 0.2), (0.3, 2.45, 1.0))),
+                ("claw", "M_Claw", "stands", 16, None, None)],
+    "skarn": [("claw", "M_Claw", "stands", 8, None, None)],
+    "crownadon": [("claw", "M_Claw", "stands", 14, None, None)],
+    "drageen": [("claw", "M_Claw", "stands", 4, None, None)],
 }
 NUDGE = (0.0, 1.37e-6, 2.71e-6)  # m: rays start this far off a point, so none runs exactly along the mirror seam (x = 0)
 

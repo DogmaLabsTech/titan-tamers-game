@@ -29,6 +29,9 @@ var worst_box: PackedFloat64Array = []
 
 
 func run() -> void:
+	# Steers by the compass and holds houses to a third of the high camera's picture. The low one may stand by a wall that
+	# fills half of it, behind the tamer, who stays in full view; test_shoulder_walls checks that one.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	router = GameRouter.of(root)
 	check(not StoryScreen.shadows_soft, "soft shadows are off before Story Mode opens")
 	await router.go("story")

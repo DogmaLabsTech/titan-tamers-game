@@ -175,7 +175,7 @@ func _set_level(high: float) -> void:
 func show_titan(species: GameTitans.Titan) -> void:
 	_species = species
 	_stop_pour()
-	var key: String = "titan:" + species.id
+	var key: String = "titan:" + species.look_id()
 	scene.grey(false)
 	locked = false
 	_set_look(&"empty", 0.0)
@@ -343,7 +343,7 @@ func hello() -> void:
 		return
 	jump()
 	if _species != null:
-		GameAudio.of(self).cry(_species.id)
+		GameAudio.of(self).cry(_species.look_id())
 	else:
 		MenuLook.sound(self, "tap")
 

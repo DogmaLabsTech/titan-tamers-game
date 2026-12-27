@@ -1,0 +1,1075 @@
+{
+  "about": "What Glim, the Titan-dex's guide, says. One sentence an entry, in words a child of six can read. `when`: said only if all of these are true now (DexTalk.is_true): caught:<titan>, open:<place>, flag:<flag of the save>, in front of either a ! for not. `sound`: how a word is spoken, where the voice would get it wrong. After a change run scripts/dex/voice/make_voice.py.",
+  "hello": [
+    {"say": "Hi! I'm Glim. My light shows you titans!"}
+  ],
+  "titans": {
+    "cinderpup": {
+      "loves": "Naps by the campfire, and chasing sparks",
+      "fun": "Little flames pop off its ears when it is excited",
+      "about": [
+        {"say": "This is Cinderpup, a bouncy fire puppy!"},
+        {"say": "Its tail never stops wagging."},
+        {"say": "It loves naps by the campfire, and it loves to chase sparks."},
+        {"say": "When it gets excited, little flames pop off its ears!"}
+      ],
+      "power": [
+        {"say": "Cinderpup is a fire titan."},
+        {"say": "Fire is strong against nature, but watch out for water!"},
+        {"say": "Flame Breath is its strongest move."},
+        {"say": "Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Cinderpups live on the Ash Trail, near Cinder Hollow.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:cinder-hollow"]},
+        {"say": "The road there is not open yet.", "when": ["!open:cinder-hollow"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "At level five, Cinderpup can grow into a new titan!", "when": ["!caught:blazehound"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:blazehound"]},
+        {"say": "At level five, Cinderpup can grow into Blazehound!", "when": ["caught:blazehound"]},
+        {"say": "And Blazehound can grow, too!", "when": ["caught:blazehound", "!caught:emberclaw"]},
+        {"say": "At level ten, Blazehound can grow into Emberclaw!", "sound": {"Emberclaw": "ember-claw"}, "when": ["caught:blazehound", "caught:emberclaw"]}
+      ]
+    },
+    "blazehound": {
+      "loves": "Long runs, and keeping friends warm",
+      "fun": "It can run around a volcano before lunch",
+      "about": [
+        {"say": "This is Blazehound, the fastest dog on fire!"},
+        {"say": "It runs so fast that its paw prints burn."},
+        {"say": "It can run all the way around a volcano before lunch!"},
+        {"say": "On cold nights, its glowing mane keeps its friends warm."}
+      ],
+      "power": [
+        {"say": "Blazehound is a fire titan."},
+        {"say": "Fire is strong against nature, but watch out for water!"},
+        {"say": "Flame Breath is its strongest move."},
+        {"say": "Mend helps it feel better."},
+        {"say": "It is quick on its feet."}
+      ],
+      "home": [
+        {"say": "Wild Blazehounds live on the Ash Trail, near Cinder Hollow.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:cinder-hollow"]},
+        {"say": "The road there is not open yet.", "when": ["!open:cinder-hollow"]}
+      ],
+      "grows": [
+        {"say": "Blazehound grew from Cinderpup!", "when": ["caught:cinderpup"]},
+        {"say": "Blazehound grew from a smaller titan. Can you find it?", "when": ["!caught:cinderpup"]},
+        {"say": "At level ten, it can grow one more time!", "when": ["!caught:emberclaw"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:emberclaw"]},
+        {"say": "At level ten, it can grow into Emberclaw!", "sound": {"Emberclaw": "ember-claw"}, "when": ["caught:emberclaw"]}
+      ]
+    },
+    "emberclaw": {
+      "loves": "Making new friends, and a good laugh",
+      "fun": "Its mighty roar sounds like a happy laugh",
+      "about": [
+        {"say": "This is Emberclaw, a volcano that learned to walk!", "sound": {"Emberclaw": "ember-claw"}},
+        {"say": "It is as tall as a mountain."},
+        {"say": "But do not be scared. It is a gentle giant."},
+        {"say": "Listen to its roar. It sounds like a happy laugh!"}
+      ],
+      "power": [
+        {"say": "Emberclaw is a fire titan.", "sound": {"Emberclaw": "ember-claw"}},
+        {"say": "Fire is strong against nature, but watch out for water!"},
+        {"say": "Flame Breath is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."},
+        {"say": "Only a few titans hit this hard!"}
+      ],
+      "home": [
+        {"say": "You will not find Emberclaw in the wild.", "sound": {"Emberclaw": "ember-claw"}},
+        {"say": "It grows from Blazehound!", "when": ["caught:blazehound"]},
+        {"say": "It grows from another titan. Which one could it be?", "when": ["!caught:blazehound"]}
+      ],
+      "grows": [
+        {"say": "Emberclaw grew from Blazehound!", "sound": {"Emberclaw": "ember-claw"}, "when": ["caught:blazehound"]},
+        {"say": "Emberclaw grew from a smaller titan. Can you find it?", "sound": {"Emberclaw": "ember-claw"}, "when": ["!caught:blazehound"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "magmite": {
+      "loves": "Hugs, and humming a bubbly tune",
+      "fun": "It leaves warm little puddles behind",
+      "about": [
+        {"say": "This is Magmite, a warm little blob of lava!"},
+        {"say": "It wobbles wherever it goes."},
+        {"say": "It loves hugs, but be careful. It is toasty!"},
+        {"say": "When it is happy, it hums a bubbly little tune."}
+      ],
+      "power": [
+        {"say": "Magmite is a fire titan."},
+        {"say": "Fire is strong against nature, but watch out for water!"},
+        {"say": "Flame Breath is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."},
+        {"say": "It is a slow one."}
+      ],
+      "home": [
+        {"say": "Wild Magmites live in Whisper Meadow, near Hearthfield."},
+        {"say": "Look in the tall grass!"},
+        {"say": "Some live on the Ash Trail, near Cinder Hollow.", "sound": {"live on": "liv on"}, "when": ["open:cinder-hollow"]},
+        {"say": "Some live on the Ash Trail, too. That road is not open yet.", "sound": {"live on": "liv on"}, "when": ["!open:cinder-hollow"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "At level five, Magmite can grow into a new titan!", "when": ["!caught:magmaw"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:magmaw"]},
+        {"say": "At level five, Magmite can grow into Magmaw!", "when": ["caught:magmaw"]}
+      ]
+    },
+    "magmaw": {
+      "loves": "Naps in warm caves",
+      "fun": "When it snores, it blows tiny smoke rings",
+      "about": [
+        {"say": "This is Magmaw. Look at that big, hot grin!"},
+        {"say": "It naps in warm caves, and it snores tiny smoke rings."},
+        {"say": "One big yawn can melt a snowman across a field!"}
+      ],
+      "power": [
+        {"say": "Magmaw is a fire titan."},
+        {"say": "Fire is strong against nature, but watch out for water!"},
+        {"say": "Flame Breath is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Magmaws live on the Ash Trail, near Cinder Hollow.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:cinder-hollow"]},
+        {"say": "The road there is not open yet.", "when": ["!open:cinder-hollow"]},
+        {"say": "Some live on the Summit Trail, near Starfall Summit.", "sound": {"live on": "liv on"}, "when": ["open:starfall-summit"]},
+        {"say": "Some live on the Summit Trail, too. That road is not open yet.", "sound": {"live on": "liv on"}, "when": ["!open:starfall-summit"]}
+      ],
+      "grows": [
+        {"say": "Magmaw grew from Magmite!", "when": ["caught:magmite"]},
+        {"say": "Magmaw grew from a smaller titan. Can you find it?", "when": ["!caught:magmite"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "coalcub": {
+      "loves": "Sleeping in a cozy campfire",
+      "fun": "Its spots twinkle when it dreams",
+      "about": [
+        {"say": "This is Coalcub, a very snuggly cub!"},
+        {"say": "It sleeps inside campfires, curled up in a ball."},
+        {"say": "In the dark, it glows like a night light."},
+        {"say": "When it dreams, its warm spots twinkle."}
+      ],
+      "power": [
+        {"say": "Coalcub is a fire titan."},
+        {"say": "Fire is strong against nature, but watch out for water!"},
+        {"say": "Flame Breath is its strongest move."},
+        {"say": "Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Coalcubs live in Whisper Meadow, near Hearthfield."},
+        {"say": "Look in the tall grass!"},
+        {"say": "Some live on the Ash Trail, near Cinder Hollow.", "sound": {"live on": "liv on"}, "when": ["open:cinder-hollow"]},
+        {"say": "Some live on the Ash Trail, too. That road is not open yet.", "sound": {"live on": "liv on"}, "when": ["!open:cinder-hollow"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "There is only one kind of Coalcub."},
+        {"say": "It does not need to change!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "driplet": {
+      "loves": "Bouncing along puddles",
+      "fun": "It shares its umbrella, even when it is the rain",
+      "about": [
+        {"say": "This is Driplet, a raindrop with a big heart!"},
+        {"say": "It bounces from puddle to puddle. Splish, splash!"},
+        {"say": "It always shares its umbrella, even when it is the rain!"}
+      ],
+      "power": [
+        {"say": "Driplet is a water titan."},
+        {"say": "Water is strong against fire, but watch out for storm!"},
+        {"say": "Aqua Jet is its strongest move."},
+        {"say": "Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Driplets live in Whisper Meadow, near Hearthfield."},
+        {"say": "Look in the tall grass!"},
+        {"say": "Some live by the Tide Flats, near Shellport.", "sound": {"live by": "liv by"}, "when": ["open:shellport"]},
+        {"say": "Some live by the Tide Flats, too. That road is not open yet.", "sound": {"live by": "liv by"}, "when": ["!open:shellport"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "At level five, Driplet can grow into a new titan!", "when": ["!caught:splashfin"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:splashfin"]},
+        {"say": "At level five, Driplet can grow into Splashfin!", "when": ["caught:splashfin"]},
+        {"say": "And Splashfin can grow, too!", "when": ["caught:splashfin", "!caught:tsunamaw"]},
+        {"say": "At level ten, Splashfin can grow into Tsunamaw!", "when": ["caught:splashfin", "caught:tsunamaw"]}
+      ]
+    },
+    "splashfin": {
+      "loves": "Flips, and splashing friends on hot days",
+      "fun": "It makes its own wave to surf on",
+      "about": [
+        {"say": "This is Splashfin, the surfing titan!"},
+        {"say": "It does not wait for a wave. It makes its own!"},
+        {"say": "It loves to do flips."},
+        {"say": "On a hot day, stand close. It will splash you!"}
+      ],
+      "power": [
+        {"say": "Splashfin is a water titan."},
+        {"say": "Water is strong against fire, but watch out for storm!"},
+        {"say": "Aqua Jet is its strongest move."},
+        {"say": "Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Splashfins live by the Tide Flats, near Shellport.", "sound": {"live by": "liv by"}},
+        {"say": "Look in the tall grass!", "when": ["open:shellport"]},
+        {"say": "The road there is not open yet.", "when": ["!open:shellport"]}
+      ],
+      "grows": [
+        {"say": "Splashfin grew from Driplet!", "when": ["caught:driplet"]},
+        {"say": "Splashfin grew from a smaller titan. Can you find it?", "when": ["!caught:driplet"]},
+        {"say": "At level ten, it can grow one more time!", "when": ["!caught:tsunamaw"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:tsunamaw"]},
+        {"say": "At level ten, it can grow into Tsunamaw!", "when": ["caught:tsunamaw"]}
+      ]
+    },
+    "tsunamaw": {
+      "loves": "Riding the biggest waves in the sea",
+      "fun": "Its gentle song guides lost boats home",
+      "about": [
+        {"say": "This is Tsunamaw. It is as big as an island!"},
+        {"say": "It rides the biggest waves in the sea."},
+        {"say": "Its mouth is huge, but its song is soft."},
+        {"say": "Lost boats follow that song all the way home."}
+      ],
+      "power": [
+        {"say": "Tsunamaw is a water titan."},
+        {"say": "Water is strong against fire, but watch out for storm!"},
+        {"say": "Aqua Jet is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."},
+        {"say": "It has lots and lots of health."}
+      ],
+      "home": [
+        {"say": "You will not find Tsunamaw in the wild."},
+        {"say": "It grows from Splashfin!", "when": ["caught:splashfin"]},
+        {"say": "It grows from another titan. Which one could it be?", "when": ["!caught:splashfin"]}
+      ],
+      "grows": [
+        {"say": "Tsunamaw grew from Splashfin!", "when": ["caught:splashfin"]},
+        {"say": "Tsunamaw grew from a smaller titan. Can you find it?", "when": ["!caught:splashfin"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "frostnip": {
+      "loves": "Catching snowflakes on its tongue",
+      "fun": "It is made of dancing snowflakes",
+      "about": [
+        {"say": "This is Frostnip. Brrr! It is made of snowflakes.", "sound": {"Brrr": "Burr"}},
+        {"say": "It loves to catch more snow on its tongue."},
+        {"say": "On a cold morning, it may nibble your nose. It is just saying hi!"},
+        {"say": "Look for its frosty little footprints."}
+      ],
+      "power": [
+        {"say": "Frostnip is a water titan."},
+        {"say": "Water is strong against fire, but watch out for storm!"},
+        {"say": "Aqua Jet is its strongest move."},
+        {"say": "Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Frostnips live in Whisper Meadow, near Hearthfield."},
+        {"say": "Look in the tall grass!"},
+        {"say": "Some live by the Tide Flats, near Shellport.", "sound": {"live by": "liv by"}, "when": ["open:shellport"]},
+        {"say": "Some live by the Tide Flats, too. That road is not open yet.", "sound": {"live by": "liv by"}, "when": ["!open:shellport"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "At level five, Frostnip can grow into a new titan!", "when": ["!caught:frostfang"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:frostfang"]},
+        {"say": "At level five, Frostnip can grow into Frostfang!", "when": ["caught:frostfang"]}
+      ]
+    },
+    "frostfang": {
+      "loves": "Racing across frozen lakes",
+      "fun": "Its breath sparkles like glitter",
+      "about": [
+        {"say": "This is Frostfang, the ice racer!"},
+        {"say": "It runs across frozen lakes, and it never slips."},
+        {"say": "In the cold winter air, its breath sparkles like glitter."}
+      ],
+      "power": [
+        {"say": "Frostfang is a water titan."},
+        {"say": "Water is strong against fire, but watch out for storm!"},
+        {"say": "Aqua Jet is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Frostfangs live by the Tide Flats, near Shellport.", "sound": {"live by": "liv by"}},
+        {"say": "Look in the tall grass!", "when": ["open:shellport"]},
+        {"say": "The road there is not open yet.", "when": ["!open:shellport"]}
+      ],
+      "grows": [
+        {"say": "Frostfang grew from Frostnip!", "when": ["caught:frostnip"]},
+        {"say": "Frostfang grew from a smaller titan. Can you find it?", "when": ["!caught:frostnip"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "bubbo": {
+      "loves": "Bobbing along on the water",
+      "fun": "It giggles all the way down when it floats away",
+      "about": [
+        {"say": "This is Bubbo. It is a little shy."},
+        {"say": "When it gets scared, it puffs up like a balloon!"},
+        {"say": "Sometimes it floats away, up, up, up!"},
+        {"say": "Then it giggles the whole way down."}
+      ],
+      "power": [
+        {"say": "Bubbo is a water titan."},
+        {"say": "Water is strong against fire, but watch out for storm!"},
+        {"say": "Aqua Jet is its strongest move."},
+        {"say": "It is slow, so Guard is a big help."}
+      ],
+      "home": [
+        {"say": "Wild Bubbos live in Whisper Meadow, near Hearthfield."},
+        {"say": "Look in the tall grass!"},
+        {"say": "Some live by the Tide Flats, near Shellport.", "sound": {"live by": "liv by"}, "when": ["open:shellport"]},
+        {"say": "Some live by the Tide Flats, too. That road is not open yet.", "sound": {"live by": "liv by"}, "when": ["!open:shellport"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "There is only one kind of Bubbo."},
+        {"say": "It does not need to change!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "mossling": {
+      "loves": "Its favorite acorns",
+      "fun": "Tiny flowers grow where it sits",
+      "about": [
+        {"say": "This is Mossling, a tiny forest that follows you home!"},
+        {"say": "When it sits for a while, little flowers grow there."},
+        {"say": "What is in its backpack? Its favorite acorns!"}
+      ],
+      "power": [
+        {"say": "Mossling is a nature titan."},
+        {"say": "Nature is strong against storm, but watch out for fire!"},
+        {"say": "Vine Lash is its strongest move."},
+        {"say": "Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Mosslings live in Whisper Meadow, near Hearthfield."},
+        {"say": "Look in the tall grass!"},
+        {"say": "Some live by the Tide Flats, near Shellport.", "sound": {"live by": "liv by"}, "when": ["open:shellport"]},
+        {"say": "Some live by the Tide Flats, too. That road is not open yet.", "sound": {"live by": "liv by"}, "when": ["!open:shellport"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "At level five, Mossling can grow into a new titan!", "when": ["!caught:thornbeast"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:thornbeast"]},
+        {"say": "At level five, Mossling can grow into Thornbeast!", "when": ["caught:thornbeast"]},
+        {"say": "And Thornbeast can grow, too!", "when": ["caught:thornbeast", "!caught:grovecolossus"]},
+        {"say": "At level ten, Thornbeast can grow into Grovecolossus!", "when": ["caught:thornbeast", "caught:grovecolossus"]}
+      ]
+    },
+    "thornbeast": {
+      "loves": "Being near its friends",
+      "fun": "Its flowers bloom best when friends are near",
+      "about": [
+        {"say": "This is Thornbeast. It looks very spiky!"},
+        {"say": "But inside, it is a big softie."},
+        {"say": "When its friends are near, its flowers bloom bright."},
+        {"say": "You can hug it, but be careful!"}
+      ],
+      "power": [
+        {"say": "Thornbeast is a nature titan."},
+        {"say": "Nature is strong against storm, but watch out for fire!"},
+        {"say": "Vine Lash is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Thornbeasts live on the Summit Trail, near Starfall Summit.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:starfall-summit"]},
+        {"say": "The road there is not open yet.", "when": ["!open:starfall-summit"]}
+      ],
+      "grows": [
+        {"say": "Thornbeast grew from Mossling!", "when": ["caught:mossling"]},
+        {"say": "Thornbeast grew from a smaller titan. Can you find it?", "when": ["!caught:mossling"]},
+        {"say": "At level ten, it can grow one more time!", "when": ["!caught:grovecolossus"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:grovecolossus"]},
+        {"say": "At level ten, it can grow into Grovecolossus!", "when": ["caught:grovecolossus"]}
+      ]
+    },
+    "grovecolossus": {
+      "loves": "The birds that live in its beard",
+      "fun": "It walks slowly, so no nest ever falls",
+      "about": [
+        {"say": "This is Grovecolossus, a forest that walks!"},
+        {"say": "Birds build their nests in its beard. It does not mind."},
+        {"say": "It walks very slowly, so it never bumps a nest."}
+      ],
+      "power": [
+        {"say": "Grovecolossus is a nature titan."},
+        {"say": "Nature is strong against storm, but watch out for fire!"},
+        {"say": "Vine Lash is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."},
+        {"say": "No titan is harder to hurt!"}
+      ],
+      "home": [
+        {"say": "You will not find Grovecolossus in the wild."},
+        {"say": "It grows from Thornbeast!", "when": ["caught:thornbeast"]},
+        {"say": "It grows from another titan. Which one could it be?", "when": ["!caught:thornbeast"]}
+      ],
+      "grows": [
+        {"say": "Grovecolossus grew from Thornbeast!", "when": ["caught:thornbeast"]},
+        {"say": "Grovecolossus grew from a smaller titan. Can you find it?", "when": ["!caught:thornbeast"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "pebblump": {
+      "loves": "Hide and seek, and hugs",
+      "fun": "It sits still and pretends to be an ordinary rock",
+      "about": [
+        {"say": "Is that a rock? No, this is Pebblump!"},
+        {"say": "It sits very still, so you think it is a rock."},
+        {"say": "That is why it is the best at hide and seek."},
+        {"say": "It is the best at hugs, too!"}
+      ],
+      "power": [
+        {"say": "Pebblump is a nature titan."},
+        {"say": "Nature is strong against storm, but watch out for fire!"},
+        {"say": "Vine Lash is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."},
+        {"say": "No titan is slower, but it does not mind."}
+      ],
+      "home": [
+        {"say": "Wild Pebblumps live in Whisper Meadow, near Hearthfield."},
+        {"say": "Look in the tall grass!"},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "At level five, Pebblump can grow into a new titan!", "when": ["!caught:boulderback"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:boulderback"]},
+        {"say": "At level five, Pebblump can grow into Boulderback!", "when": ["caught:boulderback"]}
+      ]
+    },
+    "boulderback": {
+      "loves": "Taking its time",
+      "fun": "Little critters climb on its mossy shell",
+      "about": [
+        {"say": "This is Boulderback. It is never in a hurry."},
+        {"say": "It has a big, mossy rock on its back."},
+        {"say": "Little critters love to climb up there."},
+        {"say": "It is slow, but it never, ever gives up!"}
+      ],
+      "power": [
+        {"say": "Boulderback is a nature titan."},
+        {"say": "Nature is strong against storm, but watch out for fire!"},
+        {"say": "Vine Lash is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "You will not find Boulderback in the wild."},
+        {"say": "It grows from Pebblump!", "when": ["caught:pebblump"]},
+        {"say": "It grows from another titan. Which one could it be?", "when": ["!caught:pebblump"]}
+      ],
+      "grows": [
+        {"say": "Boulderback grew from Pebblump!", "when": ["caught:pebblump"]},
+        {"say": "Boulderback grew from a smaller titan. Can you find it?", "when": ["!caught:pebblump"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "vinelet": {
+      "loves": "Snacks from the very top of trees",
+      "fun": "It yells its own name when it swings",
+      "about": [
+        {"say": "This is Vinelet, a tiny acrobat!"},
+        {"say": "It swings from branch to branch, and it yells its own name."},
+        {"say": "Its curly tail can grab snacks from the very top of a tree."}
+      ],
+      "power": [
+        {"say": "Vinelet is a nature titan."},
+        {"say": "Nature is strong against storm, but watch out for fire!"},
+        {"say": "Vine Lash is its strongest move."},
+        {"say": "Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Vinelets live in Whisper Meadow, near Hearthfield."},
+        {"say": "Look in the tall grass!"},
+        {"say": "Some live by the Tide Flats, near Shellport.", "sound": {"live by": "liv by"}, "when": ["open:shellport"]},
+        {"say": "Some live by the Tide Flats, too. That road is not open yet.", "sound": {"live by": "liv by"}, "when": ["!open:shellport"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "There is only one kind of Vinelet."},
+        {"say": "It does not need to change!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "sparkit": {
+      "loves": "Napping on warm gadgets",
+      "fun": "If you pet it, your hair stands up",
+      "about": [
+        {"say": "This is Sparkit, a kitten full of crackles!"},
+        {"say": "If you pet it, your hair will stand up."},
+        {"say": "It loves to nap on warm gadgets. That is how it charges up!"}
+      ],
+      "power": [
+        {"say": "Sparkit is a storm titan."},
+        {"say": "Storm is strong against water, but watch out for nature!"},
+        {"say": "Thunder Zap is its strongest move."},
+        {"say": "Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Sparkits live in Whisper Meadow, near Hearthfield."},
+        {"say": "Look in the tall grass!"},
+        {"say": "Some live on Windy Pass, near Galecrest.", "sound": {"live on": "liv on"}, "when": ["open:galecrest"]},
+        {"say": "Some live on Windy Pass, too. That road is not open yet.", "sound": {"live on": "liv on"}, "when": ["!open:galecrest"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "At level five, Sparkit can grow into a new titan!", "when": ["!caught:voltjaw"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:voltjaw"]},
+        {"say": "At level five, Sparkit can grow into Voltjaw!", "sound": {"Voltjaw": "volt-jaw"}, "when": ["caught:voltjaw"]},
+        {"say": "And Voltjaw can grow, too!", "sound": {"Voltjaw": "volt-jaw"}, "when": ["caught:voltjaw", "!caught:stormzilla"]},
+        {"say": "At level ten, Voltjaw can grow into Stormzilla!", "sound": {"Stormzilla": "storm-zilla", "Voltjaw": "volt-jaw"}, "when": ["caught:voltjaw", "caught:stormzilla"]}
+      ]
+    },
+    "voltjaw": {
+      "loves": "Playing in thunderstorms",
+      "fun": "Its glowing jaw is like a flashlight",
+      "about": [
+        {"say": "This is Voltjaw. It thinks a storm is a playground!", "sound": {"Voltjaw": "volt-jaw"}},
+        {"say": "When it growls, the street lights go out."},
+        {"say": "But do not worry. Its jaw glows in the dark."},
+        {"say": "It lights the way for its friends."}
+      ],
+      "power": [
+        {"say": "Voltjaw is a storm titan.", "sound": {"Voltjaw": "volt-jaw"}},
+        {"say": "Storm is strong against water, but watch out for nature!"},
+        {"say": "Thunder Zap is its strongest move."},
+        {"say": "Mend helps it feel better."},
+        {"say": "It is one of the fastest titans."}
+      ],
+      "home": [
+        {"say": "Wild Voltjaws live on Windy Pass, near Galecrest.", "sound": {"live on": "liv on", "Voltjaw": "volt-jaw"}},
+        {"say": "Look in the tall grass!", "when": ["open:galecrest"]},
+        {"say": "The road there is not open yet.", "when": ["!open:galecrest"]}
+      ],
+      "grows": [
+        {"say": "Voltjaw grew from Sparkit!", "sound": {"Voltjaw": "volt-jaw"}, "when": ["caught:sparkit"]},
+        {"say": "Voltjaw grew from a smaller titan. Can you find it?", "sound": {"Voltjaw": "volt-jaw"}, "when": ["!caught:sparkit"]},
+        {"say": "At level ten, it can grow one more time!", "when": ["!caught:stormzilla"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:stormzilla"]},
+        {"say": "At level ten, it can grow into Stormzilla!", "sound": {"Stormzilla": "storm-zilla"}, "when": ["caught:stormzilla"]}
+      ]
+    },
+    "stormzilla": {
+      "loves": "A big stretch under the stormy sky",
+      "fun": "Thunder is just Stormzilla clearing its throat",
+      "about": [
+        {"say": "This is Stormzilla, with a crown made of storm clouds!", "sound": {"Stormzilla": "storm-zilla"}},
+        {"say": "Lightning dances on its back."},
+        {"say": "Did you hear thunder? It was just clearing its throat!"},
+        {"say": "When it stretches, the whole sky puts on a show."}
+      ],
+      "power": [
+        {"say": "Stormzilla is a storm titan.", "sound": {"Stormzilla": "storm-zilla"}},
+        {"say": "Storm is strong against water, but watch out for nature!"},
+        {"say": "Thunder Zap is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."},
+        {"say": "No titan is faster!"}
+      ],
+      "home": [
+        {"say": "You will not find Stormzilla in the wild.", "sound": {"Stormzilla": "storm-zilla"}},
+        {"say": "It grows from Voltjaw!", "sound": {"Voltjaw": "volt-jaw"}, "when": ["caught:voltjaw"]},
+        {"say": "It grows from another titan. Which one could it be?", "when": ["!caught:voltjaw"]}
+      ],
+      "grows": [
+        {"say": "Stormzilla grew from Voltjaw!", "sound": {"Stormzilla": "storm-zilla", "Voltjaw": "volt-jaw"}, "when": ["caught:voltjaw"]},
+        {"say": "Stormzilla grew from a smaller titan. Can you find it?", "sound": {"Stormzilla": "storm-zilla"}, "when": ["!caught:voltjaw"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "gustling": {
+      "loves": "Twirling leaves around and around",
+      "fun": "Its big puffs mostly just tickle",
+      "about": [
+        {"say": "This is Gustling, a baby breeze!", "sound": {"Gustling": "gust-ling"}},
+        {"say": "It wants to be a big storm one day."},
+        {"say": "So it puffs and puffs. But mostly, it just tickles!"},
+        {"say": "It loves to make leaves dance in the wind."}
+      ],
+      "power": [
+        {"say": "Gustling is a storm titan.", "sound": {"Gustling": "gust-ling"}},
+        {"say": "Storm is strong against water, but watch out for nature!"},
+        {"say": "Thunder Zap is its strongest move."},
+        {"say": "Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Gustlings live in Whisper Meadow, near Hearthfield.", "sound": {"Gustling": "gust-ling"}},
+        {"say": "Look in the tall grass!"},
+        {"say": "Some live on Windy Pass, near Galecrest.", "sound": {"live on": "liv on"}, "when": ["open:galecrest"]},
+        {"say": "Some live on Windy Pass, too. That road is not open yet.", "sound": {"live on": "liv on"}, "when": ["!open:galecrest"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "At level five, Gustling can grow into a new titan!", "sound": {"Gustling": "gust-ling"}, "when": ["!caught:galeforce"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:galeforce"]},
+        {"say": "At level five, Gustling can grow into Galeforce!", "sound": {"Gustling": "gust-ling"}, "when": ["caught:galeforce"]}
+      ]
+    },
+    "galeforce": {
+      "loves": "Swirling autumn leaves",
+      "fun": "It never loses at musical chairs",
+      "about": [
+        {"say": "This is Galeforce, and it is always spinning!"},
+        {"say": "It can zoom across a field in a blink."},
+        {"say": "It swirls autumn leaves into a colorful tornado."},
+        {"say": "And it never loses at musical chairs!"}
+      ],
+      "power": [
+        {"say": "Galeforce is a storm titan."},
+        {"say": "Storm is strong against water, but watch out for nature!"},
+        {"say": "Thunder Zap is its strongest move."},
+        {"say": "Mend helps it feel better."},
+        {"say": "It is one of the fastest titans."}
+      ],
+      "home": [
+        {"say": "Wild Galeforces live on Windy Pass, near Galecrest.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:galecrest"]},
+        {"say": "The road there is not open yet.", "when": ["!open:galecrest"]}
+      ],
+      "grows": [
+        {"say": "Galeforce grew from Gustling!", "sound": {"Gustling": "gust-ling"}, "when": ["caught:gustling"]},
+        {"say": "Galeforce grew from a smaller titan. Can you find it?", "when": ["!caught:gustling"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "zaplet": {
+      "loves": "Playing tricks at the playground",
+      "fun": "The little zap on the slide? That was Zaplet",
+      "about": [
+        {"say": "This is Zaplet, a tiny spark that loves tricks!"},
+        {"say": "Did you ever get a little zap on the slide? That was Zaplet!"},
+        {"say": "Follow the giggles and the crackles, and you will find it."}
+      ],
+      "power": [
+        {"say": "Zaplet is a storm titan."},
+        {"say": "Storm is strong against water, but watch out for nature!"},
+        {"say": "Thunder Zap is its strongest move."},
+        {"say": "Mend helps it feel better."},
+        {"say": "It is tiny, but it is very quick!"}
+      ],
+      "home": [
+        {"say": "Wild Zaplets live in Whisper Meadow, near Hearthfield."},
+        {"say": "Look in the tall grass!"},
+        {"say": "Some live on Windy Pass, near Galecrest.", "sound": {"live on": "liv on"}, "when": ["open:galecrest"]},
+        {"say": "Some live on Windy Pass, too. That road is not open yet.", "sound": {"live on": "liv on"}, "when": ["!open:galecrest"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "There is only one kind of Zaplet."},
+        {"say": "It does not need to change!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "rooktan": {
+      "loves": "A brave challenger",
+      "fun": "It can stand as still as a cliff",
+      "about": [
+        {"say": "This is Rooktan. It is like a wall that can walk!", "sound": {"Rooktan": "rook-tan"}},
+        {"say": "It can stand as still as a cliff."},
+        {"say": "It looks grumpy, but it is a gentle giant."},
+        {"say": "It loves to meet someone brave, like you!"}
+      ],
+      "power": [
+        {"say": "Rooktan is a nature titan.", "sound": {"Rooktan": "rook-tan"}},
+        {"say": "Nature is strong against storm, but watch out for fire!"},
+        {"say": "Vine Lash is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Nobody has seen Rooktan in the wild.", "sound": {"Rooktan": "rook-tan"}},
+        {"say": "But you may find one in a card pack!"}
+      ],
+      "grows": [
+        {"say": "Rooktan stays just as it is.", "sound": {"Rooktan": "rook-tan"}},
+        {"say": "And that is perfect!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "gnashor": {
+      "loves": "A splashy battle",
+      "fun": "Its long tail wears armor",
+      "about": [
+        {"say": "This is Gnashor. What a toothy smile!"},
+        {"say": "It smiles a lot. Hmm, maybe too much!"},
+        {"say": "It zooms through rivers with its strong tail."},
+        {"say": "It loves a big, splashy battle."}
+      ],
+      "power": [
+        {"say": "Gnashor is a water titan."},
+        {"say": "Water is strong against fire, but watch out for storm!"},
+        {"say": "Aqua Jet is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Gnashors live on the Summit Trail, near Starfall Summit.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:starfall-summit"]},
+        {"say": "The road there is not open yet.", "when": ["!open:starfall-summit"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "Gnashor will not turn into another titan."},
+        {"say": "It likes being itself!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "skarn": {
+      "loves": "Flying high on storm cloud wings",
+      "fun": "It flies faster than its own thunder",
+      "about": [
+        {"say": "This is Skarn, the thunderbird!"},
+        {"say": "It flies high on wings like storm clouds."},
+        {"say": "It leaves a trail of lightning behind it."},
+        {"say": "It is even faster than its own thunder!"}
+      ],
+      "power": [
+        {"say": "Skarn is a storm titan."},
+        {"say": "Storm is strong against water, but watch out for nature!"},
+        {"say": "Thunder Zap is its strongest move."},
+        {"say": "Mend helps it feel better."},
+        {"say": "It is one of the fastest titans."}
+      ],
+      "home": [
+        {"say": "Wild Skarns live on the Summit Trail, near Starfall Summit.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:starfall-summit"]},
+        {"say": "The road there is not open yet.", "when": ["!open:starfall-summit"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "There is only one kind of Skarn."},
+        {"say": "It does not need to change!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "abyssa": {
+      "loves": "The deep, dark sea",
+      "fun": "It glows where the sun cannot reach",
+      "about": [
+        {"say": "This is Abyssa, a giant from the deep sea!"},
+        {"say": "It lives where it is very, very dark."},
+        {"say": "But Abyssa has its own light. It glows!"},
+        {"say": "If you can beat it, you are almost a champion."}
+      ],
+      "power": [
+        {"say": "Abyssa is a water titan."},
+        {"say": "Water is strong against fire, but watch out for storm!"},
+        {"say": "Aqua Jet is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."},
+        {"say": "It has lots and lots of health."}
+      ],
+      "home": [
+        {"say": "Wild Abyssas live on the Summit Trail, near Starfall Summit.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:starfall-summit"]},
+        {"say": "The road there is not open yet.", "when": ["!open:starfall-summit"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "Abyssa stays just as it is."},
+        {"say": "And that is perfect!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "obsidraan": {
+      "loves": "Only the bravest tamers",
+      "fun": "It has hot, glowing light inside",
+      "about": [
+        {"say": "This is Obsidraan, the mighty champion!"},
+        {"say": "It is made of shiny black volcano glass."},
+        {"say": "Look closely. There is hot, glowing light inside!"},
+        {"say": "Only the bravest tamers ever stand in front of it."}
+      ],
+      "power": [
+        {"say": "Obsidraan is a cosmic titan."},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "Its giant hit is Atomic Roar!"},
+        {"say": "Guard makes the next hit hurt less."},
+        {"say": "No titan has more health!"}
+      ],
+      "home": [
+        {"say": "Obsidraan hides on the Summit Trail, near Starfall Summit.", "when": ["flag:game_complete"]},
+        {"say": "Nobody has seen Obsidraan in the wild.", "when": ["!flag:game_complete"]},
+        {"say": "You may find one in a card pack!"}
+      ],
+      "grows": [
+        {"say": "Obsidraan will not turn into another titan."},
+        {"say": "It likes being itself!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "crownadon": {
+      "loves": "Its one and only tamer",
+      "fun": "It has wings of starlight and a shining crown",
+      "about": [
+        {"say": "Wow! This is Crownadon, the golden titan!", "sound": {"Crownadon": "crown-a-don"}},
+        {"say": "It has wings of starlight, and a shining crown."},
+        {"say": "It comes only to a tamer who beats the champion."},
+        {"say": "And that is you!"}
+      ],
+      "power": [
+        {"say": "Crownadon is a cosmic titan.", "sound": {"Crownadon": "crown-a-don"}},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "Its giant hit is Titan Beam!"},
+        {"say": "Mend helps it feel better."},
+        {"say": "No titan hits harder!"}
+      ],
+      "home": [
+        {"say": "Crownadon hides on the Summit Trail, near Starfall Summit.", "sound": {"Crownadon": "crown-a-don"}, "when": ["flag:game_complete"]},
+        {"say": "It comes out only for a champion.", "when": ["flag:game_complete"]},
+        {"say": "Nobody knows where Crownadon hides!", "sound": {"Crownadon": "crown-a-don"}, "when": ["!flag:game_complete"]}
+      ],
+      "grows": [
+        {"say": "There is only one kind of Crownadon.", "sound": {"Crownadon": "crown-a-don"}},
+        {"say": "It does not need to change!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "rockcor": {
+      "loves": "Snack time with its three buddies",
+      "fun": "It always stops to help",
+      "about": [
+        {"say": "This is Rockcor. Hi! And hi, and hi, and hi!", "sound": {"Rockcor": "rock-core"}},
+        {"say": "It has three little buddies on its back."},
+        {"say": "They all agree on one thing. It is snack time!"},
+        {"say": "It rolls slowly, and it stops for anyone who needs help."}
+      ],
+      "power": [
+        {"say": "Rockcor is a nature titan.", "sound": {"Rockcor": "rock-core"}},
+        {"say": "Nature is strong against storm, but watch out for fire!"},
+        {"say": "Rock Hit is its strongest move."},
+        {"say": "Rock Core makes the next hit hurt less."},
+        {"say": "No titan is slower, but it does not mind."}
+      ],
+      "home": [
+        {"say": "Wild Rockcors live on the Summit Trail, near Starfall Summit.", "sound": {"live on": "liv on", "Rockcor": "rock-core"}},
+        {"say": "Look in the tall grass!", "when": ["open:starfall-summit"]},
+        {"say": "The road there is not open yet.", "when": ["!open:starfall-summit"]}
+      ],
+      "grows": [
+        {"say": "Rockcor stays just as it is.", "sound": {"Rockcor": "rock-core"}},
+        {"say": "And that is perfect!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "diamondhead": {
+      "loves": "Racing friends to the picnic",
+      "fun": "It runs in first, then asks for snacks",
+      "about": [
+        {"say": "This is Diamond Head. It shines like a tiny star!"},
+        {"say": "It loves to race its friends to the picnic."},
+        {"say": "It runs in very fast. Then it says, where did the snacks go?"}
+      ],
+      "power": [
+        {"say": "Diamond Head is a cosmic titan."},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "It hits with Rush."},
+        {"say": "Gem Guard makes the next hit hurt less."},
+        {"say": "Teal Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Diamond Heads live on Windy Pass, near Galecrest.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:galecrest"]},
+        {"say": "The road there is not open yet.", "when": ["!open:galecrest"]},
+        {"say": "Some live on the Summit Trail, near Starfall Summit.", "sound": {"live on": "liv on"}, "when": ["open:starfall-summit"]},
+        {"say": "Some live on the Summit Trail, too. That road is not open yet.", "sound": {"live on": "liv on"}, "when": ["!open:starfall-summit"]}
+      ],
+      "grows": [
+        {"say": "Diamond Head will not turn into another titan."},
+        {"say": "It likes being itself!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "diamondknite": {
+      "loves": "A clean sword and a shiny shield",
+      "fun": "Its helmet glows to guide friends home",
+      "about": [
+        {"say": "This is Diamondknite, a brave knight made of gems!"},
+        {"say": "Before a battle, it polishes its sword and its swirly shield."},
+        {"say": "Its helmet glows, so its friends can find the way home."},
+        {"say": "And its shield? It guards every picnic!"}
+      ],
+      "power": [
+        {"say": "Diamondknite is a cosmic titan."},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "It hits with Diamond Rush and Diamond Beam."},
+        {"say": "Deflect makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Nobody has seen Diamondknite in the wild."},
+        {"say": "You found a very special one!"}
+      ],
+      "grows": [
+        {"say": "There is only one kind of Diamondknite."},
+        {"say": "It does not need to change!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "rockceen": {
+      "loves": "Giving flowers to its friends",
+      "fun": "Flowers grow where it stops to snack",
+      "about": [
+        {"say": "This is Rock Ceen. It has a garden on its shoulders!"},
+        {"say": "When it stops for a snack, a flower grows there."},
+        {"say": "It gives a bright flower to every friend it meets."}
+      ],
+      "power": [
+        {"say": "Rock Ceen is a nature titan."},
+        {"say": "Nature is strong against storm, but watch out for fire!"},
+        {"say": "Moss Bump is its strongest move."},
+        {"say": "Pebble Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Rock Ceens live on the Summit Trail, near Starfall Summit.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:starfall-summit"]},
+        {"say": "The road there is not open yet.", "when": ["!open:starfall-summit"]}
+      ],
+      "grows": [
+        {"say": "Rock Ceen stays just as it is."},
+        {"say": "And that is perfect!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "cristallord": {
+      "loves": "Gentle, floating hugs",
+      "fun": "It floats in circles to think hard",
+      "about": [
+        {"say": "This is Cristal Lord. It glows softly at night."},
+        {"say": "When it thinks very hard, it floats in circles."},
+        {"say": "It has long, soft wisps."},
+        {"say": "They are just right for a gentle, floating hug!"}
+      ],
+      "power": [
+        {"say": "Cristal Lord is a cosmic titan."},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "It hits with Wisp Whirl."},
+        {"say": "Crystal Guard makes the next hit hurt less."},
+        {"say": "Cosmic Mend helps it feel better."},
+        {"say": "It is slow and floaty."}
+      ],
+      "home": [
+        {"say": "Wild Cristal Lords live on Windy Pass, near Galecrest.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:galecrest"]},
+        {"say": "The road there is not open yet.", "when": ["!open:galecrest"]},
+        {"say": "Some live on the Summit Trail, near Starfall Summit.", "sound": {"live on": "liv on"}, "when": ["open:starfall-summit"]},
+        {"say": "Some live on the Summit Trail, too. That road is not open yet.", "sound": {"live on": "liv on"}, "when": ["!open:starfall-summit"]}
+      ],
+      "grows": [
+        {"say": "Cristal Lord will not turn into another titan."},
+        {"say": "It likes being itself!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "darklord": {
+      "loves": "Finding the snack bag first",
+      "fun": "It has no eyes and no mouth",
+      "about": [
+        {"say": "This is Dark Lord. It has no eyes, and no mouth!"},
+        {"say": "But it always finds the snacks first. How?"},
+        {"say": "At night, it has a quiet pink glow."},
+        {"say": "It points with its Dark Hand, so lost friends get home."}
+      ],
+      "power": [
+        {"say": "Dark Lord is a cosmic titan."},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "It hits with Dark Hand."},
+        {"say": "Deflect makes the next hit hurt less."},
+        {"say": "Vedum helps it feel better."}
+      ],
+      "home": [
+        {"say": "Nobody has seen Dark Lord in the wild."},
+        {"say": "You found a very special one!"}
+      ],
+      "grows": [
+        {"say": "There is only one kind of Dark Lord."},
+        {"say": "It does not need to change!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "hackerlord": {
+      "loves": "Drawing silly loops in the air",
+      "fun": "It hides snacks, then forgets where",
+      "about": [
+        {"say": "This is Hacker Lord. Look at that long, long tail!"},
+        {"say": "It draws silly loops in the air."},
+        {"say": "It wraps its tail around snacks. Then it forgets where it put them!"},
+        {"say": "It has green sparks to share with every friend."}
+      ],
+      "power": [
+        {"say": "Hacker Lord is a cosmic titan."},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "It hits with Flame."},
+        {"say": "Hack makes the next hit hurt less."},
+        {"say": "Elements helps it feel better."}
+      ],
+      "home": [
+        {"say": "Nobody has seen Hacker Lord in the wild."},
+        {"say": "You found a very special one!"}
+      ],
+      "grows": [
+        {"say": "Hacker Lord stays just as it is."},
+        {"say": "And that is perfect!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "drageen": {
+      "loves": "Flying on a sunny day",
+      "fun": "Its tail flame gets dizzy when it flaps",
+      "about": [
+        {"say": "This is Drageen, and it loves to fly!", "sound": {"Drageen": "drag-een"}},
+        {"say": "On a sunny day, it paints happy loops on the clouds."},
+        {"say": "It flaps so hard that its tail flame gets dizzy!"},
+        {"say": "Then it lands for a snack."}
+      ],
+      "power": [
+        {"say": "Drageen is a cosmic titan.", "sound": {"Drageen": "drag-een"}},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "It hits with Flames."},
+        {"say": "Deflect makes the next hit hurt less."},
+        {"say": "Slash helps it feel better."}
+      ],
+      "home": [
+        {"say": "Wild Drageens live on the Summit Trail, near Starfall Summit.", "sound": {"live on": "liv on", "Drageen": "drag-een"}},
+        {"say": "Look in the tall grass!", "when": ["open:starfall-summit"]},
+        {"say": "The road there is not open yet.", "when": ["!open:starfall-summit"]}
+      ],
+      "grows": [
+        {"say": "Drageen will not turn into another titan.", "sound": {"Drageen": "drag-een"}},
+        {"say": "It likes being itself!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "hackeen": {
+      "loves": "Snacks, and more snacks",
+      "fun": "It can make a copy of a friend",
+      "about": [
+        {"say": "This is Hackeen. Zip! There it goes!", "sound": {"Hackeen": "hack-keen"}},
+        {"say": "It can make a copy of a friend."},
+        {"say": "Then it asks, which one gets the first snack?"},
+        {"say": "The copy helps to carry even more snacks!"}
+      ],
+      "power": [
+        {"say": "Hackeen is a cosmic titan.", "sound": {"Hackeen": "hack-keen"}},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "It hits with Brake Game."},
+        {"say": "Hack makes the next hit hurt less."},
+        {"say": "Clones helps it feel better."}
+      ],
+      "home": [
+        {"say": "Nobody has seen Hackeen in the wild.", "sound": {"Hackeen": "hack-keen"}},
+        {"say": "You found a very special one!"}
+      ],
+      "grows": [
+        {"say": "There is only one kind of Hackeen.", "sound": {"Hackeen": "hack-keen"}},
+        {"say": "It does not need to change!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    }
+  }
+}

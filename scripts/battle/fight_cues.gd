@@ -198,10 +198,12 @@ func _move_word(words: String, y: float) -> bool:
 	return false
 
 
-## The foe starts to gather power: a close look at it. Its big hit's wind-up shakes the place.
+## The foe starts to gather power: a close look at it, once our hit has been read and the box tells of it.
+## Its big hit's wind-up shakes the place.
 func _show_the_big_move() -> void:
 	var battle: Battle = fight.battle
-	if battle.foe_plan != _plan_shown and fight.show_playing() == null:
+	var told: bool = battle.foe_plan != Battle.Plan.GATHER or fight._later.is_empty()
+	if battle.foe_plan != _plan_shown and fight.show_playing() == null and told:
 		_plan_shown = battle.foe_plan
 		if _plan_shown == Battle.Plan.GATHER and BattleScreen.shows_on():
 			fight._play(_gathering())
@@ -257,6 +259,7 @@ func _stop_the_big_move(step: float) -> void:
 
 func _gathering() -> FightShow:
 	var show := FightShow.new("gather")
+	show.tells = fight.log_box.visible  # the foe's line stands on under it; a box that has gone stays away
 	show.at(0.0, func() -> void:
 		fight.camera.cut("foe_low")
 		fight.camera.drift(0.25)
@@ -265,7 +268,7 @@ func _gathering() -> FightShow:
 	show.at(0.25, func() -> void:
 		var s: Vector2 = fight.screen_fx.screen_size()
 		fight.camera.shake(0.6, 1.0)
-		fight.screen_fx.slam("BIG MOVE COMING!", DANGER, Vector2(s.x * 0.5, s.y * 0.78), 104, 1.0, -4.0))
+		fight.screen_fx.slam("BIG MOVE COMING!", DANGER, Vector2(s.x * 0.5, s.y * 0.7), 104, 1.0, -4.0))
 	show.at(GATHER_TIME, func() -> void: fight.camera.home(), true)
 	return show
 

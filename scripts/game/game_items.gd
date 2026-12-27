@@ -24,11 +24,11 @@ const LUCKY_CHARM: String = "lucky-charm"
 const ORDER: Array[String] = [TAMER_BALL, POTION, BIG_POTION, WAKE_UP_BERRY, LUCKY_CHARM]
 
 const ITEMS: Dictionary[String, Dictionary] = {
-	TAMER_BALL: {"name": "Tamer Ball", "price": 10, "effect": "ball", "says": "Catch a tired wild titan."},
-	POTION: {"name": "Potion", "price": 15, "effect": "heal", "share": 0.3, "says": "Heals a titan a bit."},
-	BIG_POTION: {"name": "Big Potion", "price": 35, "effect": "heal", "share": 0.7, "says": "Heals a titan a lot."},
-	WAKE_UP_BERRY: {"name": "Wake-Up Berry", "price": 40, "effect": "wake", "share": 0.5, "says": "A worn-out titan gets up."},
-	LUCKY_CHARM: {"name": "Lucky Charm", "price": 50, "effect": "luck", "bonus": 0.2, "says": "Your next throw catches better."},
+	TAMER_BALL: {"name": "Tamer Ball", "price": 100, "effect": "ball", "says": "Catch a tired wild titan."},
+	POTION: {"name": "Potion", "price": 150, "effect": "heal", "share": 0.3, "says": "Heals a titan a bit."},
+	BIG_POTION: {"name": "Big Potion", "price": 300, "effect": "heal", "share": 0.7, "says": "Heals a titan a lot."},
+	WAKE_UP_BERRY: {"name": "Wake-Up Berry", "price": 50, "effect": "wake", "share": 0.5, "says": "A worn-out titan gets up."},
+	LUCKY_CHARM: {"name": "Lucky Charm", "price": 300, "effect": "luck", "bonus": 0.2, "says": "Your next throw catches better."},
 }
 
 

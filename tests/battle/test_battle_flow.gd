@@ -4,8 +4,8 @@ extends GameTest
 ## fires ours up; a near miss halves the hit; ours hangs on once; a foe lost to is gentler; a tired
 ## wild titan stays catchable; the whole team learns; fights stay a fair length. On the screen: the
 ## cue bubble with the move that answers (FightCues), the gathering scene, the quick waits, the slow
-## last hit and the shorter second entrance (FightPace), every hit told long enough to be read whatever
-## the foe does next, and a leader's strongest. A made-up save of its own.
+## last hit and the shorter second entrance (FightPace), every hit told long enough to be read
+## (test_battle_reading.gd: whatever the foe does next), and a leader's strongest. A made-up save of its own.
 
 var file: String
 var fight: BattleScreen
@@ -30,22 +30,30 @@ func run() -> void:
 	the_whole_team_learns()
 	foes_plan_by_their_wits()
 	a_guard_is_over_with_the_foes_turn()
-	var checkout: String = ProjectSettings.globalize_path("res://").md5_text().substr(0, 12)
-	file = "user://tests/%s/battle-flow.json" % checkout
-	Engine.max_fps = 60
-	BattleScreen.shows_in_scripts = true
+	show_fights("battle-flow")
 	await a_met_foes_entrance_is_shorter()
 	await the_bubble_says_what_to_do()
 	await the_waits_are_quick_and_the_last_hit_slow()
 	await a_hit_can_be_read()
 	await a_leader_calls_their_strongest()
-	await a_calm_foe_lets_us_read()
 	await a_level_up_between_two_foes_plays()
 	await a_tap_reads_on()
 	await a_guard_stops_the_big_move_by_itself()
 	await a_quick_last_throw_finds_it_home()
 	await one_swapped_in_does_not_burn()
 	await a_speed_set_from_outside_stays()
+	put_away()
+
+
+## From here on fights are on the screen, with their scenes; `save` names the made-up save.
+func show_fights(save: String) -> void:
+	var checkout: String = ProjectSettings.globalize_path("res://").md5_text().substr(0, 12)
+	file = "user://tests/%s/%s.json" % [checkout, save]
+	Engine.max_fps = 60
+	BattleScreen.shows_in_scripts = true
+
+
+func put_away() -> void:
 	BattleScreen.shows_in_scripts = false
 	if fight != null:
 		fight.queue_free()
@@ -118,7 +126,7 @@ func a_big_move_is_shown_and_blocked() -> void:
 			break
 		b.phase = Battle.Phase.CHOOSE
 	check(gathered and b.phase == Battle.Phase.CHOOSE, "a foe gathers power, and the turn is ours")
-	check(said(b, "gathers power for a BIG move!"), "it says so")
+	check(said(b, " powers up!"), "it says so")
 	var full: int = b.mine().hp()
 	b.play(index_of(b, "guard"))
 	b.foe_turn()
@@ -233,11 +241,12 @@ func dodges_fire_ours_up() -> void:
 		b._foe_turns = 0
 		b.foe_turn()
 		b.dodge(0.3)
-	check(b.fired_up, "dodges in a row fire ours up")
+	check(b.fired_up and str(b.news[-1][0]) == "%s is fired up!" % b.mine().title(), "dodges in a row fire ours up, said in few words (%s)" % b.news[-1][0])
 	b.fired_up = false
 	b.phase = Battle.Phase.ENEMY
 	b._foe_turns = 0
 	b.foe_turn()
+	b.foe_answers = 0.0
 	b.dodge(0.05)
 	check(b.fired_up and said(b, "COUNTER!"), "so does one counter")
 
@@ -633,44 +642,6 @@ func a_hit_can_be_read() -> void:
 		check(stood[0] >= BattleScreen.read_time(line[0]) - BattleScreen.MAX_STEP, "'%s': it stood long enough to read (%.2f of %.2f s)" % [type, stood[0], BattleScreen.read_time(line[0])])
 		check(early[0] == 0, "'%s': no box over the move itself" % type)
 		check((under_show[0] > 10) == (type == "fire"), "'%s': a big move's hit is read while its scene ends, so the turn is no longer for it (%d frames)" % [type, under_show[0]])
-
-
-## Whatever the foe does with its turn (it guards, gathers or mends), what our hit did stands its time first. A
-## combo is told in the hit's own line.
-func a_calm_foe_lets_us_read() -> void:
-	for how: String in ["guard", "gather", "heal"]:
-		await open_fight(Battle.start_trainer(screen_party(), titan("vinelet" if how == "heal" else "boulderback", 12), "Ann", 5, 11), 1.0)
-		await skip_scene()
-		var battle: Battle = fight.battle
-		await frames_until(func() -> bool: return battle.phase == Battle.Phase.CHOOSE and fight.buttons.visible and fight.show_playing() == null, 900)
-		battle.last_attack = "flame-breath"
-		if how == "heal":
-			battle.foe().hurt = roundi(battle.foe().max_hp() * 0.6)
-		fight._on_move(index_of(battle, "attack"))
-		check(battle.phase == Battle.Phase.ENEMY, "%s: the foe's turn is next" % how)
-		var line: Array[String] = [""]
-		var stood: Array[float] = [0.0]
-		var words: Array[String] = []
-		battle._foe_turns = 5
-		battle._plan_rest = 0
-		# The foe's choice is chance: the first seed that makes it so.
-		var seed_value: int = range(500).filter(func(n: int) -> bool:
-			battle.rng.seed = n
-			var first: float = battle.rng.randf()
-			return first > 0.4 and battle.rng.randf() < 0.2 if how == "gather" else first < 0.15)[0]
-		await frames_until(func() -> bool:
-			if battle.phase == Battle.Phase.ENEMY:
-				battle.rng.seed = seed_value
-			if fight.log_box.visible:
-				if not words.has(fight._lines[-1]):
-					words.append(fight._lines[-1])
-				if fight._lines[-1].contains(" loses "):
-					line[0] = fight._lines[-1]
-					stood[0] = fight._stood
-			return battle.phase == Battle.Phase.CHOOSE and not line[0].is_empty() and fight._lines[-1] != line[0], 900)
-		check(words[-1].contains({"guard": " uses ", "gather": " gathers ", "heal": " uses "}[how]), "%s: the foe does it (%s)" % [how, " | ".join(words)])
-		check(line[0].begins_with("Combo! ") or line[0].begins_with("Super combo! "), "%s: the combo is told with the hit (%s)" % [how, line[0]])
-		check(stood[0] >= BattleScreen.read_time(line[0]) - 2.0 * BattleScreen.MAX_STEP, "%s: our hit's line stood long enough to read (%.2f of %.2f s)" % [how, stood[0], BattleScreen.read_time(line[0])])
 
 
 ## The last and strongest of a leader's team is told as that in one line, and nothing else is written while it

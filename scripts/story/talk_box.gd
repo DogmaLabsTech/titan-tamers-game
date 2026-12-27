@@ -8,6 +8,8 @@ extends CanvasLayer
 ## counters) reacts; StoryLife holds the tamer and the wild titans still meanwhile.
 
 signal finished
+## A line comes up: which one (0 the first).
+signal line_shown(index: int)
 
 ## Letters a second at text speed 1.
 const LETTERS_PER_SECOND: float = 40.0
@@ -19,6 +21,8 @@ const GAP: float = 40.0
 var queue: Array[Dictionary] = []
 ## Letters of the current line shown so far.
 var shown: float = 0.0
+## The next line's number (line_shown).
+var _index: int = 0
 ## Set by tests: a fixed text speed instead of the player's.
 var speed_override: float = -1.0
 var catcher: Button
@@ -83,6 +87,7 @@ func is_open() -> bool:
 ## Opens the box with `lines` ([{who, text}]); an empty list says `finished` at once.
 func say(lines: Array[Dictionary]) -> void:
 	queue = lines.duplicate()
+	_index = 0
 	if queue.is_empty():
 		_close()
 		return
@@ -98,6 +103,8 @@ func _show_line() -> void:
 	shown = 0.0
 	text_label.visible_characters = 0
 	hint.visible = false
+	line_shown.emit(_index)
+	_index += 1
 
 
 ## True while the current line is still typing out.

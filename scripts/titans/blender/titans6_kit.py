@@ -1,14 +1,13 @@
-"""Helpers for the seven titans that began as drawings: Rockcor, Diamond Head, Rock Ceen,
-Cristal Lord, Dark Lord, Hacker Lord and Hackeen. Additions to titan_kit.py.
+"""Helpers for six titans that began as drawings: Rockcor, Diamond Head, Cristal Lord,
+Dark Lord, Hacker Lord and Hackeen. Additions to titan_kit.py.
 Front faces -Y, +X is the titan's own left.
 
-- eye(...): titan_kit.cartoon_eye with fewer sides (white= adds an eye white, the iris and pupil then caps over it), for small eyes (Rockcor's and Rock Ceen's face
+- eye(...): titan_kit.cartoon_eye with fewer sides (white= adds an eye white, the iris and pupil then caps over it), for small eyes (Rockcor's face
   buddies): at 3 cm wide the 24-sided iris is wasted triangles, and eight full eyes would take
   too much of a titan's triangle budget.
 - line_on(...): a dark drawn line laid on the skin (a "v" smile, a scar, a stitch): a thin tube
   through points found by rays from inside the head.
-- cross_eye(...): an "x" for a knocked-out eye (Rock Ceen's left buddy).
-- moss(...): the moss paint shared by the stone titans (lumpy green domes in the normal map, lighter
+- moss(...): Rockcor's moss paint (lumpy green domes in the normal map, lighter
   tips, darker gaps) over a region mask.
 - hair_lock(...): a long tapering lock of hair or fur (Cristal Lord's wisps, Dark Lord's fur tufts):
   a flattened tube that thins to a point and can hang and curl; fullness= and wave= make a ribbon.
@@ -120,22 +119,6 @@ def line_on(bvh, inside, dirs: list, radius, mat, name: str, label: str, group: 
     centred on the skin (its sides cross it steeply: no z-fighting)."""
     pts = [k.surface(bvh, inside, d)[0] for d in dirs]
     return k.part(name, k.tube(pts, radius, sides), mat, smooth=True, label=label, group=group)
-
-
-def cross_eye(bvh, inside, out, mat, size: float, radius: float, name: str, label: str, group: str = "Eyes") -> list:
-    """An "x" eye: two short strokes crossing where a ray from `inside` towards `out` leaves the skin."""
-    loc, nrm = k.surface(bvh, inside, out)
-    lateral = (Vector((1, 0, 0)) - nrm * nrm.x).normalized()
-    up = nrm.cross(lateral).normalized()
-    if up.z < 0:
-        up = -up
-    parts = []
-    for i, (a, b) in enumerate(((1, 1), (1, -1))):
-        d0 = loc + (lateral * a + up * b) * size - Vector(inside)
-        d1 = loc - (lateral * a + up * b) * size - Vector(inside)
-        dirs = [d0.lerp(d1, t / 4) for t in range(5)]
-        parts.append(line_on(bvh, inside, dirs, radius, mat, f"{name}{i}", label, group))
-    return parts
 
 
 def open_mouth(bvh, inside, out, mats: dict, width: float, height: float, label: str, tag: str = "",

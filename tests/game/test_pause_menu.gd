@@ -104,6 +104,7 @@ func first_run() -> void:
 	await the_tabs_turn_the_pages()
 	await the_mouse_keeps_what_it_picked()
 	await a_long_team_scrolls_by_finger()
+	await a_filled_bar_keeps_its_length()
 	await a_finger_after_the_controller_picks_first()
 	await only_what_moves_is_drawn()
 	await a_potion_pours_and_fills()
@@ -278,7 +279,7 @@ func walk_every_row(id: String, size: Vector2i) -> void:
 			return
 		"Settings":
 			var s: PauseSettings = top() as PauseSettings
-			want = [s.music, s.sound, s.speeds, s.controls_button]
+			want = [s.music, s.sound, s.speeds, s.view_speeds, s.controls_button]
 	for i: int in want.size():
 		var on_it: bool = focused() == want[i] or (focused() != null and focused().get_parent() == want[i])
 		check(on_it, "%s %s: row %d takes the highlight (at %s)" % [size, id, i, focused()])
@@ -716,6 +717,31 @@ func a_long_team_scrolls_by_finger() -> void:
 	party().fighters.assign(few)
 
 
+## A titan that a potion fills gets its heart without its health bar getting shorter for it.
+func a_filled_bar_keeps_its_length() -> void:
+	var had: Dictionary = party().bag.duplicate()
+	var hurt: int = party().fighters[0].hurt
+	party().fighters[0].hurt = 5
+	party().add_item(GameItems.POTION, 1)
+	await press_key(KEY_ESCAPE)
+	await tap(menu().main_button("Bag"))
+	var bag: PauseBag = top() as PauseBag
+	await tap(bag.item_row(GameItems.POTION))
+	await tap(bag.use_button)
+	var choice: PauseChoice = top() as PauseChoice
+	await create_timer(0.6).timeout
+	var tile := choice.rows.get_child(0) as MenuTile
+	var long: float = tile.meter.size.x
+	await tap(tile)
+	await create_timer(1.5).timeout
+	check(tile.heart != null and tile.heart.is_visible_in_tree() and tile.heart.modulate.a > 0.9, "it is full, and has its heart")
+	check(absf(tile.meter.size.x - long) < 1.0, "its bar is as long as before (%.0f, was %.0f)" % [tile.meter.size.x, long])
+	menu().close()
+	party().bag.assign(had)
+	party().fighters[0].hurt = hurt
+	menu().persist()
+
+
 ## The controller's highlight looked at one thing; a finger's first tap on another picks it and uses nothing.
 func a_finger_after_the_controller_picks_first() -> void:
 	await press_button(JOY_BUTTON_START)
@@ -1047,6 +1073,11 @@ func the_settings_change_and_stay() -> void:
 	check(is_equal_approx(audio.settings.text_speed, 0.5), "Slow text by mouse")
 	check((page.speeds.get_node("Slow") as Button).button_pressed and not (page.speeds.get_node("Fast") as Button).button_pressed \
 			and MenuLook.theme().get_stylebox("pressed", "Button") == MenuLook.paper("picked", true), "and it looks picked (yellow paper)")
+	await click(page.view_speeds.get_node("Fast") as Control)
+	check(is_equal_approx(audio.settings.view_speed, 1.6), "the view turns faster")
+	await click(page.view_flip)
+	check(audio.settings.view_flipped and page.view_flip.button_pressed, "up and down are flipped")
+	check((page.view_speeds.get_node("Fast") as Button).button_pressed, "and the speed stays picked")
 	# A settings file that cannot be written says so.
 	audio.settings.path = settings_file.get_base_dir().path_join("no-such-folder/settings.json")
 	await click(page.speeds.get_node("Fast") as Control)
@@ -1056,12 +1087,13 @@ func the_settings_change_and_stay() -> void:
 	check(page.note.text.is_empty(), "and the note goes when it saves again")
 	var kept: GameSettings = GameSettings.read_from(settings_file)
 	check(is_equal_approx(kept.music_volume, music_before - PauseSettings.SLIDER_STEP) and is_equal_approx(kept.text_speed, 0.5), "the settings file keeps them")
+	check(is_equal_approx(kept.view_speed, 1.6) and kept.view_flipped, "and how the view turns")
 	check(FileAccess.get_file_as_string(file).find("music") < 0, "and the save does not")
 	# The controls page shows the controller's buttons for a controller player, and the touch ones
 	# for a finger. After the click, the first press only brings the highlight back.
 	await press_button(JOY_BUTTON_DPAD_DOWN)
 	check(focused() == page.music, "a press after a click brings the highlight back (%s)" % focused())
-	for i: int in 3:
+	for i: int in 4:
 		await press_button(JOY_BUTTON_DPAD_DOWN)
 	check(focused() == page.controls_button, "down reaches Controls (%s)" % focused())
 	await press_button(JOY_BUTTON_A)

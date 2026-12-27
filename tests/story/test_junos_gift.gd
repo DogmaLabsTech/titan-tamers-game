@@ -32,7 +32,7 @@ func a_lost_gift(when: String, flags: Array, badges: int) -> void:
 	story().box.speed_override = 8.0
 	var said: String = await rest_of_talk("Juno's message")
 	await calm()
-	check(said.contains("Big Potions") and said.count("Ding!") == 1, "%s: Juno sends her potions (%s)" % [when, said])
+	check(said.contains("Big Potions") and said.count("A message from Juno") == 1, "%s: Juno sends her potions (%s)" % [when, said])
 	check(int((saved().get("bag", {}) as Dictionary).get("big-potion", 0)) == 4, "%s: three Big Potions, saved (%s)" % [when, saved().get("bag")])
 	await router.go("menu")
 	await settle()

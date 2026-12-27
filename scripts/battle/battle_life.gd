@@ -19,6 +19,9 @@ const BUTTON_GAP: float = 24.0
 ## trainer's or gym's id, "" for a wild titan). The story (StoryLife) listens.
 signal fight_done(outcome: String, against: String)
 
+## The world's parts that go on while a fight covers it (_rest_world).
+const AWAKE: Array[NodePath] = [^"DayCycle", ^"Sound"]
+
 ## Asked before the gym's fight question: (gym id, then: Callable) -> bool. True when it took over
 ## and will call `then` once the leader has had their say (StoryLife sets it); unset, the question
 ## comes straight away.
@@ -95,6 +98,8 @@ func _ready() -> void:
 	wild.titans = GameTitans.of(self)
 	screen.get_node("World").add_child(wild)
 	add_wild(wild)
+	if FightWarm.wanted():
+		FightWarm.warm()
 	_build()
 	GameInput.of(self).kind_changed.connect(_on_kind_changed)
 
@@ -294,6 +299,7 @@ func accept() -> void:
 			var anyone_hurt: bool = party.fighters.any(func(f: Fighter) -> bool: return f.hurt > 0)
 			var given: int = party.visit_healer()
 			var healing: HealView = HealView.make(team_before, given)
+			tamer.act(Tamer.GIVE, GameItems.TAMER_BALL)
 			if anyone_hurt or given > 0:
 				GameAudio.of(self).sfx("heal")
 			var said: String = "All your titans are healthy again." if anyone_hurt else "Your titans were already healthy."
@@ -339,6 +345,7 @@ func open_shop() -> void:
 			item.visible = false
 			_hidden.append(item)
 	shop.open()
+	tamer.act(Tamer.TELL)
 
 
 func _on_shop_closed() -> void:
@@ -467,7 +474,7 @@ func _begin(battle: Battle, opening: String, against: String) -> void:
 	_against = against
 	battle.ease_by = _losses.get(against, 0)
 	fight.begin(battle, opening)
-	var who: String = against if not against.is_empty() else "wild " + battle.foe().id
+	var who: String = against if not against.is_empty() else "wild " + battle.foe().species.look_id()
 	if BattleScreen.shows_on():
 		FightPace.attach(fight, _met.has(who))
 	_met[who] = true
@@ -492,6 +499,21 @@ func _hide_story() -> void:
 	for layer: CanvasLayer in [rooms.get_node("Prompt") as CanvasLayer, get_node("BattleHud") as CanvasLayer]:
 		layer.visible = false
 	(screen.get_node("World") as Node3D).visible = false
+	_rest_world(true)
+
+
+## Under a fight nobody sees the world, so its people, titans and trees stand still too: more than
+## half of what a frame of a fight had to work out was theirs. AWAKE goes on (the day passes, the town's sound fades
+## out by itself), and what the tamer bumps into stays in its place.
+func _rest_world(on: bool) -> void:
+	var world: Node = screen.get_node("World")
+	for part: NodePath in AWAKE:
+		if world.has_node(part):
+			world.get_node(part).process_mode = Node.PROCESS_MODE_PAUSABLE if on else Node.PROCESS_MODE_INHERIT
+	if on:
+		for body: Node in world.find_children("*", "CollisionObject3D", true, false):
+			(body as CollisionObject3D).disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+	world.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
 func _show_story() -> void:
@@ -506,6 +528,7 @@ func _show_story() -> void:
 			item.visible = touching
 	(get_node("BattleHud") as CanvasLayer).visible = true
 	(screen.get_node("World") as Node3D).visible = true
+	_rest_world(false)
 	_give_back_rooms()
 	screen.camera().current = true
 
@@ -532,6 +555,10 @@ func _on_finished(outcome: String) -> void:
 	for w: WildLife in live_wilds():
 		w.refill()
 	if outcome == "lost":
+		var travel: PlaceTravel = screen.get_node_or_null("PlaceTravel") as PlaceTravel
+		if travel != null and GamePlaces.on_map(travel.area) != travel.area:
+			# There is no Medical Center behind a star gate: the one of the town the gate stands in.
+			travel.go_now(GamePlaces.on_map(travel.area))
 		var at: Vector3 = rooms.counter_spot("medical")
 		doors.start_inside("medical", at, 0.0)
 	var new_badge: bool = outcome == "badge" and _new_badge
@@ -562,6 +589,7 @@ func _on_badge_closed() -> void:
 	# The prize was taken quietly behind the card: the purse shows the new total now.
 	purse.hold()
 	tamer.held = false
+	tamer.act(Tamer.HOLD_UP, "badge-1" if _gym_fought == GameGyms.FIRST else "")
 	_give_back_rooms()
 	if _save_failed:
 		_open_panel("The fight could not be saved.", [["Done", "OK", close_panel]])

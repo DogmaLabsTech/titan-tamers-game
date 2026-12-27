@@ -1,0 +1,56 @@
+{
+	"chapter": 6,
+	"title": "The Star Gates",
+	"people": {
+		"wick": {
+			"name": "Wick", "area": "lantern-hollow", "where": "wild", "at": [-2.6, -4.0], "face": 200, "model": "healer", "tint": "#ffb86b",
+			"lines": [
+				{"if": ["hollow_lit"], "say": ["All five lanterns! I have never seen it so bright.", "Did you see who woke up by the old tree? Walk up and say hello!"]},
+				{"if": ["wick_met"], "say": ["Walk up to a dark lantern flower. It will light up for you.", "There are five. Try both sides of the wood!"]},
+				{"say": ["Visitors! Hardly anyone ever comes through the gate.", "I'm Wick. I look after the lanterns. But they all went dark!",
+					"Walk up to one. I think they will shine for a champion."], "then": "wick_met"}
+			]
+		}
+	},
+	"trainers": {
+		"tansy": {
+			"name": "Tansy", "area": "lantern-hollow", "where": "wild", "at": [-6.6, -20.6], "face": 270, "spot": 4.0, "model": "tamer", "tint": "#b9a7ff",
+			"team": [["boulderback", 32], ["thornbeast", 33], ["rooktan", 35]], "prize": 300,
+			"before": ["Shh! The titans here are strong and shy.", "Are you strong too? Show me!"],
+			"won": ["Wow! You really are the Island Champion."],
+			"chat": ["Some titans live only here. Rooktan is one of them!"]
+		}
+	},
+	"steps": [
+		{"until": "hollow_found", "goal": "Find the star gate at the top of Whisper Meadow"},
+		{"until": "hollow_lit", "goal": "Light the five lanterns in Lantern Hollow"}
+	],
+	"triggers": [
+		{"on": "open", "if": ["game_complete", "!gate_told"], "do": "gate_opens"},
+		{"on": "flag:game_complete", "if": ["!gate_told"], "do": "gate_opens"},
+		{"on": "arrive:lantern-hollow", "if": ["!hollow_found"], "do": "hollow_first"},
+		{"on": "open", "if": ["place:lantern-hollow", "!hollow_found"], "do": "hollow_first"},
+		{"on": "flag:hollow_lit", "if": ["!hollow_prize"], "do": "hollow_wakes"},
+		{"on": "open", "if": ["hollow_lit", "!hollow_prize"], "do": "hollow_wakes"}
+	],
+	"events": {
+		"gate_opens": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "Champion! The old star gate in Whisper Meadow is glowing!",
+				"It stands by the cliff at the very top of the meadow.", "Nobody knows what is behind it. Go and see!"],
+			"set": ["gate_told"]
+		},
+		"hollow_first": {
+			"say": ["You step out of the light... into Lantern Hollow.", "It is always evening here. Tiny lights blink in the trees."],
+			"set": ["hollow_found", "gate_told"]
+		},
+		"wick_met": {"set": ["wick_met"]},
+		"hollow_wakes": {
+			"say": ["The five lanterns shine together!", "The ground shakes softly. Something BIG wakes up by the old tree.",
+				{"who": "wick", "text": "Grovecolossus! The old guardian of the wood!"},
+				{"who": "wick", "text": "Take these, champion. You brought the light back."}],
+			"give": {"coins": 500, "big-potion": 3},
+			"set": ["hollow_prize"]
+		}
+	}
+}

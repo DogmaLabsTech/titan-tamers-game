@@ -19,6 +19,11 @@ const RIGID_TOLERANCE: float = 0.04
 const ARM_BONES: Array[String] = ["upperarm", "forearm", "hand"]
 
 
+## The nature titans whose skin glows: the light in the seams round Boulderback's plates.
+func _glowing() -> Array[String]:
+	return ["boulderback"]
+
+
 func run() -> void:
 	var heights := {}
 	for id: String in NATURE:

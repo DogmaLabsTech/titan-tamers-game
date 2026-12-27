@@ -1,18 +1,25 @@
 class_name PauseSettings
 extends VBoxContainer
 ## The pause menu's Settings page: music and sound volume (sliders: drag, or left and right with the
-## highlight on them), text speed (three buttons) and Controls, a page that shows the buttons for the
-## device in use. Kept in GameSettings (user://settings.json, never the save) through GameAudio, so
+## highlight on them), text speed (three buttons), how fast the view turns and whether up and down are flipped, Controls,
+## a page that shows the buttons for the device in use, and the hero's name. Kept in GameSettings (user://settings.json, never the save) through GameAudio, so
 ## the volumes change at once and stay after a restart.
 
 ## Text speed choices: name -> GameSettings.text_speed.
 const TEXT_SPEEDS: Array[Array] = [["Slow", 0.5], ["Normal", 1.0], ["Fast", 2.0]]
+## How fast the view turns: name -> GameSettings.view_speed.
+const VIEW_SPEEDS: Array[Array] = [["Slow", 0.6], ["Normal", 1.0], ["Fast", 1.6]]
 const SLIDER_STEP: float = 0.1
+
+const CHOICE_HEIGHT: float = 96.0
 
 var menu: PauseMenu
 var music: HSlider
 var sound: HSlider
 var speeds: HBoxContainer
+var view_speeds: HBoxContainer
+## On: up looks down and down looks up.
+var view_flip: Button
 var controls_button: Button
 var name_button: Button
 var name_screen: HeroNameScreen
@@ -34,29 +41,20 @@ func _build() -> void:
 	sound = _slider("Sound", "Sound volume", audio.settings.sound_volume, func(v: float) -> void:
 		_said(audio.set_sound_volume(v))
 		audio.sfx("button"))
-	var speed_title := Label.new()
-	speed_title.text = "Text speed (for talking)"
-	add_child(speed_title)
-	speeds = HBoxContainer.new()
-	speeds.name = "TextSpeed"
-	speeds.add_theme_constant_override("separation", 16)
-	add_child(speeds)
-	var group := ButtonGroup.new()
-	for choice: Array in TEXT_SPEEDS:
-		var b := Button.new()
-		b.name = choice[0]
-		b.text = choice[0]
-		b.toggle_mode = true
-		b.button_group = group
-		b.custom_minimum_size = Vector2(0.0, 104.0)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.button_pressed = is_equal_approx(audio.settings.text_speed, float(choice[1]))
-		b.pressed.connect(set_text_speed.bind(float(choice[1])))
-		speeds.add_child(b)
-	# The row's ends stop the highlight. Without this, right on the last button may jump down to the wide
-	# Controls button while the page still slides in (its edges then differ by a rounded pixel).
-	(speeds.get_child(0) as Control).focus_neighbor_left = ^"."
-	(speeds.get_child(-1) as Control).focus_neighbor_right = ^"."
+	speeds = _choices("TextSpeed", "Text speed (for talking)", TEXT_SPEEDS, audio.settings.text_speed, set_text_speed)
+	view_speeds = _choices("ViewSpeed", "Looking around", VIEW_SPEEDS, audio.settings.view_speed, set_view_speed)
+	view_flip = Button.new()
+	view_flip.name = "Flip"
+	view_flip.text = "Flip up and down"
+	view_flip.toggle_mode = true
+	view_flip.custom_minimum_size = Vector2(0.0, CHOICE_HEIGHT)
+	view_flip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	view_flip.size_flags_stretch_ratio = 1.6
+	view_flip.button_pressed = audio.settings.view_flipped
+	view_flip.toggled.connect(set_view_flipped)
+	view_speeds.add_child(view_flip)
+	_stop_at_the_ends(speeds)
+	_stop_at_the_ends(view_speeds)
 	controls_button = Button.new()
 	controls_button.name = "Controls"
 	controls_button.text = "Controls"
@@ -85,17 +83,53 @@ func _build() -> void:
 	_link()
 
 
-## The way down the page and up again, told outright: the three speeds are equally near to what is over and under
+## The way down the page and up again, told outright: the buttons of a row are equally near to what is over and under
 ## them, and which one Godot then takes differs between its versions.
 func _link() -> void:
-	var middle := speeds.get_child(1) as Control
+	var talk := speeds.get_child(1) as Control
+	var look := view_speeds.get_child(1) as Control
 	music.focus_neighbor_bottom = music.get_path_to(sound)
 	sound.focus_neighbor_top = sound.get_path_to(music)
-	sound.focus_neighbor_bottom = sound.get_path_to(middle)
+	sound.focus_neighbor_bottom = sound.get_path_to(talk)
 	for b: Control in speeds.get_children():
 		b.focus_neighbor_top = b.get_path_to(sound)
+		b.focus_neighbor_bottom = b.get_path_to(look)
+	for b: Control in view_speeds.get_children():
+		b.focus_neighbor_top = b.get_path_to(talk)
 		b.focus_neighbor_bottom = b.get_path_to(controls_button)
-	controls_button.focus_neighbor_top = controls_button.get_path_to(middle)
+	for b: Control in [controls_button, name_button]:
+		b.focus_neighbor_top = b.get_path_to(look)
+
+
+## A title and under it a row of buttons, one of them on: [[name, value]...]; `on_pick` gets the value.
+func _choices(node_name: String, title: String, choices: Array[Array], now: float, on_pick: Callable) -> HBoxContainer:
+	var words := Label.new()
+	words.text = title
+	add_child(words)
+	var row := HBoxContainer.new()
+	row.name = node_name
+	row.add_theme_constant_override("separation", 16)
+	add_child(row)
+	var group := ButtonGroup.new()
+	for choice: Array in choices:
+		var b := Button.new()
+		b.name = choice[0]
+		b.text = choice[0]
+		b.toggle_mode = true
+		b.button_group = group
+		b.custom_minimum_size = Vector2(0.0, CHOICE_HEIGHT)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.button_pressed = is_equal_approx(now, float(choice[1]))
+		b.pressed.connect(on_pick.bind(float(choice[1])))
+		row.add_child(b)
+	return row
+
+
+## The row's ends stop the highlight. Without this, right on the last button may jump down to the wide
+## Controls button while the page still slides in (its edges then differ by a rounded pixel).
+static func _stop_at_the_ends(row: HBoxContainer) -> void:
+	(row.get_child(0) as Control).focus_neighbor_left = ^"."
+	(row.get_child(-1) as Control).focus_neighbor_right = ^"."
 
 
 func _slider(node_name: String, text: String, value: float, on_change: Callable) -> HSlider:
@@ -181,6 +215,18 @@ func change_name() -> void:
 func set_text_speed(speed: float) -> void:
 	var settings: GameSettings = GameAudio.of(menu).settings
 	settings.text_speed = speed
+	_said(settings.write())
+
+
+func set_view_speed(speed: float) -> void:
+	var settings: GameSettings = GameAudio.of(menu).settings
+	settings.view_speed = speed
+	_said(settings.write())
+
+
+func set_view_flipped(on: bool) -> void:
+	var settings: GameSettings = GameAudio.of(menu).settings
+	settings.view_flipped = on
 	_said(settings.write())
 
 

@@ -52,7 +52,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var gym: String = GamePlaces.gym_of(place) if setting == FightPlaces.GYM else ""
-	fight.where = FightPlaces.where(place, setting == FightPlaces.WILD, gym, setting == FightPlaces.VILLAIN)
+	fight.where = FightPlaces.where(place, setting in [FightPlaces.WILD, FightPlaces.NIGHT], gym, setting == FightPlaces.VILLAIN, null, setting == FightPlaces.NIGHT)
 	root.add_child(fight)
 	fight.begin(Battle.start(party, their, not gym.is_empty(), 5, gym if not gym.is_empty() else GameGyms.FIRST), "Profile")
 	var view: SubViewport = fight.get_node("Root/StageView/Viewport") as SubViewport

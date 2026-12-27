@@ -33,9 +33,9 @@
    "name": "ear_length",
    "label": "Ear length",
    "part": "Ears",
-   "min": 0.13,
-   "max": 0.18,
-   "default": 0.17,
+   "min": 0.22,
+   "max": 0.38,
+   "default": 0.3,
    "unit": "m"
   },
   {

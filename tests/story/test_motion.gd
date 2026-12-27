@@ -73,6 +73,8 @@ class FrameClock extends Node:
 
 
 func run() -> void:
+	# Checks the distances and shadows as the places are built: the low camera changes them while it is on.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	if not await open_story():
 		return
 	StoryControls.ensure_actions()
@@ -203,7 +205,7 @@ func bind_name(skin: Skin, bind: int) -> String:
 ## Every looping move's first key equals its last (so the loop has no jump), and the model has
 ## the moves the tamer uses on foot and on the bike.
 func looping_moves_close() -> void:
-	for move: StringName in [Tamer.IDLE, Tamer.IDLE_LOOK, Tamer.WALK, Tamer.RUN, Tamer.START, Tamer.STOP, Tamer.TURN,
+	for move: StringName in [Tamer.IDLE, Tamer.IDLE_LOOK, Tamer.WALK, Tamer.RUN, Tamer.START, Tamer.STOP, Tamer.TURN, &"turn_right",
 			Tamer.RIDE, Tamer.RIDE_IDLE, Tamer.MOUNT]:
 		check(player().has_animation(move), "the model has the move %s" % move)
 	for move: StringName in [Tamer.IDLE, Tamer.WALK, Tamer.RUN, Tamer.RIDE, Tamer.RIDE_IDLE]:
@@ -477,12 +479,21 @@ func footsteps_and_landing() -> void:
 	steps_heard.clear()
 	await steps(60)
 	check(steps_heard.is_empty(), "standing sends no footsteps (%d)" % steps_heard.size())
+	# Half round on the spot is three steps: the inside foot, the outside one, the inside one.
+	for way: float in [1.0, -1.0]:
+		steps_heard.clear()
+		var yaw: float = tamer().rotation.y + way * (PI - 0.2)
+		tamer().turn_to(tamer().global_position + Vector3(-sin(yaw), 0.0, -cos(yaw)))
+		await steps(60)
+		var inside: int = Tamer.LEFT if way > 0.0 else Tamer.RIGHT
+		var feet: Array = steps_heard.map(func(heard: Array) -> int: return heard[0])
+		check(feet == [inside, Tamer.LEFT + Tamer.RIGHT - inside, inside], "turning on the spot sends a footstep as each foot lands (%s)" % [feet])
 	await in_town(TownLayout.START + Vector3(0.0, 0.0, 6.0))
 	var before: int = landings
 	await tap_ride()
-	await steps(45)
+	await steps(ceili(Tamer.MOUNT_TIME * 60.0) + 5)
 	await tap_ride()
-	await steps(70)
+	await steps(ceili(Tamer.MOUNT_TIME * 60.0) + 25)
 	check(not tamer().is_riding() and landings == before + 1, "getting off the bike sends landed once (%d)" % (landings - before))
 
 

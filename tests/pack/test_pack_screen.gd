@@ -565,6 +565,15 @@ func check_layout(size: Vector2i) -> void:
 			check(not small.intersects(other.get_global_rect()) and not caption.intersects(other.get_global_rect()), "%s: row card %d is clear of %s" % [size, i + 1, other.name])
 		if i > 0:
 			check(not small.intersects(card(screen, i).get_global_rect()), "%s: row card %d is clear of card %d" % [size, i + 1, i])
+	# The window changes shape while the row lies there (a PC player drags its edge): the row follows.
+	var other_size: Vector2i = Vector2i(1366, 1024) if size.x > 1366 else Vector2i(1920, 1080)
+	root.size = other_size
+	await wait_seconds(0.5)
+	area = Rect2(Vector2.ZERO, screen.get_rect().size)
+	var middle: float = (card(screen, 1).get_global_rect().position.x + card(screen, PackRules.PACK_SIZE).get_global_rect().end.x) / 2.0
+	check(absf(middle - area.size.x / 2.0) < 20.0, "%s to %s: the row is in the middle again (%.0f of %.0f)" % [size, other_size, middle, area.size.x])
+	for i: int in PackRules.PACK_SIZE:
+		check(area.encloses(card(screen, i + 1).get_global_rect()), "%s to %s: row card %d is on screen" % [size, other_size, i + 1])
 	root.size = BASE_SIZE
 	await wait_frames(2)
 

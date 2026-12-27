@@ -29,17 +29,21 @@ float see_high(vec3 at) {
 }
 
 // How much of the model is left out at `at` (world), seen from `eye` (0 none, 1 all).
-float see_share(vec3 at, vec3 eye) {
+float see_share(vec3 at, vec3 hole_eye) {
 	vec3 middle = tamer_at + vec3(0.0, TAMER_MIDDLE, 0.0);
-	vec3 way = normalize(middle - eye);
-	float along = dot(at - eye, way);
-	float off = length(at - eye - way * along);
-	float hole = (1.0 - smoothstep(HOLE_FROM, HOLE_TO, off)) * step(along, length(middle - eye));
+	vec3 way = normalize(middle - hole_eye);
+	float along = dot(at - hole_eye, way);
+	float off = length(at - hole_eye - way * along);
+	float hole = (1.0 - smoothstep(HOLE_FROM, HOLE_TO, off)) * step(along, length(middle - hole_eye));
+	// Never the floor the tamer stands on.
+	hole *= smoothstep(0.1, 0.4, at.y - tamer_at.y);
+	// And what is right before the lens.
+	hole = max(hole, 1.0 - smoothstep(0.35, 0.7, length(at - hole_eye)));
 	return fade * max(see_high(at), hole);
 }
 
 // True when this pixel is left out (in the sun's shadow pass: only the cut part).
-bool see_out(vec2 frag, vec3 at, vec3 eye, mat4 projection) {
-	float share = lod_shadow_pass(projection) ? fade * see_high(at) : see_share(at, eye);
+bool see_out(vec2 frag, vec3 at, vec3 hole_eye, mat4 projection) {
+	float share = lod_shadow_pass(projection) ? fade * see_high(at) : see_share(at, hole_eye);
 	return lod_pattern(frag) < share;
 }

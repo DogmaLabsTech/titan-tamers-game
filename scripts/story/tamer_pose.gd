@@ -16,7 +16,9 @@ extends RefCounted
 ##   reach, the same maths as build_tamer.py's legs). With the hips down the bent thighs come up
 ##   towards the hanging hands, so each arm swings out from its shoulder by ARM_OUT_PER_DROP
 ##   (else, standing on the river bank, a hand brushes the thigh).
-## - blink: the mesh shape BLINK_SHAPE shuts the eyes for a moment now and then, in every move.
+## - blink: the mesh shape BLINK_SHAPE shuts the eyes for a moment now and then (no blink begins in Tamer.WATCHFUL moves).
+## - shoulders: with an arm up high the skin between it and the chest folds in on itself; a mesh shape a side (LIFT_SHAPES)
+##   keeps the shoulder round.
 ## Works on any skeleton with the tamer's bone names (build_tamer.py), so villagers can use it too.
 
 ## Shares of the lean the spine and the chest take (they add up to all of it).
@@ -35,7 +37,18 @@ const ARM_OUT_MOST: float = 10.0
 ## with open eyes before each blink, over and over (the short one makes a double blink). A fixed list,
 ## so tests and videos repeat.
 const BLINK_SHAPE: StringName = &"blink"
-const EFFORT_SHAPE: StringName = &"effort"
+## The turn of the bone `fingers` (degrees from rest) at which a hand starts to close and at which it is a fist: the clips bend
+## the fingers' own joints with it (tamer_joints.py CLOSES).
+const FIST_FROM: float = 14.0
+const FIST_FULL: float = 74.0
+## The raised shoulders' shapes (left, right), and the upper arm's turn from hanging down (degrees) at which they come in
+## and at which they are full.
+const LIFT_SHAPES: Array[StringName] = [&"lift_L", &"lift_R"]
+const LIFT_FROM: float = 60.0
+const LIFT_FULL: float = 150.0
+## An arm's bones on one side, without the side.
+const ARM_BONES: Array[String] = ["shoulder.", "upper_arm.", "forearm.", "hand.", "fingers.", "index.", "index_tip.", "middle.", "middle_tip.",
+	"ring.", "ring_tip.", "pinky.", "pinky_tip.", "thumb.", "thumb_tip."]
 const BLINK_DOWN: float = 0.06
 const BLINK_SHUT: float = 0.05
 const BLINK_UP: float = 0.12
@@ -60,7 +73,7 @@ var _carry_time: PackedFloat32Array = PackedFloat32Array()
 var _carry_gone: float = 0.0
 var _carry_asked: float = -1.0
 var _carry_arms_asked: float = -1.0
-## The arm bones (upper arm to fingers and thumb, both sides).
+## The arm bones (collar bone to finger tips, both sides).
 var _arms: Dictionary[int, bool] = {}
 ## The upper arm bones, left then right.
 var _upper_arms: PackedInt32Array = PackedInt32Array()
@@ -68,7 +81,10 @@ var _upper_arms: PackedInt32Array = PackedInt32Array()
 ## comes next (an index into BLINK_GAPS) and the seconds since the last one ended.
 var _face: MeshInstance3D
 var _blink_shape: int = -1
-var _effort_shape: int = -1
+var _lift_shapes: PackedInt32Array = PackedInt32Array([-1, -1])
+## Each hand's bone `fingers` and that bone's rest turn: left, then right.
+var _fingers: PackedInt32Array = PackedInt32Array()
+var _fingers_rest: Array[Quaternion] = []
 var _blink_next: int = 0
 var _blink_time: float = 0.0
 
@@ -91,7 +107,10 @@ func _init(skeleton: Skeleton3D) -> void:
 		_carry_time.append(0.0)
 	for tag: String in ["L", "R"]:
 		_upper_arms.append(skeleton.find_bone("upper_arm." + tag))
-		for part: String in ["upper_arm.", "forearm.", "hand.", "fingers.", "thumb."]:
+		var fingers: int = skeleton.find_bone("fingers." + tag)
+		_fingers.append(fingers)
+		_fingers_rest.append(skeleton.get_bone_rest(fingers).basis.get_rotation_quaternion() if fingers >= 0 else Quaternion.IDENTITY)
+		for part: String in ARM_BONES:
 			var bone: int = skeleton.find_bone(part + tag)
 			if bone >= 0:
 				_arms[bone] = true
@@ -100,23 +119,38 @@ func _init(skeleton: Skeleton3D) -> void:
 		if at >= 0:
 			_face = node as MeshInstance3D
 			_blink_shape = at
-			_effort_shape = (node as MeshInstance3D).find_blend_shape_by_name(EFFORT_SHAPE)
+			for side: int in 2:
+				_lift_shapes[side] = _face.find_blend_shape_by_name(LIFT_SHAPES[side])
 			break
 
 
-## The throw's face (brows down, mouth open; the mesh shape EFFORT_SHAPE) at `at`, a share of the move
-## `throw`: it comes up with the arm, is full as the ball goes and is gone before the end. For whoever
-## plays the throw; anything outside 0 to 1 is the everyday face.
-func effort(at: float) -> void:
-	if _face != null and _effort_shape >= 0:
-		_face.set_blend_shape_value(_effort_shape, smoothstep(0.12, 0.34, at) * (1.0 - smoothstep(0.60, 0.85, at)))
+## How far shut a hand is (0 left, 1 right): 0 open, 1 a fist.
+func fist(hand: int) -> float:
+	var curl: float = rad_to_deg(_fingers_rest[hand].angle_to(_skeleton.get_bone_pose_rotation(_fingers[hand]).normalized()))
+	return clampf((curl - FIST_FROM) / (FIST_FULL - FIST_FROM), 0.0, 1.0)
 
 
-## Blinks now and then: call once a frame. Returns how far shut the eyes are (0 open, 1 shut).
-func blink(delta: float) -> float:
+## Keeps each shoulder round as its arm goes up: call once a frame, after the clips (and carry_over) have posed the skeleton.
+func shoulders() -> void:
+	for side: int in 2:
+		if _lift_shapes[side] >= 0:
+			_face.set_blend_shape_value(_lift_shapes[side], lift(side))
+
+
+## How far up an arm is (0 left, 1 right): 0 hanging, 1 straight up.
+func lift(side: int) -> float:
+	var arm: int = _upper_arms[side]
+	var turned: float = _skeleton.get_bone_rest(arm).basis.y.angle_to(Basis(_skeleton.get_bone_pose_rotation(arm)).y)
+	return smoothstep(LIFT_FROM, LIFT_FULL, rad_to_deg(turned))
+
+
+## Blinks now and then: call once a frame. Returns how far shut the eyes are (0 open, 1 shut). `held` (0 to 1) keeps them
+## at least that far shut; while `watchful` no new blink begins (a key pose is no time to blink).
+func blink(delta: float, held: float = 0.0, watchful: bool = false) -> float:
 	if _face == null:
 		return 0.0
-	_blink_time += delta
+	if not watchful or _blink_time > BLINK_GAPS[_blink_next]:
+		_blink_time += delta
 	var into: float = _blink_time - BLINK_GAPS[_blink_next]
 	if into >= BLINK_DOWN + BLINK_SHUT + BLINK_UP:
 		_blink_time = 0.0
@@ -126,6 +160,7 @@ func blink(delta: float) -> float:
 	if into >= 0.0:
 		shut = minf(into / BLINK_DOWN, 1.0) if into < BLINK_DOWN + BLINK_SHUT \
 			else 1.0 - (into - BLINK_DOWN - BLINK_SHUT) / BLINK_UP
+	shut = maxf(shut, held)
 	_face.set_blend_shape_value(_blink_shape, shut)
 	return shut
 

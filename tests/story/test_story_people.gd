@@ -20,6 +20,15 @@ func run() -> void:
 	if story == null:
 		StoryLife.in_scripts = false
 		return
+	var elsewhere: Array = story.figures.keys().filter(func(id: String) -> bool:
+		return StoryLife.area_of(story.book.who(id)) != GamePlaces.HEARTHFIELD)
+	check(elsewhere.is_empty(), "the people of places not visited yet are not made when Story Mode opens (%s)" % [elsewhere])
+	for place: String in GamePlaces.ORDER + GamePlaces.BEYOND.keys():
+		story.place_people(place)
+	var everyone: Array = (story.book.people.keys() + story.book.trainers.keys()).filter(func(id: String) -> bool:
+		return str(story.book.who(id).get("where", "")) in ["town", "wild"])
+	check(story.figures.has_all(everyone), "every outdoor person stands in their place once it is visited")
+	the_hour_lights_them_all(screen, story)
 	await physics_frame
 	await physics_frame
 	var space: PhysicsDirectSpaceState3D = screen.tamer().get_world_3d().direct_space_state
@@ -49,6 +58,22 @@ func run() -> void:
 	check(not story.figures["bramble"].is_visible_in_tree(), "the town's people are hidden with the outdoors")
 	StoryLife.in_scripts = false
 	clear()
+
+
+## The day lights everyone, also who came after it looked through the World (else they stand in noon's light at night).
+func the_hour_lights_them_all(screen: StoryScreen, story: StoryLife) -> void:
+	var day: DayCycle = screen.get_node("World/DayCycle") as DayCycle
+	var lit: Array[ShaderMaterial] = day.shaded_materials().duplicate()
+	check(not lit.is_empty(), "the day has looked through the World")
+	day.find_shaded()
+	var missed: Array[String] = []
+	for id: String in story.figures:
+		for node: Node in story.figures[id].find_children("*", "MeshInstance3D", true, false):
+			var mesh_node := node as MeshInstance3D
+			for material: Material in [mesh_node.material_override] + range(mesh_node.get_surface_override_material_count()).map(mesh_node.get_surface_override_material):
+				if material in day.shaded_materials() and not material in lit and not id in missed:
+					missed.append(id)
+	check(missed.is_empty(), "the hour lights the people of a place just come to (not: %s)" % [missed])
 
 
 ## Two listeners on one distance hook each count their own metres: the short one (the bike tip,

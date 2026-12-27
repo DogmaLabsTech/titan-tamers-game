@@ -1,0 +1,53 @@
+{
+	"version": 1,
+	"cost": 150,
+	"badge": "first",
+	"titans": [
+		{
+			"id": "sizzlet",
+			"name": "Sizzlet",
+			"from": ["driplet", "magmite"],
+			"type": "fire",
+			"stage": 2,
+			"rarity": "epic",
+			"stats": {"hp": 52, "atk": 16, "def": 14, "spd": 12},
+			"moves": ["flame-breath", "aqua-jet", "mend"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/sizzlet.png",
+				"card_back": "res://assets/cards/sizzlet-back.png",
+				"cutout": "res://assets/cards/cut/sizzlet.webp",
+				"cutout_back": "res://assets/cards/cut/sizzlet-back.webp"
+			},
+			"icon": "\ud83e\udee7",
+			"flavor": "Half lava, half water, and it never stops fizzing.",
+			"lore": "One side of Sizzlet is always warm and the other is always cool, so it can never decide if it wants a blanket. When it laughs, steam comes out of its crown.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "hailjaw",
+			"name": "Hailjaw",
+			"from": ["frostfang", "voltjaw"],
+			"type": "storm",
+			"stage": 3,
+			"rarity": "legendary",
+			"stats": {"hp": 76, "atk": 26, "def": 18, "spd": 21},
+			"moves": ["thunder-zap", "aqua-jet", "guard"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/hailjaw.png",
+				"card_back": "res://assets/cards/hailjaw-back.png",
+				"cutout": "res://assets/cards/cut/hailjaw.webp",
+				"cutout_back": "res://assets/cards/cut/hailjaw-back.webp"
+			},
+			"icon": "\ud83d\udc3a",
+			"flavor": "First comes the flash, then the frost.",
+			"lore": "Hailjaw runs ahead of winter storms to warn everyone to go inside. The ice on its shoulders is so cold that lightning gets stuck in it.",
+			"from_drawing": false,
+			"in_packs": false
+		}
+	]
+}

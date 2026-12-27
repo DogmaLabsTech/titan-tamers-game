@@ -3,7 +3,8 @@ extends TextureRect
 ## A titan's head and shoulders as a small picture, taken from its 3D model in the menu's light, so a titan
 ## looks the same on a card as it does standing on the first page. PortraitTaker takes them, one at a time, and
 ## keeps them while the game runs: PauseMenu asks for the team's ahead of time (prepare()), so they are there
-## when the menu opens. One that is not there yet shows the titan's dark outline; a titan with no model its cut-out.
+## when the menu opens. One that is not there yet shows the dark outline of its model (the Titan-dex's photo of it,
+## never the card picture, whose shape is another); a titan with no model its cut-out.
 ##   var face: MenuPortrait = MenuPortrait.make(fighter.species)
 ##   var all_of_it: MenuPortrait = MenuPortrait.make(fighter.species, true)  # from head to feet
 
@@ -41,19 +42,18 @@ static func make(of_species: GameTitans.Titan, head_to_feet: bool = false) -> Me
 ## Has the pictures of these titans taken, a few frames apart, before anybody asks to see them.
 static func prepare(near: Node, titans: Array[GameTitans.Titan], head_to_feet: bool = false) -> void:
 	for titan: GameTitans.Titan in titans:
-		PortraitTaker.ask(near, titan.id, PortraitTaker.Cut.WHOLE if head_to_feet else PortraitTaker.Cut.HEAD, false)
+		PortraitTaker.ask(near, titan.look_id(), PortraitTaker.Cut.WHOLE if head_to_feet else PortraitTaker.Cut.HEAD, false)
 
 
 func _ready() -> void:
 	set_process(false)
-	if not PortraitTaker.can_take(species.id):
+	if not PortraitTaker.can_take(species.look_id()):
 		_show_card()
 		return
-	if PortraitTaker.picture(species.id, _cut()) != null:
+	if PortraitTaker.picture(species.look_id(), _cut()) != null:
 		_show_taken()
 		return
-	_show_card()
-	self_modulate = OUTLINE
+	_show_outline()
 	_wait_for_it()
 
 
@@ -62,13 +62,13 @@ func _cut() -> PortraitTaker.Cut:
 	if whole:
 		return PortraitTaker.Cut.WHOLE
 	var closed: PortraitTaker.Cut = PortraitTaker.Cut.HAPPY if _happy else PortraitTaker.Cut.ASLEEP
-	return closed if (_happy or _asleep) and PortraitTaker.can_take(species.id, closed) else PortraitTaker.Cut.HEAD
+	return closed if (_happy or _asleep) and PortraitTaker.can_take(species.look_id(), closed) else PortraitTaker.Cut.HEAD
 
 
 func _wait_for_it() -> void:
 	_waiting = true
 	_wanted = _cut()
-	PortraitTaker.ask(self, species.id, _wanted, true)
+	PortraitTaker.ask(self, species.look_id(), _wanted, true)
 	set_process(true)
 
 
@@ -76,13 +76,15 @@ func _process(_delta: float) -> void:
 	if not _waiting:
 		return
 	var first: bool = not _shown
-	if PortraitTaker.picture(species.id, _cut()) != null:
+	if PortraitTaker.picture(species.look_id(), _cut()) != null:
 		_show_taken()
 		if first:
 			modulate.a = 0.35
 			create_tween().tween_property(self, "modulate:a", 1.0, FADE)
-	elif not PortraitTaker.can_take(species.id, _cut()):
-		self_modulate = Color.WHITE  # The card's cut-out stays.
+	elif not PortraitTaker.can_take(species.look_id(), _cut()):
+		if not _shown:
+			self_modulate = Color.WHITE  # No picture can be taken: the card's cut-out it is.
+			_show_card()
 	elif _wanted != _cut():
 		_wait_for_it()
 		return
@@ -95,7 +97,7 @@ func _process(_delta: float) -> void:
 func _show_taken() -> void:
 	self_modulate = Color.WHITE
 	stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if whole else TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	texture = PortraitTaker.picture(species.id, _cut())
+	texture = PortraitTaker.picture(species.look_id(), _cut())
 	if not _shown:
 		material = MenuIcon.picture_look(0.45 if whole else 0.0)
 	_shown = true
@@ -112,16 +114,27 @@ func _change() -> void:
 	_asleep_look()
 	if not _shown:
 		return
-	if PortraitTaker.picture(species.id, _cut()) != null:
+	if PortraitTaker.picture(species.look_id(), _cut()) != null:
 		_show_taken()
 	elif is_inside_tree():
 		_wait_for_it()
 
 
 func _show_card() -> void:
-	if ResourceLoader.exists(species.cutout):
+	_show_flat(species.cutout)
+
+
+## The shape it will have, dark, until its picture comes.
+func _show_outline() -> void:
+	var photo: String = DexLook.PHOTO % species.id
+	_show_flat(photo if ResourceLoader.exists(photo) else species.cutout)
+	self_modulate = OUTLINE
+
+
+func _show_flat(path: String) -> void:
+	if ResourceLoader.exists(path):
 		stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		texture = load(species.cutout) as Texture2D
+		texture = load(path) as Texture2D
 
 
 func _set_look(what: StringName, value: Variant) -> void:
@@ -147,7 +160,7 @@ func _asleep_look() -> void:
 ## Has its happy picture taken, so it is there when it is needed.
 func get_ready_to_cheer() -> void:
 	if not whole:
-		PortraitTaker.ask(self, species.id, PortraitTaker.Cut.HAPPY, true)
+		PortraitTaker.ask(self, species.look_id(), PortraitTaker.Cut.HAPPY, true)
 
 
 ## It was given something: its eyes close happily while it bounces from side to side.

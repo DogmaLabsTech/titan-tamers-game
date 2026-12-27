@@ -86,14 +86,14 @@ func every_stage_builds() -> void:
 			if set_node == null:
 				stage.free()
 				continue
-			var town: bool = setting != FightPlaces.WILD
+			var town: bool = not setting in [FightPlaces.WILD, FightPlaces.NIGHT]
 			check((stage.get_node_or_null("Town") != null) == town, "%s: a square only in town, gym and villain fights" % name)
 			check((stage.get_node_or_null("Props") != null) == not town, "%s: the field's trees and rocks only in the wild" % name)
 			check((stage.get_node_or_null("Town/BuildingGym") != null) == (setting == FightPlaces.GYM), "%s: the gym stands only in a gym fight" % name)
 			check(set_node.spotlights.size() == (2 if setting == FightPlaces.GYM else 0), "%s: spotlights only at the gym" % name)
 			check((set_node.bolt != null) == (setting == FightPlaces.VILLAIN), "%s: lightning only for a villain" % name)
 			var env: Environment = (stage.get_node("LookEnvironment") as WorldEnvironment).environment
-			check((env.sky.sky_material.get_shader_parameter(&"top_colour") == FightPlaces.NIGHT_SKY_TOP) == (setting == FightPlaces.VILLAIN), "%s: the night sky only for a villain" % name)
+			check((env.sky.sky_material.get_shader_parameter(&"top_colour") == FightPlaces.NIGHT_SKY_TOP) == FightPlaces.is_night(setting), "%s: the night sky only for a villain and a dark titan" % name)
 			for i: int in 2:
 				var pad: MeshInstance3D = stage.get_node_or_null("Pad%d" % i) as MeshInstance3D
 				check(pad != null, "%s: pad %d is there" % [name, i])
@@ -102,7 +102,7 @@ func every_stage_builds() -> void:
 					check(is_equal_approx(box.end.y, BattleScreen.PAD_TOP) and box.position.y < -0.2, "%s: pad %d's top is the titans' ground" % [name, i])
 			# Every grass material (the blades and the field's tall clumps) wears the place's colours.
 			check((stage.get_node_or_null("Town/Arena") != null) == (setting == FightPlaces.GYM), "%s: a gym's own arena only in a gym fight" % name)
-			check((stage.get_node_or_null("FieldRing") != null) == (setting == FightPlaces.WILD), "%s: the old ring of stones only in the field" % name)
+			check((stage.get_node_or_null("FieldRing") != null) == (not town), "%s: the old ring of stones only in the field" % name)
 			var lawn: MeshInstance3D = stage.get_node_or_null("Lawn") as MeshInstance3D
 			check((lawn != null) == not town, "%s: grass painted on the ground only in the field" % name)
 			if lawn != null:
@@ -131,7 +131,7 @@ func build(place: String, setting: String, mine: Vector3 = BattleScreen.MINE_AT,
 	var stage := Node3D.new()
 	root.add_child(stage)
 	var gym: String = GamePlaces.gym_of(place) if setting == FightPlaces.GYM else ""
-	var w: Dictionary = FightPlaces.where(place, setting == FightPlaces.WILD, gym, setting == FightPlaces.VILLAIN)
+	var w: Dictionary = FightPlaces.where(place, setting in [FightPlaces.WILD, FightPlaces.NIGHT], gym, setting == FightPlaces.VILLAIN, null, setting == FightPlaces.NIGHT)
 	FightStage.add_to(stage, [mine, foe], BattleScreen.PAD_TOP, views(mine), 40.0, w)
 	await process_frame
 	return stage
@@ -228,7 +228,7 @@ func no_camera_is_blocked() -> void:
 				# A trainer's close-up: nothing grows out of their head (no lamp or trunk right behind them).
 				var behind: Array[String] = []
 				for shot: Array in FightStage.all_shots(mine, foe):
-					if shot[0] != "tamer" and shot[0] != "leader":
+					if shot[0] not in ["tamer", "tamer_end", "leader"]:
 						continue
 					var person: Vector3 = shot[2]
 					var away: Vector3 = (person - (shot[1] as Vector3)).normalized()

@@ -8,7 +8,7 @@ extends SceneTree
 ##     --rendering-method mobile --script scripts/dex/take_photos.gd [-- --only sparkit,driplet --out <folder> --side 0.4]
 
 const SCENE: String = "res://scenes/dex/dex.tscn"
-const STAGE: String = "Detail/Panel/Row/PicturePage/Photo/CardFrame/Model/View/Viewport/Stage"
+const STAGE: String = "Detail/Panel/Stage/CardFrame/Model/View/Viewport/Stage"
 ## Drawn this big and kept this big. (Drawn big and made small: MSAA draws black and white dots round the eyes.)
 const DRAWN: int = 1536
 const KEPT: int = 384
@@ -25,6 +25,7 @@ const TURN: float = 0.42
 const SIDE: Dictionary[String, float] = {
 	"cinderpup": 1.05, "blazehound": 1.15, "coalcub": 1.10, "sparkit": 1.05, "voltjaw": 1.15, "stormzilla": 1.10, "thornbeast": 1.25,
 	"frostfang": 1.15, "frostnip": 0.75, "tsunamaw": 0.85, "gnashor": 0.95, "splashfin": 0.6, "emberclaw": 0.0, "magmaw": 0.0, "obsidraan": 0.0,
+	"hailjaw": 1.10, "sizzlet": 0.0,
 }
 
 
@@ -65,7 +66,7 @@ func _run() -> void:
 	(picture.material as ShaderMaterial).set_shader_parameter(&"shadow", 0.0)
 	var ground: DexGround = stage.get_node("Ground") as DexGround
 	paper.add_child(picture)
-	for t: GameTitans.Titan in GameTitans.of(root).all():
+	for t: GameTitans.Titan in GameTitans.of(root).all() + GameTitans.of(root).fusions():
 		if not only.is_empty() and not only.has(t.id):
 			continue
 		var stand := Node3D.new()

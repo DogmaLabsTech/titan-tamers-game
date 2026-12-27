@@ -149,12 +149,9 @@ func controller_moves_and_opens() -> void:
 	await wait_frames(2)
 	check(dex.detail.visible and dex.detail.titan_id == "hackeen", "A opens the highlighted card")
 	check(root.gui_get_focus_owner() == dex.detail.first_wanted() and dex.detail.first_wanted() != dex.detail.first_button(), "the highlight is on what a child wants first, not on Back (got %s)" % root.gui_get_focus_owner())
+	check(root.gui_get_focus_owner() == dex.detail.find_child("Hello", true, false), "that is Say hi (got %s)" % root.gui_get_focus_owner())
 	await press_button(JOY_BUTTON_DPAD_DOWN)
-	var stages: Array[Button] = dex.detail.evolution_buttons()
-	if not stages.is_empty():
-		check(root.gui_get_focus_owner() == stages[0], "down in the detail reaches the evolution line")
-	else:
-		check(root.gui_get_focus_owner() == dex.detail.find_child("Hello", true, false), "with no evolution line down reaches Say hi (got %s)" % root.gui_get_focus_owner())
+	check(root.gui_get_focus_owner() == dex.detail.guide().button, "down from there is Glim's button (got %s)" % root.gui_get_focus_owner())
 	await press_button(JOY_BUTTON_DPAD_UP)
 	await press_button(JOY_BUTTON_B)
 	await settle()
@@ -170,7 +167,7 @@ func controller_moves_and_opens() -> void:
 	check(router.current == GameRouter.MENU, "B in the grid returns to the menu")
 
 
-## In the detail with a controller: down reaches the evolution line, A on a stage not caught shows
+## In the detail with a controller: right reaches the tabs, A opens one, down reaches the evolution line on Grows, A on a stage not caught shows
 ## ??? and keeps the highlight on that stage in its line, up goes to Back and down to the line again, Tab never leaves
 ## the view, Back under the view only closes it, and closing puts the highlight on the card
 ## that was opened, also when the view was opened from code.
@@ -184,6 +181,13 @@ func controller_in_the_detail() -> void:
 	await press_button(JOY_BUTTON_A)
 	await wait_frames(2)
 	check(dex.detail.titan_id == "blazehound", "A opens blazehound")
+	for id: String in ["about", "power", "home", "grows"]:
+		await press_button(JOY_BUTTON_DPAD_RIGHT)
+		check(root.gui_get_focus_owner() == dex.detail.tab_button(id), "right goes on to the tab %s (got %s)" % [id, root.gui_get_focus_owner()])
+	check(dex.detail.tab == "about", "looking at the tabs turns none")
+	await press_button(JOY_BUTTON_A)
+	await wait_frames(2)
+	check(dex.detail.tab == "grows", "A opens the tab (got %s)" % dex.detail.tab)
 	await press_button(JOY_BUTTON_DPAD_DOWN)
 	await press_button(JOY_BUTTON_DPAD_RIGHT)
 	await press_button(JOY_BUTTON_DPAD_RIGHT)
@@ -202,14 +206,14 @@ func controller_in_the_detail() -> void:
 	await wait_frames(3)
 	dex.detail.first_button().grab_focus()
 	await press_button(JOY_BUTTON_DPAD_DOWN)
-	check(root.gui_get_focus_owner() == dex.detail.first_button(), "down from Back on a ??? page without a line stays on Back")
+	check(root.gui_get_focus_owner() == dex.detail.guide().button, "down from Back on a ??? page without a line is Glim's button")
 	dex.open_titan("blazehound")
 	await wait_frames(2)
-	for i: int in 5:
+	for i: int in 10:
 		await press_key(KEY_TAB)
 		var on: Control = root.gui_get_focus_owner()
 		check(on != null and dex.detail.is_ancestor_of(on), "Tab %d stays in the detail (got %s)" % [i + 1, on])
-	for i: int in 5:
+	for i: int in 10:
 		await press_shift_tab()
 		var on: Control = root.gui_get_focus_owner()
 		check(on != null and dex.detail.is_ancestor_of(on), "Shift+Tab %d stays in the detail (got %s)" % [i + 1, on])

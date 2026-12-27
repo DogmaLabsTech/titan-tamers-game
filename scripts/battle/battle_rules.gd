@@ -1,7 +1,7 @@
 class_name BattleRules
 extends RefCounted
 ## The numbers and sums of fighting and catching. No state, so tests read them directly.
-## Fights are turn-based with tap-to-dodge. Cards are never used (they are only for collecting).
+## Fights are turn-based with one timed press to dodge or counter. Cards are never used (they are only for collecting).
 
 const TEAM_SIZE: int = 6
 const START_COINS: int = 50
@@ -17,13 +17,44 @@ const MAX_LEVEL: int = 50
 const LOW_HEALTH: float = 0.35
 const MEND_SHARE: float = 0.25
 
-## The dodge ring closes over DODGE_TIME seconds. A press in the last DODGE_EARLY of them counts
-## (an earlier one is "too early" and may be tried again): it is "Close!" and halves the hit; within
-## DODGE_OK of the end it dodges, within DODGE_COUNTER it also hits back.
+## Dodging, countering and chains (every number of it is here; Battle runs it, FightDuel shows it).
+## The ring closes over DODGE_TIME seconds and the attack lands as it ends. One press counts: within
+## DODGE_COUNTER of the end it counters (dodges and hits back), within DODGE_OK it dodges, within
+## DODGE_EARLY it is "Close!" and halves the hit.
 const DODGE_TIME: float = 1.5
-const DODGE_EARLY: float = 0.7
-const DODGE_OK: float = 0.5
-const DODGE_COUNTER: float = 0.16
+const DODGE_EARLY: float = 0.5
+const DODGE_OK: float = 0.36
+const DODGE_COUNTER: float = 0.14
+## Pressing over and over does not help. A press before DODGE_EARLY makes ours stumble for STUMBLE
+## seconds: this attack can then be dodged, no longer countered. A second one trips it: the attack lands
+## in full, TRIP_HIT times as hard, and a fire it had built up goes out. (A press in the first
+## DODGE_DEAF seconds, still meant for what came before, and the second half of a double tap within
+## DOUBLE_TAP do nothing.)
+const STUMBLE: float = 0.6
+const STUMBLES_TO_TRIP: int = 2
+const TRIP_HIT: float = 1.15
+const DODGE_DEAF: float = 0.25
+const DOUBLE_TAP: float = 0.2
+## A counter can be countered: the foe answers ours this often (by Wits; a tired one half as often), and
+## each round of the chain leaves ANSWERS_KEEP of that. Then its strike comes back with a ring of
+## CHAIN_TIME seconds, and the player must counter again. Every round the ring and its windows are
+## CHAIN_CLOSER times as long as the last, never under the LEAST ones.
+const ANSWERS: Array[float] = [0.45, 0.6, 0.75]
+const ANSWERS_KEEP: float = 0.85
+const ANSWERS_TIRED: float = 0.5
+const CHAIN_TIME: float = 1.15
+const CHAIN_CLOSER: float = 0.88
+const CHAIN_TIME_LEAST: float = 0.7
+const COUNTER_LEAST: float = 0.075
+const DODGE_LEAST: float = 0.18
+## Whoever misses takes the hit, harder the longer the chain. Ours does COUNTER_HIT of a plain hit and
+## CHAIN_GROWS more for each counter before it; the foe's does CHAIN_HIT of its attack and CHAIN_HIT_GROWS
+## more, never more than the attack itself. A dodge in a chain ends it with nobody hit.
+const COUNTER_HIT: float = 0.4
+const CHAIN_GROWS: float = 0.12
+const COUNTER_MOST: float = 1.4
+const CHAIN_HIT: float = 0.55
+const CHAIN_HIT_GROWS: float = 0.1
 
 ## How well a foe thinks: a wild titan plays, a trainer picks good moves, a leader or a villain plans.
 enum Wits { WILD, TRAINER, LEADER }
@@ -101,6 +132,34 @@ const WILD_POOL: Array[String] = [
 ## Attacking type -> the type it is strong against. Cosmic and typeless moves are neutral.
 const BEATS: Dictionary[String, String] = {"storm": "water", "water": "fire", "fire": "nature", "nature": "storm"}
 const CATCH_RARITY: Dictionary[String, float] = {"common": 1.0, "rare": 0.9, "epic": 0.75, "legendary": 0.6}
+
+
+## The ring's seconds in round `round_no` of a chain (0: the foe's own attack).
+static func ring_time(round_no: int) -> float:
+	return DODGE_TIME if round_no <= 0 else maxf(CHAIN_TIME_LEAST, CHAIN_TIME * pow(CHAIN_CLOSER, round_no - 1))
+
+
+## The seconds before the ring's end in which a press counters, and dodges, in round `round_no`.
+static func counter_window(round_no: int) -> float:
+	return maxf(COUNTER_LEAST, DODGE_COUNTER * pow(CHAIN_CLOSER, round_no))
+
+
+static func dodge_window(round_no: int) -> float:
+	return maxf(DODGE_LEAST, DODGE_OK * pow(CHAIN_CLOSER, round_no))
+
+
+## How often a foe answers our counter in round `round_no`.
+static func answer_chance(wits: Wits, round_no: int, tired: bool) -> float:
+	return ANSWERS[wits] * pow(ANSWERS_KEEP, round_no) * (ANSWERS_TIRED if tired else 1.0)
+
+
+## The share of a plain hit our counter does after `chain` counters, and of its attack the foe's does.
+static func counter_share(chain: int) -> float:
+	return minf(COUNTER_MOST, COUNTER_HIT + CHAIN_GROWS * maxi(0, chain - 1))
+
+
+static func chain_hit_share(chain: int) -> float:
+	return minf(1.0, CHAIN_HIT + CHAIN_HIT_GROWS * chain)
 
 
 static func type_multiplier(move_type: String, defender_type: String) -> float:

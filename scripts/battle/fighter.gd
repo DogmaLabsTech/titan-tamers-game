@@ -3,6 +3,10 @@ extends RefCounted
 ## One titan that can fight: the player's (kept in the save) or a wild or gym one (only for the
 ## fight). Health is kept as `hurt`, the damage taken, so it stays right through level-ups.
 
+## The save's own field for a dark titan (GameTitans.Titan.dark). A plain one has none, so an old save stays as it was,
+## and a game from before the dark ones keeps it in `extra` and shows the plain titan.
+const DARK_FIELD: String = "dark"
+
 var uid: String = ""
 var id: String = ""
 var nickname: String = ""
@@ -16,13 +20,14 @@ var species: GameTitans.Titan
 var grown_from: Array[String] = []
 
 
+## `species_id` may be a dark one's (GameTitans.Titan.look_id).
 static func make(titans: GameTitans, species_id: String, at_level: int) -> Fighter:
 	var found: GameTitans.Titan = titans.get_titan(species_id)
 	if found == null:
 		return null
 	var f := Fighter.new()
 	f.uid = "%x%08x" % [int(Time.get_unix_time_from_system()), randi()]
-	f.id = species_id
+	f.id = found.id
 	f.species = found
 	f.level = clampi(at_level, 1, BattleRules.MAX_LEVEL)
 	return f
@@ -37,8 +42,8 @@ static func from_dict(titans: GameTitans, raw: Variant) -> Fighter:
 	if found == null:
 		return null
 	var f := Fighter.new()
-	f.species = found
-	f.id = entry["id"]
+	f.species = titans.dark_of(found.id) if entry.get(DARK_FIELD) is bool and entry[DARK_FIELD] else found
+	f.id = found.id
 	f.uid = str(entry.get("uid", ""))
 	var nick: Variant = entry.get("nickname", "")
 	f.nickname = nick if nick is String else ""
@@ -49,6 +54,8 @@ static func from_dict(titans: GameTitans, raw: Variant) -> Fighter:
 		f.uid = "%x%08x" % [int(Time.get_unix_time_from_system()), randi()]
 	for key: String in ["id", "uid", "nickname", "level", "xp", "hurt"]:
 		entry.erase(key)
+	if entry.get(DARK_FIELD) is bool:  # anything else is not this version's: kept as it is
+		entry.erase(DARK_FIELD)
 	f.extra = entry
 	return f
 
@@ -60,6 +67,8 @@ static func _number(value: Variant, default: int) -> int:
 func to_dict() -> Dictionary:
 	var out: Dictionary = extra.duplicate()
 	out.merge({"uid": uid, "id": id, "nickname": nickname, "level": level, "xp": xp, "hurt": hurt}, true)
+	if species.dark:
+		out[DARK_FIELD] = true
 	return out
 
 
@@ -117,7 +126,7 @@ func gain_xp(titans: GameTitans, amount: int) -> Array[String]:
 		if next != null and level >= species.evolves_at_level:
 			var old: String = title()
 			grown_from.append(id)
-			species = next
+			species = titans.dark_of(next.id) if species.dark else next  # the dust stays on it as it grows
 			id = next.id
-			news.append("%s evolved into %s!" % [old, next.name])
+			news.append("%s evolved into %s!" % [old, species.name])
 	return news

@@ -35,6 +35,7 @@ const CRIES: String = "cries/%s"
 ## The piece each screen plays. Story Mode is not here: StoryMusic chooses (town, wild, fights).
 const SECTION_MUSIC: Dictionary[String, String] = {
 	"menu": "title", "dex": "title", "pack": "title", "multiplayer": "title", "upload": "title",
+	"fusion": "title",
 }
 ## How loud the music is while a jingle plays (a share of full), and how fast it comes back.
 const DUCK: float = 0.2
@@ -269,8 +270,10 @@ func sfx(sound: String, pitch: float = 1.0) -> void:
 
 
 ## Plays titan `titan_id`'s battle cry on the Sfx bus. False (and silence, no error) for an id with no
-## cry file: an unknown or new titan never breaks a fight.
+## cry file: an unknown or new titan never breaks a fight. A dark titan (its look_id) cries deeper.
 func cry(titan_id: String) -> bool:
+	var dark: bool = titan_id.ends_with(GameTitans.DARK_MARK)
+	titan_id = titan_id.trim_suffix(GameTitans.DARK_MARK)
 	if titan_id.is_empty() or not titan_id.is_valid_filename():
 		return false
 	var file_name: String = CRIES % titan_id
@@ -282,6 +285,7 @@ func cry(titan_id: String) -> bool:
 	var voice: AudioStreamPlayer = _cry_voices[_next_cry]
 	_next_cry = (_next_cry + 1) % CRY_VOICES
 	voice.stream = cry_stream
+	voice.pitch_scale = NightDust.CRY if dark else 1.0
 	voice.play()
 	sound_played.emit(file_name)
 	return true

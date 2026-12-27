@@ -9,7 +9,8 @@ music, places, speakers named in lines, lines with nothing to say, lines over 80
 A gift that follows a fight can be cut off by closing the game: give it on `open` too (`juno_sends_potions`).
 The chapters: 1 Hearthfield (Hazel), 2 Shellport (Marlo, Hackeen), 3 Cinder Hollow (Bram, Hackeen, Juno), 4 Galecrest
 (Wren, Hackerlord), 5 Starfall Summit (Juno, Sol, Hackerlord, Darklord), then the ending, the credits and the
-after-game (rematches, rare summit titans). The lines say the places' shown names (`GamePlaces`);
+after-game (rematches, rare summit titans), then 6, the star gates: what is left to explore once `game_complete` is set
+(docs/after-the-ending.md; `test_star_gate.gd`, `test_lantern_hollow.gd`). The lines say the places' shown names (`GamePlaces`);
 flags and conditions keep the ids (`place:shellport`). Each chapter's tests: `tests/story/test_chapter<n>.gd`. Write short lines in easy words: the game is for young players.
 
 ## Conditions
@@ -19,8 +20,8 @@ many titans), `"!team:2"`, `"place:shellport"` (the tamer is in that place now, 
 `"!place:shellport"`. Flags live in the save's `flags` list (through `Party`); the story sets them, nothing else needs
 declaring. The roads: `road_shellport`, `road_cinder-hollow`, `road_galecrest` and `road_starfall-summit` open those
 places at the signposts (`scripts/game/game_places.gd`); until the story sets them, the badge before each place opens
-it too. The game sets these by itself: `beat_<trainer id>` when a trainer is beaten, `tip_<tip id>` when a tip was
-shown. Each chapter ends with `ch<n>_done` (chapter 5 with `game_complete`, which also opens the gym rematches, their
+it too. The game sets these by itself: `beat_<trainer id>` when a trainer is beaten, `tip_<tip id>` when a tip was shown,
+and `woke_up` when a new player has seen the opening. Each chapter ends with `ch<n>_done` (chapter 5 with `game_complete`, which also opens the gym rematches, their
 prizes once each as `rematch_<gym>_1`, and the summit's rare titans: `StoryLife.AFTER_GAME_WILDS`). A save from before
 the story with badges only, or one from before chapters 2-5 with more badges than chapter 1 gives, gets one welcome
 back (the chapter of its last badge sets every earlier chapter's flags; it runs while that chapter's own `got_<badge>`
@@ -33,6 +34,8 @@ letters, counted that long in the check of a line's length).
 The talking box shows the speaker's `name` and types the text out at the player's text speed. `"who": ""` is a
 narrator (no name shown), as is an event with no `who` and no `come`. A "message" from someone far away is a
 person with `"where": "called"` and a name like "Grandpa Rowan (message)" (`rowan_msg`, `juno_msg` in chapter 2).
+`{hero}` in a line (and in `credits.json`) is the hero's name, as the player typed it (`scripts/game/hero_name.gd`; at most 12
+letters). An older save may have none: use it only in what a new player hears.
 
 ## Fields of a chapter file
 - `chapter` (number), `title` (text).
@@ -89,6 +92,20 @@ wild area), `near_grass` (came near tall grass), `walk` and
 `wild_walk` (with `meters`: walked that far, anywhere or in the wild; the distance starts over once one fires),
 `fight:any`, `fight:<outcome>` and `fight:<outcome>:<against>` (a fight ended: `won`, `caught`, `badge`, `lost`,
 `fled`; `against` is a trainer's id or a gym's), `talk:<person>` (a talk with someone ended).
+
+## The opening
+`opening.json` (`OpeningBook`, checked by `tests/story/test_opening.gd`): what a new player sees after typing the name.
+- `professor`: `name` (written here and nowhere else), `model` and `tint` as for people; their look is `professor` in
+  `scripts/story/people_looks.gd`.
+- `class`: the young tamers who listen, one `{"tint": ...}` each (at most four: `class_a` to `class_d` in the same file).
+- `dream`: the beats in order. `shot`: one of `DreamStage.SHOTS`; `say`: lines, said by the professor unless they have a
+  `who` (`""` is the narrator); `clip` (optional): a film's name, played full screen in place of the shot while its lines
+  are read, from `assets/story/opening/<clip>.ogv`. Without that file the shot shows. Making one from an `.mp4`:
+  `ffmpeg -i in.mp4 -an -vf scale=1280:720 -c:v libtheora -q:v 8 -g 24 assets/story/opening/<clip>.ogv`.
+- `wake`: who calls the sleeping hero (a person's id) and what they say.
+- `film`: the words over the whole opening's film, `{"from": s, "to": s, "text": "..."}` in order (`{hero}` as elsewhere). The
+  film is `assets/story/opening/opening.ogv`, with its own sound and no words in its picture; when it is there it plays
+  instead of `dream` and `wake`. It is made by `scripts/story/film/` (its `README.md` says how).
 
 ## The credits
 `credits.json`: `seconds` (how long the roll takes) and `parts`, each `{"head": "...", "lines": ["...", ...]}`, shown

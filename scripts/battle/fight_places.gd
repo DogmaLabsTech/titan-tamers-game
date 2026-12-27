@@ -1,17 +1,19 @@
 class_name FightPlaces
 extends RefCounted
 ## How each place looks as a fight's stage (FightStage), as data: change a colour, a light or a
-## particle here and every fight there follows. Five places (GamePlaces.ORDER), four settings:
+## particle here and every fight there follows. Five places (GamePlaces.ORDER), five settings:
 ## "wild" (the place's wild area: its field, rocks and trees), "town" (its square, its own
 ## buildings round it), "gym" (the square before its gym, spotlights at the gym's door) and "villain"
-## (the same place at night, purple, with lightning). The town grass colours are PlaceMaps' own
+## (the same place at night, purple, with lightning) and "night" (the same night without the storm, purple dust
+## in the air: a dark titan's, NightDust). The town grass colours are PlaceMaps' own
 ## (Hearthfield keeps the style's).
 
 const WILD: String = "wild"
 const TOWN: String = "town"
 const GYM: String = "gym"
 const VILLAIN: String = "villain"
-const SETTINGS: Array[String] = [WILD, TOWN, GYM, VILLAIN]
+const NIGHT: String = "night"
+const SETTINGS: Array[String] = [WILD, TOWN, GYM, VILLAIN, NIGHT]
 
 ## The trainers whose fights are villain fights (the story's bad guys), as
 ## villain_key() makes them (lowercase, no spaces or hyphens: "Hacker Lord" and "Hackerlord" are
@@ -48,6 +50,7 @@ const VILLAINS: Array[String] = ["hackerlord", "hackeen", "darklord"]
 ##     landmarks with models (its place.gd "landmarks"; Hearthfield's HearthTown landmarks), the
 ##     fight's side first (town or wild area), nearest first, within BACKDROP_TRIANGLES; a number caps how
 ##     many; 0 or [] none.
+##   evening: true where it is always evening: the villain's night light without its storm (FightStage.dark).
 ##   backdrop_parts: {model: [models]} drawn with a backdrop landmark that comes in pieces (a bridge and its
 ##     roof), all at the first one's foot.
 const LOOKS: Dictionary[String, Dictionary] = {
@@ -243,6 +246,37 @@ const LOOKS: Dictionary[String, Dictionary] = {
 				"trees": [Vector3(-16.0, -17.0, 1.4), Vector3(6.6, -20.0, 1.1), Vector3(18.0, -14.0, 1.35), Vector3(-19.0, 1.0, 1.2),
 						Vector3(-3.0, 21.0, 1.3), Vector3(17.0, 9.0, 1.2)]},
 	},
+	"lantern-hollow": {
+		# Behind the first star gate (GamePlaces.BEYOND): always evening ("evening": the night's light, FightStage.dark),
+		# dark blue-green grass with violet patches, mushrooms and lantern flowers for lamps, fireflies.
+		"evening": true,
+		"sun": [Color(0.7, 0.8, 1.0), 1.6, Vector3(-44.0, -64.0, 0.0)],
+		"haze": Color(0.3, 0.3, 0.55),
+		"ground": [Color(0.08, 0.24, 0.24), Color(0.19, 0.44, 0.36), Color(0.34, 0.46, 0.52)],
+		"earth": [Color(0.42, 0.38, 0.5), Color(0.28, 0.25, 0.36)],
+		"weather": ["stars", Color(1.0, 0.9, 0.45), Color(0.6, 1.0, 0.85)],
+		"ring": Color(1.0, 0.74, 0.36),
+		"wild_props": [["res://assets/story/places/lantern-hollow/moon-cap.glb", -7.6, -6.4, 20.0, 1.5],
+				["res://assets/story/places/lantern-hollow/moon-cap.glb", 8.6, -9.0, 140.0, 1.7],
+				["res://assets/story/places/lantern-hollow/moon-cap.glb", 9.6, 4.0, 220.0, 1.2],
+				["res://assets/story/places/lantern-hollow/rose-cap.glb", 5.4, -7.4, 0.0, 1.7],
+				["res://assets/story/places/lantern-hollow/rose-cap.glb", -9.4, 2.8, 90.0, 1.6],
+				["res://assets/story/places/lantern-hollow/old-stone.glb", -5.6, -10.6, 14.0, 1.1],
+				["res://assets/story/places/lantern-hollow/old-stone.glb", 11.6, -4.0, -30.0, 1.1],
+				["res://assets/story/places/lantern-hollow/lantern-flower.glb", -10.4, -9.6, 20.0, 1.3],
+				["res://assets/story/places/lantern-hollow/lantern-flower.glb", 6.6, -13.0, -20.0, 1.3],
+				["res://assets/story/places/lantern-hollow/moon-flowers.glb", -6.6, 5.0, 0.0, 1.4],
+				["res://assets/story/places/lantern-hollow/moon-flowers.glb", 7.4, -5.4, 80.0, 1.3],
+				["res://assets/story/places/lantern-hollow/night-tree.glb", -13.5, -15.0, 0.0, 1.3],
+				["res://assets/story/places/lantern-hollow/night-tree.glb", 14.0, -14.0, 120.0, 1.4],
+				["res://assets/story/places/lantern-hollow/night-tree.glb", -6.4, -21.0, 60.0, 1.4],
+				["res://assets/story/places/lantern-hollow/night-tree.glb", 7.4, -21.0, 200.0, 1.3]],
+		"flowers": 0.15, "wind": 0.5,
+		"path": {"turn": 12.0, "shift": 0.0, "slope": 0.0, "bend": 1.1, "wave": 0.3, "half": 0.8, "through": true},
+		"patches": [Color(0.3, 0.24, 0.48), 0.42, 2.6],
+		"trees": 0,
+		"backdrop": {"wild": ["res://assets/story/places/lantern-hollow/lantern-tree.glb"], "town": ["res://assets/story/places/lantern-hollow/lantern-tree.glb"]},
+	},
 }
 
 ## Each gym's colour (its type): the ring, the spotlights' tint and the bunting in a gym fight.
@@ -428,15 +462,22 @@ static func remove_test_look(id: String) -> void:
 ## "gym": the gym id (a gym fight), "wild": in the wild area (a villain's stage follows it), "at":
 ## where the tamer stood in the world (null when not known; the backdrop's nearest landmarks)}.
 ## A gym fight is in its gym; a villain's fight is the villain setting wherever it starts; any
-## other is the place's wild area or town by where the tamer is.
-static func where(place: String, in_wild: bool, gym: String = "", villain: bool = false, at: Variant = null) -> Dictionary:
+## other is the place's wild area or town by where the tamer is, at night when the wild titan is a `dark` one.
+static func where(place: String, in_wild: bool, gym: String = "", villain: bool = false, at: Variant = null, dark: bool = false) -> Dictionary:
 	var known: String = place if LOOKS.has(place) else GamePlaces.HEARTHFIELD
 	var setting: String = WILD if in_wild else TOWN
 	if villain:
 		setting = VILLAIN
 	elif not gym.is_empty():
 		setting = GYM
+	elif dark:
+		setting = NIGHT
 	return {"place": known, "setting": setting, "gym": gym, "wild": in_wild and gym.is_empty(), "at": at}
+
+
+## Whether a fight in `setting` is at night.
+static func is_night(setting: String) -> bool:
+	return setting == VILLAIN or setting == NIGHT
 
 
 ## Whether a trainer named `who` is one of the villains.
@@ -459,7 +500,8 @@ static func of_fight(area: String, room: String, at: Vector3, battle: Battle) ->
 	elif battle != null and battle.is_trainer() and room == GameGyms.IN_GYM:
 		gym = GamePlaces.gym_of(area)
 	var villain: bool = battle != null and is_villain(battle.trainer_name)
-	return where(area, room.is_empty() and GamePlaces.in_wild(area, at), gym, villain, at if room.is_empty() else null)
+	return where(area, room.is_empty() and GamePlaces.in_wild(area, at), gym, villain, at if room.is_empty() else null,
+		battle != null and not battle.gym and battle.foe().species.dark)
 
 
 ## The gym id (GameGyms) whose data is `data`, or place `area`'s gym when none matches.

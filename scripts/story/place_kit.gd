@@ -337,7 +337,9 @@ static func earth(area: PlaceArea, given: Variant) -> Color:
 ## The keys a place may have: PlaceMaps' own and the kit's.
 const KEYS: Array[String] = ["origin", "look", "edge", "houses", "props", "trees", "rocks", "water", "wild_path",
 	"grass", "homes", "pool", "levels", "sea", "buildings", "landmarks", "ground", "terrain", "sky", "light",
-	"ambient", "music", "people", "signpost", "cuts", "no_shadow"]
+	"ambient", "music", "people", "signpost", "cuts", "no_shadow",
+	# Those of a place behind a star gate (PlaceMaps.BEYOND).
+	"walk", "start", "gate", "lanterns", "guardian"]
 ## The keys each part of a place's data may hold (problems() names any other: a typo would be quietly
 ## ignored). Entries that may be a plain array (props, trees) are checked only when they are dictionaries.
 const INNER_KEYS: Dictionary = {
@@ -358,14 +360,17 @@ const INNER_KEYS: Dictionary = {
 	"ponds": ["at", "radius"],
 	"sky": ["tint", "clouds"],
 	"light": ["sun", "sun_energy", "ambient", "ambient_energy", "fog", "exposure", "saturation", "fog_density",
-		"fog_begin", "fog_end", "sun_turn", "mist", "beams"],
+		"fog_begin", "fog_end", "sun_turn", "mist", "beams", "hour"],
 	"ambient": ["sound", "volume", "at", "reach"],
 	"people": ["tint", "scale", "hat", "hat_at", "who"],
 	"who": ["tint", "scale", "hat", "hat_at"],
+	"gate": ["at", "to"],
+	"guardian": ["titan", "at", "level", "tall", "flag"],
 }
 ## The keys an entry of each part must have.
 const NEEDED_KEYS: Dictionary = {"edge": ["model"], "props": ["model", "at"], "trees": ["at"], "landmarks": ["model", "at"], "marks": ["at"], "hills": ["at"], "banks": ["at"],
-	"steps": ["at"], "rivers": ["points"], "ponds": ["at"], "ambient": ["sound"]}
+	"steps": ["at"], "rivers": ["points"], "ponds": ["at"], "ambient": ["sound"],
+	"gate": ["at", "to"], "guardian": ["titan", "at", "level", "flag"]}
 
 
 ## What is wrong with place data `data` (tests/story/test_place_files.gd): unknown keys, model and
@@ -379,18 +384,22 @@ static func problems(data: Dictionary) -> PackedStringArray:
 	var terrain: Dictionary = data.get("terrain", {})
 	var people: Dictionary = data.get("people", {})
 	var models: Array[String] = []
-	# Those drawn by ModelRows (own or tinted props, trees with a kind): the only ones "no_shadow" can name.
+	# Those drawn by ModelRows (own or tinted props, trees with a kind, the edge): the only ones "no_shadow" can name.
 	var in_rows: Array[String] = []
 	var parts: Array[Array] = [["ground", [ground]], ["terrain", [terrain]], ["sky", [data.get("sky", {})]],
 		["light", [data.get("light", {})]], ["people", [people]], ["landmarks", data.get("landmarks", [])],
 		["props", data.get("props", [])], ["trees", data.get("trees", [])], ["ambient", data.get("ambient", [])],
 		["marks", ground.get("marks", [])], ["buildings", (data.get("buildings", {}) as Dictionary).values()],
 		["who", (people.get("who", {}) as Dictionary).values()], ["signpost", [data.get("signpost", {})]]]
+	for part: String in ["gate", "guardian"]:
+		if data.has(part):
+			parts.append([part, [data[part]]])
 	var edge: Variant = data.get("edge", "hedge")
 	if edge is Dictionary:
 		parts.append(["edge", [edge]])
 		if (edge as Dictionary).has("model"):
 			models.append(str(edge["model"]))
+			in_rows.append(str(edge["model"]))
 	elif not EDGES.has(str(edge)):
 		out.append("no edge called '%s' (hedge, rock, none or {model, ...})" % edge)
 	for part: String in ["hills", "banks", "steps", "rivers", "ponds"]:
@@ -447,7 +456,7 @@ static func problems(data: Dictionary) -> PackedStringArray:
 	else:
 		for model: Variant in flat:
 			if not in_rows.has(str(model)):
-				out.append("no_shadow: no own or tinted prop and no tree with a kind here is '%s'" % model)
+				out.append("no_shadow: no own or tinted prop, no edge and no tree with a kind here is '%s'" % model)
 	var signpost: Variant = data.get("signpost", {})
 	if not signpost is Dictionary or not (signpost as Dictionary).get("words", []) is Array \
 			or not ((signpost as Dictionary).get("words", []) as Array).all(func(w: Variant) -> bool: return w is String):

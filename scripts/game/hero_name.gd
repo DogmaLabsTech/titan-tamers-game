@@ -1,8 +1,8 @@
 class_name HeroName
 extends RefCounted
 ## The hero's name: what the player typed at the start of Story Mode (HeroNameScreen), kept in the save as the field
-## `hero_name`. A save from before names opens as it always did and is asked for a name once. Lines of the story say
-## it with HERO (data/story/README.md); the credits thank the player by it, and Multiplayer offers it as their name.
+## `hero_name`. An older save without a name opens as usual and is never asked; Settings can give it one. Lines of
+## the story say it with HERO (data/story/README.md); the credits thank the player by it, and Multiplayer offers it as their name.
 
 const FIELD: String = "hero_name"
 ## The name of a player who left it blank: what the island's people called everyone before names.

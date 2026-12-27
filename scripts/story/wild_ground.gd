@@ -29,6 +29,11 @@ const CHUNK_CELLS: int = 16
 ## The whole ground's collision shape and the drawn pieces, made once per game run.
 static var _shape: ConcavePolygonShape3D
 static var _chunks: Array[ArrayMesh] = []
+## Every grid point's place, up direction and river mark, row by row: worked out once (it is most of the work),
+## then shared by the pieces and the collision (_work_out).
+static var _points: PackedVector3Array = []
+static var _normals: PackedVector3Array = []
+static var _river: PackedVector2Array = []
 
 
 func _ready() -> void:
@@ -86,8 +91,13 @@ static func grid_size() -> Vector2i:
 ## The whole ground's triangles as one collision shape.
 static func collision_shape() -> ConcavePolygonShape3D:
 	if _shape == null:
+		_work_out()
 		var size: Vector2i = grid_size()
-		_shape = grid_mesh(Rect2i(0, 0, size.x - 1, size.y - 1)).create_trimesh_shape()
+		var faces := PackedVector3Array()
+		for i: int in _triangles(size - Vector2i.ONE):
+			faces.append(_points[i])
+		_shape = ConcavePolygonShape3D.new()
+		_shape.set_faces(faces)
 	return _shape
 
 
@@ -103,36 +113,56 @@ static func chunk_meshes() -> Array[ArrayMesh]:
 	return _chunks
 
 
-## A grid of `cells` (first point and cell count, in grid points GROUND_STEP apart from the north
-## hedge's west end), each point at the ground's height, lit by the slope.
-static func grid_mesh(cells: Rect2i) -> ArrayMesh:
+## Fills the whole grid's points, once per game run: from the north hedge's west end, GROUND_STEP apart.
+static func _work_out() -> void:
+	if not _points.is_empty():
+		return
 	var step: float = WildLayout.GROUND_STEP
-	var columns: int = cells.size.x + 1
-	var points := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var river := PackedVector2Array()
-	for row: int in cells.size.y + 1:
-		for col: int in columns:
-			var x: float = -WildLayout.GROUND_HALF_WIDTH + (cells.position.x + col) * step
-			var z: float = WildLayout.SOUTH - (cells.position.y + row) * step
-			points.append(WildLayout.ground_at(x, z))
-			normals.append(normal_at(x, z))
-			river.append(river_mark(x, z))
+	var size: Vector2i = grid_size()
+	for row: int in size.y:
+		var z: float = WildLayout.SOUTH - row * step
+		for col: int in size.x:
+			var x: float = -WildLayout.GROUND_HALF_WIDTH + col * step
+			_points.append(WildLayout.ground_at(x, z))
+			_normals.append(normal_at(x, z))
+			_river.append(river_mark(x, z))
+
+
+## The triangles of a grid of `cells`, as places in its points (row by row).
+static func _triangles(cells: Vector2i) -> PackedInt32Array:
+	var columns: int = cells.x + 1
 	var indices := PackedInt32Array()
-	for row: int in cells.size.y:
-		for col: int in cells.size.x:
+	for row: int in cells.y:
+		for col: int in cells.x:
 			var a: int = row * columns + col
 			var b: int = a + 1
 			var c: int = a + columns
 			var d: int = c + 1
 			# Clockwise seen from above (Godot's front faces; the collision is one-sided too).
 			indices.append_array([a, c, b, b, c, d])
+	return indices
+
+
+## The piece of the ground over `cells` (first point and cell count, in grid points), each point at the ground's
+## height, lit by the slope.
+static func grid_mesh(cells: Rect2i) -> ArrayMesh:
+	_work_out()
+	var across: int = grid_size().x
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var river := PackedVector2Array()
+	for row: int in cells.size.y + 1:
+		var from: int = (cells.position.y + row) * across + cells.position.x
+		var to: int = from + cells.size.x + 1
+		points.append_array(_points.slice(from, to))
+		normals.append_array(_normals.slice(from, to))
+		river.append_array(_river.slice(from, to))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV2] = river
-	arrays[Mesh.ARRAY_INDEX] = indices
+	arrays[Mesh.ARRAY_INDEX] = _triangles(cells.size)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh

@@ -265,6 +265,40 @@ static func stamp(type: String, pixels: float = 44.0) -> Panel:
 	return made
 
 
+## A round button of `colour` with a picture on it, for the head of a line.
+static func icon_chip(picture: Texture2D, colour: Color, pixels: float) -> Panel:
+	var made := Panel.new()
+	made.name = "Chip"
+	made.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.custom_minimum_size = Vector2(pixels, pixels)
+	var box := StyleBoxFlat.new()
+	box.bg_color = colour
+	box.set_corner_radius_all(roundi(pixels / 2.0))
+	box.border_color = colour.darkened(0.28)
+	box.border_width_bottom = 4
+	made.add_theme_stylebox_override("panel", box)
+	var icon: TextureRect = HudArt.icon_view("", pixels * 0.62)
+	icon.texture = picture
+	icon.position = Vector2(0.19, 0.17) * pixels
+	made.add_child(icon)
+	return made
+
+
+## The look of the stage a hologram stands on, and of the titan on it.
+static func stage_look() -> ShaderMaterial:
+	return _look("res://assets/dex/holo_stage.gdshader", [])
+
+
+static func holo_look() -> ShaderMaterial:
+	var look: ShaderMaterial = _look("res://assets/dex/holo.gdshader", [])
+	look.set_shader_parameter(&"linear_light", MenuIcon.linear_views())
+	return look
+
+
+static func holo_shape_look() -> ShaderMaterial:
+	return _look("res://assets/dex/holo_shape.gdshader", [])
+
+
 ## Draws a pencil's dashes round `rect` with round corners.
 static func dashes(on: CanvasItem, rect: Rect2, corner: float, colour: Color, wide: float = 3.0, dash: float = 13.0) -> void:
 	var points := PackedVector2Array()

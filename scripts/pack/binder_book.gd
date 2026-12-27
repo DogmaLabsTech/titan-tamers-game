@@ -17,11 +17,11 @@ const PER_PAGE: int = COLUMNS * ROWS
 
 
 ## The binder's slots in Titan-dex order: every titan that can come from a pack, and any other titan
-## the player has a card of (such as one from a trade).
+## the player has a card of (such as one from a trade or the Fusion Lab).
 static func slots(titans: GameTitans, save: GameSave) -> Array[GameTitans.Titan]:
 	var owned: Dictionary[String, int] = counts(save)
 	var list: Array[GameTitans.Titan] = []
-	for t: GameTitans.Titan in titans.all():
+	for t: GameTitans.Titan in titans.all_with(owned):
 		if t.in_packs or owned.has(t.id):
 			list.append(t)
 	return list

@@ -150,6 +150,15 @@ func name_of(id: String) -> String:
 	return str(who(id).get("name", id))
 
 
+## Whether `said` ([{who, text}], see lines()) is a message: someone who is never there but writes ("where": "called" among
+## the people, "Grandpa Rowan (message)") says one of them. The "Ding!" before it has no speaker.
+func is_message(said: Array[Dictionary]) -> bool:
+	for id: String in people:
+		if str(people[id].get("where", "")) == "called" and said.any(func(line: Dictionary) -> bool: return str(line.get("who", "")) == name_of(id)):
+			return true
+	return false
+
+
 ## What a person says now: the first of their line sets whose conditions hold
 ## ({"say": [...], "then": event id or ""}; {} when none does).
 func talk_of(id: String, has: Callable) -> Dictionary:

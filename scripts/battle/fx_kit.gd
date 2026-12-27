@@ -19,6 +19,8 @@ const PAINT: Dictionary[String, Array] = {
 	"gold": [Color("fffbe0"), Color("ffd84a"), Color("e8961c")],
 	"smoke": [Color("f0dccb"), Color("c4a694"), Color("8a6f6c")],
 	"dust": [Color("f6e4c0"), Color("dcbb8c"), Color("a88058")],
+	"nightdust": [Color("5b2a86"), Color("2a1246"), Color("0c0616")],
+	"nightglow": [Color("d9a0ff"), Color("9a35ff"), Color("4a10b0")],
 	"mist": [Color("ffffff"), Color("d8f0fc"), Color("9ccbec")],
 	"earth": [Color("d8a878"), Color("a4744c"), Color("6a4632")],
 	"light": [Color("ffffff"), Color("fff6d8"), Color("ffdf96")],

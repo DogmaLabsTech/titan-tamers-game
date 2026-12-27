@@ -15,14 +15,15 @@ const MAX_BONE_JUMP_SHARE: float = 1.25
 const BONES: Array[String] = ["foot.L", "foot.R", "hand.L", "hand.R", "head"]
 ## Looking round (idle_look, with its cross-fades from and back to idle), no arm, hand or finger
 ## bone and not the head turns more than this many degrees in a 30th of a second (a smooth move,
-## no pop), and the right hand's skin stays at least HAND_CLEAR metres from the head's, cap's and
-## hair's (it never passes through them).
+## no pop), and the right hand's skin stays at least HAND_CLEAR metres from the head's and
+## the hair's (it never passes through them).
 const LOOK_BONES: Array[String] = ["upper_arm.R", "forearm.R", "hand.R", "fingers.R", "thumb.R", "upper_arm.L",
 	"forearm.L", "hand.L", "fingers.L", "thumb.L", "head"]
 const MAX_TURN_PER_30TH: float = 12.0
 const HAND_CLEAR: float = 0.015
 const HAND_BONES: Array[String] = ["hand.R", "fingers.R", "thumb.R"]
-const HEAD_BONES: Array[String] = ["head", "cap"]
+const HEAD_BONES: Array[String] = ["head", "hair_back.R", "hair_back", "hair_back.L", "hair_nape.R", "hair_nape", "hair_nape.L", "hair_side.R", "hair_side.L",
+	"hair_fringe.R", "hair_fringe.L"]
 ## The hand's skin is checked against the head's only while the hand bone is near enough to the
 ## head bone for any of their points to touch: the hand's furthest point from its bone, plus the
 ## head's furthest from its, plus this much.
@@ -52,7 +53,7 @@ const SMOOTH_BY_MOVE: Dictionary[String, float] = {
 	"walk upper": 27.0, "walk legs": 41.0, "walk kick": 25.0,
 }
 ## In the same play, each hand's skin (hand, fingers, thumb) stays at least BODY_CLEAR metres from
-## the body's (hips, spine, chest, thighs: the shorts and the jacket), checked every drawn frame:
+## the body's (hips, spine, chest, thighs: the joggers and the shirt), checked every drawn frame:
 ## the arms swing past the body, never through it. The closest over the same 35 runs: 11 mm (the
 ## left hand setting off).
 const BODY_BONES: Array[String] = ["hips", "spine", "chest", "thigh.L", "thigh.R"]
@@ -63,12 +64,16 @@ const LOOK_WAIT: int = 1500
 
 var router: GameRouter
 ## How near the hand.R bone must be to the head bone for their skins to be able to touch (m): the
-## hand's furthest point from hand.R plus the head's, cap's and hair's furthest from head, plus
+## hand's furthest point from hand.R plus the head's and hair's furthest from head, plus
 ## NEAR_SPARE (worked out from the points in look_round_is_smooth_and_clear).
 var near: float = INF
 
 
 func run() -> void:
+	# The kid's own moves, whichever camera looks on. The low one's work each frame can make frames uneven on a busy
+	# computer, and the limits here are set just over the highest reading of even ones: so it opens with the
+	# high camera.
+	FollowCamera.opens_with = FollowCamera.HIGH
 	router = GameRouter.of(root)
 	await router.go("story")
 	await wait_frames(5)
@@ -336,7 +341,9 @@ func dust_only_at_a_run() -> void:
 	check(tamer().dust().emitting, "dust at the feet running")
 	check(not tamer().dust().local_coords, "the dust stays where it was kicked up (world coordinates)")
 	await send(key(KEY_W, false))
-	await steps(60)
+	await steps(5)
+	check(tamer().move() == Tamer.STOP and tamer().dust().emitting, "the feet kick up dust as they brake (%s)" % tamer().move())
+	await steps(55)
 	check(not tamer().dust().emitting, "the dust stops once it stands")
 
 
@@ -364,7 +371,7 @@ func looks_round_now_and_then() -> void:
 
 ## The look round seen frame by frame as the game draws it, from idle through the cross-fade in,
 ## the whole move and the cross-fade back out: no bone of LOOK_BONES turns faster than
-## MAX_TURN_PER_30TH, and the right hand's skin keeps HAND_CLEAR from the head's, cap's and hair's.
+## MAX_TURN_PER_30TH, and the right hand's skin keeps HAND_CLEAR from the head's and hair's.
 func look_round_is_smooth_and_clear() -> void:
 	await place(TownLayout.START)
 	var sk: Skeleton3D = tamer().look().find_child("Skeleton3D", true, false) as Skeleton3D
@@ -377,7 +384,7 @@ func look_round_is_smooth_and_clear() -> void:
 	# grid of its points in that bone's own space (they move rigidly with it).
 	var hand: Array[Array] = SkinKit.skin_points(sk, body, HAND_BONES)
 	var grids: Dictionary[int, Dictionary] = SkinKit.skin_grids(sk, body, HEAD_BONES)
-	# How far the hand's points reach from the hand.R bone, and the head's (cap and hair too) from the
+	# How far the hand's points reach from the hand.R bone, and the head's (hair too) from the
 	# head bone, at rest (the mesh's points are where they are at rest), for hand_gap's shortcut.
 	var hand_root: Vector3 = sk.get_bone_global_rest(sk.find_bone("hand.R")).origin
 	var head_root: Vector3 = sk.get_bone_global_rest(sk.find_bone("head")).origin
@@ -427,7 +434,7 @@ func look_round_is_smooth_and_clear() -> void:
 	check(worst_turn < MAX_TURN_PER_30TH, "looking round, no bone pops (worst %s, %.1f degrees in a 30th of a second)"
 		% [worst_bone, worst_turn])
 	check(nearest < INF, "looking round, the hand comes up near the head (shading the eyes)")
-	check(nearest > HAND_CLEAR, "looking round, the hand stays clear of the head, cap and hair (%.3f m at the closest)"
+	check(nearest > HAND_CLEAR, "looking round, the hand stays clear of the head and hair (%.3f m at the closest)"
 		% nearest)
 
 
@@ -439,7 +446,7 @@ func bone_turns(sk: Skeleton3D) -> Dictionary[String, Quaternion]:
 	return out
 
 
-## The smallest gap (m) between the hand's skin points and the head's, cap's and hair's, posed now
+## The smallest gap (m) between the hand's skin points and the head's and hair's, posed now
 ## (INF while the hand bone is too far from the head bone for any points to touch: see `near`).
 func hand_gap(sk: Skeleton3D, skin: Skin, hand: Array[Array], grids: Dictionary[int, Dictionary]) -> float:
 	var head: Vector3 = sk.get_bone_global_pose(sk.find_bone("head")).origin
@@ -558,7 +565,7 @@ func moves_are_smooth_in_play() -> void:
 		check(per_move.has(what), "in play the %s were measured" % what)
 		check(per_move.get(what, 0.0) < SMOOTH_BY_MOVE[what], "in play the %s reading stays under its limit (%.1f, limit %.1f)"
 			% [what, per_move.get(what, 0.0), SMOOTH_BY_MOVE[what]])
-	# The arms swing close past the shorts in every move (1 to 3 cm), so a gap is always measured.
+	# The arms swing close past the joggers in every move (1 to 3 cm), so a gap is always measured.
 	check(float(nearest[0]) < INF, "in play a hand comes near the body at some point (the check measured a gap)")
 	check(float(nearest[0]) > BODY_CLEAR, "in play the hands stay clear of the body (closest the %s, %.3f m)"
 		% [nearest[1], nearest[0]])

@@ -46,6 +46,11 @@ func middle() -> Vector2:
 	return Vector2(size.x - FROM_CORNER.x, size.y - FROM_CORNER.y)
 
 
+## Whether the finger `index` is the one on the button (the low camera is turned by the others).
+func holds(index: int) -> bool:
+	return _held == index
+
+
 ## The events are left for others too: Controls must see the touch to keep the button shown.
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or event.device == InputEvent.DEVICE_ID_EMULATION:
