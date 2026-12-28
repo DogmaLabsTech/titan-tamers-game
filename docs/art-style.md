@@ -161,8 +161,9 @@ tint them (`docs/world-kit.md`, "sky and light"). What each hour is for:
 - **Noon:** the style's light: friendly colour, soft blue shade.
 - **Evening (0.65 to 0.73):** a low amber sun, long violet shadows. The light never comes from lower than 22°
   (`LOWEST_LIGHT`), or the ground would get no sun at all.
-- **Night:** moonlit blue you can read, lit by warm lamps. Shade and moonlight hold more green than a plain blue
-  would: green grass throws no blue back, so under a blue light it goes black.
+- **Night:** moonlit blue you can read, with warm light on the tamer and a soft halo round the lamps and the
+  brightest stars. Shade and moonlight hold more green than a plain blue would. Green grass throws no blue back,
+  so under a blue light it goes black.
 - **Shadows** are 0.86 dark by day and 0.6 by moonlight (`SHADOW_DAY`, `SHADOW_NIGHT`): a full moon shadow cuts black
   slabs through the lamplight. A titan always has a soft dark patch under its feet, and in a fight the sun's own shadow
   too (`TitanFigure.stand_on_ground`).
@@ -192,6 +193,7 @@ Every person and titan is drawn with the toon shader (`assets/titans/look/look_t
 - **The edge** sits at n·l = 0.02 and is crisp but slightly soft (0.035 either side). A thin warm band (`ff8c6b`,
   0.22) runs along the lit side of it: blush on skin, a glow in cloth.
 - **Rim:** a thin line (the outer 22 % of the outline, 0.45 strong) where a light reaches round the body.
+  Dark hair catches a little of the sky's colour along its top edge too.
 - **Shine:** only on shiny parts (metal, gems, a blade): a small crisp highlight, from the original material's
   roughness and metalness; skin and cloth get none.
 - **Faces:** smoothed face normals (see Surface and texture) so the shade is one clean drawn shape.
@@ -260,7 +262,7 @@ patches are worked out from it once, at the start, on the CPU; the shaders only 
   field's tint at its root: dark at the root, light at the tip, some dry tips.
 - **Wind** (`assets/titans/look/look_wind.gdshaderinc`, shared by the grass and the flowers so they bend
   together; change a wind setting with `LookProps.set_wind`, which sets it on all of them): gusts roll across the
-  field in waves (0.11 m at the tip, the bending tips catching the light so a lighter
+  field in waves (0.11 m at the tip, the bending tips catching the light so a pale gold
   band moves over the grass) plus a quick flutter per clump (0.018 m); the root never moves. Every wind speed is a
   whole number of turns an hour, so nothing jumps when the clock wraps.
 - **Grass keeps off feet and earth:** no clump within 0.45 m of a foot or a tail tip, none on the bare earth, and

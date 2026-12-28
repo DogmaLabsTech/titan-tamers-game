@@ -46,8 +46,8 @@ uniform float shade_level : hint_range(0.0, 1.0) = 0.62;
 uniform vec3 shade_light = vec3(1.0);
 // The shade is not one flat tone: what faces up takes the sky's cool light, what faces down the ground's
 // warm bounce (each multiplies the shade).
-uniform vec3 shade_sky = vec3(0.98, 1.05, 1.14);
-uniform vec3 shade_bounce = vec3(1.0, 0.86, 0.74);
+uniform vec3 shade_sky = vec3(1.04, 1.18, 1.38);
+uniform vec3 shade_bounce = vec3(0.86, 0.7, 0.64);
 // The lit side: how strongly the sun's tone adds, and how much it still follows the form (0 is flat).
 uniform float lit_level = 1.0;
 uniform float form = 0.18;
@@ -152,17 +152,22 @@ void fragment() {
 	vec3 glow = titan_shade(paint.rgb, NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz,
 		LOOK_IN(shade_colour) * shade_level, shade_light, UV, made, depths);
 #else
-	vec3 glow = paint.rgb * LOOK_IN(shade_colour) * shade_level * shade_light * mix(shade_bounce, shade_sky, up);
+	vec3 glow = paint.rgb * LOOK_IN(shade_colour) * shade_level * shade_light * mix(shade_bounce, shade_sky, smoothstep(0.12, 0.88, up));
+	// Soft light reflected from below keeps warm paint readable by moonlight.
+	glow += paint.rgb * vec3(0.17, 0.09, 0.04) * (1.0 - up) * max(1.0 - shade_light.r, 0.0);
 #endif
 	if (back_light.r + back_light.g + back_light.b > 0.0) {
 		float back_ndl = dot(NORMAL, normalize((VIEW_MATRIX * vec4(back_way, 0.0)).xyz));
 		float back_lit = smoothstep(band_at - band_soft, band_at + band_soft, back_ndl);
-		float back_shape = mix(1.0, clamp(back_ndl * 0.5 + 0.5, 0.0, 1.0) * 1.3, form);
+		float back_shape = mix(1.0, max(back_ndl, 0.0) * 1.3, form);
 		float back_outline = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		float back_rim = smoothstep(1.0 - rim_width, 1.0 - rim_width + 0.06, back_outline) * smoothstep(-0.2, 0.25, back_ndl);
 #ifdef LOOK_TITAN
 		back_lit = titan_lit(back_lit, back_ndl, 1.0, UV, made.y, 1.0);
 		back_rim = titan_rim(back_outline, UV) * smoothstep(-0.2, 0.25, back_ndl);
+#else
+		// The sky catches dark hair too, even when the paint reflects little of it.
+		glow += back_light * back_rim * up * 0.095;
 #endif
 		glow += paint.rgb * back_light / PI * (back_lit * back_shape * lit_level + back_rim * rim_amount);
 	}
@@ -193,8 +198,11 @@ void light() {
 		LIGHT_IS_DIRECTIONAL ? mix(0.55, 1.0, shadow) : shadow, UV, made.y, shadow);
 #endif
 	vec3 light_colour = LIGHT_COLOR / PI;
-	float shape = mix(1.0, clamp(ndl * 0.5 + 0.5, 0.0, 1.0) * 1.3, form);
-	// The sun's tone, added over the shade tone.
+	// Let the light fall away as the surface turns, without another band across the face.
+	float shape = mix(1.0, max(ndl, 0.0) * 1.3, form);
+#ifdef LOOK_TITAN
+	shape = mix(shape, 1.0, eye);
+#endif
 	DIFFUSE_LIGHT += light_colour * lit * shape * lit_level;
 	float edge = lit * (1.0 - smoothstep(band_at + band_soft, band_at + band_soft * 4.0, ndl));
 	DIFFUSE_LIGHT += light_colour * LOOK_IN(edge_colour) * edge * edge_amount;

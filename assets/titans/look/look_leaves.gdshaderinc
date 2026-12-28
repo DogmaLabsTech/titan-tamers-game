@@ -24,8 +24,8 @@ uniform float shade_level = 0.7;
 // The light the shade gets (1 at the style's noon; Story Mode's time of day sets it, as for the toon shading).
 uniform vec3 shade_light = vec3(1.0);
 // The shade's two ends: the undersides stay deep, the top takes the sky's light (each multiplies the shade).
-uniform vec3 shade_low = vec3(0.78, 0.8, 0.84);
-uniform vec3 shade_high = vec3(1.12, 1.24, 1.3);
+uniform vec3 shade_low = vec3(0.66, 0.74, 0.87);
+uniform vec3 shade_high = vec3(1.18, 1.34, 1.5);
 uniform float lit_level = 1.15;
 uniform float band_soft = 0.12;
 // Sway (m at the crown's top) and how fast (whole turns an hour, so TIME's hourly restart never jumps).
@@ -72,5 +72,5 @@ void light() {
 	// Other things' sun shadows, sharpened; a lamp's falloff stays smooth.
 	float shadow = LIGHT_IS_DIRECTIONAL ? smoothstep(0.3, 0.7, ATTENUATION) : ATTENUATION;
 	float lit = smoothstep(-band_soft, band_soft, ndl) * shadow;
-	DIFFUSE_LIGHT += LIGHT_COLOR / PI * lit * lit_level;
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * lit * lit_level * mix(vec3(0.78, 0.86, 0.98), vec3(1.18, 1.08, 0.9), max(ndl, 0.0));
 }
