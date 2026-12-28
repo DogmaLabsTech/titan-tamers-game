@@ -48,8 +48,8 @@ def shingles(rng, h: int, w: int) -> np.ndarray:
         tone = rng.uniform(0.84, 1.1)
         side = np.minimum(x, wide - 1 - x)
         v = tone * (1.0 - 0.5 * (1.0 - eased(0.5, 3.5, side)))
-        v = v * (0.72 + 0.28 * eased(0.0, h * 0.55, y))  # the course above shades its upper part
-        v = v + 0.13 * np.exp(-(((y - foot + 5.0) / 3.0) ** 2))
+        v = v * (0.61 + 0.39 * eased(0.0, h * 0.55, y))  # the course above shades its upper part
+        v = v + 0.21 * np.exp(-(((y - foot + 5.0) / 3.0) ** 2))
         v = np.where(y > foot, 0.4, v)
         warm = rng.uniform(-0.5, 0.9)
         out[:, x0:x0 + wide] = base[:, x0:x0 + wide] / 0.88 * tinted(v, np.full_like(v, warm))
@@ -126,6 +126,9 @@ def trim(out: str) -> None:
     sheet = np.zeros((SIDE, SIDE, 3))
     for name, (top, high) in kit.TRIM.items():
         band = np.clip(paint[name](rng, high, SIDE), 0.0, 1.0)
+        # Keep the tile edges continuous. The noon light tends to flatten pale wood.
+        if name in ("board", "block", "shingle", "grain", "stone"):
+            band = np.clip((band - 0.77) * 1.29 + 0.73, 0, 1)
         sheet[top:top + high] = band
         print("SHELL trim %s rows %d-%d mean %.2f" % (name, top, top + high, band.mean()))
     save("trim", sheet, out)
@@ -142,12 +145,16 @@ def falls(out: str) -> None:
     y, x = np.mgrid[0:h, 0:w].astype(float)
     x += 5.0 * soft_noise(rng, h, w, 30, 30)
     y += 5.0 * soft_noise(rng, h, w, 30, 30)
+    # Narrow highlights follow the falling ribbons. The gaps stay open when viewed from town.
+    ribbon = np.sin(x * math.tau * 8 / w + 0.65 * np.sin(y * math.tau * 2 / h))
+    broad = 0.398 + (broad - 0.5) * 1.18 + 0.14 * ribbon
+    fine = 0.423 + (fine - 0.5) * 1.14 + 0.17 * np.maximum(ribbon, 0) ** 6
     near, second = np.full((h, w), 1e9), np.full((h, w), 1e9)
     for _ in range(150):
         px, py, size = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0.7, 1.35)
         d = np.hypot((x - px + w / 2) % w - w / 2, (y - py + h / 2) % h - h / 2) / size
         near, second = np.minimum(near, d), np.where(d < near, near, np.minimum(second, d))
-    lace = 0.62 * np.exp(-(((second - near) / 5.0) ** 2)) + 0.38 * (0.5 + 0.5 * soft_noise(rng, h, w, 26, 26))
+    lace = 0.79 * np.exp(-(((second - near) / 4.2) ** 2)) + 0.21 * (0.5 + 0.5 * soft_noise(rng, h, w, 26, 26))
     save("falls", np.clip(np.stack([broad, fine, lace], axis=-1), 0.0, 1.0), out)
 
 
@@ -196,9 +203,16 @@ def dab(tile: np.ndarray, base: tuple, turn: float, length: float, wide: float, 
         part[under & (part[..., 3] > 0.5), :3] *= dim
     t, across, half, inside = shape(1.0, 0.0)
     rim = np.clip(1.0 - np.abs(across) / half, 0, 1)
-    k = light + 0.4 * (t - 0.45) + 0.09 * np.sign(across) * (1 if d[0] > 0 else -1)
+    k = light + 0.57 * (t - 0.42) + 0.115 * np.sign(across) * (1 if d[0] > 0 else -1)
     k = k + vein * np.exp(-((across / max(wide * 0.05, 1.2)) ** 2)) * (t > 0.05) * (t < 0.9) - 0.13 * np.exp(-rim * 8.0)
-    part[inside, :3] = ramp(three, k)[inside]
+    # Branching veins in the broad leaves only. Keep fine needles solid.
+    if wide > 32 and vein > 0:
+        branch = np.sin(math.pi * (t * 4.0 - np.abs(across) / wide * 1.8))
+        k += 0.11 * np.exp(-14 * branch ** 2) * rim
+    leaf = ramp(three, k)
+    leaf[..., 0] += 0.072 * np.clip(t, 0, 1) ** 2
+    leaf[..., 2] += 0.044 * (1 - np.clip(t, 0, 1))
+    part[inside, :3] = leaf[inside]
     part[inside, 3] = 1.0
 
 

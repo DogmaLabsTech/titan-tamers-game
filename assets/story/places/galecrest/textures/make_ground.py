@@ -167,6 +167,9 @@ def tiles(i, j, near, tones, gap, joint):
     pick = np.minimum((hash2(i, j) * len(tones)).astype(int), len(tones) - 1)
     c = tones[pick] * (0.92 + 0.16 * hash2(i + 5.2, j + 1.9))[..., None]
     top = np.clip((near - joint * 0.5) / joint, 0, 1)[..., None]
+    # A narrow light bevel and a cool contact shadow at each joint.
+    lip = np.exp(-((near / joint - 1.65) / 0.55) ** 2)
+    c *= (1.0 + 0.17 * lip - 0.15 * (1 - top[..., 0]))[..., None]
     return np.asarray(gap, dtype=float) * (1 - top) + c * top
 
 
@@ -393,6 +396,7 @@ def road(g):
     block = np.mod(np.floor((x + z) / 0.8), 2) > 0.5
     state = np.where((x < 0)[..., None], np.asarray(WEST_BLUE), np.asarray(EAST_RED))
     kerb = np.where(block[..., None], state, np.asarray((196, 186, 164)))
+    kerb = kerb * (1.0 + 0.18 * g.edge(inside + 0.19) - 0.24 * g.edge(-inside - 0.055))[..., None]
     g.lay(kerb * (0.88 + 0.16 * noise(x, z, 0.3, 7))[..., None], g.edge(inside) * (1 - g.edge(inside + KERB)))
     tar = g.edge(inside + KERB)
     # Patches, cracks and seams in the asphalt.
@@ -420,7 +424,10 @@ def road(g):
     d = np.hypot(x, z - 3.2)
     g.lay((176, 170, 158), g.edge(d - 0.95))
     g.lay(np.where((x < 0)[..., None], np.asarray(WEST_BLUE), np.asarray(EAST_RED)), g.edge(np.abs(d - 0.82) - 0.07))
+    g.lay(INK, g.edge(np.abs(d - 0.96) - 0.026))
+    g.lay(BRASS, g.edge(np.abs(d - 0.69) - 0.028))
     for sx, col in ((-1, WEST_BLUE), (1, EAST_RED)):
+        g.lay(col, g.edge(star(x, z, sx * 0.36, 2.79, 0.113)))
         sole = np.minimum(np.hypot((x - sx * 0.36) / 0.13, (z - 3.1) / 0.2) - 1, np.hypot((x - sx * 0.36) / 0.1, (z - 3.42) / 0.11) - 1)
         g.lay(col, np.clip(0.5 - sole * 6, 0, 1))
     # Puddles: it has just rained. A dark wet rim, the sky inside, neon caught in them.
@@ -429,6 +436,7 @@ def road(g):
         g.lay((24, 27, 36), 0.6 * np.clip((1.12 - r) * 6, 0, 1))
         sky = np.asarray((96, 140, 190)) + (np.asarray((176, 206, 230)) - np.asarray((96, 140, 190))) * noise(x, z, 0.5, 30 + k)[..., None]
         g.lay(sky, 0.8 * np.clip((1.0 - r) * 8, 0, 1))
+        glimmer(g, r, cz)
 
 
 # ------------------------------------------------------------------ Windy Pass
@@ -508,18 +516,31 @@ def gravel(g, path):
     chips = hash2(np.floor(x * 17 + 3 * noise(x, z, 0.2, 42)), np.floor(z * 17))
     tones = np.asarray([(134, 110, 77), (124, 101, 70), (145, 121, 86), (114, 93, 66), (154, 133, 99)])
     c = tones[np.minimum((chips * 5).astype(int), 4)] * (0.82 + 0.32 * noise(x, z, 1.3, 43))[..., None]
-    ruts = smooth(0.2, 0.06, np.abs(path - 0.62))
+    bend = 0.16 * (noise(x, z, 1.5, 88) - 0.5)
+    ruts = smooth(0.25, 0.04, np.abs(path - 0.62 + bend))
+    c *= (1.13 - 0.31 * smooth(0.79, 1.52, path) + 0.07 * bend)[..., None]
     c = c * (1 - 0.24 * ruts[..., None])
     g.lay(c, cover)
     g.lay(np.asarray((84, 112, 50)) * (0.8 + 0.4 * chips)[..., None], smooth(0.26, 0.06, path) * (noise(x, z, 0.8, 44) > 0.5) * 0.75)
     g.lay((62, 92, 42), smooth(0.28, 0.0, np.abs(path - edge)) * (noise(x * 2, z, 0.22, 45) > 0.56) * 0.85)
     slab = np.hypot(np.mod(x * 1.1 + 2.6 * np.floor(z / 0.9), 1.0) - 0.5, np.mod(z, 0.9) - 0.45)
     pick = hash2(np.floor(x * 1.1 + 2.6 * np.floor(z / 0.9)), np.floor(z / 0.9))
-    g.lay(np.asarray((186, 172, 142)) * (0.85 + 0.2 * noise(x, z, 0.2, 46))[..., None], g.edge(slab - 0.22 * pick) * (pick > 0.72) * (path < 1.2))
+    stone = slab + 0.1 * (noise(x, z, 0.14, 46) - 0.5) - 0.23 * pick
+    mask = (pick > 0.72) * (path < 1.2)
+    g.lay((73, 53, 37), g.edge(np.roll(stone, 2, axis=0) - 0.024) * mask * 0.78)
+    lip = g.edge(stone + 0.048) + 0.55 * g.edge(np.roll(stone, 2, axis=0))
+    g.lay(np.asarray((188, 174, 148)) * (0.72 + 0.2 * lip)[..., None], g.edge(stone) * mask)
 
 
 # ------------------------------------------------------------------ the car park
 BAYS = 2.0  # a bay's width (m); GaleLayout.CAR_PARK stands in them
+
+
+def glimmer(g, r, cz):
+    """A broken sky reflection, brightest by the far rim."""
+    arc = g.edge(np.abs(r - 0.81) - 0.046) * (g.z < cz)
+    flashes = smooth(0.51, 0.74, noise(g.x * 0.28, g.z, 0.11, 73))
+    g.lay((199, 233, 250), np.maximum(arc * 0.84, flashes * (r < 0.72) * 0.73))
 
 
 def south():
@@ -551,6 +572,13 @@ def south():
     for cx, cz, rx, rz in ((-8.8, 20.9, 1.5, 0.5), (6.8, 20.6, 1.2, 0.45), (14.0, 22.0, 1.3, 0.5)):
         r = np.hypot((x - cx) / rx, (z - cz) / rz) + 0.35 * (noise(x, z, 0.45, 54) - 0.5)
         g.lay((98, 138, 184), 0.75 * np.clip((1.0 - r) * 8, 0, 1))
+        glimmer(g, r, cz)
+    # Painted stops echo the two colours of the town on the way in.
+    for side, colour in ((-1, WEST_BLUE), (1, EAST_RED)):
+        mid = np.abs(np.mod(x, BAYS) - BAYS / 2)
+        stop = g.edge(mid - 0.68) * (x * side > 2) * g.edge(np.abs(z - 17.18) - 0.105)
+        g.lay(colour, stop)
+        g.lay(WHITE, stop * (mid > 0.45))
     leaves(g, 260, lambda px, pz: True, 55)
     g.tone(0.74, 0.84)
     g.save("ground-south")

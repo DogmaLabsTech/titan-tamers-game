@@ -76,6 +76,13 @@ def gravel(out: str) -> None:
     col = rgb("9c8260") + (rgb("c8b084") - rgb("9c8260")) * worn[..., None]
     col = col * (1.0 + 0.07 * small + 0.05 * soft_noise(rng, h, w, 34, 5))[..., None]
     cover, light, tone = pebbles(rng, h, w, 210, (1.6, 5.0))
+    # Broad bands of compressed earth. A cluster of larger stones near each bank.
+    tracks = np.exp(-((np.abs(y + 0.11 * big) - 0.48) / 0.25) ** 2)
+    col *= (0.91 + 0.15 * tracks - 0.08 * small)[..., None]
+    chips, lit, tint = pebbles(np.random.default_rng(125), h, w, 95, (3.5, 8.5))
+    chips *= eased(0.58, 1.13, out_way)
+    col = laid(col * (1 - 0.4 * np.roll(chips, 2, axis=0)[..., None]), chips,
+               rgb("bc9678") * (0.52 + 0.74 * lit + 0.15 * tint)[..., None])
     shade = np.roll(cover, 2, axis=0)
     col = col * (1.0 - 0.25 * shade[..., None])
     stones = (rgb("8f8a80") + (rgb("c9b28c") - rgb("8f8a80")) * (0.5 + 0.5 * tone[..., None])) * (0.72 + 0.5 * light[..., None])
@@ -99,6 +106,14 @@ def planks(out: str) -> None:
     col = np.zeros((h, w, 3))
     for y in range(h):
         col[y] = tones[(y // 32) * 7 % 4] * rows[y] / 0.86
+    # Sunlit board lips with paired, recessed iron nail heads.
+    yy, xx = np.mgrid[:h, :w]
+    col *= (1.04 - 0.27 * (yy % 32 < 2) + 0.16 * (yy % 32 == 3))[..., None]
+    for end in (10, w - 11):
+        d = np.hypot(xx - end, yy % 32 - 16)
+        col[d < 3.1] *= 0.48
+        col[d < 2.2] = rgb("514438")
+        col[(d < 2) & (yy % 32 < 16)] = rgb("e6c798")
     save("planks", np.dstack([col, np.ones((h, w))]), out)
 
 
@@ -115,6 +130,9 @@ def puddle(out: str) -> None:
     col = laid(col, cloud * 0.4, np.tile(rgb("eef5f4"), (h, w, 1)))
     glint = np.exp(-(((d - 0.6) / 0.035) ** 2)) * (1.0 - eased(-0.5, 0.1, y))
     col = laid(col, glint * 0.7, np.tile(rgb("f4fafa"), (h, w, 1)))
+    ripple = np.hypot((x + 0.16) * 0.68, (y - 0.12) * 1.5)
+    arc = np.exp(-((ripple - 0.25) / 0.021) ** 2) * eased(0.04, 0.22, np.abs(x + 0.16))
+    col = laid(col, arc * 0.86, rgb("e5fcf8"))
     water = 1.0 - eased(0.68, 0.72, d)
     wet = 1.0 - eased(0.74, 0.95, d)
     col = laid(np.tile(rgb("3c4644"), (h, w, 1)), water, col)
@@ -128,6 +146,14 @@ def grate(out: str) -> None:
     col[4:28, 4:28] = rgb("1e2224")
     for x in range(6, 27, 4):
         col[4:28, x:x + 2] = rgb("4a4e52")
+        col[5:27, x] = rgb("808995")
+    col[14:17, 4:28] = rgb("464452")
+    col[14, 4:28] = rgb("aaa9a2")
+    col[:2] = rgb("d2c7ae")
+    col[29:] = rgb("535466")
+    for y in (2, 28):
+        for x in (2, 28):
+            col[y:y + 2, x:x + 2] = rgb("36323a")
     a = np.ones((h, w), dtype=np.float32)
     save("grate", np.dstack([col, a]), out)
 
@@ -145,11 +171,14 @@ def shoals(out: str) -> None:
         bed = laid(bed * (1.0 - 0.3 * np.roll(cover, 3, axis=0)[..., None]), cover, stones)
     side = np.abs(x) + 0.35 * soft_noise(rng, h, w, 40, 60) + 0.1 * soft_noise(rng, h, w, 10, 10)
     deep = 1.0 - eased(2.3, 3.7, side)  # deepest in the middle, dry at the banks
-    water = rgb("3f8f92") + (rgb("7cc4ba") - rgb("3f8f92")) * (0.5 + 0.5 * soft_noise(rng, h, w, 70, 40))[..., None]
-    col = laid(bed, deep * 0.66, water)
+    water = rgb("196e89") + (rgb("54bcba") - rgb("196e89")) * (0.5 + 0.5 * soft_noise(rng, h, w, 70, 40))[..., None]
+    col = laid(bed, deep * 0.72, water)
     flow = soft_noise(rng, h, w, 60, 9) + 0.5 * soft_noise(rng, h, w, 18, 5)
     lines = np.exp(-(((flow - 0.55) / 0.09) ** 2)) * deep * eased(-0.5, 0.3, soft_noise(rng, h, w, 60, 60))
     col = laid(col, lines * 0.8, np.tile(rgb("f0f8f6"), (h, w, 1)))
+    # Broken banks of white water either side of the deeper channel.
+    froth = np.exp(-((side - 2.87 + 0.18 * flow) / 0.19) ** 2)
+    col = laid(col, froth * eased(-0.4, 0.6, flow) * 0.74, rgb("defff6"))
     shine = np.exp(-(((side - 3.35) / 0.12) ** 2))
     col = laid(col, shine * 0.35, np.tile(rgb("f0f8f6"), (h, w, 1)))
     ends = 1.0 - eased(3.4, 4.0, np.abs(y) + 0.35 * soft_noise(rng, h, w, 40, 40) * 0.6)

@@ -26,7 +26,7 @@ LIMESTONE_DARK = (178, 160, 130)
 MORTAR = (150, 134, 112)
 SOOT_BRICK = (74, 42, 36)
 BRASS = (217, 164, 65)
-BRASS_DARK = (150, 104, 36)
+BRASS_DARK = (183, 103, 37)
 IRON = (46, 49, 56)
 
 
@@ -51,7 +51,12 @@ def circle(size: int = 1024) -> Image.Image:
     side_gap = np.abs(along % 1.0 - 0.5) > 0.5 - 0.035 * 0.7 / np.maximum(r, 0.5)
     gap = (radial_gap | side_gap) & (r > 1.3)
     colour[gap] = MORTAR
-    noise = rng.normal(0, 6, (size, size, 1))
+    # Flagstones catch light along their inner edge, with a thin shade at the joint.
+    band = (r - 1.3) / 0.6 % 1
+    lip = np.exp(-((band - 0.078) / 0.038) ** 2) - np.exp(-((band - 0.919) / 0.056) ** 2)
+    brush = 3 * np.sin(dx * 0.048 + np.sin(dy * 0.06)) + 2 * np.sin(dy * 0.11)
+    colour += (lip * 21 + brush - 10 * shade)[..., None]
+    noise = rng.normal(0, 3, (size, size, 1))
     colour = colour + noise
     img[..., :3] = colour
     img[..., 3] = 255
@@ -62,11 +67,16 @@ def circle(size: int = 1024) -> Image.Image:
     img[kerb, :3] = (np.array(SOOT_BRICK, np.float32)[None, None, :] + kerb_shade)[kerb]
     kerb_gap = kerb & (np.abs(((a + math.pi) / (2 * math.pi) * 150) % 1.0 - 0.5) > 0.44)
     img[kerb_gap, :3] = MORTAR
+    # Inlaid brass and enamel, picking up the welcome arch and the compass rose.
+    for radius, half, tone in ((4.65, 0.042, BRASS), (4.56, 0.036, SOOT_BRICK),
+                               (1.45, 0.115, (50, 85, 91)), (1.58, 0.027, BRASS)):
+        img[np.abs(r - radius) < half, :3] = tone
+    img[(np.abs(r - 1.45) + np.abs(np.sin(a * 16)) * 0.26) < 0.079, :3] = (248, 203, 115)
     # outside: see-through, soft edge
     img[..., 3] = np.clip((5.0 - r) / 0.05, 0, 1) * 255
     # the compass's stone disc (radius 1.3 m)
     inner = r <= 1.3
-    img[inner, :3] = np.array((222, 208, 180), np.float32) + rng.normal(0, 4, (int(inner.sum()), 1))
+    img[inner, :3] = np.array((58, 92, 97), np.float32) + rng.normal(0, 4, (int(inner.sum()), 1))
     out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA")
     draw = ImageDraw.Draw(out)
     px = c / 5.0  # pixels per metre
@@ -75,20 +85,21 @@ def circle(size: int = 1024) -> Image.Image:
     # the 8-point star: long points north, east, south and west, short ones between
     for k in range(8):
         ang = k * math.pi / 4 - math.pi / 2  # k = 0 is north (up in the picture: -z)
-        long = 1.05 if k % 2 == 0 else 0.62
+        long = 1.06 if k % 2 == 0 else 0.74
         tip = (c + math.cos(ang) * long * px, c + math.sin(ang) * long * px)
-        left = (c + math.cos(ang - 0.42) * 0.22 * px, c + math.sin(ang - 0.42) * 0.22 * px)
-        right = (c + math.cos(ang + 0.42) * 0.22 * px, c + math.sin(ang + 0.42) * 0.22 * px)
+        left = (c + math.cos(ang - 0.42) * 0.42 * px, c + math.sin(ang - 0.42) * 0.42 * px)
+        right = (c + math.cos(ang + 0.42) * 0.42 * px, c + math.sin(ang + 0.42) * 0.42 * px)
         draw.polygon([left, tip, (c, c)], fill=BRASS)
         draw.polygon([(c, c), tip, right], fill=BRASS_DARK)
     draw.ellipse([c - 0.1 * px, c - 0.1 * px, c + 0.1 * px, c + 0.1 * px], fill=SOOT_BRICK)
+    draw.ellipse([c - 5, c - 5, c + 5, c + 5], fill=(255, 221, 125))
     # "N" past the north point, as three strokes
     nx, ny, h, w = c, c - 1.22 * px + 0.0, 0.16 * px, 0.11 * px
     ny += h * 0.15
     stroke = max(int(0.03 * px), 3)
-    draw.line([(nx - w / 2, ny + h / 2), (nx - w / 2, ny - h / 2)], fill=SOOT_BRICK, width=stroke)
-    draw.line([(nx - w / 2, ny - h / 2), (nx + w / 2, ny + h / 2)], fill=SOOT_BRICK, width=stroke)
-    draw.line([(nx + w / 2, ny + h / 2), (nx + w / 2, ny - h / 2)], fill=SOOT_BRICK, width=stroke)
+    draw.line([(nx - w / 2, ny + h / 2), (nx - w / 2, ny - h / 2)], fill=(255, 233, 166), width=stroke)
+    draw.line([(nx - w / 2, ny - h / 2), (nx + w / 2, ny + h / 2)], fill=(255, 233, 166), width=stroke)
+    draw.line([(nx + w / 2, ny + h / 2), (nx + w / 2, ny - h / 2)], fill=(255, 233, 166), width=stroke)
     return out
 
 
@@ -97,10 +108,17 @@ def drain(width: int = 256, height: int = 160) -> Image.Image:
     out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     d = ImageDraw.Draw(out)
     d.rounded_rectangle([0, 0, width - 1, height - 1], radius=10, fill=LIMESTONE_DARK + (255,))
+    d.line((10, 3, width - 11, 3), fill=LIMESTONE, width=4)
+    d.line((10, height - 4, width - 11, height - 4), fill=MORTAR, width=5)
     d.rectangle([14, 14, width - 15, height - 15], fill=(20, 18, 18, 255))
     for x in range(22, width - 18, 16):
         d.rectangle([x, 18, x + 7, height - 19], fill=IRON + (255,))
+        d.rectangle([x, 18, x + 2, height - 19], fill=(103, 109, 119))
     d.rectangle([14, height // 2 - 4, width - 15, height // 2 + 4], fill=IRON + (255,))
+    d.line((14, height // 2 - 4, width - 15, height // 2 - 4), fill=(126, 117, 102), width=2)
+    for x in (8, width - 9):
+        for y in (8, height - 9):
+            d.ellipse((x - 4, y - 4, x + 4, y + 4), fill=IRON)
     return out
 
 
@@ -117,8 +135,14 @@ def puddle(size: int = 256) -> Image.Image:
     img[..., 0], img[..., 1], img[..., 2] = 52, 66, 72
     sheen = np.clip(1.0 - np.hypot(xx - c * 0.7, yy - c * 0.75) / (c * 0.5), 0, 1) ** 2
     img[..., :3] += sheen[..., None] * np.array((150, 140, 120), np.float32)
+    # A broken reflection along the far lip and two arcs from a drop.
+    rings = np.hypot(xx - 150, (yy - 135) * 1.6)
+    img[r < 0.77, :3] = (68, 105, 124)
+    img[(r < 0.78) & (yy < 102 + 5 * np.sin(xx * 0.07)), :3] = (107, 146, 157)
+    img[(np.abs(r - 0.72) < 0.022) & (yy < 102), :3] = (218, 225, 205)
+    img[(np.minimum(abs(rings - 28), abs(rings - 47)) < 2.6) & (xx < 169), :3] = (184, 209, 205)
     img[..., 3] = alpha * 255
-    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA").filter(ImageFilter.GaussianBlur(1.5))
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA").filter(ImageFilter.GaussianBlur(1.0))
 
 
 def main() -> None:
