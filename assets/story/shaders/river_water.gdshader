@@ -8,6 +8,7 @@ shader_type spatial;
 // fading out as its slide starts over (RiverWater.flow_offsets mirrors it), at a whole number of
 // turns an hour (town_loop_rate), so the hourly TIME restart never shows.
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/water_paint.gdshaderinc"
 
@@ -57,18 +58,17 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float from_edge = half_width - abs(q.x);
 	float depth = smoothstep(0.0, min(1.1, half_width * 0.75), from_edge + (w.x - 0.5) * 0.35);
-	vec3 c = mix(shallow, deep, depth);
-	c *= 0.86 + 0.3 * smoothstep(0.2, 0.85, w.x);
-	c += (shallow * 0.55 + vec3(0.12)) * w.y * mix(0.7, 0.3, depth);
+	vec3 c = water_colour(LOOK_IN(shallow), LOOK_IN(deep), depth, w.x);
+	c += (LOOK_IN(shallow) * 0.55 + vec3(0.12)) * w.y * mix(0.7, 0.3, depth);
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	c = mix(c, sky_tint, pow(1.0 - facing, 4.0) * 0.7);
+	c = mix(c, LOOK_IN(sky_tint), water_sky(facing, w.x));
 	// Foam: a ragged band along each edge that moves with the water, and bunches drifting by.
 	float band = 0.17 + (w.x - 0.5) * 0.2 + w.z * 0.22;
 	float froth = (1.0 - smoothstep(band * 0.7, band, from_edge)) * smoothstep(-0.25, 0.0, from_edge);
 	froth *= 1.0 - smoothstep(mouth_at - 1.4, mouth_at - 0.3, q.y);
 	froth = max(froth, w.z * 0.6 * smoothstep(0.15, 0.5, from_edge));
-	c = mix(c, foam, froth * 0.85);
-	ALBEDO = c + foam * w.w * smoothstep(0.45, 0.7, w.x) * 0.8;
+	c = mix(c, LOOK_IN(foam), froth * (0.39 + 0.58 * w.z));
+	ALBEDO = LOOK_OUT(c + LOOK_IN(foam) * w.w * smoothstep(0.45, 0.7, w.x) * 1.22);
 	ROUGHNESS = mix(0.14, 0.7, froth);
 	SPECULAR = 0.5;
 }

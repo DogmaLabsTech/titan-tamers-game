@@ -4,6 +4,7 @@ shader_type spatial;
 // the path's middle line itself, so the strips and their round corners join without a seam, and cuts itself off along
 // an edge that the ground's own painted grass hangs over.
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/grass_paint.gdshaderinc"
 #include "res://assets/story/shaders/earth_paint.gdshaderinc"
@@ -37,11 +38,12 @@ void fragment() {
 	if (edge > 0.0) {
 		discard;
 	}
-	vec3 c = earth_colour(bare, dirt * 0.72, dirt * 1.06, pebble, mix(0.45, 1.0, smoothstep(half_width * 0.3, half_width * 0.8, d)));
+	vec3 c = earth_colour(bare, LOOK_IN(dirt) * 0.72, LOOK_IN(dirt) * 1.06, LOOK_IN(pebble), mix(0.45, 1.0, smoothstep(half_width * 0.3, half_width * 0.8, d)));
 	// Worn ruts, and the grass's shade under the edge.
+	c *= path_shade(d / half_width);
 	c *= 1.0 - (1.0 - smoothstep(0.0, 0.25, abs(d - half_width * 0.45))) * 0.1;
 	c *= mix(0.6, 1.0, smoothstep(0.0, 0.3, -edge));
-	ALBEDO = c * town_cloud_shade(p, TIME);
+	ALBEDO = LOOK_OUT(c * town_cloud_shade(p, TIME));
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;
 }

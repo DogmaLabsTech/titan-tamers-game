@@ -6,6 +6,7 @@ render_mode cull_disabled;
 // fine) and the foam's lace (blue). The vertex colour, for falling water: how far across (red, 0 to 1), the
 // width over 8 m (green), how far down over 16 m (alpha); for foam: 1 in blue, its cover in the alpha.
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 
 uniform sampler2D streaks : filter_linear_mipmap, repeat_enable, hint_default_white;
@@ -35,13 +36,13 @@ void fragment() {
 		float bend = 0.05 * sin(down * 0.9 + x * 1.3);
 		vec3 far_sheet = texture(streaks, vec2(x / 3.4 + bend, down / 9.0 - slid(0.32))).rgb;
 		vec3 near_sheet = texture(streaks, vec2(x / 2.3 - bend + 0.37, down / 7.0 - slid(0.55))).rgb;
-		vec3 c = mix(deep, pale, smoothstep(0.25, 0.75, far_sheet.r * 0.55 + near_sheet.r * 0.45));
+		vec3 c = mix(LOOK_IN(deep) * vec3(0.54, 0.74, 0.93), LOOK_IN(pale), smoothstep(0.38, 0.79, far_sheet.r * 0.55 + near_sheet.r * 0.45));
 		// White threads; more of them as it falls, a burst off the ledge, all white at the foot.
 		float burst = smoothstep(4.2, 5.2, down) * (1.0 - smoothstep(5.2, 7.6, down));
 		float foot = smoothstep(7.4, 10.4, down);
-		float white = smoothstep(0.6 - 0.12 * down / 10.0, 0.86, near_sheet.g * 0.7 + far_sheet.g * 0.42);
+		float white = smoothstep(0.64 - 0.12 * down / 10.0, 0.86, near_sheet.g * 0.7 + far_sheet.g * 0.42);
 		white += burst * (0.25 + 0.6 * near_sheet.b) + foot * (0.12 + 1.1 * near_sheet.b);
-		ALBEDO = mix(c, foam, clamp(white, 0.0, 1.0));
+		ALBEDO = LOOK_OUT(mix(c, LOOK_IN(foam), clamp(white, 0.0, 1.0)));
 		// The sides thin out in threads.
 		float side = (0.5 - abs(place.r - 0.5)) * place.g * 8.0;
 		ALPHA = smoothstep(0.02, 0.6, side + (near_sheet.g - 0.5) * 0.55) * smoothstep(0.0, 0.5, down);
@@ -52,7 +53,7 @@ void fragment() {
 		float cover = place.a * 1.25 + (one + two) * 0.5 - 0.78;
 		ALPHA = smoothstep(0.0, 0.3, cover) * 0.95;
 		// Even thick foam keeps its lace: paler and greener between the threads.
-		ALBEDO = mix(pale, foam, smoothstep(0.1, 0.5, cover) * clamp(0.3 + 1.1 * max(one, two), 0.0, 1.0));
+		ALBEDO = LOOK_OUT(mix(LOOK_IN(pale), LOOK_IN(foam), smoothstep(0.1, 0.5, cover) * clamp(0.3 + 1.1 * max(one, two), 0.0, 1.0)));
 	}
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.3;

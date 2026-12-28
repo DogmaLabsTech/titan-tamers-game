@@ -6,6 +6,7 @@ render_mode cull_disabled;
 // water it meets) and how far along over 32 m (alpha: shell_kit.py, brook()).
 // Streaks and foam drift downstream, the edge is ragged, the bed's gravel shows through near the banks.
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 
 uniform vec3 deep : source_color = vec3(0.12, 0.4, 0.44);
@@ -44,11 +45,12 @@ void fragment() {
 		discard;
 	}
 	float gravel = town_hash(floor(q * 11.0));
-	vec3 c = mix(bed * (0.8 + 0.4 * gravel), shallow, smoothstep(0.02, 0.18, from_edge));
-	c = mix(c, deep, smoothstep(0.15, 0.5, from_edge) * 0.8);
-	c *= 0.9 + 0.35 * smoothstep(0.45, 0.8, w.x);
-	float froth = (1.0 - smoothstep(0.03, 0.09, from_edge + (w.x - 0.5) * 0.12)) * 0.7 * (1.0 - smoothstep(0.0, 0.5, place.b)) + w.y * 0.6;
-	ALBEDO = mix(c, foam, clamp(froth, 0.0, 1.0) * 0.85);
+	vec3 c = mix(LOOK_IN(bed) * (0.8 + 0.4 * gravel), LOOK_IN(shallow), smoothstep(0.02, 0.18, from_edge));
+	c = mix(c, LOOK_IN(deep), smoothstep(0.15, 0.5, from_edge) * 0.8);
+	c *= 0.78 + 0.52 * smoothstep(0.36, 0.79, w.x);
+	float froth = (1.0 - smoothstep(0.03, 0.09, from_edge + (w.x - 0.5) * 0.12)) * 0.7 * (1.0 - smoothstep(0.0, 0.5, place.b));
+	froth += w.y * 0.82 + 0.16 * smoothstep(0.64, 0.82, w.x);
+	ALBEDO = LOOK_OUT(mix(c, LOOK_IN(foam), clamp(froth, 0.0, 1.0) * 0.85));
 	ROUGHNESS = mix(0.12, 0.6, froth);
 	SPECULAR = 0.5;
 }

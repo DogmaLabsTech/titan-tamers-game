@@ -24,6 +24,18 @@ uniform float stones_per_metre = 2.6;
 // How tall a stone's rounded top looks (metres; only shading, no triangles).
 uniform float stone_bump = 0.035;
 
+// A painted stone's slope in metres on the ground. Read both derivatives outside
+// branches. Limit steep lips so a narrow joint cannot turn away from the sun
+// altogether and leave a row of black pixels.
+vec3 paving_normal(vec2 p, float height) {
+	vec2 sx = dFdx(p);
+	vec2 sy = dFdy(p);
+	vec2 dh = vec2(dFdx(height), dFdy(height)) * stone_bump;
+	float det = sx.x * sy.y - sx.y * sy.x;
+	vec2 slope = abs(det) > 1e-8 ? vec2(dh.x * sy.y - dh.y * sx.y, dh.y * sx.x - dh.x * sy.x) / det : vec2(0.0);
+	return normalize(vec3(-slope.x, 1.0 + 1.8 * length(slope), -slope.y));
+}
+
 // The wandering edge, 0 to 1 (PathEdge.wobble).
 float path_wobble(vec2 p) {
 	float w = 0.5;
@@ -93,28 +105,28 @@ vec4 cobble_paint(vec2 p, out float height) {
 	float margin = path_stone_margin(mid_world);
 	if (margin >= 0.0 && path_inside(p) >= 0.0) {
 		// Grass right beside the stones is trodden thin: a little sand shows through.
-		return vec4(gap_color, 0.3 * (1.0 - smoothstep(0.0, 0.35, margin)));
+		return vec4(LOOK_IN(gap_color), 0.3 * (1.0 - smoothstep(0.0, 0.35, margin)));
 	}
 	// 1 at the edge of the laid stones, 0 well inside the path.
 	float wear = smoothstep(-0.7, -0.05, margin);
 	float which = town_hash(near_cell + 3.7);
 	// Near the edge a stone here and there is gone and grass grows in its place.
 	if (path_inside(mid_world) > 0.0 && town_hash(near_cell + 21.3) < 0.3 * wear) {
-		return vec4(gap_color, 0.25);
+		return vec4(LOOK_IN(gap_color), 0.25);
 	}
-	vec3 stone = mix(stone_a, stone_b, which);
+	vec3 stone = mix(LOOK_IN(stone_a), LOOK_IN(stone_b), which);
 	// The middle of a path is walked smooth and pale, in patches.
-	stone = mix(stone, stone_worn, (1.0 - wear) * 0.45 * town_noise(p * 0.8 + 5.0));
+	stone = mix(stone, LOOK_IN(stone_worn), (1.0 - wear) * 0.45 * town_noise(p * 0.8 + 5.0));
 	stone *= 0.92 + 0.14 * town_noise(p * 6.0);
 	// Stones vary in size (some sit in wider gaps) and near the edge they are smaller and chipped.
 	float gap = 0.04 + 0.05 * town_hash(near_cell + 9.1) + 0.09 * wear;
 	float top = smoothstep(gap, gap + 0.1, edge);
 	// Darker, damper sand in the gaps, moss taking them towards the edge and in shady patches.
-	vec3 fill = mix(gap_color, gap_damp, 0.4 + 0.4 * town_noise(p * 3.0 + 1.7));
+	vec3 fill = mix(LOOK_IN(gap_color), LOOK_IN(gap_damp), 0.4 + 0.4 * town_noise(p * 3.0 + 1.7));
 	float mossy = clamp(wear * 0.85 + smoothstep(0.62, 0.85, town_noise(p * 1.3 + 11.0)) * 0.6, 0.0, 1.0);
-	fill = mix(fill, moss, mossy);
+	fill = mix(fill, LOOK_IN(moss), mossy);
 	// A stone's rim is a touch darker than its top, so each one reads as rounded.
-	stone *= mix(0.84, 1.0, smoothstep(gap, gap + 0.22, edge));
+	stone *= mix(vec3(0.54, 0.62, 0.72), vec3(1.09, 1.05, 1.0), smoothstep(gap, gap + 0.34, edge));
 	height = top * (0.7 + 0.3 * which) * (1.0 - 0.45 * wear);
 	return vec4(mix(fill, stone, top), 1.0);
 }

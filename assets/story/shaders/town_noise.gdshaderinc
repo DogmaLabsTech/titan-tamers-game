@@ -60,7 +60,7 @@ float town_wave(float time, float speed, float phase) {
 float town_cloud_layer(vec2 world_xz, vec2 drift) {
 	vec2 p = (world_xz + drift) * 0.035;
 	float n = town_noise(p) * 0.65 + town_noise(p * 2.3 + 7.1) * 0.35;
-	return 1.0 - 0.17 * smoothstep(0.42, 0.78, n);
+	return 1.0 - 0.23 * smoothstep(0.39, 0.78, n);
 }
 
 // Seconds the clouds drift before their slide starts over (divides TOWN_LOOP).

@@ -17,5 +17,5 @@ void vertex() {
 void fragment() {
 	float near = clamp(1.0 - length(UV - vec2(0.5)) * 2.0, 0.0, 1.0);
 	ALBEDO = colour;
-	ALPHA = near * near * strength;
+	ALPHA = near * near * (1.94 - 0.94 * near) * strength;
 }

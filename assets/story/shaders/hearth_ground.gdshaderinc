@@ -132,50 +132,50 @@ vec4 hearth_paint(vec2 p, vec4 bare, float blade, out float height, out float we
 		vec3 c;
 		if (look == 1) {
 			vec2 b = jg_herringbone(p);
-			c = mix(brick_main * 0.82, brick_main * 1.16, b.x);
-			c = mix(c, brick_old * 1.05, step(0.88, b.x));
+			c = mix(LOOK_IN(brick_main) * 0.82, LOOK_IN(brick_main) * 1.16, b.x);
+			c = mix(c, LOOK_IN(brick_old) * 1.05, step(0.88, b.x));
 			c *= 0.94 + 0.1 * town_noise(p * 0.7);
-			c = mix(mortar * 0.8, c, b.y);
+			c = mix(LOOK_IN(mortar) * 0.46, c, b.y);
 			height = b.y * 0.6;
 		} else if (look == 3) {
 			vec2 b = jg_bond(vec2(q.x / 0.24, q.y / 0.1));
-			c = mix(brick_old * 0.85, brick_old * 1.12, b.x);
-			c = mix(c, brick_main, step(0.85, b.x));
-			c = mix(mortar * 0.85, c, b.y);
+			c = mix(LOOK_IN(brick_old) * 0.85, LOOK_IN(brick_old) * 1.12, b.x);
+			c = mix(c, LOOK_IN(brick_main), step(0.85, b.x));
+			c = mix(LOOK_IN(mortar) * 0.53, c, b.y);
 			height = b.y * 0.55;
 		} else if (look == 2) {
 			float across = abs(local.x) / r.z;
 			// Packed gravel: the painted earth in the trail's pale colours, its stones pushed to the sides.
-			c = earth_colour(bare, gravel_dark * 1.05, gravel * 1.12, mix(gravel, vec3(0.62, 0.6, 0.56), 0.5), mix(0.4, 0.95, smoothstep(0.3, 0.8, across)));
-			c *= mix(1.0, 0.86, smoothstep(0.6, 1.0, across));
+			c = earth_colour(bare, LOOK_IN(gravel_dark) * 1.05, LOOK_IN(gravel) * 1.12, mix(LOOK_IN(gravel), vec3(0.62, 0.6, 0.56), 0.5), mix(0.4, 0.95, smoothstep(0.3, 0.8, across)));
+			c *= mix(vec3(1.05, 1.0, 0.91), vec3(0.61, 0.67, 0.78), smoothstep(0.34, 1.0, across));
 			// Worn pale where feet go, in the middle.
-			c = mix(c, gravel * 1.12, (1.0 - smoothstep(0.0, 0.5, across)) * 0.35 * town_noise(p * 0.6));
+			c = mix(c, LOOK_IN(gravel) * 1.12, (1.0 - smoothstep(0.0, 0.5, across)) * 0.35 * town_noise(p * 0.6));
 			height = smoothstep(0.12, 0.4, bare.b) * 0.3 * smoothstep(0.3, 0.8, across);
 			// The old rail ties across the trail (not where Main Street's brick takes over).
 			float along = q.x;
 			float t = abs(fract(along / tie_step + 0.5) - 0.5) * tie_step;
 			float tie = 1.0 - smoothstep(tie_width * 0.5 - 0.02, tie_width * 0.5, t);
 			tie *= 1.0 - smoothstep(r.z - 0.25, r.z - 0.05, abs(local.x));
-			vec3 wood = tie_wood * (0.85 + 0.25 * town_noise(vec2(along * 3.0, local.x * 0.6)));
+			vec3 wood = LOOK_IN(tie_wood) * (0.85 + 0.25 * town_noise(vec2(along * 3.0, local.x * 0.6)));
 			c = mix(c, wood, tie);
 			height = max(height, tie * 0.7);
 		} else if (look == 4) {
 			vec2 b = jg_bond(vec2(q.x / 0.6, q.y / 0.6 + 0.5));
-			c = limestone * (0.88 + 0.14 * b.x) * (0.95 + 0.08 * town_noise(p * 2.0));
-			c = mix(mortar * 0.7, c, b.y);
+			c = LOOK_IN(limestone) * (0.88 + 0.14 * b.x) * (0.95 + 0.08 * town_noise(p * 2.0));
+			c = mix(LOOK_IN(mortar) * 0.7, c, b.y);
 			height = b.y * 0.4;
 		} else if (look == 5) {
 			// Round stepping stones every 0.6 m along the path, moss between.
 			vec2 s = vec2(fract(q.x / 0.6 + 0.5) - 0.5, q.y / 0.6) * 0.6;
 			float stone_d = length(s) - 0.24 - 0.03 * town_noise(p * 6.0);
-			vec3 moss_c = moss * (0.8 + 0.3 * town_noise(p * 4.0));
-			c = mix(limestone * 0.84, moss_c, smoothstep(-0.02, 0.02, stone_d));
+			vec3 moss_c = LOOK_IN(moss) * (0.8 + 0.3 * town_noise(p * 4.0));
+			c = mix(LOOK_IN(limestone) * mix(0.95, 0.54, smoothstep(-0.08, 0.0, stone_d)), moss_c, smoothstep(-0.02, 0.02, stone_d));
 			height = 1.0 - smoothstep(-0.04, 0.02, stone_d);
 		} else if (look == 6) {
-			c = concrete * (0.95 + 0.06 * town_noise(p * 3.0));
+			c = LOOK_IN(concrete) * (0.95 + 0.06 * town_noise(p * 3.0));
 			float seam = abs(fract(q.x / 1.2) - 0.5);
 			c *= mix(0.86, 1.0, smoothstep(0.47, 0.49, 0.5 - seam + 0.47));
-			c = mix(c, line_blue, 1.0 - smoothstep(0.06, 0.08, abs(q.y)));
+			c = mix(c, LOOK_IN(line_blue), 1.0 - smoothstep(0.06, 0.08, abs(q.y)));
 			height = 0.2;
 		} else {
 			return vec4(0.0);
@@ -186,7 +186,7 @@ vec4 hearth_paint(vec2 p, vec4 bare, float blade, out float height, out float we
 		if (look == 2) {
 			// The trail's edge: the same gravel, darker, thinning out between the blades hanging over it.
 			float keep = 1.0 - smoothstep(-0.06, 0.06, near_d / kerb - 0.55 + (town_noise(p * 3.0) - 0.5) * 0.7 + (blade - 0.5) * 0.9);
-			out_c = vec4(earth_colour(bare, gravel_dark * 0.8, gravel_dark * 1.1, gravel, 0.9), keep);
+			out_c = vec4(earth_colour(bare, LOOK_IN(gravel_dark) * 0.8, LOOK_IN(gravel_dark) * 1.1, LOOK_IN(gravel), 0.9), keep);
 			height = keep * 0.3;
 		} else {
 			// The kerb: a row of bricks stood side by side (each 0.12 m along), and between them and the
@@ -195,12 +195,12 @@ vec4 hearth_paint(vec2 p, vec4 bare, float blade, out float height, out float we
 			vec2 local = p - r.xy;
 			float along = abs(local.x) - r.z > abs(local.y) - r.w ? local.y : local.x;
 			float joint = abs(fract(along / 0.6) - 0.5);
-			vec3 c = limestone * (0.86 + 0.1 * town_hash(floor(vec2(along / 0.6, 3.0))));
-			c = mix(mortar * 0.7, c, smoothstep(0.47, 0.49, 0.5 - joint + 0.47));
+			vec3 c = LOOK_IN(limestone) * (0.86 + 0.1 * town_hash(floor(vec2(along / 0.6, 3.0))));
+			c = mix(LOOK_IN(mortar) * 0.7, c, smoothstep(0.47, 0.49, 0.5 - joint + 0.47));
 			float brick = along / 0.12;
 			float gap = min(fract(brick), 1.0 - fract(brick));
-			vec3 b = mix(brick_main * 0.72, brick_old * 0.92, town_hash(vec2(floor(brick), 11.0)));
-			b = mix(mortar * 0.62, b, smoothstep(0.05, 0.14, gap));
+			vec3 b = mix(LOOK_IN(brick_main) * 0.72, LOOK_IN(brick_old) * 0.92, town_hash(vec2(floor(brick), 11.0)));
+			b = mix(LOOK_IN(mortar) * 0.43, b, smoothstep(0.05, 0.14, gap));
 			c = mix(c, b, smoothstep(kerb * 0.26, kerb * 0.34, near_d));
 			// The kerb's outer edge a touch darker (it stands up from the grass).
 			c *= mix(1.0, 0.82, smoothstep(kerb * 0.75, kerb, near_d));
@@ -213,7 +213,7 @@ vec4 hearth_paint(vec2 p, vec4 bare, float blade, out float height, out float we
 		for (int k = 0; k < 4; k++) {
 			if (p.y > stripe_z[k] && p.y < stripe_z[k] + stripe_width) {
 				float worn = 0.75 + 0.25 * step(0.25, town_noise(p * 5.0));
-				out_c = vec4(mix(out_c.rgb, paint_white, worn), 1.0);
+				out_c = vec4(mix(out_c.rgb, LOOK_IN(paint_white), worn), 1.0);
 				height = 0.15;
 			}
 		}
@@ -225,7 +225,7 @@ vec4 hearth_paint(vec2 p, vec4 bare, float blade, out float height, out float we
 			vec2 local = p - drains[k].xy;
 			float slot = step(0.5, fract(local.x / 0.06));
 			float rim = step(-0.03, d);
-			out_c = vec4(mix(grate_iron * (0.6 + 0.6 * slot), grate_iron * 1.6, rim), 1.0);
+			out_c = vec4(mix(LOOK_IN(grate_iron) * (0.6 + 0.6 * slot), LOOK_IN(grate_iron) * 1.6, rim), 1.0);
 			height = 0.3 * slot;
 		}
 	}
@@ -235,7 +235,7 @@ vec4 hearth_paint(vec2 p, vec4 bare, float blade, out float height, out float we
 		float d = length(e) + 0.25 * (town_noise(p * 4.0 + float(k)) - 0.5);
 		float w = 1.0 - smoothstep(0.85, 1.0, d);
 		if (w > 0.0 && out_c.a > 0.5) {
-			out_c.rgb = mix(out_c.rgb, mix(out_c.rgb * 0.7, puddle_tint * 1.5, 0.55), w);
+			out_c.rgb = mix(out_c.rgb, mix(out_c.rgb * 0.7, LOOK_IN(puddle_tint) * 1.5, 0.55), w);
 			wet = max(wet, w);
 			height *= 1.0 - w;
 		}
@@ -264,7 +264,7 @@ vec3 hearth_lawn(vec2 p, vec3 c) {
 	// Bare earth where people cut the corner.
 	vec2 e = (p - worn_patch.xy) / max(worn_patch.zw, vec2(0.01));
 	float wear = 1.0 - smoothstep(0.5, 1.0, length(e) + 0.3 * (town_noise(p * 3.0) - 0.5));
-	c = mix(c, earth * (0.9 + 0.2 * town_noise(p * 6.0)), wear * 0.85);
+	c = mix(c, LOOK_IN(earth) * (0.9 + 0.2 * town_noise(p * 6.0)), wear * 0.85);
 	// Petals lying round the blossom trees, thinning out to their reach.
 	for (int k = 0; k < petal_count; k++) {
 		float d = length(p - petal_trees[k].xy) / petal_trees[k].z;

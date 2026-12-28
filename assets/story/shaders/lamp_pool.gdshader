@@ -31,11 +31,12 @@ void fragment() {
 	float r = length(UV * 2.0 - 1.0);
 	float edge = clamp(1.0 - r, 0.0, 1.0);
 	// A bright core and a long soft skirt: one even slope looks like an airbrushed disc.
-	float pool = 0.62 * edge * edge * (3.0 - 2.0 * edge) + 0.38 * pow(edge, 4.0);
-	float glow = pow(edge, 2.6) * halo_share;
+	float pool = 0.72 * edge * edge * (3.0 - 2.0 * edge) + 0.28 * pow(edge, 4.0);
+	float glow = edge * edge * halo_share;
 	// The falloff is painted as the eye sees it (sRGB) on every renderer, so the rim deepens in colour as light thins
 	// out: added up in linear light the pool is a pale flat disc, a fog on the ground.
 	vec3 c = mix(tint, vec3(1.0, 0.86, 0.62), 0.22) * mix(pool, glow, step(0.5, halo)) * strength;
-	ALBEDO = OUTPUT_IS_SRGB ? c : look_to_linear(c);
+	// Compatibility adds light in sRGB, where even the skirt would wash out the ground.
+	ALBEDO = LOOK_OUT(look_to_linear(c)) * (OUTPUT_IS_SRGB ? 0.43 : 1.0);
 	ALPHA = 1.0;
 }

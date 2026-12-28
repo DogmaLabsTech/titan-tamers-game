@@ -6,6 +6,7 @@ shader_type spatial;
 // A left shoe is the right one mirrored (GroundMarks flips its square). No shadows, no textures.
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 
 uniform vec3 dirt_print : source_color = vec3(0.36, 0.25, 0.15);
@@ -48,10 +49,10 @@ void fragment() {
 		float tread = 0.7 + 0.3 * step(0.5, fract(p.y * 6.0 + step(0.0, p.x) * 0.5));
 		shape = band * ends * tread;
 	}
-	vec3 colour = mix(dirt_print, grass_print, step(0.25, mark.b) * (1.0 - step(0.75, mark.b)));
-	colour = mix(colour, mud_print, step(0.75, mark.b));
-	ALBEDO = colour * town_cloud_shade(world_xz, TIME);
-	ALPHA = shape * mark.g * 0.6;
+	vec3 colour = mix(LOOK_IN(dirt_print), LOOK_IN(grass_print), step(0.25, mark.b) * (1.0 - step(0.75, mark.b)));
+	colour = mix(colour, LOOK_IN(mud_print), step(0.75, mark.b));
+	ALBEDO = LOOK_OUT(colour * town_cloud_shade(world_xz, TIME));
+	ALPHA = shape * mark.g * 0.78;
 	ROUGHNESS = mix(0.95, 0.45, step(0.75, mark.b));
 	SPECULAR = 0.2;
 }

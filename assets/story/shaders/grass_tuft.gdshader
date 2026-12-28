@@ -42,7 +42,7 @@ void vertex() {
 	// (cheaper than a full inverse per vertex).
 	mat3 turn_scale = mat3(MODEL_MATRIX);
 	VERTEX += transpose(turn_scale) / dot(turn_scale[0], turn_scale[0]) * (vec3(push.x, -pressed * 0.45, push.y) * bend * height * height);
-	tint = mix(COLOR.rgb, COLOR.rgb * INSTANCE_CUSTOM.rgb, UV.x) * (1.0 + 0.22 * gust * height);
+	tint = mix(COLOR.rgb, COLOR.rgb * INSTANCE_CUSTOM.rgb, UV.x) * (1.0 + vec3(0.4, 0.26, 0.12) * gust * height);
 }
 
 void fragment() {

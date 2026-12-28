@@ -4,6 +4,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 // stars winking in them, inside the arch's own shape. Every motion makes whole turns an hour, so TIME's hourly
 // restart never shows.
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 uniform float open : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 deep : source_color = vec3(0.16, 0.2, 0.75);
 uniform vec3 bright : source_color = vec3(0.45, 0.85, 1.0);
@@ -36,9 +37,10 @@ void fragment() {
 	float angle = atan(middle.y, middle.x);
 	float arms = 0.5 + 0.5 * sin(angle * 3.0 + far * 4.2 - TURN * 540.0 * TIME / 3600.0);
 	float fine = 0.5 + 0.5 * sin(angle * 5.0 - far * 6.0 - TURN * 830.0 * TIME / 3600.0);
-	vec3 c = mix(deep, rose, fine * 0.55) * (0.55 + 0.7 * arms);
-	c += bright * exp(-far * 1.9) * 1.25;
-	c += bright * smoothstep(half_width * 0.55, half_width, max(abs(at.x), round_top)) * 0.55;
+	vec3 c = mix(LOOK_IN(deep), LOOK_IN(rose), fine * fine * 0.68) * (0.2 + 1.18 * arms * arms);
+	c += LOOK_IN(bright) * exp(-far * 2.6) * 1.65;
+	c += LOOK_IN(bright) * smoothstep(half_width * 0.55, half_width, max(abs(at.x), round_top)) * 0.36;
 	c += vec3(1.0) * spark(at * 3.2 + vec2(0.0, 3.0), TIME) * 1.3;
-	ALBEDO = c * inside * open;
+	// Compatibility adds the light in sRGB. Keep the stars clear of the glow.
+	ALBEDO = LOOK_OUT(c * inside * open) * (OUTPUT_IS_SRGB ? 0.64 : 1.0);
 }

@@ -4,6 +4,7 @@ shader_type spatial;
 // (cobble_path.gdshaderinc: worn stones with a broken, mossy edge and rounded tops, shaded without
 // extra triangles), with cloud shadows drifting over it all.
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/grass_paint.gdshaderinc"
 #include "res://assets/story/shaders/earth_paint.gdshaderinc"
@@ -27,8 +28,8 @@ void fragment() {
 	// pixels to run it too (not inside a branch, not after a discard).
 	float blade;
 	vec4 bare = earth_at(p);
-	vec3 grass = town_grass(p, grass_dark, grass_light, grass_dry, blade);
-	grass *= 1.0 + 0.14 * town_grass_gust(p, TIME) * blade;
+	vec3 grass = town_grass(p, LOOK_IN(grass_dark), LOOK_IN(grass_light), LOOK_IN(grass_dry), blade);
+	grass *= 1.0 + GRASS_GUST_TINT * town_grass_gust(p, TIME) * blade;
 	if (hearth_ground && hearth_hole(p)) {
 		discard;
 	}
@@ -47,16 +48,9 @@ void fragment() {
 		}
 		c = mix(grass, stone.rgb, stone.a);
 	}
-	// The stones' rounded tops: the slope of `height` across the screen, turned into a slope on the
-	// ground, tips the normal (derivatives taken outside any branch).
-	vec2 sx = dFdx(p);
-	vec2 sy = dFdy(p);
-	vec2 dh = vec2(dFdx(height), dFdy(height)) * stone_bump;
-	float det = sx.x * sy.y - sx.y * sy.x;
-	vec2 slope = abs(det) > 1e-8 ? vec2(dh.x * sy.y - dh.y * sx.y, dh.y * sx.x - dh.x * sy.x) / det : vec2(0.0);
-	vec3 up = normalize(vec3(-slope.x, 1.0, -slope.y));
+	vec3 up = paving_normal(p, height);
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
-	ALBEDO = c * town_cloud_shade(p, TIME);
+	ALBEDO = LOOK_OUT(c * town_cloud_shade(p, TIME));
 	float stony = step(0.001, height);
 	ROUGHNESS = mix(mix(0.95, 0.85, stony), 0.15, wet);
 	SPECULAR = mix(mix(0.2, 0.3, stony), 0.6, wet);

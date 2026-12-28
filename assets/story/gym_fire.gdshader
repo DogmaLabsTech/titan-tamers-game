@@ -4,6 +4,7 @@ shader_type spatial;
 // higher up, each fire in its own time (from where it stands).
 render_mode unshaded, shadows_disabled;
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 uniform vec3 heart : source_color = vec3(1.0, 0.95, 0.7);
 uniform vec3 flame : source_color = vec3(1.0, 0.65, 0.2);
 uniform vec3 edge : source_color = vec3(0.95, 0.4, 0.12);
@@ -26,6 +27,6 @@ void fragment() {
 	// How deep one looks through the flame: most in its middle, none at its rim.
 	float deep = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	float heat = deep * 0.8 + (1.0 - up) * 0.5 - 0.35;
-	vec3 colour = mix(edge, flame, smoothstep(0.08, 0.3, heat));
-	ALBEDO = mix(colour, heart, smoothstep(0.5, 0.72, heat));
+	vec3 colour = mix(LOOK_IN(edge), LOOK_IN(flame), smoothstep(0.15, 0.38, heat));
+	ALBEDO = LOOK_OUT(mix(colour, LOOK_IN(heart) * 1.36, smoothstep(0.5, 0.74, heat)));
 }

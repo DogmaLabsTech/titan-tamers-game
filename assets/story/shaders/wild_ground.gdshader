@@ -7,6 +7,7 @@ shader_type spatial;
 // from the river's middle line and the water's height there (UV2, from WildGround), so a pixel
 // costs no loop over the river's line.
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/grass_paint.gdshaderinc"
 #include "res://assets/story/shaders/earth_paint.gdshaderinc"
@@ -82,12 +83,12 @@ void fragment() {
 	vec4 bare = earth_at(p);
 	// How the shore's and the banks' edges wander (0 to 1).
 	float wander = grass_noise(p + 5.0, 1.3);
-	vec3 c = town_grass(p, grass_dark, grass_light, grass_dry, blade);
-	c *= 1.0 + 0.14 * town_grass_gust(p, TIME) * blade;
+	vec3 c = town_grass(p, LOOK_IN(grass_dark), LOOK_IN(grass_light), LOOK_IN(grass_dry), blade);
+	c *= 1.0 + GRASS_GUST_TINT * town_grass_gust(p, TIME) * blade;
 	// How far the grass hangs over an edge here (metres): a tip reaches out, a gap falls back.
 	float hang = (blade - 0.5) * 0.34;
 	for (int i = 0; i < tall_grass_count; i++) {
-		c = mix(c, grass_deep * (0.7 + 0.6 * blade), smoothstep(-0.2, 0.6, tall_grass_inside(p, tall_grass[i])) * 0.8);
+		c = mix(c, LOOK_IN(grass_deep) * (0.7 + 0.6 * blade), smoothstep(-0.2, 0.6, tall_grass_inside(p, tall_grass[i])) * 0.8);
 	}
 	// The path: painted earth (earth_paint.gdshaderinc), its edge broken up at two sizes where grass hangs over it
 	// in tufts, worn ruts, and more stones towards the sides, where feet have pushed them. Its edge is worked out
@@ -102,8 +103,8 @@ void fragment() {
 		// No path down the river's banks (the bridge carries it over).
 		on_path *= smoothstep(river_outer - 0.6, river_outer, river.x);
 		float ruts = (1.0 - smoothstep(0.0, 0.25, abs(d - path_half_width * 0.45))) * 0.25;
-		vec3 earth = earth_colour(bare, dirt_dark, dirt, pebble, mix(0.45, 1.0, smoothstep(path_half_width * 0.3, path_half_width * 0.8, d)));
-		earth *= (1.0 - 0.4 * rim * rim) * (1.0 - ruts * 0.4);
+		vec3 earth = earth_colour(bare, LOOK_IN(dirt_dark), LOOK_IN(dirt), LOOK_IN(pebble), mix(0.45, 1.0, smoothstep(path_half_width * 0.3, path_half_width * 0.8, d)));
+		earth *= path_shade(d / path_half_width) * (1.0 - 0.4 * rim * rim) * (1.0 - ruts * 0.4);
 		c = mix(c, earth, on_path);
 	}
 	// The pond's shore: wet mud near the water, under the water too.
@@ -111,7 +112,7 @@ void fragment() {
 	float shore_edge = from_pond - shore_radius - 0.45 - wander * 0.4 + hang;
 	float shore = 1.0 - smoothstep(-0.12, 0.12, shore_edge);
 	float dry = smoothstep(0.0, 0.7, from_pond - shore_radius);
-	vec3 shore_c = earth_colour(bare, mud * 0.7, mix(mud, bank_earth, dry), pebble * mix(0.6, 0.95, dry), 1.0);
+	vec3 shore_c = earth_colour(bare, LOOK_IN(mud) * 0.7, mix(LOOK_IN(mud), LOOK_IN(bank_earth), dry), LOOK_IN(pebble) * mix(0.6, 0.95, dry), 1.0);
 	shore_c *= 1.0 - 0.3 * smoothstep(-0.4, 0.0, shore_edge);
 	c = mix(c, shore_c, shore);
 	c *= mix(0.6, 1.0, smoothstep(water_level - 0.4, water_level, world_pos.y));
@@ -121,7 +122,7 @@ void fragment() {
 		float ragged = (wander - 0.5) * 0.7 + hang;
 		float bank = 1.0 - smoothstep(river_outer - 0.3, river_outer + 0.05, river.x + ragged);
 		float up_bank = smoothstep(river_half, river_half + 0.8, river.x + ragged * 0.5);
-		vec3 bank_c = earth_colour(bare, mud * 0.8, mix(mud, bank_earth, up_bank), pebble * mix(0.6, 0.95, up_bank), 1.0);
+		vec3 bank_c = earth_colour(bare, LOOK_IN(mud) * 0.8, mix(LOOK_IN(mud), LOOK_IN(bank_earth), up_bank), LOOK_IN(pebble) * mix(0.6, 0.95, up_bank), 1.0);
 		c = mix(c, bank_c, bank);
 		// Only on the bank itself: further out UV2 still carries the water's height, and low grass
 		// there would darken in patches with no bank under it.
@@ -131,12 +132,12 @@ void fragment() {
 	float in_forest = max(smoothstep(forest_side + 0.6, forest_side + 4.0, abs(p.x)), 1.0 - smoothstep(forest_north - 8.0, forest_north - 4.0, p.y));
 	float deep = max(smoothstep(forest_side + 3.0, forest_side + 12.0, abs(p.x)), 1.0 - smoothstep(forest_north - 18.0, forest_north - 8.0, p.y));
 	if (in_forest > 0.0) {
-		c = mix(c, forest_floor * (0.55 + 0.6 * blade + 0.3 * town_noise(p * 0.8)), in_forest * 0.85);
+		c = mix(c, LOOK_IN(forest_floor) * (0.55 + 0.6 * blade + 0.3 * town_noise(p * 0.8)), in_forest * 0.85);
 		c *= mix(1.0, forest_dark, deep);
 	}
 	// Steep ground (only the climb behind the cliff rocks) is bare rock.
-	c = mix(c, rock, 1.0 - smoothstep(0.55, 0.75, world_normal.y));
-	ALBEDO = c * town_cloud_shade(p, TIME);
+	c = mix(c, LOOK_IN(rock), 1.0 - smoothstep(0.55, 0.75, world_normal.y));
+	ALBEDO = LOOK_OUT(c * town_cloud_shade(p, TIME));
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;
 }

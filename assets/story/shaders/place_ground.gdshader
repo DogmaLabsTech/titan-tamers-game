@@ -8,6 +8,7 @@ shader_type spatial;
 // of its own colour can line every path. The stones' tops and the mortar are shaded without extra
 // triangles, as the cobbles. A place without the "ground" key keeps grass_ground.gdshader.
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/grass_paint.gdshaderinc"
 #include "res://assets/story/shaders/earth_paint.gdshaderinc"
@@ -70,12 +71,15 @@ vec3 pieces(vec2 q, vec2 size, float stagger, out float height) {
 	vec2 cell = vec2(floor((q.x + stagger * row * size.x) / size.x), row);
 	vec2 f = vec2(fract((q.x + stagger * row * size.x) / size.x), fract(q.y / size.y));
 	vec2 edge = min(f, 1.0 - f) * size;
-	float gap = 0.012 + 0.008 * town_hash(cell + 4.1);
+	float gap = (path_kind == 1 ? 0.005 : 0.012) + 0.008 * town_hash(cell + 4.1);
 	float top = smoothstep(gap, gap + 0.012, min(edge.x, edge.y));
-	vec3 c = mix(stone_a, stone_b, town_hash(cell + 1.3));
+	vec3 c = mix(LOOK_IN(stone_a), LOOK_IN(stone_b), town_hash(cell + 1.3));
 	c *= 0.9 + 0.16 * town_noise(q * 5.0 + cell);
 	height = top;
-	return mix(gap_color, c, top);
+	// A shaded bevel under the lip. Recess the pale joints of the small bricks.
+	float bevel = smoothstep(gap, gap + min(0.085, size.y * 0.29), min(edge.x, edge.y));
+	c *= mix(vec3(0.62, 0.69, 0.78), vec3(1.1, 1.06, 1.0), bevel);
+	return mix(LOOK_IN(gap_color) * (path_kind == 1 ? 0.51 : 1.0), c, top);
 }
 
 // The path's own material at `p` (inside it): colour, and the top's height in `height`.
@@ -98,16 +102,16 @@ vec3 paint_path(vec2 p, vec4 bare, out float height) {
 	}
 	if (path_kind == 4) {
 		height = smoothstep(0.12, 0.4, bare.b) * 0.4;
-		return earth_colour(bare, stone_a, stone_b, gap_color * 1.3, 0.9);
+		return earth_colour(bare, LOOK_IN(stone_a), LOOK_IN(stone_b), LOOK_IN(gap_color) * 1.3, 0.9);
 	}
 	if (path_kind == 5) {
-		vec3 c = mix(stone_a, stone_b, town_noise(p * 0.6)) * (0.92 + 0.12 * town_hash(floor(p * 40.0)));
+		vec3 c = mix(LOOK_IN(stone_a), LOOK_IN(stone_b), town_noise(p * 0.6)) * (0.92 + 0.12 * town_hash(floor(p * 40.0)));
 		if (lines) {
 			float middle = abs(q.y);
 			float dash = step(0.5, fract(q.x / 3.0));
 			float centre = (1.0 - smoothstep(0.05, 0.07, middle)) * dash;
 			float side = 1.0 - smoothstep(0.04, 0.06, abs(abs(q.y) - (half_across - 0.25)));
-			c = mix(c, line_color, max(centre, side) * (0.85 + 0.15 * town_noise(p * 9.0)));
+			c = mix(c, LOOK_IN(line_color), max(centre, side) * (0.85 + 0.15 * town_noise(p * 9.0)));
 		}
 		return c;
 	}
@@ -122,12 +126,12 @@ void fragment() {
 	float height = 0.0;
 	float blade;
 	vec4 bare = earth_at(p);
-	vec3 grass = town_grass(p, grass_dark, grass_light, grass_dry, blade);
-	grass *= 1.0 + 0.14 * town_grass_gust(p, TIME) * blade;
+	vec3 grass = town_grass(p, LOOK_IN(grass_dark), LOOK_IN(grass_light), LOOK_IN(grass_dry), blade);
+	grass *= 1.0 + GRASS_GUST_TINT * town_grass_gust(p, TIME) * blade;
 	if (second_share > 0.0) {
 		// The grass thins out into the second ground blade by blade, not along a soft smear.
 		float patch = town_soft_noise(p / max(second_size, 0.1) + 31.0) - (blade - 0.5) * 0.22;
-		vec3 second = earth_colour(bare, ground_second * 0.78, ground_second * 1.12, mix(ground_second, vec3(0.6), 0.35) * 1.15, 0.8);
+		vec3 second = earth_colour(bare, LOOK_IN(ground_second) * 0.78, LOOK_IN(ground_second) * 1.12, mix(LOOK_IN(ground_second), vec3(0.6), 0.35) * 1.15, 0.8);
 		grass = mix(grass, second, smoothstep(1.0 - second_share, 1.0 - second_share + 0.12, patch));
 	}
 	vec3 c = grass;
@@ -150,18 +154,14 @@ void fragment() {
 	if (kerb_width > 0.0) {
 		float d = path_inside(p);
 		float kerb = (1.0 - smoothstep(0.0, 0.02, d)) * smoothstep(-kerb_width - 0.02, -kerb_width, d);
-		vec3 stone = kerb_color * (0.9 + 0.12 * town_hash(floor(p * 2.0)));
+		vec3 stone = LOOK_IN(kerb_color) * (0.9 + 0.12 * town_hash(floor(p * 2.0)));
+		stone *= mix(0.68, 1.08, smoothstep(0.0, 0.08, -d));
 		c = mix(c, stone, kerb);
 		height = mix(height, 0.9, kerb);
 	}
-	vec2 sx = dFdx(p);
-	vec2 sy = dFdy(p);
-	vec2 dh = vec2(dFdx(height), dFdy(height)) * stone_bump;
-	float det = sx.x * sy.y - sx.y * sy.x;
-	vec2 slope = abs(det) > 1e-8 ? vec2(dh.x * sy.y - dh.y * sx.y, dh.y * sx.x - dh.x * sy.x) / det : vec2(0.0);
-	vec3 up = normalize(vec3(-slope.x, 1.0, -slope.y));
+	vec3 up = paving_normal(p, height);
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
-	ALBEDO = c * town_cloud_shade(p, TIME);
+	ALBEDO = LOOK_OUT(c * town_cloud_shade(p, TIME));
 	float stony = step(0.001, height);
 	ROUGHNESS = mix(0.95, 0.85, stony);
 	SPECULAR = mix(0.2, 0.3, stony);

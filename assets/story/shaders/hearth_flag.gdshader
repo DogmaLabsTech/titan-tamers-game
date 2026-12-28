@@ -4,6 +4,7 @@ shader_type spatial;
 // along the cloth (the wave runs out along it), UV.y the flag's own beat, so neighbours differ.
 render_mode cull_disabled, shadows_disabled;
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 
 uniform float wave = 0.16;
@@ -22,7 +23,7 @@ void vertex() {
 void fragment() {
 	// Lit as if it faced up, from both sides.
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 0.8, 0.6, 0.0)).xyz);
-	ALBEDO = cloth;
+	ALBEDO = LOOK_OUT(cloth);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
 }

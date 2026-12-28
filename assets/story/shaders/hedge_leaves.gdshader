@@ -6,6 +6,7 @@ shader_type spatial;
 // round clusters, each lit like a little dome, deeper in the gaps between them and towards the
 // ground, with the same drifting cloud shade as the grass.
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/leaf_paint.gdshaderinc"
 
@@ -70,11 +71,11 @@ void fragment() {
 	bool on_side = !on_top && n.x > n.z;
 	vec2 p = on_top ? vec2(world_pos.x, -world_pos.z) : (on_side ? world_pos.zy : world_pos.xy);
 	vec4 leaf = leaves_at(p);
-	vec3 c = leaf_colour(leaf, leaf_dark, mix(leaf_dark, leaf_light, 0.8), mix(leaf_light, leaf_sun, 0.45 + 0.55 * clump));
+	vec3 c = leaf_colour(leaf, LOOK_IN(leaf_dark), mix(LOOK_IN(leaf_dark), LOOK_IN(leaf_light), 0.8), mix(LOOK_IN(leaf_light), LOOK_IN(leaf_sun), 0.45 + 0.55 * clump));
 	// Deep towards the ground, where little light gets in; the top catches the sky.
 	float up = clamp(world_pos.y / size.y, 0.0, 1.0);
-	c *= mix(0.42, 1.0, smoothstep(0.0, 0.75, up));
-	ALBEDO = c * town_cloud_shade(world_pos.xz, TIME);
+	c *= mix(0.38, 1.0, smoothstep(0.0, 0.9, up));
+	ALBEDO = LOOK_OUT(c * town_cloud_shade(world_pos.xz, TIME));
 	// Each cluster bulges: its normal leans the way its leaves face, so the sun lights one side of it.
 	vec3 across_u = on_side ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 	vec3 across_v = on_top ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 1.0, 0.0);
@@ -83,5 +84,5 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_n, 0.0)).xyz);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.15;
-	BACKLIGHT = c * 0.2;
+	BACKLIGHT = LOOK_OUT(c * 0.2);
 }

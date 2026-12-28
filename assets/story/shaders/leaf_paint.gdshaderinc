@@ -15,7 +15,7 @@ vec4 leaves_at(vec2 p) {
 
 // A leaf's colour from how light it is: `deep` in the gaps, `mid` on most leaves, `sun` on the lit ones.
 vec3 leaf_colour(vec4 leaf, vec3 deep, vec3 mid, vec3 sun) {
-	vec3 c = mix(deep * vec3(0.62, 0.72, 0.8), mid, smoothstep(0.12, 0.6, leaf.x));
-	c = mix(c, sun, smoothstep(0.58, 0.95, leaf.x + (leaf.y - 0.5) * 0.16) * 0.8);
+	vec3 c = mix(deep * vec3(0.5, 0.68, 1.08), mid, smoothstep(0.12, 0.6, leaf.x));
+	c = mix(c, sun, smoothstep(0.54, 0.91, leaf.x + (leaf.y - 0.5) * 0.16) * 0.88);
 	return c * (1.0 + (leaf.y - 0.5) * vec3(0.24, 0.08, -0.08));
 }

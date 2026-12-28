@@ -32,7 +32,8 @@ void vertex() {
 	// A gust's crest silvers the tips; between, the field lies in slow swathes of deeper and lighter green.
 	float swathe = 0.5 + 0.5 * sin(world_root.x * 0.9 + 1.2 * sin(world_root.z * 0.7)) * cos(world_root.z * 0.8 + 0.6);
 	tint = COLOR.rgb * INSTANCE_CUSTOM.rgb * mix(vec3(0.8, 0.88, 0.86), vec3(1.12, 1.06, 1.0), swathe);
-	tint *= 1.0 + 0.28 * gust * height;
+	tint *= mix(vec3(0.4, 0.64, 1.04), vec3(1.02, 1.04, 1.0), height * height);
+	tint *= 1.0 + vec3(0.46, 0.32, 0.12) * gust * height;
 }
 
 void fragment() {
