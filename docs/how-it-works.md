@@ -445,7 +445,11 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   Stills of the trade and fight views: `tests/multiplayer/capture_deal.gd` (usage at its top).
 - Rip a Pack opens packs of 5 titan cards for 20 coins each (swipe, drag or hold A to rip; the coins are paid and
   the cards saved in one write the moment the pack opens, `PackOpening.buy`). With too few coins the pack stays
-  shut and Benny says how to earn some; a save that cannot be written opens nothing and takes nothing. Screenshots of each moment (ripping, build-up, reveal): `tests/pack/capture_pack.gd` (usage at its top).
+  shut and Benny says how to earn some; a save that cannot be written opens nothing and takes nothing. Beside the
+  sealed pack the player picks 1, 3 or 5 packs (`PackScreen.COUNTS`; touch, mouse, or d-pad right and A; a choice the
+  coins do not cover is greyed out): one rip pays for them all and saves every card in the same single write, the
+  pile holds every card rarest last, "Show them all" jumps to the end, and the end row shows the best five
+  (`tests/pack/test_pack_many.gd`). Screenshots of each moment (ripping, build-up, reveal): `tests/pack/capture_pack.gd` (usage at its top).
   The card binder (`scripts/pack/card_binder.gd`, worked out by `binder_book.gd`) shows the cards you own, ten to a
   page in Titan-dex order (every titan that can come from a pack, plus any other titan you have a card of): the most
   special version you have, "x2" and up for doubles, a dark shape for a missing one, "x of y collected", and a card

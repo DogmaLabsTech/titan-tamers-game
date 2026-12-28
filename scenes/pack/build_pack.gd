@@ -45,6 +45,8 @@ func _initialize() -> void:
 	screen.add_child(_hint())
 	screen.add_child(_done_box())
 	screen.add_child(_peek_button())
+	screen.add_child(_skip_button())
+	screen.add_child(_count_box())
 	screen.add_child(_sides())
 	var back: Button = ScreenKit.back_button()
 	back.focus_neighbor_bottom = NodePath("../TapArea")
@@ -256,6 +258,54 @@ func _peek_button() -> Button:
 	return b
 
 
+## "Show them all", right of "Check the sides": only on a pile of several packs.
+func _skip_button() -> Button:
+	var b: Button = _button("SkipButton", "Show them all")
+	b.anchor_left = 0.5
+	b.anchor_right = 0.5
+	b.anchor_top = 1.0
+	b.anchor_bottom = 1.0
+	b.offset_left = 220.0
+	b.offset_right = 580.0
+	b.offset_top = -132.0
+	b.offset_bottom = -12.0
+	b.visible = false
+	b.focus_neighbor_top = NodePath("../TapArea")
+	b.focus_neighbor_left = NodePath("../PeekButton")
+	b.focus_neighbor_right = NodePath(".")
+	b.focus_neighbor_bottom = NodePath(".")
+	return b
+
+
+## How many packs one rip opens: a choice for each of PackScreen.COUNTS, right of the pack.
+func _count_box() -> Control:
+	var box := VBoxContainer.new()
+	box.name = "CountBox"
+	box.add_theme_constant_override("separation", 16)
+	box.anchor_left = 0.5
+	box.anchor_right = 0.5
+	box.anchor_top = 0.53
+	box.anchor_bottom = 0.53
+	box.offset_left = 250.0
+	box.offset_right = 490.0
+	box.offset_top = -200.0
+	box.offset_bottom = 200.0
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	var counts: Array[int] = PackScreen.COUNTS
+	for i: int in counts.size():
+		var n: int = counts[i]
+		var b: Button = _button("Count%d" % n, PackScreen.COUNT_TEXT_ONE if n == 1 else PackScreen.COUNT_TEXT % n)
+		b.custom_minimum_size.x = 240.0
+		b.toggle_mode = true
+		b.button_pressed = n == 1
+		b.focus_neighbor_left = NodePath("../../TapArea")
+		b.focus_neighbor_right = NodePath(".")
+		b.focus_neighbor_top = NodePath("../Count%d" % counts[i - 1]) if i > 0 else NodePath("../../" + ScreenKit.BACK_BUTTON_NAME)
+		b.focus_neighbor_bottom = NodePath("../Count%d" % counts[i + 1]) if i + 1 < counts.size() else NodePath(".")
+		box.add_child(b)
+	return box
+
+
 func _sides() -> Control:
 	var sides := Control.new()
 	sides.set_script(load("res://scripts/pack/pile_sides.gd"))
@@ -336,6 +386,8 @@ func _done_box() -> Control:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	var heading: Label = _label("Heading", "HeadingLabel", 0.0, 0.0)
 	heading.text = "You got 5 titans!"
+	# The screen writes the count in; after several packs a second line says the row is the best five.
+	heading.autowrap_mode = TextServer.AUTOWRAP_OFF
 	box.add_child(heading)
 	var buttons := HBoxContainer.new()
 	buttons.name = "Buttons"
