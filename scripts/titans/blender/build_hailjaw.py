@@ -17,10 +17,10 @@ SIZE = 0.80  # Voltjaw's flesh on Frostfang's bones
 FRONT_ENDS, BACK_STARTS = 0.12, 0.02  # y: the wolf's body reaches in under the armour
 
 
-NIGHT = [(0.0, (0.03, 0.04, 0.17)), (0.35, (0.08, 0.13, 0.42)), (0.65, (0.16, 0.28, 0.70)), (1.0, (0.36, 0.55, 0.95))]
-VOLT = [(0.0, (0.30, 0.22, 0.0)), (0.4, (0.68, 0.54, 0.0)), (0.75, (0.88, 0.76, 0.0)), (1.0, (1.0, 0.94, 0.25))]
+NIGHT = [(0.0, (0.02, 0.025, 0.12)), (0.35, (0.035, 0.07, 0.30)), (0.65, (0.055, 0.18, 0.55)), (1.0, (0.13, 0.37, 0.83))]
+VOLT = [(0.0, (0.32, 0.20, 0.0)), (0.4, (0.79, 0.53, 0.0)), (0.75, (0.96, 0.76, 0.01)), (1.0, (1.0, 0.93, 0.19))]
 FROST = [(0.0, (0.20, 0.45, 0.72)), (0.4, (0.50, 0.80, 0.95)), (0.8, (0.84, 0.97, 1.0)), (1.0, (1.0, 1.0, 1.0))]
-YELLOW, HEART = np.array((0.94, 0.80, 0.0)), np.array((1.0, 0.98, 0.72))
+YELLOW, HEART = np.array((1.0, 0.73, 0.01)), np.array((1.0, 0.93, 0.35))
 
 
 def coat(colour: np.ndarray, orange: list) -> np.ndarray:
@@ -54,10 +54,17 @@ def front(paint: f.Paint) -> None:
     ear = f.hue(was, "white")[0] * f.step(0.985, 1.02, p[..., 2])[..., None] * (p[..., 1] > -0.50)[..., None]
     charged = np.clip(ruff + ear, 0, 1)
     paint.colour[:] = paint.colour * (1 - charged) + f.ramp(np.clip(f.light(was) * 1.05, 0, 1), VOLT) * charged
-    # A bolt down its brow, and one on each flank behind the shoulder.
+    # Keep a dark socket between the white brow and the light in the eye.
+    x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2]
+    socket = np.hypot((x - 0.108) / 0.094, (z - 0.89 - 0.46 * (x - 0.108)) / 0.065)
+    shade = f.step(1.35, 0.65, socket) * f.step(-0.50, -0.60, y)
+    paint.colour[:] *= 1 - 0.55 * shade[..., None] * f.hue(was, "blue")[0]
+    # The bolt on the brow repeats on the outside of each leg between the two blocks of ice.
     top = n[..., 2] - n[..., 1] > 0.5
-    brow = f.bolt(p[..., 0] / 0.075, (p[..., 1] + 0.545) / 0.115 , 0.22) * 0.075
-    mark(paint, np.where(top & (p[..., 2] > 0.86) & (np.abs(p[..., 0]) < 0.08), brow, -1.0), 0.016)
+    brow = f.bolt(p[..., 0] / 0.075, (y + 0.545) / 0.115, 0.22) * 0.075
+    shin = f.bolt((y + 0.10) / 0.101, (z - 0.408) / 0.085, 0.19) * 0.101
+    mark(paint, np.maximum(np.where(top & (z > 0.86) & (x < 0.08), brow, -1.0),
+                           np.where(x > 0.32, shin, -1.0)), 0.016)
 
 
 def main() -> None:
@@ -96,13 +103,17 @@ def main() -> None:
 
 def charged_eye(p: np.ndarray, n: np.ndarray, c: np.ndarray) -> np.ndarray:
     cold = np.clip((c[:, 2] - c[:, 0]) * 2.5, 0, 1)[:, None]
-    return c * (1 - cold) + f.ramp(np.clip(f.light(c) * 1.05, 0, 1), VOLT) * cold
+    amber = f.ramp(f.light(c), [(0.19, (0.36, 0.15, 0.01)), (0.52, (1.0, 0.79, 0.01)), (0.77, (1.0, 0.96, 0.33))])
+    return c * (1 - cold) + amber * cold
 
 
 def charged_ice(p: np.ndarray, n: np.ndarray, c: np.ndarray) -> np.ndarray:
-    """Lightning caught in the ice: its bright edges shine yellow."""
-    edge = f.step(0.80, 0.90, f.light(c))[:, None]
-    return c * (1 - edge) + YELLOW * edge
+    """Deep teal at the foot of each plate. The inset rims stay pale, as do the claw tips."""
+    ice = f.ramp(f.light(c), [(0.10, (0.01, 0.18, 0.40)), (0.38, (0.015, 0.43, 0.67)),
+                              (0.53, (0.025, 0.59, 0.76)), (0.73, (0.44, 0.89, 0.98))])
+    z = p[:, 2]
+    high = np.where(z > 0.43, f.step(0.46, 0.83, z), f.step(0.13, 0.30, z))
+    return ice * (0.82 + 0.18 * high[:, None] + 0.13 * (z < 0.11)[:, None])
 
 
 main()
