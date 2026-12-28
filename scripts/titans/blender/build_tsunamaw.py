@@ -3,7 +3,7 @@
 Run from the repo root:
   blender -b --factory-startup --python-exit-code 1 -P scripts/titans/blender/build_tsunamaw.py -- \
       --out assets/titans/tsunamaw.glb --blend-dir <scratch folder>
-The shared steps are in titan_kit.py, the water parts in water_kit.py; the recipe is docs/titan-bar.md.
+The shared steps are in titan_kit.py, the jaw surface check in water_kit.py. See docs/titan-bar.md.
 
 From the card: a huge whale monster rising out of a breaking wave, teal blue on top with dark
 spots, a green lower jaw, throat and belly, a giant mouth open wide (a dark red inside, a pink
@@ -16,7 +16,7 @@ the ground. About 2.63 m tall (Splashfin, its stage before, is 1.76 m); front fa
 Moves with weight, sampled on every frame; the wave ring and the body's foot inside it stay
 still (a bone of their own and an unmoving `hips`), so nothing goes under the ground: `idle`
 (3 s: a slow heave, the jaw working, the flippers paddling, the tail swaying), `attack` (1.8 s:
-it rears back with the jaw gaping, then lunges down in a great bite and slams shut), `hit` (0.8 s:
+it rears back with the jaw gaping, then lunges down and snaps its teeth together), `hit` (0.8 s:
 knocked back, the head rocking) and `walk` (1.2 s: surging forward through the water).
 """
 
@@ -24,161 +24,436 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import titan_kit as k  # noqa: E402  (found next to this script)
 import water_kit as w  # noqa: E402
 
 TITAN_ID = "tsunamaw"
-PALETTE = {  # name: (linear colour, roughness, metallic, emission)
-    "M_Iris": ((0.02, 0.02, 0.03), 0.3, 0.0, 0.0),
-    "M_Pupil": ((0.0, 0.0, 0.0), 0.3, 0.0, 0.0),
-    "M_Glint": ((1.0, 1.0, 1.0), 0.2, 0.0, 1.0),
-    "M_Dark": ((0.005, 0.02, 0.03), 0.6, 0.0, 0.0),
-    "M_Tooth": ((0.95, 0.92, 0.8), 0.4, 0.0, 0.1),
-    "M_Barnacle": ((0.55, 0.42, 0.26), 0.8, 0.0, 0.0),
-    "M_Fin": ((0.02, 0.2, 0.28), 0.6, 0.0, 0.0),
-    **w.WATER_PALETTE,
-    "M_Water": ((0.0, 0.3, 0.5), 0.2, 0.0, 0.0),  # the card's teal sea
+PALETTE = {  # linear colour, roughness, metallic, emission
+    "M_Iris": ((0.012, 0.034, 0.11), 0.75, 0.0, 0.0),
+    "M_Pupil": ((0.002, 0.001, 0.019), 0.8, 0.0, 0.0),
+    k.EYE_MATERIAL: ((1, 1, 1), 0.82, 0.0, 0.0),
+    "M_Dark": ((0.003, 0.002, 0.016), 0.85, 0.0, 0.0),
+    "M_Foam": ((0.61, 0.89, 0.83), 0.74, 0.0, 0.08),
+    "M_Brow": ((0.011, 0.175, 0.113), 0.8, 0.0, 0.0),
+    "M_Tooth": ((0.95, 0.78, 0.54), 0.75, 0.0, 0.32),
+    "M_Shell": ((1, 1, 1), 0.85, 0.0, 0.0),
+    "M_Fin": ((1, 1, 1), 0.82, 0.0, 0.0),
+    "M_Tongue": ((1, 1, 1), 0.72, 0.0, 0.0),
+    "M_Splash": ((1, 1, 1), 0.78, 0.0, 0.0),
 }
-TEAL = Vector((0.01, 0.16, 0.24))  # deep: the game's light lifts it to the card's teal blue
-TEAL_TOP = Vector((0.02, 0.24, 0.3))
-GREEN = (0.08, 0.3, 0.035)
-MOUTH_RED = (0.1, 0.012, 0.01)
-TONGUE = (0.7, 0.16, 0.12)
-SPOT = (0.004, 0.05, 0.09)
-
-HEAD = Vector((0.0, -0.74, 2.2))  # the upper head, its snout tipped up
-HEAD_HALF = (0.44, 0.68, 0.34)
-JAW = Vector((0.0, -0.68, 1.3))  # the lower jaw, hanging open
-JAW_HALF = (0.46, 0.64, 0.17)
-THROAT = Vector((0.0, -0.3, 1.72))  # the back of the open mouth
-TONGUE_AT = Vector((0.0, -0.64, 1.46))
-EYE_AT = Vector((0.0, -0.62, 2.16))
-FLIPPER = [(0.4, -0.15, 1.1), (0.64, -0.28, 1.0), (0.88, -0.38, 0.88)]  # root, middle, tip (+X)
+DEEP = Vector((0.006, 0.024, 0.105))
+TEAL = Vector((0.003, 0.097, 0.135))
+MINT = Vector((0.048, 0.235, 0.091))
+INK = Vector((0.003, 0.001, 0.016))
+FLIPPER = [(0.4, -0.15, 1.1), (0.64, -0.28, 1.0), (0.88, -0.38, 0.88)]  # bone pivots
 TAIL = [((0.0, 0.5, 0.5), 0.26), ((0.0, 0.8, 0.78), 0.17), ((0.0, 0.95, 1.12), 0.11), ((0.0, 1.0, 1.42), 0.065)]
-WAVE_CENTRE = Vector((0.0, 0.1, 0.32))
-TRI_BUDGET_BODY = 8000
-VOXEL = 0.014
-RELAX = 14
+UP = Vector((0, 0, 1))
+STEP = k.smoothstep
+
+
+# ---- 1. the soft body ------------------------------------------------------------------------
+# Cross sections running out from the throat, over the rolled lip, round the crown and down
+# the back. Each row describes half a loop, from the midline above the mouth to the chin.
+# Column 4 is the mouth corner. Keeping that crease through the whole sculpt gives the two
+# jaws room to move, and lets the paint follow the lips all the way round to the hinge.
+SECTIONS = [
+    [(0, -0.46, 1.81), (0.10, -0.46, 1.80), (0.18, -0.47, 1.78), (0.23, -0.47, 1.74), (0.24, -0.48, 1.69),
+     (0.22, -0.47, 1.64), (0.17, -0.47, 1.61), (0.09, -0.46, 1.59), (0, -0.46, 1.58)],
+    [(0, -0.56, 1.92), (0.16, -0.56, 1.91), (0.28, -0.57, 1.86), (0.35, -0.58, 1.79), (0.37, -0.58, 1.70),
+     (0.35, -0.57, 1.61), (0.28, -0.56, 1.53), (0.16, -0.56, 1.49), (0, -0.56, 1.48)],
+    [(0, -0.92, 2.02), (0.20, -0.91, 2.01), (0.36, -0.86, 1.96), (0.43, -0.79, 1.85), (0.445, -0.69, 1.71),
+     (0.43, -0.77, 1.57), (0.36, -0.84, 1.47), (0.20, -0.90, 1.42), (0, -0.91, 1.41)],
+    [(0, -1.30, 2.08), (0.235, -1.265, 2.06), (0.416, -1.13, 2.00), (0.49, -0.91, 1.875), (0.505, -0.75, 1.735),
+     (0.49, -0.90, 1.565), (0.42, -1.11, 1.455), (0.235, -1.24, 1.40), (0, -1.28, 1.39)],
+    [(0, -1.435, 2.09), (0.26, -1.39, 2.07), (0.475, -1.23, 2.01), (0.55, -0.95, 1.855), (0.548, -0.77, 1.75),
+     (0.55, -0.94, 1.565), (0.48, -1.21, 1.44), (0.26, -1.365, 1.395), (0, -1.405, 1.385)],
+    [(0, -1.49, 2.15), (0.29, -1.448, 2.13), (0.515, -1.27, 2.06), (0.61, -0.97, 1.885), (0.585, -0.755, 1.76),
+     (0.61, -0.95, 1.535), (0.52, -1.25, 1.40), (0.29, -1.41, 1.35), (0, -1.45, 1.34)],
+    [(0, -1.47, 2.33), (0.31, -1.42, 2.31), (0.56, -1.24, 2.23), (0.66, -0.94, 2.02), (0.64, -0.715, 1.77),
+     (0.67, -0.89, 1.46), (0.56, -1.20, 1.29), (0.31, -1.37, 1.19), (0, -1.41, 1.17)],
+    [(0, -1.31, 2.51), (0.33, -1.26, 2.48), (0.57, -1.10, 2.37), (0.705, -0.78, 2.13), (0.705, -0.57, 1.77),
+     (0.695, -0.71, 1.39), (0.56, -0.98, 1.18), (0.31, -1.15, 1.075), (0, -1.19, 1.06)],
+    [(0, -0.94, 2.585), (0.33, -0.91, 2.54), (0.59, -0.77, 2.39), (0.74, -0.52, 2.12), (0.746, -0.36, 1.73),
+     (0.71, -0.48, 1.33), (0.565, -0.70, 1.10), (0.32, -0.85, 1.00), (0, -0.89, 0.98)],
+    [(0, -0.52, 2.54), (0.34, -0.49, 2.48), (0.60, -0.41, 2.30), (0.755, -0.25, 2.01), (0.79, -0.13, 1.62),
+     (0.755, -0.24, 1.23), (0.605, -0.47, 0.94), (0.34, -0.62, 0.82), (0, -0.66, 0.79)],
+    [(0, -0.10, 2.38), (0.35, -0.075, 2.285), (0.60, -0.02, 2.10), (0.76, 0.055, 1.81), (0.81, 0.10, 1.435),
+     (0.785, 0.02, 1.04), (0.64, -0.20, 0.68), (0.36, -0.42, 0.47), (0, -0.49, 0.42)],
+    [(0, 0.25, 2.05), (0.33, 0.27, 1.98), (0.57, 0.32, 1.8), (0.73, 0.375, 1.51), (0.805, 0.38, 1.15),
+     (0.785, 0.295, 0.76), (0.64, 0.09, 0.39), (0.37, -0.14, 0.145), (0, -0.22, 0.075)],
+    [(0, 0.56, 1.59), (0.31, 0.565, 1.54), (0.54, 0.59, 1.405), (0.705, 0.625, 1.18), (0.77, 0.63, 0.89),
+     (0.735, 0.555, 0.58), (0.58, 0.40, 0.29), (0.32, 0.205, 0.071), (0, 0.13, 0.012)],
+    [(0, 0.81, 1.14), (0.275, 0.80, 1.11), (0.475, 0.8, 1.015), (0.60, 0.805, 0.862), (0.655, 0.8, 0.668),
+     (0.62, 0.74, 0.445), (0.49, 0.64, 0.235), (0.28, 0.52, 0.087), (0, 0.48, 0.042)],
+    [(0, 0.95, 0.842), (0.19, 0.942, 0.822), (0.335, 0.929, 0.75), (0.435, 0.921, 0.65), (0.47, 0.915, 0.54),
+     (0.43, 0.894, 0.415), (0.33, 0.84, 0.292), (0.185, 0.79, 0.197), (0, 0.76, 0.16)],
+    [(0, 1.005, 0.637), (0.10, 1, 0.625), (0.175, 0.99, 0.587), (0.23, 0.987, 0.536), (0.25, 0.983, 0.475),
+     (0.23, 0.974, 0.405), (0.18, 0.96, 0.34), (0.10, 0.939, 0.298), (0, 0.93, 0.285)],
+]
 
 
 def sx(p, s: int) -> Vector:
     return k.mirror(p, s)
 
 
-# ---- 1. the soft body ------------------------------------------------------------------------
-def body_blobs() -> list:
-    blobs: list = k.labelled("Body", [((0, 0.12, 0.42), (0.6, 0.62, 0.42)), ((0, 0.08, 0.95), (0.55, 0.52, 0.48))])
-    blobs += k.labelled("Chest", [((0, 0.02, 1.4), (0.48, 0.44, 0.38))])
-    blobs += k.labelled("Neck", [((0, -0.1, 1.82), (0.42, 0.36, 0.3))])
-    blobs += k.labelled("Head", [(tuple(HEAD), HEAD_HALF, (16, 0, 0)), ((0, -0.35, 2.1), (0.42, 0.4, 0.3))])
-    blobs += k.labelled("Jaw", [(tuple(JAW), JAW_HALF, (-24, 0, 0))])
-    blobs += k.labelled("Mouth", [(tuple(THROAT), (0.38, 0.3, 0.3))])
-    blobs += k.labelled("Mouth", [(tuple(TONGUE_AT), (0.2, 0.3, 0.06), (-14, 0, 0))])
-    blobs += k.labelled("Tail", k.path_chain(TAIL, steps=3))
-    for s in (1, -1):
-        side = k.side(s)
-        f0, f1, f2 = (sx(p, s) for p in FLIPPER)
-        blobs += k.labelled(f"{side} flipper", [(tuple(f0.lerp(f1, t)), (0.18 - 0.03 * t, 0.17 - 0.03 * t, 0.075 - 0.02 * t), (0, 25 * s, 0))
-                                                for t in (0.0, 0.33, 0.66, 1.0)] +
-                            [(tuple(f1.lerp(f2, t)), (0.15 - 0.05 * t, 0.14 - 0.05 * t, 0.055 - 0.018 * t), (0, 32 * s, 0))
-                             for t in (0.33, 0.66, 1.0)], "Flippers")
-    return blobs
+def spline(points, t, mirror=False):
+    """Catmull-Rom, with a horizontal tangent where the two halves meet."""
+    i = min(int(t), len(points) - 2)
+    b, c = Vector(points[i]), Vector(points[i + 1])
+    a = Vector(points[i - 1]) if i else (sx(c, -1) if mirror else b)
+    d = Vector(points[i + 2]) if i + 2 < len(points) else (sx(b, -1) if mirror else c)
+    f = t - i
+    return b + 0.5 * f * ((c - a) + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))
+
+
+def skin_point(u, v, s=1):
+    p = spline([spline(row, u, True) for row in SECTIONS], v)
+    # Push out a cheek behind the socket. Its front plane turns the eyes towards the bite.
+    cheek = math.exp(-((u - 3.13) / 0.91) ** 2 - ((v - 7.49) / 1.24) ** 2)
+    p.x += min(1, u) * 0.145 * cheek
+    p.z += 0.041 * STEP(2.7, 0, u) * STEP(5, 8, v) * STEP(11, 8, v)
+    return sx(p, s)
+
+
+def bridge(bm, rows):
+    for a, b in zip(rows, rows[1:]):
+        for j in range(len(a)):
+            bm.faces.new((a[j - 1], a[j], b[j], b[j - 1]))
+
+
+def sculpt():
+    bm = bmesh.new()
+    rows, coords = [], []
+    for j in range(4 * (len(SECTIONS) - 1) + 1):
+        v = j / 4
+        row = []
+        for i in range(64):
+            u = min(i, 64 - i) / 4
+            row.append(bm.verts.new(skin_point(u, v, 1 if i <= 32 else - 1)))
+            coords.append((u, v))
+        rows.append(row)
+    bridge(bm, rows)
+    for row, centre, v in [(rows[0], (0, -0.435, 1.69), -1), (rows[-1], (0, 1.014, 0.46), 16)]:
+        pole = bm.verts.new(centre)
+        coords.append((4, v))
+        for i in range(len(row)):
+            bm.faces.new((row[i - 1], row[i], pole))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    for f in bm.faces:
+        f.smooth = True
+    mesh = bpy.data.meshes.new("Tsunamaw")
+    bm.to_mesh(mesh)
+    bm.free()
+    body = k.link("Tsunamaw", mesh)
+    labels = mesh.attributes.new(k.PART_ATTR, "INT", "POINT")
+    for i, (u, v) in enumerate(coords):
+        name = "Mouth" if v < 4 else "Body" if v >= 9 else "Head" if u < 4 else "Jaw"
+        labels.data[i].value = k.part_id(name, "soft")
+    return body, coords
 
 
 # ---- 2. paint --------------------------------------------------------------------------------
-def base_colour(co: Vector, n: Vector) -> tuple:
-    return tuple(TEAL.lerp(TEAL_TOP, k.smoothstep(0.2, 0.9, n.z) * 0.6))
-
-
-def masks(co: Vector, n: Vector) -> tuple:
-    """R: the green lower jaw, throat and belly; G: the dark red inside of the mouth (palate, throat,
-    jaw floor); B: the pink tongue."""
-    jaw_line = 1.56 + (co.y + 0.7) * 0.4  # the lip line, rising towards the back
-    belly = k.smoothstep(-0.2, -0.5, n.y) * k.smoothstep(0.42, 0.3, abs(co.x)) * k.smoothstep(0.35, 0.5, co.z) * k.smoothstep(1.45, 1.35, co.z)
-    jaw = k.smoothstep(jaw_line + 0.02, jaw_line - 0.04, co.z) * k.smoothstep(-0.25, -0.4, co.y) * k.smoothstep(0.95, 1.05, co.z)
-    gape = Vector((0.0, co.y - 0.18, 1.74)) - co  # skin facing into the open mouth (palate, throat, jaw floor)
-    into = gape.normalized().dot(n) if gape.length > 1e-4 else 0.0
-    box = k.smoothstep(0.44, 0.36, abs(co.x)) * k.smoothstep(1.12, 1.2, co.z) * k.smoothstep(2.12, 2.04, co.z) * k.smoothstep(-1.36, -1.26, co.y)
-    mouth = box * k.smoothstep(0.15, 0.4, into)
-    rel = co - TONGUE_AT
-    tongue = k.smoothstep(1.15, 0.95, Vector((rel.x / 0.2, rel.y / 0.3, (rel.z - 0.03) / 0.06)).length)
-    return (max(belly, jaw) * (1.0 - mouth), mouth, tongue)
+def paint_body(body, coords):
+    mesh = body.data
+    mesh.color_attributes.new(k.BODY_COLOURS, "FLOAT_COLOR", "POINT")
+    masks = mesh.color_attributes.new(k.BODY_MASKS, "FLOAT_COLOR", "POINT")
+    base = mesh.color_attributes[k.BODY_COLOURS]
+    for i, (u, v) in enumerate(coords):
+        # A midnight throat, plum palate, warm corners and a thin ink line at the lip.
+        if v < 4.5:
+            c = INK.lerp(Vector((0.191, 0.014, 0.046)), STEP(0.05, 1.7, v))
+            c = c.lerp(Vector((0.58, 0.079, 0.038)), STEP(1.6, 3.75, v) * STEP(2, 3.9, 4 - abs(4 - u)))
+            c = c.lerp(INK, STEP(3.94, 4.22, v))
+        else:
+            c = TEAL.lerp(DEEP, STEP(6.7, 11, v) * 0.92)
+            c = c.lerp(Vector((0.027, 0.235, 0.155)), STEP(2.6, 0.9, u) * STEP(8.6, 5.6, v))
+            green = MINT.lerp(Vector((0.007, 0.062, 0.075)), STEP(5.5, 8.2, v) * 0.79)
+            c = c.lerp(green, STEP(3.87, 4.17 + 2.5 * STEP(7, 12, v), u))
+            c *= 0.24 + 0.76 * STEP(4.5, 5.3, v)
+            shadow = ((u - 2.65) / 0.64) ** 2 + ((v - 6.56) / 0.76) ** 2
+            c = c.lerp(Vector((0.009, 0.016, 0.078)), STEP(1.3, 0.44, shadow) * 0.64)
+        base.data[i].color = (*c, 1)
+        spots = STEP(6.95, 7.91, v) * STEP(14, 11, v) * STEP(5.8, 4.8, u)
+        snout = STEP(2.4, 1.2, u) * STEP(5.3, 6.7, v) * STEP(8.4, 7.2, v)
+        fold = STEP(4.5, 6, u) * STEP(0.43, 0.08, abs(v - 6.77))
+        masks.data[i].color = (spots, snout, fold, 1)
 
 
 def shade(sh: k.Shader) -> None:
-    sh.region(0, GREEN, width=0.25)
-    sh.region(1, MOUTH_RED, width=0.2)
-    sh.region(2, TONGUE, width=0.2)
-    blue = sh.math("MULTIPLY", sh.math("SUBTRACT", 1.0, sh.edge(0)), sh.math("SUBTRACT", 1.0, sh.edge(1)))
-    sh.spots(blue, size=0.22, radius=0.17, colour=SPOT, seed_scale=(1.0, 0.8, 1.2))
-    sh.noise(1.0, size=0.2, amount=0.06)
-    sh.noise(1.0, size=0.03, amount=0.03, depth=0.0006)
+    # A dark, shallow fold follows the underside of the jaw.
+    sh.tint(sh.masks[2], (0.001, 0.002, 0.021), 1)
+    sh.add_height(sh.masks[2], -0.005)
+    sh.spots(sh.masks[0], 0.299, 0.228, (0.001, 0.009, 0.042), bump=0.001, seed_scale=(1, 0.87, 1.16))
+    sh.spots(sh.masks[0], 0.186, 0.166, (0.039, 0.253, 0.145), amount=0.84, seed_scale=(1, 1.25, 0.91))
+    sh.tint(sh.masks[1], (0.148, 0.304, 0.059), 0.66)
+    sh.add_glow(sh.masks[1], (0.09, 0.254, 0.13))
+    for x, z, a, b, angle in [(-0.18, 2.44, 0.105, 0.033, 12), (-0.04, 2.458, 0.031, 0.021, 0), (0.27, 2.412, 0.049, 0.022, -19)]:
+        mark = sh.oval((x, -1.3, z), (0, -1, 0), (a, b), turn=angle, soft=0.32)
+        sh.tint(mark, (0.68, 0.414, 0.127), 0.9)
+        sh.add_glow(mark, (0.54, 0.33, 0.05))
+    for s in (-1, 1):
+        # Small paired flecks above the cheek, a longer spot behind the hinge.
+        for y, z, w, h, angle in [(-0.73, 2.352, 0.046, 0.031, -36), (-0.638, 2.275, 0.022, 0.019, -35),
+                                   (-0.515, 1.8, 0.036, 0.064, 28), (-0.56, 1.677, 0.022, 0.03, 22)]:
+            mark = sh.oval((0, y, z), (s, 0, 0), (w, h), turn=s * angle, soft=0.31)
+            outside = sh.ramp(sh.math("MULTIPLY", s, sh.comp(0)), 0.45, 0.52)
+            sh.tint(sh.math("MULTIPLY", outside, mark), (0.022, 0.208, 0.13) if z > 2 else (0.002, 0.036, 0.063), 0.95)
+    sh.noise(1.0, size=0.22, amount=0.085, stretch=(1, 1.3, 1))
+    sh.noise(1.0, size=0.044, amount=0.032, depth=0.00048)
 
 
 # ---- 3. hard parts ---------------------------------------------------------------------------
-def build_face(body, mats: dict) -> dict:
-    """A small fierce eye above each corner of the mouth, big triangle teeth round the upper and
-    lower lips (few and big: a row of thin ones reads as a grille)."""
+def loft(name, rings, mat, label, smooth=True):
+    """Join a series of painted cross sections, closing both ends."""
+    bm = bmesh.new()
+    colours, rows = {}, []
+    for ring in rings:
+        row = []
+        for p, c in ring:
+            v = bm.verts.new(p)
+            colours[v] = c
+            row.append(v)
+        rows.append(row)
+    bridge(bm, rows)
+    bm.faces.new(rows[0])
+    bm.faces.new(rows[-1][::-1])
+    return k.part(name, bm, mat, smooth=smooth, colours=colours, label=label)
+
+
+def tooth(bvh, mats, s, u, lower, width, length):
+    # Root each tooth just inside the rolled edge. The broad base rounds into a short point.
+    air = skin_point(u, 3.32, s)
+    way = UP if lower else - UP
+    root, _ = w.gape_surface(bvh, air + way * 0.065, -way)
+    across = (skin_point(u + 0.05, 3.32, s) - skin_point(u - 0.05, 3.32, s)).normalized()
+    across.z = 0
+    across.normalize()
+    depth = UP.cross(across)
+    rings = []
+    for t, r, colour in [(-0.23, 0.76, (0.42, 0.18, 0.13)), (0.06, 1, (0.73, 0.46, 0.28)),
+                         (0.32, 0.91, (1, 1, 0.95)), (0.88, 0.30, (1, 0.96, 0.76)), (1, 0.09, (1, 0.91, 0.59))]:
+        centre = root + way * (length * t) + Vector((0, -0.014 * t, 0))
+        rings.append([(centre + width * r * (across * math.cos(a) + depth * 0.74 * math.sin(a)), colour)
+                      for a in (i * math.tau / 8 for i in range(8))])
+    return loft(f"Tooth{s}_{u}", rings, mats["M_Tooth"], "Teeth")
+
+
+def build_face(body, mats):
     bvh = k.body_bvh(body)
-    head, jaw = [], []
-    for s in (1, -1):
-        head += k.cartoon_eye(bvh, EYE_AT, Vector((0.75 * s, -0.65, 0.15)), mats, s, size=(0.075, 0.085),
-                              lid_width=0.014, sink=0.012, slant=14.0)
-    m = {"label": "Teeth", "smooth": False}
-    for s in (1, -1):
-        for i, phi in enumerate((8, 24, 40, 56, 72)):  # upper row: from the front round to the corner
-            a = math.radians(phi)
-            x, y = 0.4 * math.sin(a) * s, -0.74 - 0.56 * math.cos(a)
-            top, _ = k.surface(bvh, Vector((x, y, 2.2)), Vector((0, 0, -1)))
-            length = 0.18 - 0.018 * i
-            head.append(k.part(f"TopTooth{s}_{i}", k.fang(top + Vector((0, 0, 0.02)), Vector((0, -0.1, -1)), Vector((math.cos(a), math.sin(a) * s, 0)),
-                                                         length, 0.05 - 0.003 * i, 0.7), mats["M_Tooth"], **m))
-        for i, phi in enumerate((16, 32, 48, 64)):  # lower row, between the upper teeth
-            a = math.radians(phi)
-            x, y = 0.36 * math.sin(a) * s, -0.7 - 0.52 * math.cos(a)
-            bottom, _ = w.gape_surface(bvh, Vector((x, y, 1.72)), Vector((0, 0, -1)))  # down from the gape onto the jaw
-            length = 0.16 - 0.015 * i
-            jaw.append(k.part(f"BottomTooth{s}_{i}", k.fang(bottom - Vector((0, 0, 0.02)), Vector((0, -0.1, 1)), Vector((math.cos(a), math.sin(a) * s, 0)),
-                                                          length, 0.05 - 0.004 * i, 0.7), mats["M_Tooth"], **m))
-    return {"head": head, "jaw": jaw}
+    head, jaw, creases = [], [], []
+    for s in (-1, 1):
+        start = Vector((0, -0.54, 2.08))
+        eye = skin_point(2.77, 6.59, s)
+        head += k.cartoon_eye(bvh, start, eye - start, mats, s, size=(0.119, 0.112),
+                              lid_width=0.024, slant=24, segs=32)
+        p, n = bvh.find_nearest(skin_point(1.32, 5.98, s))[:2]
+        rot = k.frame_to(n, Vector()).to_3x3() @ Matrix.Rotation(-s * 0.67, 3, 'Z')
+        hole = k.ellipsoid(p, Vector((0.069, 0.027, 0.016)), (14, 7), rot)
+        head.append(k.part("Nostril" + str(s), hole, mats["M_Dark"], label="Nostril", smooth=True))
+        # A tapering, two-tone brow and the little crease swept back from the gape.
+        for name, points, radius, mat in [
+                ("Brow", [(2.19, 6.17), (2.08, 6.57), (2.10, 6.97), (2.26, 7.32), (2.52, 7.58)], 0.026, "M_Brow"),
+                ("Crease", [(4, 4.28), (4.03, 5.03), (4, 5.66), (3.92, 6.18), (3.8, 6.53)], 0.013, "M_Dark")]:
+            line = []
+            widths = []
+            step = 3 if name == "Crease" else 1
+            for i in range(0, 13, step):
+                u, v = spline(points, i / 3)
+                line.append(bvh.find_nearest(skin_point(u, v, s))[0])
+                widths.append(radius * (0.09 + 0.91 * math.sin(math.pi * i / 12)))
+            stroke = k.tube(line, widths, sides=7)
+            target = creases if name == "Crease" else head
+            target.append(k.part(name + str(s), stroke, mats[mat], label=name, smooth=True))
+        for i, u in enumerate((0.32, 0.96, 1.61, 2.18, 2.66)):
+            head.append(tooth(bvh, mats, s, u, False, (0.069, 0.065, 0.075, 0.062, 0.056)[i],
+                              (0.133, 0.126, 0.174, 0.128, 0.11)[i]))
+        for i, u in enumerate((0.38, 1.12, 1.87, 2.48)):
+            jaw.append(tooth(bvh, mats, s, 8 - u, True, (0.071, 0.074, 0.073, 0.06)[i],
+                             (0.119, 0.134, 0.155, 0.114)[i]))
+    # The tongue arches out of the throat, its centre dipped into two rounded lobes.
+    tongue = k.ellipsoid(Vector(), Vector((0.33, 0.347, 0.133)), (32, 16))
+    colours = {}
+    for v in tongue.verts:
+        x, y, z = v.co
+        groove = STEP(0.052, 0, abs(x + 0.035)) * STEP(0.20, -0.15, y)
+        v.co.z += 1.462 + 0.12 * y - 0.021 * groove
+        v.co.y -= 0.885
+        c = Vector((0.158, 0.004, 0.025)).lerp(Vector((0.67, 0.053, 0.029)), STEP(0.26, -0.18, y))
+        colours[v] = c * (1 - 0.52 * groove)
+    jaw.append(k.part("Tongue", tongue, mats["M_Tongue"], label="Tongue", smooth=True, colours=colours))
+    return {"head": head, "jaw": jaw, "skin": creases}
 
 
-BARNACLES = [  # (bone, a point inside, outwards, size): along the back ridge and on the head
-    ("head", (0.0, -0.5, 2.1), (0.15, 0.2, 1.0), 0.09), ("head", (0.0, -0.8, 2.1), (-0.25, -0.1, 1.0), 0.075),
-    ("head", (0.0, -1.0, 2.1), (0.3, -0.3, 1.0), 0.065), ("head", (0.0, -0.3, 2.05), (-0.35, 0.5, 1.0), 0.08),
-    ("chest", (0.0, 0.0, 1.5), (0.3, 0.9, 0.6), 0.09), ("chest", (0.0, 0.0, 1.5), (-0.4, 0.9, 0.5), 0.075),
-    ("spine", (0.0, 0.1, 1.0), (0.2, 1.0, 0.3), 0.09), ("spine", (0.0, 0.1, 1.0), (-0.5, 0.9, 0.1), 0.075),
-    ("spine", (0.0, 0.1, 1.0), (0.75, 0.6, 0.2), 0.065), ("chest", (0.0, 0.0, 1.5), (0.8, 0.2, 0.5), 0.065),
-]
+def barnacle(bvh, u, v, s, r, mat):
+    p, n = bvh.find_nearest(skin_point(u, v, s))[:2]
+    frame = k.frame_to(n, p)
+    rings = []
+    for z, size, c in [(-0.36, 1, INK), (0.06, 1, (0.39, 0.143, 0.068)), (0.63, 0.73, (0.80, 0.416, 0.19)),
+                       (0.76, 0.56, (0.94, 0.674, 0.352)), (0.68, 0.34, (0.72, 0.412, 0.175)), (0.42, 0.26, INK)]:
+        ring = []
+        for i in range(8):
+            a = math.tau * i / 8 + u
+            radial = size * (1 + 0.096 * math.sin(3 * a))
+            point = frame @ (r * Vector((radial * math.cos(a), radial * 0.91 * math.sin(a), z)))
+            ring.append((point, Vector(c) * (0.79 if i % 2 else 1)))
+        rings.append(ring)
+    return loft("Barnacle", rings, mat, "Barnacles", smooth=False)
 
 
-def build_back(body, mats: dict) -> dict:
-    """Tan barnacles on the back and head, the back fin, the tail fluke and the wave ring."""
+def fin(name, path, wide, thick, mat):
+    rings = []
+    # The long blades of the paddles need a smoother sweep than the shorter fins.
+    paddle = name == "Flipper"
+    steps, sides = (2, 18) if paddle else (1, 14)
+    for j in range(steps * (len(path) - 1) + 1):
+        t = j / steps
+        centre = spline([p for p, _, _ in path], t)
+        w, h = spline([(w, h) for _, w, h in path], t)
+        ring = []
+        for i in range(sides):
+            a = math.tau * i / sides
+            p = centre + wide * (w * math.cos(a)) + thick * (h * math.sin(a))
+            c = Vector((0.055, 0.163, 0.367)).lerp(Vector((0.082, 0.372, 0.39)), abs(math.sin(a)))
+            c = c.lerp(Vector((0.15, 0.46, 0.255)), STEP(0.18, 0.94, math.cos(a)) * 0.65)
+            if paddle:
+                c *= 0.69 + 0.31 * STEP(4.9, 1.3, t)
+            ring.append((p, c))
+        rings.append(ring)
+    return loft(name, rings, mat, name)
+
+
+def paddle_spots(arm, path, s, mat):
+    """Three little spots sunk into the paddle, each following its local slope."""
+    bvh = k.body_bvh(arm)
+    spots = []
+    for t, angle, radius in [(1.9, 0.63, 0.047), (2.41, -0.18, 0.028), (3.52, 0.51, 0.036)]:
+        inside = spline([p for p, _, _ in path], t)
+        p, n = k.surface(bvh, inside, (0.68 * s, 0.21 - angle, 0.71 + 0.28 * angle))
+        rot = k.frame_to(n, Vector()).to_3x3() @ Matrix.Rotation(-s * 0.43, 3, 'Z')
+        spot = k.ellipsoid(p, Vector((radius, radius * 0.81, 0.009)), (12, 6), rot)
+        colours = {v: (0.016, 0.06, 0.151) for v in spot.verts}
+        spots.append(k.part("Spot", spot, mat, label="Flipper", smooth=True, colours=colours))
+    return spots
+
+
+def build_back(body, mats):
     bvh = k.body_bvh(body)
-    out: dict = {}
-    for i, (bone, inside, d, size) in enumerate(BARNACLES):
-        loc, nrm = k.surface(bvh, Vector(inside), Vector(d))
-        rot = k.frame_to(nrm, Vector((0, 0, 0))).to_3x3()
-        bm = k.ellipsoid(loc + nrm * size * 0.15, Vector((size, size * 0.9, size * 0.55)), (9, 5), rot)
-        out.setdefault(bone, []).append(k.part(f"Barnacle{i}", bm, mats["M_Barnacle"], label="Barnacles", smooth=False))
-    x = Vector((1, 0, 0))
-    out.setdefault("spine", []).append(k.fin((0, 0.48, 1.1), [(0, 0.74, 1.36), (0, 0.78, 1.24)], (0, 0.62, 0.94), x, mats["M_Fin"],
-                                             "BackFin", "Back fin", thickness=0.05))
-    tip = Vector(TAIL[-1][0])
-    out["tail.3"] = [k.fin(tip + Vector((0, -0.04, -0.02)), [tip + Vector((0.55, 0.22, 0.3)), tip + Vector((0.15, 0.1, 0.08))],
-                           tip + Vector((0.0, 0.1, 0.12)), Vector((0, 1, -0.3)), mats["M_Fin"], "FlukeL", "Tail fluke", "Tail", thickness=0.05),
-                     k.fin(tip + Vector((0, -0.04, -0.02)), [tip + Vector((0.0, 0.1, 0.12)), tip + Vector((-0.15, 0.1, 0.08))],
-                           tip + Vector((-0.55, 0.22, 0.3)), Vector((0, 1, -0.3)), mats["M_Fin"], "FlukeR", "Tail fluke", "Tail", thickness=0.05)]
-    out["wave"] = w.splash_sheet(bvh, WAVE_CENTRE, mats, height=0.34, tilt=18, flare=0.5, lean=0.38, curl=0.25, thickness=0.12,
-                                 bulk=0.65, sink=0.05, foam_base=0.16, foam_edge=0.16, froth=0.3, drop_size=0.45, sparkle_size=0.03,
-                                 samples=64, rows=7, label="Wave", tongues=[(-15, 0.2, 40), (58, 0.5, 46), (-70, 0.46, 46),
-                                                                             (128, 0.36, 42), (-140, 0.4, 42), (20, 0.22, 30)],
-                                 sparkles=())
+    out = {"body": [], "tail.3": [], "spine": []}
+    for s in (-1, 1):
+        for u, v, r in [(0.86, 7.48, 0.064), (1.7, 7.9, 0.085), (1.95, 8.45, 0.049), (2.5, 9, 0.097), (2.94, 9.48, 0.051),
+                        (2.21, 9.82, 0.066), (3.32, 10.45, 0.076), (3.65, 11.04, 0.044),
+                        (5.38, 5.85, 0.04), (5.86, 6.15, 0.053), (7.43, 6.02, 0.039)]:
+            out["body"].append(barnacle(bvh, u, v + 0.095 * s, s, r, mats["M_Shell"]))
+        paddle = [((0.54 * s, -0.19, 1.25), 0.125, 0.09), ((0.756 * s, -0.24, 1.235), 0.212, 0.111),
+                  ((0.896 * s, -0.31, 1.11), 0.234, 0.106), ((1.027 * s, -0.398, 0.934), 0.212, 0.088),
+                  ((1.13 * s, -0.47, 0.782), 0.153, 0.065), ((1.20 * s, -0.48, 0.705), 0.074, 0.04),
+                  ((1.24 * s, -0.472, 0.673), 0.022, 0.012)]
+        arm = fin("Flipper", paddle, Vector((0, -0.96, 0.28)), Vector((0.68 * s, 0.21, 0.71)), mats["M_Fin"])
+        side = "L" if s > 0 else "R"
+        out[f"upperarm.{side}"] = [arm] + paddle_spots(arm, paddle, s, mats["M_Fin"])
+        fluke = [((-0.055 * s, 1, 1.42), 0.115, 0.082), ((0.155 * s, 1.04, 1.46), 0.157, 0.088),
+                 ((0.31 * s, 1.11, 1.54), 0.159, 0.077), ((0.49 * s, 1.19, 1.635), 0.129, 0.058),
+                 ((0.622 * s, 1.27, 1.755), 0.081, 0.039), ((0.70 * s, 1.34, 1.84), 0.014, 0.009)]
+        out["tail.3"].append(fin("Fluke", fluke, Vector((0, 0.56, 0.83)), Vector((0, -0.83, 0.56)), mats["M_Fin"]))
+    dorsal = [((0, 0.11, 1.63), 0.33, 0.118), ((0, 0.43, 1.756), 0.278, 0.103),
+              ((0, 0.638, 1.91), 0.21, 0.075), ((0, 0.83, 2.025), 0.129, 0.056),
+              ((0, 0.963, 2.07), 0.062, 0.035), ((0, 1.01, 2.075), 0.018, 0.015)]
+    out["spine"].append(fin("Dorsal", dorsal, Vector((0, -0.55, 0.835)), Vector((1, 0, 0)), mats["M_Fin"]))
+    stem = [((0, 0.60, 0.55), 0.27, 0.28), ((0, 0.89, 0.79), 0.23, 0.213), ((0, 1.01, 1.04), 0.17, 0.165),
+            ((0, 1.025, 1.29), 0.119, 0.128), ((0, 1.015, 1.44), 0.102, 0.10)]
+    out["hips"] = [fin("Tail stem", stem, Vector((1, 0, 0)), Vector((0, -0.95, 0.32)), mats["M_Fin"])]
+    out["wave"] = wave(mats)
     return out
+
+
+def wave(mats):
+    """One breaking wave. The foot spreads flat, then the wall curls out over itself.
+    Sweep the foam sideways as it rises, so the reflections lean with the current."""
+    bm = bmesh.new()
+    colours, rows = {}, []
+    dark = Vector((0.014, 0.087, 0.201))
+    sea = Vector((0.002, 0.178, 0.242))
+    ice = Vector((0.22, 0.713, 0.658))
+    white = Vector((0.74, 0.98, 0.96))
+    spray = []
+    for i in range(128):
+        a = i * math.tau / 128
+        crest = 0.5 + 0.29 * math.cos(4 * a - 0.46) + 0.21 * math.sin(7 * a + 0.78)
+        foam = 0.5 + 0.3 * math.sin(21 * a) + 0.2 * math.sin(34 * a + 1.5)
+        h = 0.505 + 0.309 * crest + 0.045 * math.cos(a)
+        lip = 0.954 + 0.191 * crest
+        surge = abs(math.sin(a)) ** 5
+        r = 1.34 + 0.58 * surge + 0.871 * max(0, -math.cos(a)) ** 4 + 0.118 * math.cos(5 * a + 0.8) + 0.071 * math.sin(9 * a)
+        lift = 0.46 * surge * (0.62 - 0.38 * math.cos(6 * a - 0.4)) + 0.23 * max(0, -math.cos(a)) ** 6
+        streak = max(0, math.cos(17 * a + 1.1 * math.sin(7 * a))) ** 4
+        wash = sea.lerp(ice, 0.98 * streak)
+        curl = 0.066 + 0.128 * foam
+        profile = [
+            (0.42, 0.006, dark), (0.935, 0.008, dark), (r - 0.124, 0.028 + 0.43 * lift, dark), (r, 0.08 + lift, ice),
+            (r - 0.063, 0.104 + 0.91 * lift, white), (r - 0.117, 0.115 + 0.59 * lift, dark), (1.049, 0.158, wash),
+            (0.961, h * 0.405, sea.lerp(ice, streak)), (0.937, h * 0.61, sea.lerp(ice, 0.53 * streak)), (lip - 0.046, h - 0.117, wash),
+            (lip + 0.033, h - 0.114, sea), (lip + curl * 0.78, h - 0.12 - 0.048 * foam, ice),
+            (lip + curl, h - 0.063, white), (lip + curl * 0.77, h + 0.028 * foam, white),
+            (lip + 0.02, h + 0.052 * foam, white), (lip - 0.056, h - 0.034, ice),
+            (lip - 0.111, h - 0.109, wash), (0.72, h * 0.44, sea), (0.42, 0.15, dark)]
+        row = []
+        for j, (radius, z, c) in enumerate(profile):
+            angle = a + 0.226 * STEP(10, 5, j)
+            p = Vector((math.sin(angle) * radius, 0.12 - math.cos(angle) * radius, z))
+            vertex = bm.verts.new(p)
+            row.append(vertex)
+            colours[vertex] = c
+        rows.append(row)
+        if i % 8 in (0, 2):
+            # The scallops run over the lip with a few smaller bubbles on their leading edge.
+            size = (0.069 if i % 8 else 0.105) * (0.82 + 0.33 * foam)
+            at = row[12].co + Vector((math.sin(a), -math.cos(a), 0.27)) * (-0.012)
+            cap = k.ellipsoid(at, Vector((size, size, size * 0.85)), (9, 5))
+            spray.append(k.part("Foam", cap, mats["M_Foam"], label="Foam", smooth=True))
+    bridge(bm, rows + [rows[0]])
+    return [k.part("Surf", bm, mats["M_Splash"], label="Wave", smooth=True, colours=colours)] + spray
+
+
+def skin(body, coords, rig, groups):
+    """Carry each tooth row and eye socket rigidly. Share the bend across the hinge and back."""
+    body.parent = rig
+    body.modifiers.new("Bones", "ARMATURE").object = rig
+    for bone in rig.data.bones:
+        body.vertex_groups.new(name=bone.name)
+    for i, (_, v) in enumerate(coords):
+        z = body.data.vertices[i].co.z
+        jaw = STEP(2.0, 1.47, z)
+        face = STEP(10.6, 6.35, v) * STEP(-0.27, -0.75, body.data.vertices[i].co.y)
+        neck = STEP(1.43, 1.95, z)
+        chest = STEP(0.92, 1.43, z)
+        spine = STEP(0.36, 0.92, z)
+        weights = {"head": face * (1 - jaw), "jaw": face * jaw, "neck": (1 - face) * neck,
+                   "chest": (1 - face) * (chest - neck), "spine": (1 - face) * (spine - chest),
+                   "hips": (1 - face) * (1 - spine)}
+        for bone, weight in weights.items():
+            if weight:
+                body.vertex_groups[bone].add([i], weight, "REPLACE")
+    k.attach_parts(body, groups)
+    # The long paddles and the rising tail span several of the original bones.
+    for side in ("L", "R"):
+        for arm in groups[f"upperarm.{side}"]:
+            fore = arm.vertex_groups.new(name=f"forearm.{side}")
+            for v in arm.data.vertices:
+                f = STEP(0.74, 1.08, abs(v.co.x))
+                fore.add([v.index], f, "REPLACE")
+                arm.vertex_groups[f"upperarm.{side}"].add([v.index], 1 - f, "REPLACE")
+    stem = groups["hips"][0]
+    for bone in TAIL_BONES:
+        stem.vertex_groups.new(name=bone)
+    for v in stem.data.vertices:
+        w = [1] + [STEP(h - 0.155, h + 0.155, v.co.z) for h in (0.67, 0.928, 1.18)] + [0]
+        for i, bone in enumerate(["hips"] + TAIL_BONES):
+            stem.vertex_groups[bone].add([v.index], w[i] - w[i + 1], "REPLACE")
 
 
 # ---- 4. skeleton -----------------------------------------------------------------------------
@@ -197,7 +472,7 @@ for _s, _side in ((1, "L"), (-1, "R")):
               (f"forearm.{_side}", tuple(sx(FLIPPER[1], _s)), tuple(sx(FLIPPER[2], _s) + Vector((0.08 * _s, -0.03, -0.05))), f"upperarm.{_side}")]
 SPECS += [(f"tail.{i + 1}", TAIL[i][0], TAIL[i + 1][0], "hips" if i == 0 else f"tail.{i}") for i in range(len(TAIL) - 1)]
 TAIL_BONES = k.tail_bones(SPECS)
-STANCE = {"chest": (-3, 0, 0), "head": (-8, 0, 0), "jaw": (12, 0, 0)}  # the card's look: head up, jaws gaping
+STANCE = {"chest": (0, 0, 0), "head": (2, 0, 0), "jaw": (3, 0, 0)}  # the card's look: head up, jaws gaping
 
 
 def stanced(rot: dict) -> dict:
@@ -233,11 +508,11 @@ def idle_pose(t: float) -> tuple:
 ATTACK_FRAMES = 54
 ATTACK_KEYS = [  # rear back gaping, then lunge down in a great bite, slam shut, settle
     (0, {}, {}, {}),
-    (16, {"spine": (-8, 0, 0), "chest": (-10, 0, 0), "head": (-14, 0, 0), "jaw": (22, 0, 0),
-          "upperarm.L": (0, 0, 20), "upperarm.R": (0, 0, -20)}, {}, {"chest": 1.03}),
-    (24, {"spine": (12, 0, 0), "chest": (14, 0, 0), "head": (10, 0, 0), "jaw": (26, 0, 0),
+    (16, {"spine": (-5, 0, 0), "chest": (-4, 0, 0), "head": (-5, 0, 0), "jaw": (18, 0, 0),
+          "upperarm.L": (0, 0, 20), "upperarm.R": (0, 0, -20)}, {}, {"chest": .916}),
+    (24, {"spine": (12, 0, 0), "chest": (14, 0, 0), "head": (10, 0, 0), "jaw": (10, 0, 0),
           "upperarm.L": (0, 0, -15), "upperarm.R": (0, 0, 15)}, {}, {}),
-    (28, {"spine": (14, 0, 0), "chest": (16, 0, 0), "head": (14, 0, 0), "jaw": (-16, 0, 0),
+    (28, {"spine": (14, 0, 0), "chest": (16, 0, 0), "head": (8, 0, 0), "jaw": (-7, 0, 0),
           "upperarm.L": (0, 0, -18), "upperarm.R": (0, 0, 18)}, {}, {}),
     (38, {"spine": (5, 0, 0), "chest": (5, 0, 0), "head": (4, 0, 0), "jaw": (-6, 0, 0)}, {}, {}),
     (46, {"spine": (-1, 0, 0), "head": (-1, 0, 0), "jaw": (2, 0, 0)}, {}, {}),
@@ -298,18 +573,16 @@ def main() -> None:
     a = k.args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats = k.materials(PALETTE)
-    body = k.soft_body("Tsunamaw", body_blobs(), VOXEL, TRI_BUDGET_BODY, relax=RELAX)
-    k.paint_fields(body, base_colour, masks)
-    k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=0.55, ao=0.5, top=0.08)
-    face = build_face(body, mats)
-    back = build_back(body, mats)
+    body, coords = sculpt()
+    paint_body(body, coords)
+    k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=.83, ao=.38, top=.07, rich=.36, keep_paint=True)
+    k.bake_glow(body, TITAN_ID, shade, a.blend_dir, a.texture_size, strength=.13)
+    groups = build_face(body, mats)
+    for bone, pieces in build_back(body, mats).items():
+        groups.setdefault(bone, []).extend(pieces)
+    parts = [p for pieces in groups.values() for p in pieces]
     rig = k.build_rig("Tsunamaw", SPECS)
-    k.skin_body(body, rig)
-    parts = [p for ps in list(face.values()) + list(back.values()) for p in ps]
-    groups = dict(back)
-    for bone, ps in face.items():
-        groups[bone] = groups.get(bone, []) + ps
-    k.attach_parts(body, groups)
+    skin(body, coords, rig, groups)
     clips(rig)
     k.finish(TITAN_ID, a, body, rig, parts)
 
