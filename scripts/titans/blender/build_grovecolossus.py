@@ -5,8 +5,8 @@ Run from the repo root:
       --out assets/titans/grovecolossus.glb --blend-dir <scratch folder>
 The shared steps are in titan_kit.py, the nature parts in nature_kit.py; the recipe is docs/titan-bar.md.
 
-From the card: two little trees rise from a low leafy mantle. A split stump face with mossy
-arched brows, luminous green eyes and a smiling, scalloped wooden beard. A narrow waist under
+From the card: two little trees rise from a low leafy mantle. A rounded trunk face with mossy
+brows, luminous green eyes and a smile carved along the grain. A narrow waist under
 sweeping chest roots, knotted knees and spreading feet. Long braided arms end in hooked fingers,
 with sprouting twigs and mint and honey mushrooms along the bark. A bird and a squirrel
 nestle in the canopy. About 2.8 m to the top of its canopy
@@ -34,8 +34,8 @@ TITAN_ID = "grovecolossus"
 PALETTE = {  # linear colour, roughness, metallic, emission
     "M_Blue": ((0.008, 0.23, 0.43), 0.81, 0.0, 0.0),
     "M_Russet": ((0.38, 0.087, 0.008), 0.81, 0.0, 0.0),
-    "M_Eye": ((0.002, 0.52, 0.003), 0.76, 0.0, 0.55),
-    "M_Glint": ((0.46, 0.98, 0.19), 0.72, 0.0, 0.38),
+    "M_Eye": ((0.012, 0.38, 0.039), 0.76, 0.0, 0.12),
+    "M_Glint": ((0.092, 0.72, 0.012), 0.72, 0.0, 0.41),
     "M_Dark": ((0.008, 0.0015, 0.003), 0.87, 0.0, 0.0),
     "M_Leaf": ((0.016, 0.111, 0.02), 0.8, 0.0, 0.0),
     "M_LeafLight": ((0.14, 0.31, 0.009), 0.8, 0.0, 0.0),
@@ -47,7 +47,10 @@ PALETTE = {  # linear colour, roughness, metallic, emission
 BARK = Vector((0.048, 0.012, 0.009))
 BARK_TOP = Vector((0.153, 0.057, 0.016))
 BARK_DARK = (0.012, 0.002, 0.004)
-FACE_WOOD = (0.097, 0.036, 0.01)
+FACE_WOOD = Vector((0.138, 0.054, 0.019))
+EYE_X, EYE_Z = 0.136, 1.811
+SMILE_HALF = 0.198
+SMILE_Z, SMILE_RISE, SMILE_CURL, SMILE_TILT = 1.652, 0.026, 0.019, 0.004
 MOSS_LIGHT = (0.218, 0.38, 0.009)
 MOSS_DARK = (0.013, 0.058, 0.005)
 CANOPY = (0.015, 0.117, 0.017)
@@ -135,6 +138,48 @@ def body_blobs() -> list:
     return blobs
 
 
+def smile_z(x: float) -> float:
+    u = x / SMILE_HALF
+    return SMILE_Z + SMILE_RISE*u*u + SMILE_CURL*u**4 + SMILE_TILT*u
+
+
+def brow_z(x: float) -> float:
+    return 1.921 - 3.6*(abs(x) - 0.115)**2
+
+
+def carve_head(body):
+    """Round the trunk into the neck and carve both brows, nose and chin in the same skin."""
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    # Spend the extra resolution only on the face, leaving the shoulder and leg meshes intact.
+    edges = [e for e in bm.edges if all(v.co.y < -0.574 and v.co.z > 1.47 for v in e.verts)]
+    bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1, use_grid_fill=True)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    for v in bm.verts:
+        p = v.co
+        weight = k.smoothstep(-0.32, -0.53, p.y) * k.smoothstep(1.405, 1.535, p.z)
+        weight *= k.smoothstep(0.39, 0.329, abs(p.x))
+        if not weight:
+            continue
+        delta = p - HEAD
+        radius = sum(abs(a/r)**2.2 for a, r in zip(delta, (0.344, 0.313, 0.39)))**(1/2.2)
+        v.co = p.lerp(HEAD + delta / radius, weight)
+        x, y, z = v.co
+        front = k.smoothstep(-0.54, -0.67, y)
+        if not front:
+            continue
+        # Recess the eyes under sweeping ridges, leaving a small knot at the end of the bridge.
+        socket = math.exp(-((abs(x)-EYE_X)/0.092)**2 - ((z-EYE_Z)/0.086)**2)
+        brow = math.exp(-((abs(x)-0.15)/0.105)**4 - ((z-brow_z(x))/0.046)**2)
+        nose = math.exp(-(x/0.044)**2 - ((z-1.748)/0.041)**2)
+        bridge = math.exp(-(x/0.04)**2 - ((z-1.806)/0.098)**2)
+        chin = math.exp(-(x/0.216)**6 - ((z-smile_z(x)+0.054)/0.065)**2)
+        v.co.y -= front * (0.054*brow - 0.03*socket + 0.048*nose + 0.021*bridge + 0.023*chin)
+    bm.to_mesh(body.data)
+    bm.free()
+    body.data.update()
+
+
 # ---- 2. paint --------------------------------------------------------------------------------
 def build_canopy(mats: dict):
     """A second sculpt for the foliage. It overlaps the shoulders without welding to
@@ -167,9 +212,23 @@ def leaf_colour(co: Vector, n: Vector) -> tuple:
     return tuple(leaf.lerp(Vector(CANOPY_LIGHT), k.smoothstep(0.55, 1, n.z) * 0.77))
 
 
+def face_mask(co: Vector) -> float:
+    return k.smoothstep(-0.445, -0.61, co.y) * k.smoothstep(1.44, 1.57, co.z)
+
+
 def base_colour(co: Vector, n: Vector) -> tuple:
     light = k.smoothstep(-0.56, 0.87, n.z)
-    return tuple(BARK.lerp(BARK_TOP, light * 0.81))
+    wood = BARK.lerp(BARK_TOP, light * 0.81)
+    face = face_mask(co)
+    if face:
+        x, z = co.x, co.z
+        # A warm ridge below the cut, with the grain curving around the eye hollows.
+        rim = math.exp(-(x/0.225)**6 - ((z-smile_z(x)+0.024)/0.028)**2)
+        hollow = math.exp(-((abs(x)-EYE_X)/0.101)**2 - ((z-EYE_Z)/0.097)**2)
+        grain = math.sin(59*x + 2.3*math.sin(13*z + 5*x) + 3*hollow)
+        tone = 0.98 + 0.12*grain + 0.52*rim - 0.78*hollow + 0.34*n.z
+        wood = wood.lerp(FACE_WOOD * tone, face)
+    return tuple(wood)
 
 
 def masks(co: Vector, n: Vector) -> tuple:
@@ -177,10 +236,10 @@ def masks(co: Vector, n: Vector) -> tuple:
     patches = [((1.13, -0.267, 0.91), 0.126), ((0.835, -0.15, 1.421), 0.083),
                ((0.53, -0.071, 0.83), 0.117), ((0.54, -0.12, 0.28), 0.102),
                ((0.89, 0.152, 1.16), 0.121), ((0.335, 0.15, 0.78), 0.093),
-               ((0.084, -0.633, 2.066), 0.097)]
+               ((0.071, -0.588, 2.139), 0.115), ((0.126, -0.781, 1.952), 0.034),
+               ((0.175, -0.753, 1.944), 0.028)]
     moss = max(k.smoothstep(1.55*r, 0.45*r, (p - Vector(c)).length) for c, r in patches)
-    face = k.smoothstep(-0.445, -0.61, co.y) * k.smoothstep(1.44, 1.57, co.z)
-    return 0, moss, face
+    return 0, moss, face_mask(co)
 
 
 def braid_grooves(sh: k.Shader, wood) -> None:
@@ -212,15 +271,44 @@ def braid_grooves(sh: k.Shader, wood) -> None:
     sh.add_height(groove, -0.004)
 
 
+def carve_lines(sh: k.Shader, face) -> None:
+    """Paint the cut edges on the continuous wood, with light catching their lower lips."""
+    def arch(x, z, width, height, bend, colour, amount):
+        mask = sh.oval((x, 0, z), (0, -1, 0), (height, width), turn=90, soft=0.48, bend=bend)
+        sh.tint(sh.math("MULTIPLY", face, mask), colour, amount)
+
+    for s in (-1, 1):
+        arch(s*0.145, 1.891, 0.136, 0.027, 2.15, BARK_DARK, 0.92)
+        arch(s*0.143, 1.926, 0.119, 0.036, 1.42, (0.193, 0.082, 0.022), 0.74)
+        arch(s*EYE_X, EYE_Z-0.097, 0.091, 0.013, -3.8, BARK_DARK, 0.69)
+    arch(0, 1.719, 0.048, 0.013, -1.42, BARK_DARK, 0.85)
+    arch(0, 1.753, 0.043, 0.036, 0.15, (0.223, 0.101, 0.034), 0.67)
+
+    # Trace the same curve as the raised chin, narrowing to a point in each cheek.
+    u = sh.math("DIVIDE", sh.comp(0), SMILE_HALF)
+    u2 = sh.math("MULTIPLY", u, u)
+    rise = sh.math("MULTIPLY", u2, sh.math("ADD", SMILE_RISE, sh.math("MULTIPLY", SMILE_CURL, u2)))
+    line = sh.math("ADD", sh.math("ADD", SMILE_Z, rise), sh.math("MULTIPLY", SMILE_TILT, u))
+    # Let the edge wander slightly with the grain. A narrow amber bevel catches the light.
+    ripple = sh.math("MULTIPLY", 0.0035, sh.math("SINE", sh.math("MULTIPLY", 10, u)))
+    offset = sh.math("SUBTRACT", sh.comp(2), sh.math("ADD", line, ripple))
+    ends = sh.math("MULTIPLY", face, sh.ramp(u2, 0.8, 1.14, 1, 0))
+    bevel = sh.ramp(sh.math("ABSOLUTE", sh.math("ADD", offset, 0.013)), 0.003, 0.012, 1, 0)
+    sh.tint(sh.math("MULTIPLY", ends, bevel), (0.285, 0.125, 0.035), 0.64)
+    cut = sh.math("MULTIPLY", ends, sh.ramp(sh.math("ABSOLUTE", offset), 0.004, 0.012, 1, 0))
+    sh.tint(cut, (0.003, 0.0006, 0.001))
+    sh.add_height(cut, -0.003)
+
+
 def shade(sh: k.Shader) -> None:
     leafy = sh.edge(0, 0.13)
     wood = sh.math("SUBTRACT", 1, leafy)
     face = sh.edge(2, 0.45)
-    sh.tint(face, FACE_WOOD, 0.75)
-    nk.bark(sh, sh.math("MULTIPLY", wood, sh.math("SUBTRACT", 1, sh.math("MULTIPLY", face, 0.76))),
+    nk.bark(sh, sh.math("MULTIPLY", wood, sh.math("SUBTRACT", 1, sh.math("MULTIPLY", face, 0.59))),
             size=0.145, dark=0.62, depth=0.004, stretch=3.6)
     braid_grooves(sh, wood)
     sh.noise(wood, size=0.32, amount=0.09)
+    carve_lines(sh, face)
     noise = sh.node("ShaderNodeTexNoise", noise_dimensions="3D")
     sh.link(sh.scaled_pos(18), noise.inputs["Vector"])
     ragged = sh.math("ADD", sh.masks[1], sh.math("MULTIPLY", noise.outputs["Fac"], 0.92))
@@ -277,45 +365,25 @@ def build_face(body, mats: dict) -> list:
     parts = []
     for s in (1, -1):
         label = f"{k.side(s)} eye"
-        centre, _ = k.surface(bvh, (s*0.134, HEAD.y, 1.802), (0, -1, 0))
-        aim = Vector((0.335*s, -1, 0.015)).normalized()
+        # Nest a pale seed of light in a deeper green eye, shaded under the bark.
+        centre, _ = k.surface(bvh, (s*EYE_X, HEAD.y, EYE_Z), (0, -1, 0))
+        aim = Vector((0.32*s, -1, 0.025)).normalized()
         rot = k.frame_to(aim, Vector()).to_3x3()
         for name, material, offset, half, segments in [
-                ("Socket", "M_Dark", (0, 0.004, 0.003), (0.098, 0.1, 0.037), (20, 8)),
-                ("Eye", "M_Eye", (-s*0.004, -0.006, 0.036), (0.057, 0.062, 0.022), (18, 8)),
-                ("Spark", "M_Glint", (-0.018, 0.019, 0.055), (0.013, 0.014, 0.008), (9, 4))]:
-            bm = k.ellipsoid(centre + rot @ Vector(offset), Vector(half), segments, rot)
-            parts.append(k.part(f"{name}{s}", bm, mats[material], smooth=True, label=label, group="Eyes"))
-        # Arched brows, high at the inside and gently drooping at the temples.
-        brow = [(0.056, -0.743, 1.919), (0.106, -0.753, 1.947), (0.179, -0.727, 1.936),
-                (0.231, -0.683, 1.91), (0.266, -0.618, 1.862)]
-        parts.append(timber(f"Brow{s}", [sx(p, s) for p in brow], [0.039, 0.048, 0.046, 0.035, 0.015],
-                            mats, "Brows", 1.04))
-        for j in range(2):
-            p = sx((0.123 + 0.045*j, -0.761 + 0.02*j, 1.985 - 0.008*j), s)
-            bm = k.ellipsoid(p, Vector((0.034, 0.022, 0.018)), (8, 4))
-            parts.append(k.part(f"Moss{s}_{j}", bm, mats["M_LeafLight"], smooth=True, label="Brows"))
-        parts.append(stump(f"Split{s}", sx((0.166, -0.493, 1.922), s),
-                           sx((0.239, -0.542, 2.173 + 0.029*s), s), 0.086, mats, "Branch tips"))
-    parts.append(stump("Peak", (0.021, -0.536, 1.946), (-0.039, -0.563, 2.222), 0.091, mats, "Branch tips"))
-    parts.append(timber("Nose", [(0, -0.69, 1.946), (0, -0.728, 1.87), (0, -0.762, 1.729),
-                                 (0, -0.775, 1.685)], [0.062, 0.041, 0.052, 0.04], mats, "Nose", 1.29))
-    # A broad U, the top of the scalloped wooden beard tucked just under its lip.
-    smile, widths = [], []
-    for i in range(25):
-        u = (i-12)/12
-        p, _ = k.surface(bvh, (0.26*u, HEAD.y, 1.65 + 0.093*u**4), (0, -1, 0))
-        smile.append(p + Vector((0, -0.012, 0)))
-        widths.append(0.018 - 0.011 * abs(u)**4)
-    parts.append(k.part("Smile", nk.vine_tube(smile, widths, 7), mats["M_Dark"], smooth=True, label="Mouth"))
-    for i in range(7):
-        u = (i-3)/3
-        p = smile[12 + 4*(i-3)]
-        path = [p + Vector((0, 0.062, -0.015)), p + Vector((0, -0.014, -0.052)),
-                Vector((0.24*u, -0.758 + 0.108*u*u, 1.519 + 0.083*u*u)),
-                Vector((0.195*u, -0.711 + 0.111*u*u, 1.453 + 0.092*u*u)),
-                Vector((0.159*u, -0.64 + 0.08*u*u, 1.437 + 0.089*u*u))]
-        parts.append(timber(f"Beard{i}", path, [0.04, 0.054, 0.057, 0.046, 0.028], mats, "Beard", 1.16))
+                ("Socket", "M_Dark", (0, 0, 0.005), (0.089, 0.093, 0.023), (24, 8)),
+                ("Eye", "M_Eye", (0, -0.002, 0.02), (0.069, 0.075, 0.018), (22, 8)),
+                ("Light", "M_Glint", (-s*0.006, -0.015, 0.034), (0.042, 0.046, 0.01), (20, 6))]:
+            pos = centre + rot @ Vector(offset)
+            bm = k.ellipsoid(pos, Vector(half), segments, rot)
+            # Ease down the outer corner of the lid under the brow.
+            if name != "Light":
+                for v in bm.verts:
+                    v.co.z -= (0.12*s*(v.co.x-pos.x) + 0.012) * k.smoothstep(0, 0.07, v.co.z-pos.z)
+            paint = None
+            if name == "Eye":
+                paint = {v: (k.smoothstep(0.057, -0.05, v.co.z-pos.z),)*3 for v in bm.verts}
+            parts.append(k.part(f"{name}{s}", bm, mats[material], smooth=True, label=label, group="Eyes", colours=paint))
+
     return parts
 
 
@@ -569,6 +637,7 @@ def main() -> None:
     body = k.soft_body("Grovecolossus", body_blobs(), VOXEL, TRI_BUDGET_BODY, relax=RELAX)
     k.iron_folds(body)
     relax_shoulders(body)
+    carve_head(body)
     k.paint_fields(body, base_colour, masks)
     face = build_face(body, mats)
     tree, leaves = build_canopy(mats)
