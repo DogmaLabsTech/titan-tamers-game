@@ -288,8 +288,8 @@ func _count_box() -> Control:
 	box.anchor_bottom = 0.53
 	box.offset_left = 250.0
 	box.offset_right = 490.0
-	box.offset_top = -200.0
-	box.offset_bottom = 200.0
+	box.offset_top = -264.0
+	box.offset_bottom = 264.0
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	var counts: Array[int] = PackScreen.COUNTS
 	for i: int in counts.size():

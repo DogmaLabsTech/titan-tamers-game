@@ -1,5 +1,5 @@
 extends PackTest
-## Several packs in one rip: the player picks 1, 3 or 5 beside the sealed pack (touch, mouse, or the
+## Several packs in one rip: the player picks 1, 3, 5 or 10 beside the sealed pack (touch, mouse, or the
 ## d-pad and A), one rip pays for them all and saves every card in one write, the pile holds every
 ## card rarest last, "Show them all" jumps to the end, and the end row shows the best five. A choice
 ## the coins do not cover is greyed out. Run: godot --headless --path . --script tests/pack/test_pack_many.gd
@@ -22,6 +22,7 @@ func run() -> void:
 	await the_choice_is_kept_and_reached_by_d_pad()
 	for size: Vector2i in SIZES:
 		await check_layout(size)
+	await ten_packs_in_one_rip(file)
 	await too_few_coins_grey_a_choice()
 	clear_save(file)
 
@@ -170,13 +171,32 @@ func check_layout(size: Vector2i) -> void:
 	await tap(screen.count_button(1))
 
 
+func ten_packs_in_one_rip(file: String) -> void:
+	var before: int = saved_count()
+	var coins_before: int = coins_on_disk(file)
+	await tap(screen.count_button(10))
+	check(screen.count == 10, "a tap picks 10 packs")
+	await rip_by_swipe(screen)
+	check(saved_count() == before + 50, "all 50 cards are saved (got %d more)" % (saved_count() - before))
+	check(coins_on_disk(file) == coins_before - 10 * GameItems.PACK_PRICE, "ten packs are paid for (%d coins left)" % coins_on_disk(file))
+	screen.skip_build_up()
+	check(screen.card_layer.get_child_count() == 51, "50 cards and the card back are dealt (got %d)" % screen.card_layer.get_child_count())
+	await wait_until(screen.can_advance, 3.0)
+	await click(screen.skip_button)
+	check((screen.done_box.get_node("Heading") as Label).text == PackScreen.DONE_TEXT_MANY % [50, 5], "the heading counts all 50")
+	check(screen.row_cards().size() == 5, "the end row still holds five")
+	await wait_seconds(0.5)
+	await click(screen.again_button)
+	await tap(screen.count_button(1))
+
+
 ## 50 coins pay for two packs: 3 and 5 are greyed out, and a pick of 5 falls back to 1.
 func too_few_coins_grey_a_choice() -> void:
 	var file: String = save_file("pack-many-poor")
 	use_save_with_coins(file, 50)
 	screen = await open_pack_screen(COMMON_PULL)
 	check(screen.count == 1, "a fresh screen starts on one pack")
-	check(not screen.count_button(1).disabled and screen.count_button(3).disabled and screen.count_button(5).disabled, "50 coins: only one pack can be picked")
+	check(not screen.count_button(1).disabled and screen.count_button(3).disabled and screen.count_button(5).disabled and screen.count_button(10).disabled, "50 coins: only one pack can be picked")
 	await tap(screen.count_button(3))
 	check(screen.count == 1 and not screen.count_button(3).button_pressed, "a greyed-out choice cannot be picked")
 	screen.set_count(5)

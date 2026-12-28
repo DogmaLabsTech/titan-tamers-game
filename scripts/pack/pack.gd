@@ -56,7 +56,7 @@ const PURSE_TEXT_MANY: String = "Coins %d\n%d packs cost %d"
 const PURSE_COIN: int = 66
 ## How many packs one rip can open. The player picks beside the pack; a choice costing more coins than
 ## they have is greyed out.
-const COUNTS: Array[int] = [1, 3, 5]
+const COUNTS: Array[int] = [1, 3, 5, 10]
 ## The words on a choice, and the end panel's heading after one pack and after several.
 const COUNT_TEXT: String = "%d packs"
 const COUNT_TEXT_ONE: String = "1 pack"
