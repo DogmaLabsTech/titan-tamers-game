@@ -21,9 +21,9 @@ def C(h: str) -> tuple:
     return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in v)
 
 
-NIGHT, SLATE, STEEL, TEAL = C("#26335c"), C("#3d5288"), C("#8fa6c8"), C("#2f9aa0")
-DEEP_TEAL, CREAM, WHITE = C("#1f6f7c"), C("#f3e6c8"), C("#f7f7f2")
-BRASS, COPPER, DARK_BRASS = C("#e2ad45"), C("#cf7440"), C("#a8742c")
+NIGHT, SLATE, STEEL, TEAL = C("#26335c"), C("#3d5288"), C("#8fa6c8"), C("#32b3b1")
+DEEP_TEAL, CREAM, WHITE = C("#104c67"), C("#f3e6c8"), C("#f7f7f2")
+BRASS, COPPER, DARK_BRASS = C("#f5b949"), C("#da7042"), C("#a8742c")
 WOOD, DARK_WOOD, BRICK, MORTAR = C("#b98452"), C("#7f5536"), C("#d98663"), C("#c06f50")
 INK, RED, GREEN, VIOLET = C("#1d2440"), C("#e2533f"), C("#64b85a"), C("#8b6cd9")
 CYAN_GLOW, AMBER_GLOW, WHITE_GLOW = C("#7ff0ff"), C("#ffc24a"), C("#fff6d8")
@@ -141,7 +141,8 @@ class Part:
                            Vector((0, 0, 1)).rotation_difference(way).to_matrix())
 
     def ball(self, radius: float, centre: Vector, colour, mat: str = "Paint", squash: float = 1.0, segs: int = 24) -> None:
-        self.lathe([(radius * math.sin(math.pi * i / 12), -radius * squash * math.cos(math.pi * i / 12)) for i in range(13)], centre, colour, mat, segs)
+        rows = max(4, segs // 2)
+        self.lathe([(radius * math.sin(math.pi * i / rows), -radius * squash * math.cos(math.pi * i / rows)) for i in range(rows + 1)], centre, colour, mat, segs)
 
     def ring(self, radius: float, thick: float, centre: Vector, colour, mat: str = "Metal", turn: Matrix | None = None, segs: int = 48,
              flat: float = 1.0) -> None:
@@ -191,7 +192,7 @@ def room() -> None:
             r0, r1 = ring * 0.62 + gap, (ring + 1) * 0.62 - gap
             shift = 0.37 * ring
             a0, a1 = math.tau * (k - shift) / parts + gap / r0, math.tau * (k + 1 - shift) / parts - gap / r0
-            n = 4
+            n = 3
             inner = [bm.verts.new((r0 * math.cos(a0 + (a1 - a0) * i / n), r0 * math.sin(a0 + (a1 - a0) * i / n) - CORE_SOUTH, 0.0)) for i in range(n + 1)]
             outer = [bm.verts.new((r1 * math.cos(a0 + (a1 - a0) * i / n), r1 * math.sin(a0 + (a1 - a0) * i / n) - CORE_SOUTH, 0.0)) for i in range(n + 1)]
             for i in range(n):
@@ -266,6 +267,12 @@ def room() -> None:
     p.lathe([(1.75, 0.0), (1.75, 0.13), (1.70, 0.16), (1.50, 0.16)], core, shaded(mixed(SLATE, INK, 0.4), STEEL, 0, 0.16), "Metal", 56)
     p.lathe([(1.50, 0.16), (1.50, 0.27), (1.46, 0.30), (1.18, 0.30)], core, shaded(DARK_BRASS, BRASS, 0.16, 0.3), "Metal", 56)
     p.lathe([(1.12, 0.302), (0.0, 0.302)], core, lambda v: mixed(C("#e9f3f7"), STEEL, min(1.0, math.hypot(v.x, v.y + CORE_SOUTH) / 1.4)), "Metal", 48)
+    # Index marks on the receiving plate.
+    for i in range(24):
+        a = math.tau*i/24
+        turn = Matrix.Rotation(a, 3, "Z")
+        p.box((.095 if i%3 else .21, .066, .024), core + turn @ at(0, .218, 1.502), NIGHT, bevel=0, turn=turn)
+        p.box((.055 if i%3 else .16, .029, .015), core + turn @ at(0, .218, 1.516), AMBER_GLOW, "GlowLamp", 0, turn)
     # The great ring behind it, on two feet, wound with copper.
     middle = at(0, 1.72, CORE_SOUTH - 1.02)
     p.ring(1.62, 0.13, middle, BRASS, turn=UPRIGHT, segs=72)
@@ -276,6 +283,10 @@ def room() -> None:
             continue
         q = middle + Vector((math.cos(a), 0, math.sin(a))) * 1.62
         way = Vector((-math.sin(a), 0, math.cos(a)))
+        # Porcelain markers sit on the windings like the divisions of a dial.
+        turn = Matrix.Rotation(-a, 3, "Y")
+        p.box((.18, .13, .065), q + at(0, 0, .205), NIGHT, "Metal", .018, turn)
+        p.box((.112, .057, .02), q + at(0, 0, .243), WHITE_GLOW if k%5==2 else AMBER_GLOW, "GlowLamp", .008, turn)
         for j in range(3):
             p.ring(0.155, 0.026, q + way * (j - 1) * 0.055, COPPER, turn=Vector((0, 0, 1)).rotation_difference(way).to_matrix(), segs=14)
     for s in (-1, 1):
@@ -289,6 +300,17 @@ def room() -> None:
         p.ring(1.10, 0.06, q + Vector((0, 0, 0.26)), BRASS, segs=48)
         p.ring(1.10, 0.075, q + Vector((0, 0, 2.62)), BRASS, segs=48)
         p.lathe([(1.13, 2.62), (1.10, 2.80), (0.80, 3.02), (0.34, 3.14), (0.30, 3.30), (0.0, 3.34)], q, shaded(DEEP_TEAL, TEAL, 2.6, 3.2), "Metal", 48)
+        # Fluted hoods with a brass bead and a band of small meter windows.
+        p.ring(.81, .025, q + at(0, 3.02, 0), BRASS, segs=40)
+        p.ring(1.26, .026, q + at(0, .14, 0), DARK_BRASS, segs=48)
+        for i in range(12):
+            a = math.tau * i / 12
+            radial = Vector((math.sin(a), -math.cos(a), 0))
+            turn = Matrix.Rotation(a, 3, "Z")
+            p.pipe([q + radial * r + Vector((0,0,h)) for r,h in ((.34,3.14),(.81,3.025),(1.105,2.80),(1.13,2.65))],
+                   .023, BRASS, sides=6, rounds=2)
+            p.box((.29, .105, .045), q + radial*1.118 + at(0,2.753,0), NIGHT, "Paint", .014, turn)
+            p.box((.18, .036, .018), q + radial*1.143 + at(0,2.753,0), CYAN_GLOW, "GlowLamp", .008, turn)
         p.ring(0.33, 0.05, q + Vector((0, 0, 3.18)), BRASS, segs=24)
         p.pipe([q + Vector((0, 0, 3.3)), q + Vector((0, 0, 3.8)), at(s * 2.0, 4.15, CORE_SOUTH - 1.0), at(s * 0.7, 3.85, CORE_SOUTH - 1.04), at(s * 0.45, 3.42, CORE_SOUTH - 1.03)], 0.085, COPPER, bands=BRASS)
         for k in range(2):
@@ -336,94 +358,121 @@ def room() -> None:
     c.done()
     lever = Part("Lever", desk + Vector((0, 0, 0.86)))
     lever.pipe([desk + Vector((0, 0, 0.86)), desk + Vector((0, 0, 1.42))], 0.035, STEEL)
+    lever.ring(.041, .015, desk + Vector((0, 0, 1.365)), BRASS, segs=16)
     lever.ball(0.105, desk + Vector((0, 0, 1.48)), RED, "Metal")
     lever.done()
 
 
 def house() -> None:
+    # The street draws the house three times with shadows. Keep the body below 3,700 triangles.
     p = Part("Lab")
+
+    # A narrow strip follows the exposed side of the trim. The body underneath closes it.
+    def band(radius, half, centre, tone, segs=16, turn=None):
+        p.lathe([(radius - half, -half), (radius + half, 0), (radius - half, half)],
+                centre, tone, "Metal", segs, turn)
+
     o = Vector()
     r = 1.75
     # A round brick room with stone foot, brass band and a copper-green dome with ribs.
-    p.lathe([(r + 0.14, 0.0), (r + 0.14, 0.22), (r + 0.04, 0.28)], o, shaded(C("#8d8f97"), C("#c3c4c4"), 0, 0.28), segs=48)
+    p.lathe([(r + 0.14, 0.0), (r + 0.14, 0.22), (r + 0.04, 0.28)], o, shaded(C("#8d8f97"), C("#c3c4c4"), 0, 0.28), segs=28)
 
     def bricks(v):
-        row = int(v.z / 0.19)
+        row = int(v.z / 0.23)
         k = int((math.atan2(v.y, v.x) + math.pi) / math.tau * 48 + 0.5 * (row % 2))
         return mixed(BRICK, MORTAR, 0.5 + 0.5 * math.sin(row * 7.7 + k * 23.1))
-    rows = 11
+    rows = 9
     for i in range(rows):
-        h = 0.27 + 0.19 * i
+        h = 0.27 + 0.23 * i
         bm = bmesh.new()
-        n = 34
+        n = 26
         for k in range(n):
             a0 = math.tau * (k + 0.5 * (i % 2)) / n + 0.006
             a1 = math.tau * (k + 1 + 0.5 * (i % 2)) / n - 0.006
-            c = [bm.verts.new(((r + 0.012 * d) * math.cos(a), (r + 0.012 * d) * math.sin(a), z)) for a, z, d in
-                 ((a0, h + 0.008, 1), (a1, h + 0.008, 1), (a1, h + 0.182, 1), (a0, h + 0.182, 1))]
+            if math.sin((a0 + a1)/2) < -.974 and i < 8:
+                continue  # hidden behind the doorway
+            c = [bm.verts.new(((r + 0.019 * d) * math.cos(a), (r + 0.019 * d) * math.sin(a), z)) for a, z, d in
+                 ((a0, h + 0.008, 1), (a1, h + 0.008, 1), (a1, h + 0.222, 1), (a0, h + 0.222, 1))]
             bm.faces.new(c)
         p.add(bm, bricks, smooth=False)
-    p.lathe([(r - 0.004, 0.25), (r - 0.004, 2.4)], o, mixed(MORTAR, CREAM, 0.55), segs=48)
-    p.lathe([(r + 0.02, 2.34), (r + 0.16, 2.38), (r + 0.16, 2.52), (r + 0.02, 2.56)], o, shaded(DARK_BRASS, BRASS, 2.34, 2.5), "Metal", 48)
-    dome = [(r * math.cos(math.radians(a)) + 0.02, 2.55 + 1.25 * math.sin(math.radians(a))) for a in range(0, 91, 9)]
-    p.lathe(dome, o, shaded(DEEP_TEAL, C("#5cc2b8"), 2.55, 3.8), "Metal", 48)
+    p.lathe([(r - 0.004, 0.25), (r - 0.004, 2.4)], o, mixed(MORTAR, CREAM, 0.55), segs=28)
+    p.lathe([(r + 0.02, 2.34), (r + 0.16, 2.38), (r + 0.16, 2.52), (r + 0.02, 2.56)], o, shaded(DARK_BRASS, BRASS, 2.34, 2.5), "Metal", 28)
+    dome = [(r * math.cos(math.radians(a)) + 0.02, 2.55 + 1.25 * math.sin(math.radians(a))) for a in range(0, 91, 15)]
+
+    def enamel(v):
+        t = max(0, min(1, (v.z - 2.55) / 1.25))
+        glint = .08 * math.cos(math.atan2(v.y, v.x) * 10)
+        return mixed(DEEP_TEAL, C("#50ccbf"), max(0, .9 * t**1.6 + glint))
+
+    p.lathe(dome, o, enamel, "Metal", 30)
+    p.lathe([(1.70, 2.97), (1.67, 3.035)], o, BRASS, "Metal", 30)
+    p.lathe([(1.79, 2.24), (1.79, 2.33)], o, NIGHT, segs=28)
+    for k in range(20):
+        p.lathe([(1.917, 2.417), (1.917, 2.483)], o, DEEP_TEAL, segs=1, start=k*18+5.5, sweep=7)
     for k in range(10):
-        a = math.tau * k / 10 + 0.31
-        p.pipe([Vector((math.cos(a) * (x + 0.01), math.sin(a) * (x + 0.01), z)) for x, z in dome[:-1]], 0.03, BRASS, sides=6, rounds=2)
+        a = math.tau * k / 10 + math.radians(12)
+        # Each rib sits on the enamel, with no underside or buried pipe segments.
+        p.lathe([(x + .006, z + .005) for x, z in dome], o, BRASS, "Metal", 1,
+                sweep=2.4, start=math.degrees(a) - 1.2)
     # The mast: copper coils and a ball that glows (Glow, below).
-    p.lathe([(0.30, 3.74), (0.30, 3.92), (0.12, 3.98), (0.10, 4.95)], o, DARK_BRASS, "Metal", 20)
+    p.lathe([(0.30, 3.74), (0.30, 3.92), (0.12, 3.98), (0.10, 4.95)], o, DARK_BRASS, "Metal", 12)
     for k in range(7):
-        p.ring(0.15 + 0.006 * (6 - k), 0.045, Vector((0, 0, 4.08 + 0.11 * k)), COPPER, segs=20)
-    p.ring(0.30, 0.05, Vector((0, 0, 4.98)), BRASS, segs=24)
+        band(.15 + .006 * (6 - k), .045, Vector((0, 0, 4.08 + .11 * k)), COPPER, segs=8)
+    band(.30, .05, Vector((0, 0, 4.9733)), BRASS, segs=12)
     # Two chimneys of bent pipe up the sides, one with a glass bulb of each colour.
     for s in (-1, 1):
-        a = math.radians(90 - s * 128)
-        out = Vector((math.cos(a), math.sin(a), 0)) if s > 0 else Vector((-math.cos(math.radians(-38)), math.sin(math.radians(-38)), 0))
-        if s > 0:
-            out = Vector((math.cos(math.radians(-38)), math.sin(math.radians(-38)), 0))
-        base = out * (r + 0.24)
-        p.pipe([base + Vector((0, 0, 0.0)), base + Vector((0, 0, 2.2)), out * (r - 0.15) + Vector((0, 0, 2.95)), out * 0.75 + Vector((0, 0, 3.55))], 0.085, COPPER, bands=BRASS)
-        for h in (0.5, 1.6):
-            p.ring(0.10, 0.03, base + Vector((0, 0, h)), BRASS, segs=16)
-        p.ball(0.25, base + Vector((0, 0, 1.08)), C("#f0793a") if s < 0 else C("#3f97ea"), "GlowBulb", segs=20)
-        for h in (0.80, 1.36):
-            p.lathe([(0.0, -0.04), (0.15, -0.04), (0.15, 0.04), (0.0, 0.04)], base + Vector((0, 0, h)), BRASS, "Metal", 16)
+        a = math.radians(38)
+        out = Vector((s * math.cos(a), -math.sin(a), 0))
+        base = out * (r + .24)
+        p.pipe([base, base + at(0, 2.2, 0), out * 1.10 + at(0, 3.05, 0)], .085, COPPER, sides=6, rounds=3)
+        p.lathe([(.14, -.04), (.14, .08), (.085, .12)], base, BRASS, "Metal", 8)
+        band(.246, .026, base + at(0, 1.08, 0), BRASS, segs=12)
+        p.ball(.25, base + at(0, 1.08, 0), C("#f0793a") if s < 0 else C("#3f97ea"), "GlowBulb", segs=10)
+        for h in (.80, 1.36):
+            band(.12, .04, base + at(0, h, 0), BRASS, segs=8)
     # The door, south: a stone arch, a teal door with a round window, a step.
     south = Vector((0, -1, 0))
     front = south * (r + 0.02)
-    p.box((1.5, 2.12, 0.34), front + Vector((0, 0.06, 1.06)), shaded(C("#a9a7a2"), C("#d8d5cb"), 0, 2), bevel=0.06)
-    p.lathe([(0.0, 0.0), (0.0, 0.0), (0.75, 0.0), (0.75, 0.34), (0.0, 0.34)], front + Vector((0, 0.23, 2.02)), C("#d8d5cb"), segs=32, turn=UPRIGHT)
-    p.box((1.06, 1.98, 0.10), front + Vector((0, -0.10, 0.99)), shaded(DEEP_TEAL, TEAL, 0, 1.9), bevel=0.02)
-    p.lathe([(0.0, 0.0), (0.53, 0.0), (0.53, 0.10), (0.0, 0.10)], front + Vector((0, -0.05, 1.98)), TEAL, segs=32, turn=UPRIGHT)
+    p.box((1.5, 2.12, 0.34), front + Vector((0, 0.06, 1.06)), shaded(C("#a9a7a2"), C("#d8d5cb"), 0, 2), bevel=0)
+    p.lathe([(.75, 0), (.75, .345), (0, .345)], front + Vector((0, 0.23, 2.02)), C("#d8d5cb"), segs=12, turn=UPRIGHT, sweep=180)
+    p.box((1.06, 1.98, 0.10), front + Vector((0, -0.10, 0.99)), shaded(DEEP_TEAL, TEAL, 0, 1.9), bevel=0)
+    p.lathe([(.53, 0), (.53, .103), (0, .103)], front + Vector((0, -0.05, 1.98)), TEAL, segs=12, turn=UPRIGHT, sweep=180)
+    p.lathe([(.55, .032), (.64, .032)], front + at(0, 1.98, .16), BRASS, "Metal", 16, UPRIGHT, sweep=180)
+    for side in (-1, 1):
+        p.box((.084, 1.95, .055), front + at(side*.595, 1, .15), BRASS, "Metal", 0)
+        for height in (.26, 1.12, 1.93):
+            p.box((.17, .10, .08), front + at(side*.595, height, .154), DARK_BRASS, "Metal", 0)
+    p.box((.98, .064, .034), front + at(0, .31, .16), BRASS, "Metal", 0)
     for x in (-0.30, 0.0, 0.30):
         p.box((0.025, 1.0, 0.02), front + Vector((x, -0.155, 0.62)), DEEP_TEAL, bevel=0.0)
-    p.ball(0.055, front + Vector((0.40, -0.19, 0.98)), BRASS, "Metal", segs=12)
-    p.ring(0.31, 0.055, front + Vector((0, -0.16, 1.62)), BRASS, turn=UPRIGHT, segs=32)
+    p.ball(0.055, front + Vector((.4, -.19, .98)), BRASS, "Metal", segs=8)
+    p.lathe([(.264, .19), (.32, .217), (.365, .139)], front + at(0, 1.62, 0), BRASS, "Metal", 20, UPRIGHT)
     # In its window the lab's sign: two drops that make a round.
     for s, tint in ((-1, C("#f0793a")), (1, C("#3f97ea"))):
         bm = bmesh.new()
-        pts = [Vector((0.29 * math.cos(math.radians(90 + s * -1 * a)), 0, 0.29 * math.sin(math.radians(90 + s * -1 * a)))) for a in range(0, 181, 12)]
-        pts += [Vector((s * -0.145 * math.cos(math.radians(a)), 0, -0.145 + 0.145 * math.sin(math.radians(a)))) for a in range(-90, 91, 15)][1:-1]
-        pts += [Vector((s * 0.145 * math.cos(math.radians(a)), 0, 0.145 + 0.145 * math.sin(math.radians(a)))) for a in range(-90, 91, 15)][1:-1]
-        bm.faces.new([bm.verts.new(q + front + Vector((0, -0.165, 1.62))) for q in pts])
-        bmesh.ops.triangulate(bm, faces=bm.faces)
-        for f in bm.faces:
-            f.normal_update()
-            if f.normal.y > 0:
-                f.normal_flip()
-        me_colour = tint
-        p.add(bm, me_colour, "GlowBulb", smooth=False)
-    p.lathe([(0.0, 0.12), (0.92, 0.12), (0.95, 0.09), (0.95, 0.0)], south * (r + 0.25), shaded(C("#8d8f97"), C("#c9c9c6"), 0, 0.12), segs=36)
+        # Horizontal strips keep both halves on the same S curve without a concave face.
+        rows = []
+        for k in range(25):
+            z = .29 * math.cos(math.pi * k / 24)
+            outer = s * .29 * math.sin(math.pi * k / 24)
+            seam = math.copysign(math.sqrt(max(0, .145**2 - (abs(z) - .145)**2)), -z)
+            rows.append([bm.verts.new(front + at(x, 1.62 + z, .176)) for x in (seam, outer)])
+        for a, b in itertools.pairwise(rows):
+            bm.faces.new((a[0], a[1], b[1], b[0]))
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0001)
+        p.add(bm, tint, "GlowBulb", smooth=False)
+        p.lathe([(0, 0), (.048, 0)], front + at(.002, 1.62 + s*.145, .18), WHITE_GLOW, "GlowBulb", 14, UPRIGHT)
+    p.lathe([(0.0, 0.12), (0.92, 0.12), (0.95, 0.09), (0.95, 0.0)], south * (r + 0.25), shaded(C("#8d8f97"), C("#c9c9c6"), 0, 0.12), segs=20)
     # Windows either side.
     for deg in (-150, -30):
         a = math.radians(deg)
         out = Vector((math.cos(a), math.sin(a), 0))
         turn = Matrix.Rotation(a + math.pi / 2, 3, "Z") @ UPRIGHT
         p.lathe([(0.0, 0.05), (0.27, 0.05)], out * r + Vector((0, 0, 1.72)), WHITE_GLOW, "GlowWindow", 28, turn)
-        p.ring(0.30, 0.06, out * (r + 0.04) + Vector((0, 0, 1.72)), BRASS, turn=turn, segs=28)
+        p.lathe([(.25, .06), (.31, .105), (.36, -.06)], out * r + at(0, 1.72, 0), BRASS, "Metal", 16, turn)
     p.done()
     g = Part("Ball")
-    g.ball(0.26, Vector((0, 0, 5.22)), WHITE_GLOW, "GlowCore", segs=24)
+    g.ball(0.26, Vector((0, 0, 5.22)), WHITE_GLOW, "GlowCore", segs=16)
     g.done()
 
 

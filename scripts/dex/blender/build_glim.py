@@ -88,13 +88,13 @@ HEAD = Vector((0.0, 0.0, 1.55))
 
 
 def build(eyes, mouth):
-    teal = paint("Shell", (0.018, 0.16, 0.19), 0.28, coat=0.7)
+    teal = paint("Shell", (0.006, 0.117, 0.15), 0.28, coat=0.7)
     teal_dark = paint("ShellDark", (0.010, 0.085, 0.11), 0.32, coat=0.5)
     face = paint("Face", (0.97, 0.60, 0.27), 0.55, soft=0.25)
     ink = paint("Ink", (0.018, 0.012, 0.03), 0.12, coat=1.0)
     white = paint("White", (1.0, 1.0, 1.0), 0.3, glow=1.2)
-    iris = paint("Iris", (0.10, 0.045, 0.02), 0.25)
-    blush = paint("Blush", (0.96, 0.33, 0.22), 0.7, alpha=0.55)
+    iris = paint("Iris", (0.24, 0.075, 0.018), 0.25)
+    blush = paint("Blush", (0.99, 0.245, 0.155), 0.7, alpha=0.69)
     red = paint("Mouth", (0.30, 0.03, 0.05), 0.6)
     tongue = paint("Tongue", (0.95, 0.28, 0.26), 0.5)
     brass = paint("Brass", (0.95, 0.60, 0.16), 0.22)
@@ -130,10 +130,14 @@ def build(eyes, mouth):
     bpy.context.collection.objects.link(o)
     o.data.materials.append(brass)
     for x in (-1, 1):
-        for spot in ((0.40, 0.70, 0.115), (0.70, 0.47, 0.075)):
+        for spot in ((0.40, 0.70, 0.100), (0.70, 0.47, 0.067)):
             z = spot[1]
             y = -math.sqrt(max(0.0, 1.0 - (spot[0] / 1.09) ** 2 - ((z - 0.07) / 1.0) ** 2)) * 1.02 + 0.11
-            ball("Spot", (x * spot[0], y + 0.02, HEAD.z + z), (spot[2], 0.05, spot[2]), teal_dark, (0.7, 0, -x * spot[0] * 0.8))
+            ball("Spot", (x * spot[0], y + 0.02, HEAD.z + z), (spot[2], 0.05, spot[2]), brass, (0.7, 0, x * spot[0] * 0.8))
+    # A tiny lantern jewel set into the brow of the hood.
+    seat = Vector((0, -0.645, HEAD.z + 0.73))
+    for name, inset, width, height, mat in (("Bezel", 0, 0.155, 0.19, brass), ("Spark", 0.045, 0.102, 0.14, light)):
+        ball(name, seat + Vector((0, -inset, inset)), (width, 0.075, height), mat, (-0.74, 0, 0))
     # Feelers with a light at each tip.
     for x in (-1, 1):
         tube("Feeler", [(x * 0.27, -0.05, HEAD.z + 0.98), (x * 0.42, -0.10, HEAD.z + 1.34), (x * 0.74, -0.22, HEAD.z + 1.50)], 0.043, teal_dark)
@@ -159,10 +163,11 @@ def build(eyes, mouth):
         at = on_face(x * 0.315, 0.045)
         look = (0, 0, x * 0.32)
         if eyes == "open":
-            ball("Eye", at + Vector((0, 0.045, 0)), (0.170, 0.085, 0.225), ink, look)
-            ball("Iris", at + Vector((-x * 0.0, -0.022, -0.075)), (0.105, 0.03, 0.095), iris, look)
-            ball("Glint", at + Vector((-0.055, -0.052, 0.090)), (0.055, 0.02, 0.066), white, look)
-            ball("Glint", at + Vector((0.060, -0.050, -0.085)), (0.026, 0.012, 0.030), white, look)
+            ball("Eye", at + Vector((0, 0.045, 0)), (0.178, 0.085, 0.234), ink, look)
+            ball("Iris", at + Vector((-x * 0.0, -0.022, -0.075)), (0.118, 0.034, 0.105), iris, look)
+            ball("Pupil", at + Vector((0, -0.044, 0.018)), (0.107, 0.024, 0.139), ink, look)
+            ball("Glint", at + Vector((-0.055, -0.079, 0.090)), (0.055, 0.02, 0.066), white, look)
+            ball("Glint", at + Vector((0.060, -0.072, -0.085)), (0.026, 0.012, 0.030), white, look)
         else:
             up = 1.0 if eyes == "happy" else -0.55
             line = []
@@ -190,7 +195,7 @@ def build(eyes, mouth):
 
 
 def wings(step):
-    glass = paint("Wing", (0.62, 0.95, 0.92), 0.12, glow=0.35, alpha=0.52)
+    glass = paint("Wing", (0.17, 0.74, 0.83), 0.12, glow=0.35, alpha=0.63)
     vein = paint("Vein", (0.85, 1.0, 0.96), 0.3, glow=0.9, alpha=0.9)
     lift = [0.55, 0.12, -0.34][step]
     for x in (-1, 1):
@@ -201,7 +206,15 @@ def wings(step):
             way = Vector((x * math.cos(a), 0.22, math.sin(a)))
             o = ball("Wing", root + way * long, (long, 0.022, wide), glass, (0, -x * a, x * 0.22))
             o.name = "Wing"
-            tube("Vein", [root + way * 0.2, root + way * long, root + way * long * 1.8], 0.014, vein)
+            # A curved leading edge and a fork that follows the wing through each beat.
+            across = Vector((-x * math.sin(a), 0, math.cos(a)))
+
+            def point(t, offset):
+                return root + way * (long * t) + across * (wide * offset) - Vector((0, 0.045, 0))
+
+            tube("Vein", [point(.2, 0), point(1, .05), point(1.78, .30)], .017, vein)
+            tube("Fork", [point(1, .05), point(1.32, -.19), point(1.59, -.53)], .012, vein)
+            tube("Edge", [point(1 - .93 * math.cos(t), .93 * math.sin(t)) for t in (0.6, 1.1, 1.6, 2.1, 2.6, 3.1)], .019, vein)
 
 
 def stage(samples):
