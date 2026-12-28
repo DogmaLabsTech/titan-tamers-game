@@ -36,10 +36,10 @@ void fragment() {
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	vec3 up = normalize((VIEW_MATRIX * vec4(-0.35, 0.85, 0.40, 0.0)).xyz);
 	float lit = smoothstep(-0.25, 0.75, dot(n, up));
-	float tone = COLOR.g * (0.30 + 0.55 * lit);
+	float tone = COLOR.g * (0.23 + 0.68 * lit);
 #ifdef VINE
 	tone += (texture(noise, UV * vec2(2.0, 9.0) + vec2(UV.y * 3.0, 0.0)).b - 0.5) * bark;
 #endif
 	float outline = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = fx_ramp(clamp(tone + outline * 0.35, 0.0, 1.0)) * fade;
+	ALBEDO = LOOK_OUT(fx_ramp(clamp(tone + outline * 0.35, 0.0, 1.0)) * fade);
 }

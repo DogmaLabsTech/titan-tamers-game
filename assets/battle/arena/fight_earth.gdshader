@@ -48,14 +48,16 @@ void fragment() {
 	// Scuffs: short curved strokes round the middle, where paws and claws have turned.
 	float a = atan(at.y, at.x);
 	float scuff = soft(vec2(a * 5.0 + r * 1.5, r * 26.0) + seed * 5.0);
-	float trodden = smoothstep(1.05, 0.4, r / radius);
+	float trodden = 1.0 - smoothstep(0.4, 1.05, r / radius);
+	// A warm, dry crown. The rough edge stays cool and damp under the grass.
+	c *= mix(vec3(0.7, 0.71, 0.81), vec3(1.15, 1.04, 0.97), smoothstep(0.06, 0.64, inside + (broad - 0.5) * 0.6));
 	c *= 1.0 - 0.16 * smoothstep(0.58, 0.78, scuff) * trodden;
 	c *= 1.0 + 0.1 * smoothstep(0.62, 0.8, soft(vec2(a * 4.0 - r, r * 21.0 + 7.0))) * trodden;
 	vec2 big = pebbles(p, 0.27, 0.1);
 	vec2 small = pebbles(p + 0.13, 0.1, 0.16);
 	vec3 pebble = mix(LOOK_IN(top_colour), vec3(0.66, 0.62, 0.56), 0.55);
 	c = mix(c, pebble * (0.7 + 0.5 * small.y), small.x * 0.5);
-	c = mix(c, pebble * (0.7 + 0.55 * big.y), big.x * 0.8);
+	c = mix(c, pebble * (0.46 + 1.02 * big.y), big.x * 0.8);
 	ALBEDO = LOOK_OUT(c);
 	ALPHA = smoothstep(0.0, 0.3, inside + (fine - 0.5) * 0.22);
 	ROUGHNESS = 0.95;

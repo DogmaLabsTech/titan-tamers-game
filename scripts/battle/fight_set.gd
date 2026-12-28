@@ -47,6 +47,7 @@ const SPOT_POOL: float = 1.6
 const BEAM_SHADER: String = """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+#include "res://assets/titans/look/look_space.gdshaderinc"
 uniform vec4 colour : source_color = vec4(1.0, 0.95, 0.8, 1.0);
 void fragment() {
 	float side = abs(dot(normalize(NORMAL), normalize(VIEW)));
@@ -54,18 +55,21 @@ void fragment() {
 	float near = smoothstep(2.0, 6.5, -VERTEX.z);
 	// A cylinder's side runs over the upper half of its UV: gone where it meets the ground, so its foot draws no edge.
 	float a = pow(clamp(1.0 - UV.y * 2.0, 0.0, 1.0), 1.3) * pow(side, 2.2) * 0.5 * near;
-	ALBEDO = colour.rgb * a;
+	ALBEDO = LOOK_OUT(LOOK_IN(colour.rgb) * a);
 }
 """
 ## The pool: a soft bright disc.
 const POOL_SHADER: String = """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://assets/titans/look/look_space.gdshaderinc"
 uniform vec4 colour : source_color = vec4(1.0, 0.95, 0.8, 1.0);
 uniform float strength = 0.32;
 void fragment() {
 	float r = length(UV * 2.0 - 1.0);
-	ALBEDO = colour.rgb * smoothstep(1.0, 0.1, r) * strength;
+	float pool = 1.0 - smoothstep(0.0, 1.0, r);
+	vec3 light = LOOK_IN(colour.rgb);
+	ALBEDO = LOOK_OUT(mix(light, vec3(1.0, 0.9, 0.8), 0.25 * pool) * pool * pool * strength);
 }
 """
 

@@ -10,5 +10,6 @@ uniform float shown : hint_range(0.0, 1.0) = 1.0;
 void fragment() {
 	float d = distance(UV * box, at);
 	float veil = smoothstep(clear * (1.0 + 0.10 * beat), clear + 620.0, d);
-	COLOR = vec4(dark.rgb, dark.a * veil * shown);
+	vec3 plum = mix(vec3(0.34, 0.065, 0.25), dark.rgb, veil);
+	COLOR = vec4(plum, dark.a * veil * shown);
 }

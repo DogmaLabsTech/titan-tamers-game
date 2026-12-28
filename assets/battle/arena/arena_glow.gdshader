@@ -13,6 +13,6 @@ void fragment() {
 	vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float beat = sin(TIME * speed + at.x * 1.7 + at.z) * 0.6 + sin(TIME * speed * 2.7 + at.y * 3.0 + at.x) * 0.4;
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	vec3 c = mix(COLOR.rgb, COLOR.rgb * 0.6 + 0.4 * max(COLOR.r, max(COLOR.g, COLOR.b)), facing * facing * 0.35);
+	vec3 c = mix(COLOR.rgb, vec3(max(COLOR.r, max(COLOR.g, COLOR.b))), facing * facing * 0.32);
 	ALBEDO = LOOK_OUT(c * strength * (0.8 + 0.3 * facing) * (1.0 + beat * flicker));
 }

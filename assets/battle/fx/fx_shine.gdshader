@@ -3,6 +3,7 @@ shader_type spatial;
 // it is hit, a rim of its move's colour as it charges, and the light that climbs up it (`climb`, a
 // share of its height, with a bright brushed front) until it is a shape of pure light.
 render_mode unshaded, blend_premul_alpha, cull_back, shadows_disabled, fog_disabled, depth_draw_never;
+#include "res://assets/titans/look/look_space.gdshaderinc"
 
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 colour : source_color = vec3(1.0);
@@ -46,13 +47,14 @@ void fragment() {
 	float tone = smoothstep(0.10, 1.05, form * 0.60 + up * 0.25 + (drift - 0.5) * 0.30);
 	// White-hot in the middle, its own colour (a warm light: gold) where it turns away: the eye reads
 	// that as light. A cool light (the ball's) stays blue.
-	float gold = smoothstep(0.0, 0.3, colour.r - colour.b);
-	vec3 c = mix(colour * mix(vec3(1.05), vec3(1.35, 1.02, 0.55), gold), heart * mix(vec3(1.40), vec3(1.22, 1.26, 0.86), gold), tone);
-	c = mix(c, colour * mix(vec3(0.75, 1.05, 1.45), vec3(1.45, 0.98, 0.18), gold), smoothstep(0.10, 0.75, edge) * 0.9);
+	vec3 paint = LOOK_IN(colour);
+	float gold = smoothstep(0.0, 0.3, paint.r - paint.b);
+	vec3 c = mix(paint * mix(vec3(1.05), vec3(1.35, 0.88, 0.45), gold), LOOK_IN(heart) * mix(vec3(1.40), vec3(1.22, 1.26, 0.86), gold), tone);
+	c = mix(c, paint * mix(vec3(0.65, 1.0, 1.45), vec3(1.45, 0.78, 0.13), gold), smoothstep(0.08, 0.65, edge) * 0.95);
 	// A little of its own shape stays: warm (or deep blue) soft shade under its folds.
 	float own_form = smoothstep(0.12, 0.72, dot(NORMAL, above) * 0.5 + 0.5);
 	c *= mix(vec3(1.0), mix(mix(vec3(0.42, 0.66, 0.95), vec3(0.96, 0.66, 0.34), gold), vec3(1.04), own_form), 0.62);
-	vec3 veil = colour * (tint * (0.16 + 0.22 * form) + glow * 1.25);
-	ALBEDO = c * solid + veil * (1.0 - solid);
+	vec3 veil = paint * (tint * (0.12 + 0.24 * form) + glow * 1.25);
+	ALBEDO = LOOK_OUT(c * solid + veil * (1.0 - solid));
 	ALPHA = solid + (tint * 0.12 + glow * 0.35) * (1.0 - solid);
 }

@@ -27,11 +27,12 @@ void fragment() {
 	vec3 paint = COLOR.rgb;
 	float grey = dot(paint, vec3(0.3, 0.6, 0.1));
 	paint = mix(paint, vec3(grey), (0.5 - broad) * 0.25);
-	paint *= 0.84 + 0.3 * broad + 0.16 * (stroke - 0.5);
+	paint *= 0.77 + 0.42 * broad + 0.18 * (stroke - 0.5);
 	// A worn, sun-bleached touch on what faces up and out.
 	float up = clamp(dot(NORMAL, VIEW_MATRIX[1].xyz) * 0.5 + 0.5, 0.0, 1.0);
 	paint = mix(paint, paint * 1.22 + 0.012, smoothstep(0.8, 1.0, up) * smoothstep(0.4, 0.7, broad) * open);
-	ALBEDO = LOOK_OUT(paint * mix(0.72, 1.0, open));
+	paint *= mix(vec3(0.71, 0.75, 0.88), vec3(1.12, 1.04, 0.98), up);
+	ALBEDO = LOOK_OUT(paint * mix(0.61, 1.0, open));
 	EMISSION = LOOK_OUT(paint * LOOK_IN(shade_colour) * shade_level * shade_light * mix(shade_bounce, shade_sky, up) * mix(0.42, 1.0, open));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

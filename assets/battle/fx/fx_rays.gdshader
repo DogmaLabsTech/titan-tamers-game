@@ -32,6 +32,6 @@ void fragment() {
 	light += pow(max(1.0 - r * 1.6, 0.0), 2.0) * 0.8;
 	// It melts away before it meets the ground, never cut off by it.
 	light = clamp(light, 0.0, 1.0) * fade * smoothstep(0.05, 0.95, height);
-	ALBEDO = fx_ramp(clamp(light * 0.75 + 0.25, 0.0, 1.0)) * light;
+	ALBEDO = LOOK_OUT(fx_ramp(clamp(light * 0.75 + 0.25, 0.0, 1.0))) * light;
 	ALPHA = light * (1.0 - additive);
 }

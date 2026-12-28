@@ -246,11 +246,11 @@ func _make_night() -> void:
 	var sky: ShaderMaterial = env.sky.sky_material as ShaderMaterial
 	for pair: Array in [[&"top_colour", FightPlaces.NIGHT_SKY_TOP], [&"middle_colour", FightPlaces.NIGHT_SKY_MIDDLE],
 			[&"horizon_colour", FightPlaces.NIGHT_SKY_HORIZON], [&"haze_colour", FightPlaces.NIGHT_HAZE], [&"glow_colour", FightPlaces.NIGHT_MOON],
-			[&"cloud_lit", FightPlaces.NIGHT_CLOUD], [&"cloud_shade", FightPlaces.NIGHT_CLOUD_SHADE], [&"cloud_bright", 1.0], [&"cover", 0.75]]:
+			[&"cloud_lit", FightPlaces.NIGHT_CLOUD], [&"cloud_shade", FightPlaces.NIGHT_CLOUD_SHADE], [&"cloud_bright", 1.25], [&"cover", 0.75]]:
 		sky.set_shader_parameter(pair[0], pair[1])
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = FightPlaces.NIGHT_AMBIENT
-	env.ambient_light_energy = 0.46
+	env.ambient_light_energy = 0.53
 	env.fog_light_color = FightPlaces.NIGHT_HAZE
 	env.glow_intensity = 0.9
 	env.adjustment_saturation *= 0.86
@@ -258,13 +258,14 @@ func _make_night() -> void:
 	env.tonemap_exposure = 1.16
 	env.adjustment_color_correction = LookLight.grade_curve(FightPlaces.NIGHT_LIFT, FightPlaces.NIGHT_TINT)
 	sun.light_color = FightPlaces.NIGHT_MOON
+	sun.shadow_opacity = DayCycle.SHADOW_NIGHT
 	sun.light_energy = LookLight.sun_share() * FightPlaces.NIGHT_MOON_SHARE
 	# From the left and a little before them, past the houses (from behind them the whole square would lie in a
 	# house's shade): each titan throws its shadow on the open floor between the two.
 	sun.rotation_degrees = Vector3(-44.0, -64.0, 0.0)
 	var rim: DirectionalLight3D = stage.get_node_or_null("RimLight") as DirectionalLight3D
 	if rim != null:
-		rim.light_color = Color(0.62, 0.52, 1.0)
+		rim.light_color = Color(0.66, 0.67, 1.0)
 		rim.light_energy = 0.7
 
 
@@ -295,7 +296,8 @@ func _paint_ground(m: ShaderMaterial) -> void:
 	var water: Dictionary = look.get("water", {}) if not in_town() else FightPlaces.town(str(where["place"])).get("water", {})
 	if water.has("colours"):
 		m.set_shader_parameter(&"water_light", _rgb(water["colours"][0], night()))
-		m.set_shader_parameter(&"water_deep", _rgb(water["colours"][1], night()))
+		var deep: Color = water["colours"][1]
+		m.set_shader_parameter(&"water_deep", _rgb(deep * Color(0.72, 0.88, 1.0), night()))
 	if look.has("patches") and not in_town():
 		m.set_shader_parameter(&"patch_colour", _rgb(look["patches"][0], night()))
 		m.set_shader_parameter(&"patch_share", float(look["patches"][1]))
@@ -786,7 +788,10 @@ func _night_shade() -> void:
 	stage.child_entered_tree.connect(func(newcomer: Node) -> void:
 		# (A level-up's or an evolution's scene brings its titans with it.)
 		for one: Node in [newcomer] + newcomer.find_children("*", "", true, false):
-			if one is TitanFigure or one is FightTamer:
+			if one is FightTamer:
+				# Warm reflected light on the kid, as on the walk. The moon still lights the hair.
+				TitanFigure.light_at_night(one, Vector3(0.76, 0.65, 0.78), FightPlaces.NIGHT_BACK, Color(0.95, 0.9, 0.9))
+			elif one is TitanFigure:
 				TitanFigure.light_at_night(one, FightPlaces.NIGHT_SHADE, FightPlaces.NIGHT_BACK, FightPlaces.NIGHT_TITAN))
 
 

@@ -67,6 +67,7 @@ void fragment() {
 	a *= smoothstep(ground, ground + ground_soft, height);
 	float heat = clamp(t.r - age * cool, 0.0, 1.0);
 	vec3 c = fx_ramp(heat) * COLOR.rgb * mix(1.0, t.g * 1.35, shade);
-	ALBEDO = c * a;
+	// Premultiply in the renderer's blend space, so a faint glow stays faint on OpenGL.
+	ALBEDO = LOOK_OUT(c) * a;
 	ALPHA = a * (1.0 - additive);
 }

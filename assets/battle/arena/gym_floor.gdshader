@@ -64,7 +64,8 @@ void fragment() {
 		c = mix(c, LOOK_IN(trim), step(0.92, tile.y) * 0.35);
 		c *= 0.86 + 0.24 * mid + 0.12 * smoothstep(0.02, 0.12, tile.x);
 		c = mix(mix(LOOK_IN(joint), c, 0.8), mix(LOOK_IN(joint), c, smoothstep(0.02 - pixel, 0.035 + pixel, tile.x)), 1.0 - smoothstep(0.05, 0.14, pixel));
-		gloss = 0.35;
+		c *= stone_lip(tile.x, 0.028, pixel);
+		gloss = 0.65;
 	} else if (kind == 2) {
 		vec3 plate = ring_stones(r + 0.35, a, 1.02, 1.5);
 		c = mix(LOOK_IN(base_one), LOOK_IN(base_two), plate.y * 0.7 + mid * 0.3) * (0.85 + 0.22 * fine);
@@ -95,7 +96,8 @@ void fragment() {
 		float shape = sign_shape(4, m / size);
 		c = mix(c, LOOK_IN(trim), (1.0 - smoothstep(-0.05, 0.05 + pixel / size, shape)) * step(pick, 0.5));
 		heat = (1.0 - smoothstep(0.0, 0.5 + pixel / size, shape)) * step(pick, 0.5) * (0.35 + 0.65 * pow(0.5 + 0.5 * sin(TIME * 0.9 + pick * 40.0), 3.0)) * 0.5;
-		gloss = 0.3;
+		c *= stone_lip(slab.x, 0.018, pixel);
+		gloss = 0.55;
 	} else {
 		vec3 flag = ring_stones(r + 0.3, a, 0.86, 1.15);
 		c = mix(LOOK_IN(base_one), LOOK_IN(base_two), flag.y * 0.75 + mid * 0.25) * (0.88 + 0.2 * mid);
@@ -103,7 +105,7 @@ void fragment() {
 		float ragged = flag.x + (soft(ground * 3.7 + 2.0) - 0.5) * 0.1 + (soft(ground * 11.0) - 0.5) * 0.045 + (broad - 0.5) * 0.07;
 		vec3 clover = LOOK_IN(joint) * (0.7 + 0.6 * fine);
 		c = mix(clover, c, smoothstep(0.035 - pixel, 0.055 + pixel, ragged));
-		c *= mix(0.86, 1.0, smoothstep(0.05, 0.14, ragged));
+		c *= mix(0.81, 1.0, smoothstep(0.05, 0.14, ragged)) * stone_lip(flag.x, 0.05, pixel);
 	}
 	// The border: the gym's sign, over and over, between two lines.
 	float in_band = smoothstep(BAND_FROM - pixel, BAND_FROM + pixel, r) * (1.0 - smoothstep(BAND_TO - pixel, BAND_TO + pixel, r));
@@ -136,7 +138,7 @@ void fragment() {
 	c = mix(c, kerb, border);
 	heat *= 1.0 - border;
 	// Worn paler where the titans have fought, dusty towards the kerb.
-	c *= (0.9 + 0.16 * broad) * mix(1.06, 0.9, smoothstep(2.0, radius, r));
+	c *= (0.83 + 0.3 * broad) * mix(vec3(1.12, 1.06, 1.0), vec3(0.6, 0.68, 0.82), smoothstep(1.8, radius, r));
 	// A little deeper towards the one who looks, so the eye rests on the titans.
 	c *= mix(1.0, 0.82, smoothstep(2.0, 6.5, ground.y));
 	ALBEDO = LOOK_OUT(c);

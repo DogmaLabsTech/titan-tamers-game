@@ -44,12 +44,14 @@ void fragment() {
 	float cut = (1.0 - smoothstep(head - 0.05, head + 0.01, UV.y + torn)) * smoothstep(tail - 0.01, tail + 0.05, UV.y + torn);
 	float outline = 1.0 - facing;
 	float heat = mix(strands, facing, 0.45);
-	heat = mix(heat, smoothstep(0.55, 1.0, cell) * 0.8 + 0.2 * strands, net);
+	heat = mix(heat, smoothstep(0.52, 0.93, cell) * 0.8 + 0.2 * strands, net);
+	// Split the brush strokes into deep strands and narrow glints running with the flow.
+	heat += (strands - 0.5) * 0.38 + net * 0.25 * smoothstep(0.76, 1.0, cell);
 	heat = max(heat, rim * smoothstep(0.35, 0.95, outline));
 	float a = cut * mix(smoothstep(0.35, 0.75, strands) * strands_show, 1.0, body);
 	a *= mix(smoothstep(0.0, max(soft, 0.001), facing), 1.0, step(soft, 0.001));
 	a = max(a, cut * rim * smoothstep(0.35, 0.95, outline) * (0.6 + 0.4 * strands));
 	a = max(a, cut * net * smoothstep(0.75, 1.0, cell)) * fade;
-	ALBEDO = fx_ramp(clamp(heat, 0.0, 1.0)) * COLOR.rgb * a;
+	ALBEDO = LOOK_OUT(fx_ramp(clamp(heat, 0.0, 1.0)) * COLOR.rgb) * a;
 	ALPHA = a * (1.0 - additive);
 }

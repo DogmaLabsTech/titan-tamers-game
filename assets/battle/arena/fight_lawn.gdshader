@@ -36,9 +36,10 @@ void fragment() {
 	float tint = field_tint(ground);
 	vec3 deep = LOOK_IN(grass_deep);
 	vec3 light = LOOK_IN(grass_light);
-	vec3 low = mix(deep * 0.62, mix(deep, light, 0.5) * 0.72, tint);
-	vec3 high = mix(mix(deep, light, 0.55), light * 1.12, tint);
-	vec3 c = mix(low, high, clamp(s.r * 1.15, 0.0, 1.0));
+	vec3 low = mix(deep, light, tint * 0.46) * vec3(0.42, 0.54, 0.72);
+	vec3 high = mix(mix(deep, light, 0.55), light * 1.12, tint) * vec3(1.12, 1.04, 0.94);
+	vec3 c = mix(low, high, smoothstep(0.14, 0.9, s.r));
+	c *= mix(0.72, 1.1, smoothstep(0.34, 0.68, patchy));
 	c = mix(c, LOOK_IN(grass_dry), smoothstep(0.66, 0.9, patchy) * s.r * 0.45);
 	ALBEDO = LOOK_OUT(c);
 	ALPHA = s.g * (1.0 - smoothstep(6.5, 12.6, far)) * smoothstep(0.02, 0.4, bare + (patchy - 0.5) * 0.4) * mix(0.72, 0.95, patchy);
