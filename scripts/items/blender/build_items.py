@@ -26,24 +26,24 @@ import item_kit as kit  # noqa: E402
 from item_kit import V, Paint  # noqa: E402
 
 # ---- palette (sRGB hex; docs/art-style.md) ------------------------------------------------------
-GOLD, GOLD_DEEP, GOLD_LIGHT = "e0b050", "9a6a22", "ffe08a"
+GOLD, GOLD_DEEP, GOLD_LIGHT = "ffc233", "b7510b", "ffef85"
 CREAM, CREAM_DEEP = "f7f0dc", "d8c9a4"
-POTION_RED, POTION_RED_DEEP, POTION_RED_LIGHT = "d92b38", "8c1424", "f2585a"
-POTION_BLUE, POTION_BLUE_DEEP, POTION_BLUE_LIGHT = "2f6fe0", "1a3a9a", "6fc0ff"
+POTION_RED, POTION_RED_DEEP, POTION_RED_LIGHT = "d00932", "790829", "ff5046"
+POTION_BLUE, POTION_BLUE_DEEP, POTION_BLUE_LIGHT = "1046d8", "171579", "27dfff"
 CORK, CORK_DEEP, CORK_LIGHT = "a8774a", "6b4024", "c9a070"
 WAX = "b2302c"
-BERRY, BERRY_DEEP, BERRY_LIGHT = "8a4fd0", "4b2580", "c39af0"
-LEAF, LEAF_DEEP, LEAF_LIGHT = "57991a", "2f5f10", "99c22e"
+BERRY, BERRY_DEEP, BERRY_LIGHT = "7722bc", "390865", "dc54f3"
+LEAF, LEAF_DEEP, LEAF_LIGHT = "148b38", "144524", "329930"
 STEM = "6b4f38"
 CHARM = "ffd640"
-CHARM_GEM = "3fae5a"
+CHARM_GEM = "009290"
 RIBBON, RIBBON_DEEP = "d23a3a", "8c1f24"
-NAVY, NAVY_DEEP, NAVY_LIGHT = "24409e", "16286a", "3a5cc8"
+NAVY, NAVY_DEEP, NAVY_LIGHT = "102979", "090d3b", "145ac7"
 WHITE = "f4f1ea"
 
 
-def gold(name="gold", sun=0.12):
-    return Paint(name, GOLD, GOLD_DEEP, GOLD_LIGHT, mottle=0.05, sun=sun, finish="Gold", grain=0.5)
+def gold(name="gold", sun=0.025):
+    return Paint(name, GOLD, GOLD_DEEP, GOLD_LIGHT, mottle=0.016, sun=sun, finish="Gold", grain=0.5)
 
 
 def torus(major: float, minor: float, seg: int = 32, around: int = 8) -> "kit.bmesh.types.BMesh":
@@ -107,69 +107,86 @@ def patch(glass: list, a0: float, a1: float, z0: float, z1: float, off: float, t
 
 
 def bottle(it: kit.Item, glass: list, liquid_top: float, colours: tuple, cork_at: float, neck_r: float,
-           lip_at: float, bubbles: int = 5) -> None:
+           lip_at: float) -> None:
     """A glass bottle (profile `glass`, from the axis at the bottom to the axis under the cork):
     its liquid up to liquid_top with a lighter surface line and a few bubbles against the glass, a
     rolled lip of thicker glass at lip_at, a cork in the neck, and two bright glints on the glass."""
     base, deep, light = colours
     it.add(kit.lathe(glass, 32), glass_paint())
     inner = [(r, z) for r, z in offset_profile(glass, 0.0035) if z < liquid_top]
-    inner = [(0.0, inner[0][1])] + [p for p in inner if p[0] > 0] + [(0.0, liquid_top)]
-    it.add(kit.lathe(inner, 24), Paint("liquid", base, deep, light, mottle=0.05, sun=0.25, ao=0.2, grain=0.2))
+    # Finish the pool at the actual fill height so the bright meniscus touches it.
+    r_top = radius_at(glass, liquid_top) - 0.004
+    inner.extend([(r_top, liquid_top), (0.0, liquid_top)])
+    it.add(kit.lathe(inner, 24), Paint("liquid", base, deep, light, mottle=0.014, sun=0.012, ao=0.2, grain=0.2))
     # The liquid's surface line: a light ring where it meets the glass.
     # (It sits on the rim of the liquid's flat top, half sunk into it.)
-    r_top = inner[-2][0]
     surface = Paint("surface", light, base, "ffffff", mottle=0.02, sun=0.3, ao=0.0)
-    it.add(kit.place(torus(r_top - 0.0012, 0.0014, 24, 4), Matrix.Translation(V((0, 0, liquid_top)))), surface)
+    it.add(kit.place(torus(r_top - 0.0008, 0.0016, 24, 4), Matrix.Translation(V((0, 0, liquid_top)))), surface)
+    # A cool rolled neck and two curved reflections keep the clear shoulder visible
+    # on both pale paper and a dark shop panel. Leave the centre clear for pouring.
+    start = liquid_top + 0.001
+    end = cork_at - 0.006
+    frost = Paint("frost", "62b7d5", "347fba", "b9efff", mottle=0.015, sun=0.025, finish="Gem")
+    for side in (-1, 1):
+        a = -math.pi / 2 + side * 1.38
+        it.add(patch(glass, a - 0.31, a + 0.31, start, end, -0.0005, 0.0013, 4, 6), frost)
+    it.add(kit.lathe([(neck_r, end), (neck_r + 0.002, end), (neck_r + 0.002, lip_at),
+                      (neck_r, lip_at)], 20), frost)
     # Bubbles: little light beads on the liquid, against the glass at the front.
-    for k in range(bubbles):
-        z = liquid_top - 0.006 - 0.0125 * k
-        a = -math.pi / 2 + (0.5 if k % 2 else -0.35) + 0.12 * k
+    for k in range(3):
+        z = liquid_top - 0.007 - 0.007 * k
+        a = -math.pi / 2 + (0.5 if k % 2 else -0.35) + 0.06 * k
         rr = radius_at(glass, z) - 0.0035
-        size = 0.0034 - 0.0003 * k
+        size = 0.004 - 0.0005 * k
         it.add(kit.sphere((rr * math.cos(a), rr * math.sin(a), z), (size, size, size), (8, 5)), surface)
     # The rolled lip: a ring of thicker glass, shiny and opaque so it reads.
-    it.add(kit.place(torus(neck_r + 0.0045, 0.0028, 24, 6), Matrix.Translation(V((0, 0, lip_at)))),
+    it.add(kit.place(torus(neck_r + 0.0045, 0.0038, 24, 6), Matrix.Translation(V((0, 0, lip_at)))),
            Paint("lip", "cfeef4", "8fbcc8", "ffffff", mottle=0.02, sun=0.4, ao=0.2, finish="Gem"))
     it.add(kit.lathe([(0.0, cork_at), (neck_r - 0.002, cork_at), (neck_r, cork_at + 0.02), (neck_r + 0.003, cork_at + 0.038),
                       (neck_r + 0.001, cork_at + 0.043), (0.0, cork_at + 0.044)], 24),
-           Paint("cork", CORK, CORK_DEEP, CORK_LIGHT, mottle=0.14, sun=0.1, grain=1.8, scale=1.5))
+           Paint("cork", CORK, CORK_DEEP, CORK_LIGHT, mottle=0.08, sun=0.025, grain=1.8, scale=1.5))
     # Glints: a long one and a short one where the sky shines on the glass, on the left, clear of
-    # the label (which wraps 0.95 radians either side of the front).
+    # the heart label.
     glint = Paint("glint", "ffffff", "e8f6fa", "ffffff", mottle=0.0, sun=0.0, ao=0.0)
     hi = max(z for r, z in glass if r > 0.03)
     lo = min(z for r, z in glass if r > 0.03)
     span = hi - lo
-    it.add(patch(glass, -math.pi / 2 - 1.24, -math.pi / 2 - 1.12, lo + span * 0.35, lo + span * 0.8, 0.0006, 0.0006, 2, 8), glint)
-    it.add(patch(glass, -math.pi / 2 - 1.06, -math.pi / 2 - 1.0, lo + span * 0.62, lo + span * 0.8, 0.0006, 0.0006, 1, 4), glint)
+    it.add(patch(glass, -math.pi / 2 - 1.18, -math.pi / 2 - 0.99, lo + span * 0.35, lo + span * 0.8, -0.0003, 0.0012, 2, 8), glint)
+    it.add(patch(glass, -math.pi / 2 - 0.93, -math.pi / 2 - 0.85, lo + span * 0.62, lo + span * 0.8, -0.0003, 0.0012, 1, 4), glint)
 
 
-def label(it: kit.Item, glass: list, z0: float, z1: float, emblem_paint: Paint, emblem_size: float, edge: Paint) -> None:
-    """A paper label on the bottle's front (wrapping a third of the way round), with a printed edge
-    line and a row of stitches round it, and a heart in its middle."""
-    paper = Paint("label", CREAM, CREAM_DEEP, "ffffff", mottle=0.05, sun=0.1, grain=1.4)
-    a0, a1 = -math.pi / 2 - 0.95, -math.pi / 2 + 0.95
-    it.add(patch(glass, a0, a1, z0, z1, 0.0012, 0.0012, 12, 4), paper)
-    # The printed edge: a thin coloured frame just inside the paper's edge.
-    m = 0.0035
-    da = m / radius_at(glass, (z0 + z1) / 2)
-    for (b0, b1, c0, c1) in ((a0 + da, a1 - da, z1 - m - 0.0011, z1 - m),
-                             (a0 + da, a1 - da, z0 + m, z0 + m + 0.0011),
-                             (a0 + da, a0 + da + 0.0011 / radius_at(glass, z0 + m), z0 + m + 0.0013, z1 - m - 0.0013),
-                             (a1 - da - 0.0011 / radius_at(glass, z0 + m), a1 - da, z0 + m + 0.0013, z1 - m - 0.0013)):
-        it.add(patch(glass, b0, b1, c0, c1, 0.0026, 0.0005, 10 if b1 - b0 > 0.3 else 1, 3 if c1 - c0 > 0.01 else 1), edge)
-    # Stitches along the top and bottom: small dashes just outside the printed line.
-    for zz in (z1 - 0.0018, z0 + 0.0018):
-        n = 9
-        for k in range(n):
-            a = a0 + (a1 - a0) * (k + 0.5) / n
-            w = 0.0024 / radius_at(glass, zz)
-            it.add(patch(glass, a - w / 2, a + w / 2, zz - 0.0004, zz + 0.0004, 0.0026, 0.0005, 1, 1), edge)
-    mid = (z0 + z1) / 2
-    r_mid = radius_at(glass, mid) + 0.0024
-    heart = kit.heart_outline(emblem_size)
-    it.add(kit.place(kit.prism(heart, -r_mid - 0.0018, -r_mid + 0.0025, bevel=0.0009, segments=1),
-                     Matrix.Translation(V((0, 0, mid)))), emblem_paint)
+def label(it: kit.Item, glass: list, mid: float, size: float, emblem: Paint, trim: Paint) -> None:
+    """A cream label with clipped corners, a solid border and a raised heart."""
+    radius = radius_at(glass, mid)
+    paper = Paint("label", CREAM, CREAM_DEEP, "ffffff", mottle=0.04, sun=0.04)
+    # Bend both layers around the same profile, narrowing the top and bottom rows.
+    for inset, depth, paint in [(0, 0.0012, trim), (0.004, 0.0023, paper)]:
+        half = size * 0.64 - inset
+        arc = 0.68 - inset / radius
+        bm = patch(glass, -math.pi / 2 - arc, -math.pi / 2 + arc, mid - half, mid + half,
+                   depth - 0.0014, 0.0014, 12, 6)
+        for v in bm.verts:
+            if abs(v.co.z - mid) > half * 0.95:
+                x, y, z = v.co
+                a = math.atan2(x, -y) * 0.8
+                r = math.hypot(x, y)
+                v.co = V((r * math.sin(a), -r * math.cos(a), z))
+        it.add(bm, paint)
+
+    # Split the long spokes of the heart before wrapping it. A flat fan would cut through
+    # the paper. Its crown stands 4.2 mm proud of the glass, as on the original flask.
+    bm = kit.prism(kit.heart_outline(size, 28), -0.0042, -0.0018, bevel=0.0005, segments=1)
+    # Centre the front fan on the label, independent of the outline's centre of mass.
+    crown = max(bm.verts, key=lambda v: (len(v.link_edges), -v.co.y))
+    crown.co.z = 0
+    spokes = [e for e in crown.link_edges if e.calc_length() > size * 0.13]
+    kit.bmesh.ops.subdivide_edges(bm, edges=spokes, cuts=1)
+    for v in bm.verts:
+        x, y, z = v.co
+        z += mid
+        r = min(radius_at(glass, z), radius) - y
+        v.co = V((r * math.sin(x / radius), -r * math.cos(x / radius), z))
+    it.add(bm, emblem)
 
 
 def cord(it: kit.Item, neck_r: float, z: float, turns: int, paint: Paint) -> None:
@@ -180,7 +197,7 @@ def cord(it: kit.Item, neck_r: float, z: float, turns: int, paint: Paint) -> Non
         a = -math.pi / 2 + 2 * math.pi * k / 14
         zz = z - 0.0042 * k / 14
         pts.append(V((math.cos(a) * (neck_r + 0.0016), math.sin(a) * (neck_r + 0.0016), zz)))
-        radii.append(0.0017)
+        radii.append(0.0021)
     radii[0] = radii[-1] = 0.0
     it.add(kit.tube(pts, radii, 5), paint)
     knot = V((0, -(neck_r + 0.003), z - 0.0042 * turns / 2))
@@ -192,31 +209,32 @@ def cord(it: kit.Item, neck_r: float, z: float, turns: int, paint: Paint) -> Non
 
 def potion(it: kit.Item) -> None:
     """A round flask of red potion: a rolled glass lip, a cork, twine wound round the neck and
-    knotted, a paper label with a printed, stitched edge and a red heart."""
+    knotted, a cream label with a red heart."""
     glass = [(0.0, 0.003), (0.03, 0.0), (0.052, 0.01), (0.066, 0.032), (0.071, 0.06), (0.068, 0.088), (0.057, 0.112),
              (0.038, 0.13), (0.022, 0.142), (0.02, 0.152), (0.02, 0.172), (0.025, 0.176), (0.026, 0.182), (0.0, 0.182)]
     red = (POTION_RED, POTION_RED_DEEP, POTION_RED_LIGHT)
     bottle(it, glass, 0.118, red, 0.168, 0.019, 0.178)
-    label(it, glass, 0.045, 0.082, Paint("heart", POTION_RED, POTION_RED_DEEP, POTION_RED_LIGHT, mottle=0.03, sun=0.15), 0.022,
-          Paint("print", POTION_RED_DEEP, "6a1020", POTION_RED, mottle=0.02, sun=0.1, ao=0.0))
-    cord(it, 0.02, 0.164, 3, Paint("twine", "d8c49a", "a08660", "efe0bc", mottle=0.1, grain=1.6))
+    label(it, glass, 0.0635, 0.045, Paint("heart", "df0726", "98051e", "ff563e", sun=0.01, mottle=0.01),
+          Paint("print", "aa1229", "780f24", POTION_RED, sun=0.01))
+    cord(it, 0.02, 0.164, 3, Paint("twine", "ae5922", "773614", "d69b3a", mottle=0.1, grain=1.6))
 
 
 def big_potion(it: kit.Item) -> None:
     """A tall shouldered bottle of blue potion, richer than the Potion: a gold foot ring and a gold
     collar, a rolled lip, a cork under a red wax seal that drips down the neck and carries a stamped
-    gold heart, a label with a gold printed edge and stitches and a gold heart."""
+    gold heart, a gold-edged label with a blue heart."""
     glass = [(0.0, 0.003), (0.045, 0.0), (0.06, 0.008), (0.065, 0.025), (0.066, 0.13), (0.062, 0.156), (0.048, 0.18),
              (0.03, 0.196), (0.024, 0.206), (0.023, 0.232), (0.028, 0.237), (0.029, 0.244), (0.0, 0.244)]
-    bottle(it, glass, 0.165, (POTION_BLUE, POTION_BLUE_DEEP, POTION_BLUE_LIGHT), 0.228, 0.022, 0.24, bubbles=6)
-    label(it, glass, 0.06, 0.118, gold("heart"), 0.028, gold("print"))
-    it.add(kit.lathe([(0.0232, 0.204), (0.029, 0.204), (0.0305, 0.208), (0.0305, 0.214), (0.029, 0.218), (0.0232, 0.218)], 32),
+    bottle(it, glass, 0.165, (POTION_BLUE, POTION_BLUE_DEEP, POTION_BLUE_LIGHT), 0.228, 0.022, 0.24)
+    label(it, glass, 0.089, 0.052, Paint("heart", "1136bb", "141473", "218cff", mottle=0.01, sun=0.012),
+          gold("print"))
+    it.add(kit.lathe([(0.0232, 0.204), (0.029, 0.204), (0.0305, 0.208), (0.0305, 0.214), (0.029, 0.218), (0.0232, 0.218)], 24),
            gold("collar"))
     # The gold foot ring round the bottom.
-    it.add(kit.lathe([(0.0605, 0.004), (0.0675, 0.004), (0.0688, 0.008), (0.0688, 0.016), (0.0675, 0.02), (0.0655, 0.02)], 32),
+    it.add(kit.lathe([(0.0605, 0.004), (0.0675, 0.004), (0.0688, 0.008), (0.0688, 0.016), (0.0675, 0.02), (0.0655, 0.02)], 24),
            gold("foot"))
     # The wax seal over the cork's top, with drips down its side and a stamped heart on top.
-    wax = Paint("wax", WAX, "7a1a1a", "e86a5a", mottle=0.06, sun=0.2, finish="Gem")
+    wax = Paint("wax", WAX, "7a1a1a", "d10f23", mottle=0.025, sun=0.03, finish="Gem")
     it.add(kit.lathe([(0.0, 0.2735), (0.022, 0.2725), (0.0275, 0.268), (0.0292, 0.258), (0.0282, 0.245), (0.0262, 0.243),
                       (0.0, 0.243)], 20), wax)
     for k, (a, drop) in enumerate(((-1.9, 0.016), (-1.2, 0.011), (-0.4, 0.019), (2.6, 0.013))):
@@ -247,9 +265,8 @@ def plump_berry(centre: Vector, r: float, dimple_dir: Vector, seed: float) -> "k
     return kit.place(bm, Matrix.Translation(centre))
 
 
-def leaf_with_veins(it: kit.Item, at: Matrix, length: float, width: float, leaf: Paint, vein: Paint) -> None:
-    """A leaf (pointed oval, cupped a little) with a raised midrib on both faces and three pairs of
-    side veins on top."""
+def leaf_with_veins(it: kit.Item, at: Matrix, length: float, width: float, leaf: Paint, vein: Paint, front: int) -> None:
+    """A cupped leaf with a midrib on both faces and three pairs of veins facing the viewer."""
     half = length / 2
 
     def bend(x: float) -> float:
@@ -265,37 +282,37 @@ def leaf_with_veins(it: kit.Item, at: Matrix, length: float, width: float, leaf:
         pts, radii = [], []
         for k in range(6):
             x = length * (0.04 + 0.9 * k / 5)
-            pts.append(at @ V((x - 0.002, bend(x) + face * 0.0026 * (1 - 0.6 * x / length), 0)))
-            radii.append(0.0012 * (1 - 0.75 * k / 5) if k < 5 else 0.0)
+            pts.append(at @ V((x - 0.002, bend(x) + face * 0.0031 * (1 - 0.35 * x / length), 0)))
+            radii.append(0.00145 * (1 - 0.75 * k / 5) if k < 5 else 0.0)
         it.add(kit.tube(pts, radii, 5), vein)
     for k in range(3):
         x0 = length * (0.25 + 0.22 * k)
         for side in (-1, 1):
             x1 = x0 + length * 0.12
             zw = width / 2 * (1.0 - 0.55 * (x1 / length) ** 2) * 0.75
-            pts = [at @ V((x0 - 0.002, bend(x0) - 0.0024, 0)), at @ V((x1 - 0.002, bend(x1) - 0.0018, side * zw))]
-            it.add(kit.tube(pts, [0.0007, 0.0], 4), vein)
+            pts = [at @ V((x0 - 0.002, bend(x0) + front * 0.0031, 0)),
+                   at @ V((x1 - 0.002, bend(x1) + front * 0.0021, side * zw))]
+            it.add(kit.tube(pts, [0.00095, 0.0], 4), vein)
 
 
 def wake_up_berry(it: kit.Item) -> None:
     """Three plump glossy purple berries, each with a dimple, a star of sepals in it and a bright
     highlight, on a stem with two veined leaves."""
-    berry = Paint("berry", BERRY, BERRY_DEEP, BERRY_LIGHT, mottle=0.12, sun=0.22, ao=0.6, finish="Gem", grain=1.2, scale=1.6)
-    calyx = Paint("calyx", LEAF, LEAF_DEEP, LEAF_LIGHT, mottle=0.06)
+    berry = Paint("berry", BERRY, BERRY_DEEP, BERRY_LIGHT, mottle=0.018, sun=0.015, ao=0.75, finish="Gem", grain=1.2, scale=1.6)
+    calyx = Paint("calyx", LEAF, LEAF_DEEP, LEAF_LIGHT, mottle=0.02, sun=0.02)
     shine = Paint("shine", "ffffff", "f0e6ff", "ffffff", mottle=0.0, sun=0.0, ao=0.0)
     sizes = [0.043, 0.04, 0.041]
     spots = [V((-0.037, 0.004, sizes[0] * 0.94)), V((0.035, 0.0, sizes[1] * 0.94)), V((-0.001, 0.006, sizes[0] * 0.94 + 0.057))]
-    faces = [V((-0.35, -0.7, 0.6)), V((0.35, -0.7, 0.6)), V((0.05, -0.1, 1.0))]
+    faces = [V((-0.12, -0.42, 0.9)), V((0.50, -0.67, 0.65)), V((0.05, -0.1, 1.0))]
     for k, (c, r, d) in enumerate(zip(spots, sizes, faces)):
         it.add(plump_berry(c, r, d, 0.6 + 1.9 * k), berry)
-        # The highlight: a small bright oval up and to the left where the sun catches it.
-        h = V((-0.45, -0.62, 0.64)).normalized()
-        if k == 2:
-            h = V((-0.55, -0.7, 0.45)).normalized()
-        hp = c + V((h.x * r, h.y * r, h.z * r * 0.94)) * 0.985
-        rot = V((0, -1, 0)).rotation_difference(h).to_matrix().to_4x4()
-        it.add(kit.place(kit.sphere((0, 0, 0), (r * 0.17, 0.0012, r * 0.1), (10, 5)),
-                         Matrix.Translation(hp) @ rot @ Matrix.Rotation(0.6, 4, "Y")), shine)
+        # Two spots of sunlight, clear of the dimples.
+        for x, z, size in [(-0.52, 0.35, 0.185), (-0.21, 0.52, 0.083)]:
+            h = V((x, -math.sqrt(1 - x * x - z * z), z))
+            hp = c + V((h.x, h.y, h.z * 0.94)) * (r * 0.992)
+            rot = V((0, -1, 0)).rotation_difference(h).to_matrix().to_4x4()
+            it.add(kit.place(kit.sphere((0, 0, 0), (r * size, 0.0018, r * size * 0.70), (10, 5)),
+                             Matrix.Translation(hp) @ rot @ Matrix.Rotation(-0.6, 4, "Y")), shine)
 
     def star(centre: Vector, normal: Vector, size: float) -> None:
         pts = []
@@ -310,17 +327,18 @@ def wake_up_berry(it: kit.Item) -> None:
     for c, r, d in zip(spots, sizes, faces):
         n = d.normalized()
         # Sits in the dimple: the dimple's floor is 16 % of the radius in.
-        star(c + V((n.x * r, n.y * r, n.z * r * 0.94)) * 0.86, n, 0.012 if n.z < 0.9 else 0.016)
+        star(c + V((n.x * r, n.y * r, n.z * r * 0.94)) * 0.853, n, 0.014 if n.z < 0.9 else 0.018)
     top = spots[2] + V((0, 0, sizes[2] * 0.94 * 0.86))
     stem = [top + V((0, 0, -0.004)), top + V((0.003, 0, 0.012)), top + V((0.008, 0.0, 0.024)), top + V((0.014, 0, 0.032))]
-    it.add(kit.tube(stem, [0.0035, 0.0032, 0.003, 0.0026], 8), Paint("stem", STEM, "4a3424", "8a6a4a", mottle=0.08))
-    tip = stem[-1]
-    leaf = Paint("leaf", LEAF, LEAF_DEEP, LEAF_LIGHT, mottle=0.08, sun=0.2)
+    it.add(kit.tube(stem, [0.0045, 0.0043, 0.004, 0.0036], 8), Paint("stem", STEM, "4a3424", "8a6a4a", mottle=0.08))
+    # Seat the wider leaves a little lower to keep the original 188.19 mm height.
+    tip = stem[-1] - V((0, 0, 0.001948))
+    leaf = Paint("leaf", LEAF, LEAF_DEEP, LEAF_LIGHT, mottle=0.02, sun=0.02)
     vein = Paint("vein", "b8d860", LEAF, "e0f0a0", mottle=0.03, sun=0.15, ao=0.0)
-    for side, lean in ((-1, 0.55), (1, 0.35)):
+    for side, lean in ((-1, 0.48), (1, 0.22)):
         m = Matrix.Translation(tip) @ Matrix.Rotation(math.pi if side < 0 else 0.0, 4, "Z") @ Matrix.Rotation(-lean, 4, "Y") \
             @ Matrix.Rotation(0.25 * side, 4, "X")
-        leaf_with_veins(it, m, 0.054, 0.024, leaf, vein)
+        leaf_with_veins(it, m, 0.061, 0.035, leaf, vein, front=-side)
 
 
 # ---- the Lucky Charm ----------------------------------------------------------------------------
@@ -328,6 +346,7 @@ def lucky_charm(it: kit.Item) -> None:
     """A golden four-leaf clover charm with a green gem in its middle, on a stem tied with a red bow."""
     centre = V((0.0, 0.0, 0.128))
     lobe = Paint("charm", GOLD, GOLD_DEEP, CHARM, mottle=0.05, sun=0.15, finish="Gold", grain=0.5)
+    inlay = Paint("jade", "008454", "034336", "4ad538", mottle=0.018, sun=0.015, finish="Gem")
     heart = kit.heart_outline(0.058)
     # The heart's point is at its bottom; move it so the point is at the origin.
     low = min(z for _, z in heart)
@@ -336,23 +355,31 @@ def lucky_charm(it: kit.Item) -> None:
         a = math.pi / 4 + k * math.pi / 2
         bm = kit.prism(heart, -0.007, 0.007, bevel=0.003, segments=2)
         # Points the heart's point at the middle: its up (z) along the angle a in the x-z plane.
-        it.add(kit.place(bm, Matrix.Translation(centre) @ Matrix.Rotation(-(a - math.pi / 2), 4, "Y")), lobe)
-    it.add(kit.place(kit.lathe([(0.0, -0.004), (0.0135, -0.001), (0.0155, 0.004), (0.012, 0.011), (0.0, 0.014)], 6, phase=math.pi / 6),
-                     Matrix.Translation(centre) @ Matrix.Rotation(math.pi / 2, 4, "X")),
-           Paint("emerald", CHARM_GEM, "1d6a32", "8fe0a0", mottle=0.03, facets=0.25, sun=0.3, finish="Gem", smooth=False))
+        at = Matrix.Translation(centre) @ Matrix.Rotation(-(a - math.pi / 2), 4, "Y")
+        it.add(kit.place(bm, at), lobe)
+        inset = [(x * 0.74, z * 0.75 + 0.007) for x, z in heart]
+        it.add(kit.place(kit.prism(inset, -0.009, 0.008, bevel=0.0017, segments=1), at), inlay)
+    # A raised bezel separates the emerald from the four green leaves.
+    setting = Matrix.Translation(centre) @ Matrix.Rotation(math.pi / 2, 4, "X")
+    bezel = [(0.012, 0.007), (0.020, 0.007), (0.019, 0.010), (0.017, 0.0115), (0.013, 0.0115)]
+    it.add(kit.place(kit.lathe(bezel, 24), setting), gold("bezel"))
+    stone = [(0.0, -0.004), (0.014, -0.001), (0.015, 0.009), (0.010, 0.013), (0.0, 0.014)]
+    it.add(kit.place(kit.lathe(stone, 6, phase=math.pi / 6), setting),
+           Paint("emerald", CHARM_GEM, "073945", "24dad7", mottle=0.01, facets=0.9, sun=0.02, finish="Gem", smooth=False))
     stem = [centre + V((0, 0.002, -0.01)), V((0.004, 0.002, 0.09)), V((-0.002, 0.002, 0.05)), V((0.002, 0.002, 0.016)), V((0.0, 0.002, 0.0))]
     it.add(kit.tube(stem, [0.0055, 0.0055, 0.006, 0.0065, 0.006], 10), gold("stem"))
     # The bow round the stem: a knot, two loops, two tails.
-    ribbon = Paint("ribbon", RIBBON, RIBBON_DEEP, "f07a6a", mottle=0.06, sun=0.15, grain=1.2)
+    ribbon = Paint("ribbon", RIBBON, RIBBON_DEEP, "ff4942", mottle=0.035, sun=0.02, grain=1.2)
     knot = V((-0.001, -0.002, 0.058))
-    it.add(kit.sphere(knot, (0.008, 0.007, 0.007), (12, 8)), ribbon)
+    it.add(kit.sphere(knot, (0.009, 0.009, 0.009), (12, 8)),
+           Paint("knot", "f93d21", "ad1018", "ff8364", mottle=0.02, sun=0.08))
     for side in (-1, 1):
-        loop = torus(0.011, 0.0032, 20, 6)
-        m = Matrix.Translation(knot + V((side * 0.014, -0.001, 0.004))) @ Matrix.Rotation(side * 0.35, 4, "Y") \
+        loop = torus(0.013, 0.0048, 20, 6)
+        m = Matrix.Translation(knot + V((side * 0.017, -0.001, 0.004))) @ Matrix.Rotation(-side * 0.24, 4, "Y") \
             @ Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Diagonal((1.0, 0.62, 1.0, 1.0))
         it.add(kit.place(loop, m), ribbon)
-        tail = [(0.0, 0.0), (0.006, 0.0), (side * 0.0 + 0.012, -0.026), (0.008, -0.03), (0.004, -0.024), (-0.002, -0.026)]
-        tail = [(side * x, z) for x, z in tail]
+        tail = [(0.0, 0.0), (0.006, 0.0), (0.015, -0.024), (0.010, -0.022), (0.007, -0.028)]
+        tail = [(side * x * 1.55, z * 1.1) for x, z in tail]
         if side < 0:
             tail.reverse()
         it.add(kit.place(kit.prism(tail, -0.0012, 0.0012, bevel=0.0005, segments=1), Matrix.Translation(knot + V((side * 0.002, -0.004, -0.002)))),
@@ -373,10 +400,15 @@ def coin(it: kit.Item) -> None:
     up = Matrix.Translation(V((0, 0, R))) @ Matrix.Rotation(math.pi / 2, 4, "X")  # lathe z -> -y (front)
     it.add(kit.place(kit.lathe(prof, 144, milled), up), gold("coin"))
     face = -(h - 0.001)
-    kit.horned_t(it, gold("mark", sun=0.2), 0.03, face, 0.0012, R - 0.003)
+    # Recessed copper field, bright rolled border and struck yellow gold relief.
+    field = Paint("field", "923905", "5f1904", "cb670b", mottle=0.018, sun=0.0, finish="Gold")
+    disk = [(0, 0.0033), (0.0246, 0.0033), (0.0246, 0.0038), (0, 0.0038)]
+    it.add(kit.place(kit.lathe(disk, 48), up), field)
+    it.add(kit.place(torus(0.0258, 0.00115, 56, 6), up @ Matrix.Translation(V((0, 0, 0.004)))), gold("rim"))
+    kit.horned_t(it, gold("mark"), 0.028, face, 0.0012, R - 0.003)
     for k in range(16):
-        a = 2 * math.pi * k / 16
-        it.add(kit.sphere((0.0215 * math.cos(a), face - 0.0002, R + 0.0215 * math.sin(a)), (0.0011, 0.0009, 0.0011), (6, 4)),
+        a = 2 * math.pi * (k + 0.5) / 16
+        it.add(kit.sphere((0.022 * math.cos(a), face - 0.0002, R + 0.022 * math.sin(a)), (0.0014, 0.0014, 0.0014), (6, 4)),
                gold("bead"))
     star = []
     for i in range(10):
@@ -403,12 +435,23 @@ def badge(it: kit.Item) -> None:
         rot = Matrix.Rotation(-(a0 + a1) / 2 + math.pi / 2, 4, "Y")
         it.add(kit.box(mid + V((0, -0.0028, R)), (side * 1.02, 0.0042, 0.0055), bevel=0.0012, segments=2, rot=rot), gold("rim"))
     it.add(kit.place(kit.prism(hexagon(R * 0.82), -0.0042, -0.002, bevel=0.0005, segments=1), lift),
-           Paint("enamel", NAVY, NAVY_DEEP, NAVY_LIGHT, mottle=0.04, sun=0.2, grain=0.3))
-    kit.horned_t(it, gold("mark", sun=0.2), 0.034, -0.0042, 0.0016, R - 0.0035)
+           Paint("enamel", NAVY, NAVY_DEEP, NAVY_LIGHT, mottle=0.012, sun=0.004, grain=0.3))
+    # A continuous inner bevel between the six bars and the enamel.
+    ring = [(0.0256, 0.004), (0.0284, 0.004), (0.0276, 0.005), (0.0266, 0.005)]
+    it.add(kit.place(kit.lathe(ring, 6, phase=math.pi / 2), lift @ Matrix.Rotation(math.pi / 2, 4, "X")),
+           Paint("border", "1e87cd", "113781", "59e8fa", sun=0.03, finish="Gem", smooth=False))
+    kit.horned_t(it, gold("mark"), 0.029, -0.0042, 0.0016, R - 0.004)
+    for side in (-1, 1):
+        points = [(0, -0.005), (0.0028, 0), (0, 0.004), (-0.0028, 0)]
+        it.add(kit.place(kit.prism(points, -0.0052, -0.004, bevel=0.0004, segments=1),
+                         Matrix.Translation(V((side * 0.012, 0, R - 0.008)))), gold("spark"))
     for k in range(6):
         a = math.pi / 2 + k * math.pi / 3
-        it.add(kit.sphere((R * 0.93 * math.cos(a), -0.0052, R + R * 0.93 * math.sin(a)), (0.0026, 0.0018, 0.0026), (10, 6)),
-               Paint("stud", WHITE, "c9c2b4", "ffffff", mottle=0.02, sun=0.3, finish="Gem"))
+        centre = V((R * 0.93 * math.cos(a), -0.0052, R + R * 0.93 * math.sin(a)))
+        socket = Matrix.Translation(centre) @ Matrix.Rotation(math.pi / 2, 4, "X")
+        it.add(kit.place(torus(0.0022, 0.00046, 12, 5), socket), gold("socket"))
+        it.add(kit.sphere(centre, (0.0021, 0.0018, 0.0021), (10, 6)),
+               Paint("stud", WHITE, "8ab9e4", "ffffff", mottle=0.02, sun=0.04, finish="Gem"))
     it.add(kit.box(V((0, 0.0036, R + 0.006)), (0.03, 0.0022, 0.0035), bevel=0.0008, segments=1), gold("pin"))
 
 
@@ -438,6 +481,15 @@ def main() -> None:
         fn(it)
         body = it.join()
         kit.bake(body, it.paints, item_id, size, blend_dir)
+        # Warm metal still needs diffuse colour in the shop's small, evenly lit viewport.
+        for mat in body.data.materials:
+            bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+            if mat.name == "M_Gold":
+                bsdf.inputs["Metallic"].default_value = 0.38
+                bsdf.inputs["Roughness"].default_value = 0.30
+            elif mat.name == "M_Glass":
+                bsdf.inputs["Alpha"].default_value = 0.24
+                bsdf.inputs["Base Color"].default_value = kit.hexc("83c7ef")
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(blend_dir), item_id + ".blend"))
         kit.export(body, os.path.join(a.out, item_id + ".glb"))
         tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
