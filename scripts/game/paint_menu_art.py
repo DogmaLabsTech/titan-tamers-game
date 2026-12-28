@@ -162,6 +162,17 @@ def meadow(rng):
         shade = mix(rgb("8fcb4a"), rgb("3f8f35"), near)
         target = np.clip(shade * (1 + .16 * np.sin(U * 31 + V * 50)[..., None]), 0, 1).astype(np.float32)
         strokes(rng, canvas, target, area, 24 + 14 * near, 4.5 + 2 * near, lambda x, y: -np.pi / 2 + .35 * np.sin(x * 23 + y * 40), cover=.5, loose=.07, wet=.75)
+    # Clumps of buttercups and pink daisies on the near slopes. The middle
+    # stays free for the portrait and its contact shadow.
+    for cx, cy in ((.125, .854), (.27, .92), (.75, .815), (.9, .905)):
+        for k in range(8):
+            px, py = cx + rng.normal(0, .043), cy + rng.normal(0, .023)
+            dx, dy = (U - px) * W / H, (V - py) * 1.24
+            r = rng.uniform(.009, .021)
+            petal = .8 + .2 * np.sin(5 * np.arctan2(dy, dx) + k)
+            d = np.hypot(dx, dy) / r
+            flower = mix(rgb(("fff8da", "ff9c90", "ffdc51")[k % 3]), rgb("ec922a"), step(.38, .23, d))
+            canvas = mix(canvas, flower, step(petal + .12, petal - .12, d))
     return canvas, dye
 
 
@@ -190,7 +201,7 @@ def clearing(rng):
     edge = HORIZON + .010 + .006 * np.sin(U * 13 + 1) + .003 * np.sin(U * 41)
     sand = step(-.004, .004, V - edge)
     deep = np.clip((V - HORIZON) / (1 - HORIZON), 0, 1)
-    ground = mix(rgb("f1dcaa"), rgb("d9b273"), deep ** 1.3)
+    ground = mix(rgb("f6d590"), rgb("b77c4f"), deep ** 1.3)
     ground = mix(ground, rgb("fff0c4"), .55 * np.exp(-(((U - .48) / .28) ** 2 + ((V - .83) / .06) ** 2)))
     ground = ground * (1 + .035 * np.sin(np.maximum(V - HORIZON, 0) ** .7 * 150 + 1.2 * np.sin(U * 9)))[..., None]
     cover(rng, canvas, np.clip(ground, 0, 1).astype(np.float32), sand, ((120, 14, 1.2), (60, 8, 1.2), (28, 5, .7)), lambda x, y: .05 * np.sin(x * 11 + y * 9), loose=.018, bend=.08)
@@ -211,7 +222,7 @@ def clearing(rng):
         stone = mix(stone, mix(rgb("d9cfc0"), rgb("fff8ea"), np.clip(.4 - dx / r * .6, 0, 1)), top)
         canvas += (stone - canvas) * step(1.04, .96, d)[..., None]
     side = np.abs(U - .5) * 2 + .10 * np.sin(V * 60 + U * 20)
-    tufts = step(.80, .98, side + (V - HORIZON) * .35) * step(HORIZON + .02, HORIZON + .05, V)
+    tufts = step(.63, .94, side + (V - HORIZON) * .55) * step(HORIZON + .02, HORIZON + .05, V)
     blades = mix(rgb("9ad056"), rgb("4a9a3c"), deep) * (1 + .15 * np.sin(U * 90)[..., None])
     strokes(rng, canvas, np.clip(blades, 0, 1).astype(np.float32), tufts, 34, 6, lambda x, y: -np.pi / 2 + .4 * np.sin(x * 31 + y * 40), cover=1.1, loose=.07, wet=.85)
     return canvas, dye
@@ -250,6 +261,18 @@ def stage(rng):
     gold = mix(rgb("a8641c"), rgb("ffdc7c"), np.clip(1.25 - 2.2 * np.abs((rise - 1.0) / .11 - .25), 0, 1)) * threads[..., None]
     canvas += (np.clip(gold, 0, 1) - canvas) * fringe[..., None]
     dye *= 1 - fringe
+    # Knotted gold tassels where the swags meet.
+    for at in (.2, .4, .6, .8):
+        tassel = step(.001, -.001, np.abs(U - at) - .009 - .085 * (V - .25))
+        tassel *= step(.24, .25, V) * step(.345, .337, V)
+        clasp = disc(at, .238, 16)
+        trim = mix(rgb("bc6620"), rgb("ffeba2"), step(.013, .002, np.abs(U - at + .005)))
+        mask = np.maximum(clasp, tassel)
+        canvas = mix(canvas, trim, mask)
+        dye *= 1 - mask
+    light = step(.31, .10, np.abs(U - .5) - V * .18) * step(.31, .67, V)
+    canvas = mix(canvas, rgb("ffcd80"), .28 * light)
+    dye *= 1 - .35 * light
     # The floor: broad boards running away, warm where the light falls.
     floor = below(np.full(W, HORIZON, np.float32))
     away = (U - .5) / (.25 + (V - HORIZON) * 1.6)
@@ -280,7 +303,9 @@ class Room:
 
     def __init__(self, rng):
         self.rng = rng
-        wall = .80 + .10 * np.exp(-(((U - .5) / .45) ** 2 + ((V - .5) / .3) ** 2)) - .16 * step(.60, .70, V)
+        wall = .70 + .22 * np.exp(-(((U - .43) / .41) ** 2 + ((V - .5) / .3) ** 2)) - .16 * step(.60, .70, V)
+        # Paper stripes fade in the patch of window light.
+        wall += .042 * np.cos(U * np.pi * 24) * step(.06, .4, np.abs(U - .46))
         self.canvas = np.zeros((H, W, 3), np.float32)
         cover(rng, self.canvas, np.repeat(wall[..., None], 3, 2).astype(np.float32), np.ones((H, W), np.float32),
               ((130, 44, 1.2), (70, 24, 1.0)), lambda x, y: .5 * np.sin(x * 9 + y * 6), loose=.008, bend=.3)
@@ -308,7 +333,10 @@ class Room:
     def table(self):
         table = below(np.full(W, HORIZON, np.float32))
         grain = np.sin(V * 120 + 2.2 * np.sin(U * 5) + 1.1 * np.sin(U * 13)) * .5 + .5
-        wood = mix(rgb("bb7c45"), rgb("d79d5d"), grain * .7)
+        wood = mix(rgb("9e5534"), rgb("e1944d"), grain * .76)
+        for seam in (.783, .907):
+            wood = mix(wood, rgb("663521"), .68 * step(.007, .002, np.abs(V - seam)))
+            wood = mix(wood, rgb("ffd595"), .64 * step(.006, .002, np.abs(V - seam - .008)))
         wood = mix(wood, rgb("ffe0a8"), .6 * np.exp(-(((U - .46) / .30) ** 2 + ((V - .79) / .06) ** 2)))
         wood = mix(wood, rgb("8a5228"), step(.90, 1.0, V) * .45)
         self.canvas *= (1 - .30 * step(HORIZON - .05, HORIZON, V) * (1 - table))[..., None]
@@ -486,6 +514,9 @@ def sheet(rng, fill, lip, painted_edge, pressed):
     if painted_edge:
         sheet_c = mix(sheet_c, rgb(painted_edge) * (1 + .05 * grain)[..., None], step(-6.2, -5.0, face + 1.2 * grain))
     lip_c = rgb(lip) * (1 + .09 * fibre + .05 * grain)[..., None]
+    # Narrow crease just inside the hand-cut edge of the heavy paper.
+    crease = step(1.6, .5, np.abs(face + 8.5 + grain * .7))
+    sheet_c = mix(sheet_c, rgb(lip), .40 * crease)
     soft = 2.0 if pressed else 7.5
     shade = 1 / (1 + np.exp(np.clip((inside(x0 + 2, y0 + 6, x1 - 2, y1 + (2 if pressed else 5), corner)) / (soft * .42), -30, 30)))
     alpha = shade * (.26 if pressed else .40)

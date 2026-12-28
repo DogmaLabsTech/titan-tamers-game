@@ -3,6 +3,7 @@
 <clipPath id="c"><path d="M48 8 C58 26 77 42 77 61 C77 78 64 89 48 89 C32 89 19 78 19 61 C19 42 38 26 48 8Z"/></clipPath></defs>
 <path d="M48 8 C58 26 77 42 77 61 C77 78 64 89 48 89 C32 89 19 78 19 61 C19 42 38 26 48 8Z" fill="#21264a" stroke="#21264a" stroke-width="12" stroke-linejoin="round"/>
 <path d="M48 8 C58 26 77 42 77 61 C77 78 64 89 48 89 C32 89 19 78 19 61 C19 42 38 26 48 8Z" fill="url(#g)" stroke="url(#g)" stroke-width="2" stroke-linejoin="round"/>
-<g clip-path="url(#c)"><path d="M48 8 C58 26 77 42 77 61 C77 78 64 89 48 89 C32 89 19 78 19 61 C19 42 38 26 48 8Z" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="7" transform="translate(3.5 4)"/></g>
-<path d="M31 60 C31 71 38 78 47 79" fill="none" stroke="#e9fbff" stroke-width="7" stroke-linecap="round"/>
+<g clip-path="url(#c)" fill="none"><path d="M48 8 C58 26 77 42 77 61 C77 78 64 89 48 89 C32 89 19 78 19 61 C19 42 38 26 48 8Z" stroke="#fff" stroke-opacity=".68" stroke-width="7" transform="translate(3.5 4)"/>
+<path d="M48 8 C58 26 77 42 77 61 C77 78 64 89 48 89 C32 89 19 78 19 61 C19 42 38 26 48 8Z" stroke="#391653" stroke-linejoin="round" stroke-opacity=".20" stroke-width="5" transform="translate(-2.5 -3)"/></g>
+<path d="M31 60 C31 71 38 78 47 79" fill="none" stroke="#e9fbff" stroke-width="7" stroke-linecap="round"/><circle cx="34" cy="46" r="5" fill="#fff"/>
 </svg>

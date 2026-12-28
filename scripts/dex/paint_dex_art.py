@@ -85,7 +85,9 @@ def glow(canvas, x, y, r, colour, much):
 
 def fire(rng):
     """A warm valley under old, sleepy volcanoes at sunset: a little smoke, a glowing brook, soft red earth."""
-    canvas = sky(rng, "6d6cb4", "f0a08a", "ffd48e", "fff0b8", (.36, .60))
+    canvas = sky(rng, "543677", "f07865", "ffbf65", "fff0b8", (.36, .60))
+    sun = np.hypot((U - .255) * W / H, V - .46)
+    canvas = mix(canvas, rgb("ffefa2"), step(.11, .098, sun))
     lay_clouds(rng, canvas, ((.10, .27, .28, .10), (.55, .19, .30, .10), (.93, .33, .26, .10)), rgb("ffe2c4"), rgb("d58f9b"))
     far = peaks(rng, .645, ((.20, .17, .20), (.44, .09, .16), (.92, .13, .20)), .004)
     land(rng, canvas, far, "c98a97", "e6ab94", .2, "ffd3a8")
@@ -96,7 +98,7 @@ def fire(rng):
     # Its smoke, soft and pink, drifting to the right.
     lay_clouds(rng, canvas, ((.755, .345, .070, .052), (.795, .275, .10, .066), (.86, .19, .15, .080)), rgb("ffe9d2"), rgb("cf98a4"), sizes=((28, 10, 1.5), (14, 6, .9)))
     # Two bright brooks down its side.
-    for off, sway, wide in ((-.012, 11, .0062), (.022, 16, .0044)):
+    for off, sway, wide in ((-.012, 11, .010), (.022, 16, .0065)):
         path = .735 + off + (V - .39) * (off * 6) + .010 * np.sin(V * sway * 6)
         run = step(wide * (1 + V), wide * .4, np.abs(U - path)) * step(.385, .40, V) * step(.655, .60, V)
         canvas += (mix(rgb("ff7a35"), rgb("ffe07a"), step(wide, 0, np.abs(U - path))) - canvas) * (run * .95)[..., None]
@@ -122,9 +124,16 @@ def water(rng):
     land(rng, canvas, far, "9fcbd8", "b8dcd6", .08)
     sea = below(np.full(W, .578, np.float32))
     depth = np.clip((V - .578) / (.76 - .578), 0, 1)
-    blue = mix(mix(rgb("2f8fc6"), rgb("38b7cc"), step(0, .5, depth)), rgb("a5ecdc"), step(.45, 1.0, depth))
+    blue = mix(mix(rgb("1662a9"), rgb("10afc9"), step(0, .5, depth)), rgb("80ebd6"), step(.45, 1.0, depth))
     blue = mix(blue, rgb("e9fff4"), .55 * step(.35, .95, np.sin(V ** 3 * 420 + 2.5 * np.sin(U * 17 + V * 30) + U * 5)) * (.25 + .75 * np.exp(-((U - .32) / .22) ** 2)))
     cover(rng, canvas, blue.astype(np.float32), sea, ((110, 9, 1.3), (54, 6, 1.4), (26, 4, 1.0)), 0.0, loose=.022, bend=.05, wander=.03)
+    # A little boat on the horizon, like the one that sails round the pause map.
+    dx = U - .217
+    hull = step(.052, .049, np.abs(dx) + .68 * (V - .586)) * step(.584, .587, V) * step(.606, .603, V)
+    canvas = mix(canvas, rgb("963f38"), hull)
+    for side, c, tall in ((1, "fffcdd", .148), (-1, "ffac34", .107)):
+        sail = step(.001, .005, side * dx) * step(.581, .578, V) * step(.004, 0, .58 - tall + np.abs(dx) * 3 - V)
+        canvas = mix(canvas, rgb(c), sail)
     # A headland on the right with round trees on it, and its look in the water.
     head = np.where(X > .60, .585 - .135 * step(.60, .86, X) - .012 * np.sin(X * 34), 9).astype(np.float32)
     for k in range(20):
@@ -184,7 +193,7 @@ def leaves(rng, canvas, heaps, dark, body, lit):
 
 def nature(rng):
     """A glade in a bright wood: big soft trees at the sides, sunlight through the leaves, ferns and flowers."""
-    canvas = sky(rng, "8fd6c4", "c9efc4", "f6ffd6", "fffbd8", (.50, .42), .34, 1.0)
+    canvas = sky(rng, "48acb0", "98deac", "f6ffd6", "fffbd8", (.50, .42), .34, 1.0)
     for base, waves, top, low, tall in ((.60, ((.014, 1.4, .5),), "b2dfb8", "cdeec0", .16), (.645, ((.012, 1.8, 2.6),), "8bcb8c", "a8da96", .20)):
         line = ridge(rng, base, *waves)
         for k in range(30):
@@ -216,7 +225,7 @@ def nature(rng):
         px, py = rng.random(), rng.uniform(.77, .985)
         if abs(px - .5) < .20:
             continue
-        r = .0055 + .008 * (py - .76)
+        r = .010 + .042 * (py - .76)
         c = ("fff6e8", "ffb3cf", "ffe27a", "c9b5ff")[k % 4]
         dx, dy = (U - px) * W / H, (V - py) * 1.2
         d = np.hypot(dx, dy) / (r * (1 + .30 * np.cos(5 * np.arctan2(dy, dx) + k)))
@@ -227,7 +236,7 @@ def nature(rng):
 
 def storm(rng):
     """A high green moor after the rain: tall clouds lit gold from behind, a rainbow, a far flash, wet stones."""
-    canvas = sky(rng, "4b5f9e", "8ba3cf", "ffe6ae", "fff4c6", (.42, .58), .36)
+    canvas = sky(rng, "2b397c", "6477b5", "ffcb77", "fff4c6", (.42, .58), .36)
     # The rainbow, faint, behind the clouds.
     ring = np.hypot((U - .74) * W / H, V - .78) / .56
     for k, c in enumerate(("e58a8a", "f2b777", "f6e58c", "9fdc9c", "8dc4ec", "a99be0")):
@@ -235,7 +244,7 @@ def storm(rng):
     lay_clouds(rng, canvas, ((.14, .36, .40, .22), (.60, .20, .46, .17), (.95, .40, .34, .20)), rgb("ffeccb"), rgb("6d78ae"))
     lay_clouds(rng, canvas, ((.33, .47, .20, .070), (.80, .50, .20, .065)), rgb("fff3d6"), rgb("93a0ca"))
     # One small far flash, more pretty than loud.
-    x, y = .115, .345
+    x, y = .188, .345
     pts = [(x, y)]
     for _ in range(7):
         x, y = x + rng.uniform(-.022, .022), y + .034
@@ -245,7 +254,7 @@ def storm(rng):
         t = np.clip((px * qx + py * qy) / (qx * qx + qy * qy), 0, 1)
         d = np.hypot(px - qx * t, py - qy * t)
         canvas += (rgb("ffeea0") - canvas) * (.35 * np.exp(-(d / .018) ** 2))[..., None]
-        canvas += (rgb("fffdf0") - canvas) * step(.0042, .0022, d)[..., None]
+        canvas += (rgb("fffdf0") - canvas) * step(.008, .004, d)[..., None]
     land(rng, canvas, peaks(rng, .640, ((.10, .10, .18), (.36, .07, .16), (.66, .085, .20), (.92, .12, .18)), .004), "8495bd", "a9b6c8", .14, "f4dfb4")
     land(rng, canvas, ridge(rng, .665, (.016, 1.2, 2.2), (.006, 3.0, .7)), "78a884", "6f9f72", .10, "f0e9a4")
     ground = below(ridge(rng, HORIZON, (.010, 1.0, 1.0), (.004, 2.6, 2.0)))
@@ -280,7 +289,7 @@ def crystal(rng, canvas, x, foot, tall, wide, lean, dark, body, lit):
 def cosmic(rng):
     """A hill top at dusk among friendly crystals: a wide starry sky, a big soft moon, a ribbon of light."""
     canvas = sky(rng, "33307e", "6a58b8", "f0a9c6", "ffd9c9", (.40, .66), .46)
-    for off, c, much in ((0, "8fe6d6", .42), (.050, "b7a4ff", .40), (.095, "ff9fd0", .26)):
+    for off, c, much in ((0, "66fae0", .68), (.050, "b7a4ff", .50), (.095, "ff9fd0", .44)):
         band = .20 + off + .055 * np.sin(U * 7 + .6) + .020 * np.sin(U * 17)
         fall = np.where(V < band, np.exp(-((V - band) / .10) ** 2), np.exp(-((V - band) / .018) ** 2))
         canvas += (rgb(c) - canvas) * (much * fall * (.75 + .25 * np.sin(U * 60 + 3 * np.sin(U * 13))))[..., None]
@@ -298,7 +307,7 @@ def cosmic(rng):
         dx, dy = np.abs(U - px) * W / H, np.abs(V - py)
         big = k % 9 == 0
         shape = np.sqrt(dx) + np.sqrt(dy) if big else np.hypot(dx, dy)
-        reach = np.sqrt(r * 5) if big else r
+        reach = np.sqrt(r * 13) if big else r
         canvas += (rgb("fffbe8") - canvas) * (rng.uniform(.6, 1) * step(reach, reach * .55, shape))[..., None]
     lay_clouds(rng, canvas, ((.12, .47, .34, .13), (.90, .45, .34, .14)), rgb("ffd3da"), rgb("8a72c4"))
     # A sea of cloud right along the hills: long banks brushed sideways, lit from above, none of them round.
@@ -455,6 +464,9 @@ def ribbon(rng):
     silk = silk * (1 + .10 * np.sin(y * np.pi) + .07 * noise(rng, h, w, 20, 60))[..., None]
     seam = step(1.3, .5, np.abs(np.minimum(x, w - x) - 5.4)) * step(.15, .3, (y % 8) / 8) * step(.85, .7, (y % 8) / 8)
     silk = mix(silk, rgb("ffe9ae"), seam * .85)
+    # Gold braid follows the swallowtail, clear of the repeating centre.
+    braid = step(1.55, .6, np.abs(y - tail + 6))
+    silk = mix(silk, rgb("ffdb80"), braid)
     made = np.zeros((h, w, 4), np.float32)
     shade = np.roll(cut, (2, 1), (0, 1))
     made[..., 3] = np.maximum(cut, .30 * shade)

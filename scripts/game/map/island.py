@@ -255,7 +255,7 @@ class Island:
             pick = np.stack([rgb(c) for c in colours])[(strip * 2 + split * 3 + strip // 2) % len(colours)]
             rows = .5 + .5 * np.sin(np.where((strip + split) % 2 == 0, b * hh, a * hw * ASPECT) * 2 * np.pi / .0065)
             hedge = np.minimum(np.abs((a + 1) / 2 * strips % 1 - .5) * -2 + 1, np.abs(b - .1 * np.sin(strip * 2.3)) * 4)
-            grass = mix(grass, mix(pick * (.86 + .18 * rows[..., None]), rgb("5d7f36"), step(.09, .03, hedge) * .7), here)
+            grass = mix(grass, mix(pick * (.80 + .27 * rows[..., None]), rgb("446c38"), step(.15, .045, hedge) * .8), here)
         bank = step(.0075, .001, self.river)
         grass = mix(grass, rgb("d9c58d"), bank * .55 * (1 - self.beach))
         # Roads: a pale track with a darker edge, broader by the towns.
@@ -263,9 +263,11 @@ class Island:
         edge = step(broad + .0036, broad + .0012, self.road)
         track = step(broad + .0008, broad - .0012, self.road)
         dry = 1 - self.wet
-        grass = mix(grass, rgb("8e6a3e"), edge * .55 * dry)
-        grass = mix(grass, rgb("f6e2b0"), track * dry)
-        water = mix(rgb("4ba6cf"), rgb("8fd3df"), step(-.006, .001, self.river) * .7 + .2 * tone)
+        grass = mix(grass, rgb("915632"), edge * .72 * dry)
+        grass = mix(grass, rgb("ffdf96"), track * dry)
+        # A warm centre on the road and a cool, deep channel between pale shallows.
+        grass = mix(grass, rgb("fff2bd"), step(.0038, .001, self.road) * dry)
+        water = mix(rgb("177eb7"), rgb("7ee4d4"), step(-.006, .001, self.river) * .76 + .19 * tone)
         self.colour = np.clip(mix(grass, water, self.wet), 0, 1)
 
     def at(self, u, v, what=None):

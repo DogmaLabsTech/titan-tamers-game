@@ -3,6 +3,7 @@
 <clipPath id="c"><path d="M48 86 C18 64 10 50 10 35 C10 20 21 12 31 12 C39 12 45 17 48 24 C51 17 57 12 65 12 C75 12 86 20 86 35 C86 50 78 64 48 86Z"/></clipPath></defs>
 <path d="M48 86 C18 64 10 50 10 35 C10 20 21 12 31 12 C39 12 45 17 48 24 C51 17 57 12 65 12 C75 12 86 20 86 35 C86 50 78 64 48 86Z" fill="#21264a" stroke="#21264a" stroke-width="12" stroke-linejoin="round"/>
 <path d="M48 86 C18 64 10 50 10 35 C10 20 21 12 31 12 C39 12 45 17 48 24 C51 17 57 12 65 12 C75 12 86 20 86 35 C86 50 78 64 48 86Z" fill="url(#g)" stroke="url(#g)" stroke-width="2" stroke-linejoin="round"/>
-<g clip-path="url(#c)"><path d="M48 86 C18 64 10 50 10 35 C10 20 21 12 31 12 C39 12 45 17 48 24 C51 17 57 12 65 12 C75 12 86 20 86 35 C86 50 78 64 48 86Z" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="7" transform="translate(3.5 4)"/></g>
+<g clip-path="url(#c)" fill="none"><path d="M48 86 C18 64 10 50 10 35 C10 20 21 12 31 12 C39 12 45 17 48 24 C51 17 57 12 65 12 C75 12 86 20 86 35 C86 50 78 64 48 86Z" stroke="#fff" stroke-opacity=".68" stroke-width="7" transform="translate(3.5 4)"/>
+<path d="M48 86 C18 64 10 50 10 35 C10 20 21 12 31 12 C39 12 45 17 48 24 C51 17 57 12 65 12 C75 12 86 20 86 35 C86 50 78 64 48 86Z" stroke="#391653" stroke-linejoin="round" stroke-opacity=".20" stroke-width="5" transform="translate(-2.5 -3)"/></g>
 <path d="M23 36 C23 29 27 25 33 24" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-opacity=".9"/>
 </svg>

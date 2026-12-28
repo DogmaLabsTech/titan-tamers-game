@@ -110,7 +110,7 @@ WOODS = {
 
 # --- Setting up ----------------------------------------------------------------------------------
 
-def reset(samples=48):
+def reset(samples=48, sky_light=.75, sunlight=3.3):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_EEVEE"
@@ -125,9 +125,9 @@ def reset(samples=48):
     sc.world.use_nodes = True
     back = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
     back.inputs[0].default_value = (.52, .68, .95, 1)
-    back.inputs[1].default_value = .75
+    back.inputs[1].default_value = sky_light
     sun = bpy.data.lights.new("Sun", "SUN")
-    sun.energy, sun.angle, sun.color = 3.3, math.radians(3), (1, .93, .78)
+    sun.energy, sun.angle, sun.color = sunlight, math.radians(3), (1, .93, .78)
     ob = bpy.data.objects.new("Sun", sun)
     ob.rotation_euler = Vector((-.62, .42, 1.0)).to_track_quat("Z", "Y").to_euler()
     sc.collection.objects.link(ob)
@@ -369,7 +369,8 @@ class Model:
 
     def __init__(self):
         self.land = isle.Island(900)
-        self.sc = reset()
+        # Deeper shade between houses helps the roofs stand apart at map size.
+        self.sc = reset(sky_light=.61, sunlight=3.55)
         self._ground()
         self._trees()
         self._towns()

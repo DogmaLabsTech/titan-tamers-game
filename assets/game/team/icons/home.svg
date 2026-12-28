@@ -3,6 +3,7 @@
 <clipPath id="c"><path d="M48 10 L90 48 L78 48 L78 86 L18 86 L18 48 L6 48Z"/></clipPath></defs>
 <path d="M48 10 L90 48 L78 48 L78 86 L18 86 L18 48 L6 48Z" fill="#21264a" stroke="#21264a" stroke-width="12" stroke-linejoin="round"/>
 <path d="M48 10 L90 48 L78 48 L78 86 L18 86 L18 48 L6 48Z" fill="url(#g)" stroke="url(#g)" stroke-width="2" stroke-linejoin="round"/>
-<g clip-path="url(#c)"><path d="M48 10 L90 48 L78 48 L78 86 L18 86 L18 48 L6 48Z" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="7" transform="translate(3.5 4)"/></g>
-<path d="M39 86 L39 64 C39 52 57 52 57 64 L57 86Z" fill="#fff1cf"/>
+<g clip-path="url(#c)" fill="none"><path d="M48 10 L90 48 L78 48 L78 86 L18 86 L18 48 L6 48Z" stroke="#fff" stroke-opacity=".68" stroke-width="7" transform="translate(3.5 4)"/>
+<path d="M48 10 L90 48 L78 48 L78 86 L18 86 L18 48 L6 48Z" stroke="#391653" stroke-linejoin="round" stroke-opacity=".20" stroke-width="5" transform="translate(-2.5 -3)"/></g>
+<path d="M39 86 L39 64 C39 52 57 52 57 64 L57 86Z" fill="#fff1cf"/><path d="M7 48L48 10L89 48H76L48 26L20 48Z" fill="#d84236"/><circle cx="48" cy="43" r="6" fill="#884332"/>
 </svg>

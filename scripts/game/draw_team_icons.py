@@ -50,13 +50,25 @@ ICONS = {
 
 def draw(name):
     top, low, shape, over = ICONS[name]
+    detail = {
+        "nature": '<path d="M34 57L34 40M44 49L61 50" stroke="#257742" stroke-width="5" stroke-linecap="round"/>',
+        "home": '<path d="M7 48L48 10L89 48H76L48 26L20 48Z" fill="#d84236"/><circle cx="48" cy="43" r="6" fill="#884332"/>',
+        "flag": '<path d="M36 15L52 18L45 58L33 57Z" fill="#fff" opacity=".32"/><circle cx="20" cy="9" r="7" fill="#ffcd57"/>',
+        "water": '<circle cx="34" cy="46" r="5" fill="#fff"/>',
+        "storm": '<path d="M52 38L42 52L34 90L76 38Z" fill="#ff941a"/>',
+        "guard": '<path d="M48 30L59 46L48 63L37 46Z" fill="#fff4bf"/>',
+        "cosmic": '<path d="M48 30L57 48L48 66L39 48Z" fill="#fff4ca"/>',
+        "pencil": '<path d="M57 19L77 39L72 44L52 24Z" fill="#fef6cf"/>',
+        "potion": '<path d="M35 24H61" stroke="#fff2cc" stroke-width="6" stroke-linecap="round"/>',
+    }.get(name, "")
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
 <defs><linearGradient id="g" x1="0.25" y1="0" x2="0.6" y2="1"><stop offset="0.1" stop-color="{top}"/><stop offset="0.95" stop-color="{low}"/></linearGradient>
 <clipPath id="c"><path d="{shape}"/></clipPath></defs>
 <path d="{shape}" fill="{INK}" stroke="{INK}" stroke-width="12" stroke-linejoin="round"/>
 <path d="{shape}" fill="url(#g)" stroke="url(#g)" stroke-width="2" stroke-linejoin="round"/>
-<g clip-path="url(#c)"><path d="{shape}" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="7" transform="translate(3.5 4)"/></g>
-{over}
+<g clip-path="url(#c)" fill="none"><path d="{shape}" stroke="#fff" stroke-opacity=".68" stroke-width="7" transform="translate(3.5 4)"/>
+<path d="{shape}" stroke="#391653" stroke-linejoin="round" stroke-opacity=".20" stroke-width="5" transform="translate(-2.5 -3)"/></g>
+{over}{detail}
 </svg>
 '''
 
@@ -65,7 +77,7 @@ def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
     for name in ICONS:
-        with open(os.path.join(out, name + ".svg"), "w") as f:
+        with open(os.path.join(out, name + ".svg"), "w", newline="\n") as f:
             f.write(draw(name))
     print("drew", len(ICONS))
 

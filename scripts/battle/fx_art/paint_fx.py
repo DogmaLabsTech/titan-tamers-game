@@ -93,7 +93,9 @@ def flame(sway, curl, sides):
         d = np.maximum(d, lick(side * 0.20, foot, tall, 0.24, side * 0.05, -side * 0.16, side * 0.34) * 0.85)
     a = smooth(0.0, 0.12, d) * smooth(-0.90, -0.42, Y)  # its foot melts into the ground
     heat = np.clip(d, 0, 1) ** 0.7 * (1.25 - 0.70 * smooth(-0.55, 0.75, Y)) + strokes(0.25)
-    return finish(a, heat, 0.75 + strokes(0.4))
+    # A second, hotter tongue curls inside the flame.
+    core = smooth(.46, .55, d + .13 * np.sin(Y * 9 + X * 6)) * smooth(.56, -.34, Y)
+    return finish(a, heat * .86 + .29 * core, .64 + .29 * core + strokes(.34))
 
 
 def puff(seed, count=8, spread=0.36):
@@ -142,7 +144,8 @@ def splash(seed, fan):
     rim = smooth(0.55, 0.0, d)
     heat = 0.28 + 0.42 * rim + 0.34 * smooth(0.45, 0.95, clouds(CELL, 2, 3.0, (0.5, 0.8))) + strokes(0.15)
     light = 0.62 + 0.3 * (-X * 0.6 + Y * 0.8) + strokes(0.2)
-    return finish(a * (0.80 + 0.20 * rim), heat, light, 0.3)
+    lip = smooth(.48, .19, d) * smooth(.05, .16, d)
+    return finish(a * (.84 + .16 * rim), heat * .83 + .48 * lip, light + .34 * lip, .3)
 
 
 def droplet():
@@ -150,7 +153,8 @@ def droplet():
     w = 0.40 * np.where(v < 0.34, np.sqrt(np.clip(1 - ((0.34 - v) / 0.34) ** 2, 0, 1)), np.clip(1 - (v - 0.34) / 0.66, 0, 1) ** 1.25)
     d = np.where((v > 0) & (v < 1), 1 - np.abs(X) / np.maximum(w, 1e-3), -1)
     gleam = np.exp(-(((X + 0.13) / 0.08) ** 2 + ((Y + 0.12) / 0.16) ** 2))
-    return finish(smooth(0, 0.12, d), 0.35 + 0.5 * smooth(0.4, 0.0, d) + gleam, 0.7 + 0.3 * gleam - 0.2 * X, 0.5)
+    shine = gleam + smooth(.085, .03, np.hypot(X + .08, Y - .14))
+    return finish(smooth(0, 0.12, d), 0.26 + 0.66 * smooth(0.4, 0.0, d) + shine, 0.7 + 0.3 * shine - 0.2 * X, 0.5)
 
 
 def glint():
@@ -216,7 +220,8 @@ def bubble():
     rim = np.exp(-((R - 0.74) / 0.055) ** 2)
     gleam = np.exp(-(((X + 0.34) / 0.13) ** 2 + ((Y - 0.38) / 0.10) ** 2)) + 0.5 * np.exp(-(((X - 0.36) / 0.08) ** 2 + ((Y + 0.40) / 0.07) ** 2))
     a = np.clip(rim + gleam + 0.16 * smooth(0, 0.1, d), 0, 1) * smooth(-0.04, 0.04, d)
-    return finish(a, np.clip(0.3 + rim * 0.5 + gleam, 0, 1), np.ones_like(X), 0.6)
+    arc = np.exp(-((R - .62) / .042) ** 2) * smooth(.41, .76, Y - X)
+    return finish(a + .85 * arc, 0.3 + rim * 0.5 + gleam + arc, np.ones_like(X), 0.6)
 
 
 def sheet():

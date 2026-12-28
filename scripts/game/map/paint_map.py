@@ -132,16 +132,19 @@ def paint_island(work, out):
         colour = mix(colour, np.clip(sun, 0, 1), near * (1 - green * .8))
     line, around = ink_lines(work, "island", 1.4 * big)
     busy = blur(around, 5 * big) > .10
+    # Roads and rivers are painted into the same mesh. Follow their bends too.
+    busy |= edges(blur(colour, 2 * big)) > .045
     sizes = [(70 * big, 22 * big, 1.3, 0), (40 * big, 12 * big, 1.3, .022), (22 * big, 7 * big, 1.4, .035), (12 * big, 4.2 * big, 1.5, .05)]
     canvas, relief = brush.paint(colour, sizes, detail=busy)
-    canvas = brush.lit(canvas, relief, .30)
+    canvas = brush.lit(canvas, relief, .38)
+    canvas += (colour - blur(colour, 9 * big)) * (.23 * busy)[..., None]
     # The brush stops a little unevenly at the coast.
     rng = np.random.default_rng(2)
     rough = noise(rng, (h, w), 120)
     mask = step(.38, .62, blur(alpha, 1.5 * big) + rough * .10)
     coast = np.clip(blur(edges(np.repeat((alpha > .5).astype(np.float32)[..., None], 3, 2)), 1.6 * big) * 2.4, 0, 1)
     ink = np.maximum(line, coast * .8)
-    canvas = canvas * mix(np.ones(3, np.float32), INK, ink * .62)
+    canvas = canvas * mix(np.ones(3, np.float32), INK, ink * .69)
     print("island", round(float(mask.mean()), 3))
     brush.save(f"{out}/island.webp", np.dstack([canvas, mask]), *WEBP)
 
@@ -196,8 +199,10 @@ def paint_card(work, out, place):
         cover, light = heap((h, w), rng, cx + rng.uniform(-.05, .05), cy + rng.uniform(-.02, .04), cw, ct, u, v, w / h)
         sky = mix(sky, mix(rgb(shade), rgb(lit), step(.18, .75, light)), cover * .95)
     alpha = raw[..., 3]
-    colour = lively(raw[..., :3] * alpha[..., None] + sky * (1 - alpha[..., None]), 1.12)
+    colour = lively(raw[..., :3] * alpha[..., None] + sky * (1 - alpha[..., None]), 1.22)
     # Far things go a little hazy: the top of the ground blends into the low sky.
+    colour = mix(colour, rgb(low), .28 * step(.38, .02, v) * alpha)
+    colour *= 1 - (.16 * step(.68, 1, v))[..., None] * np.array([1, .8, .35], np.float32)
     line, around = ink_lines(work, "card-" + place, max(1, h / 704 * 1.1), fold=.30)
     s = h / 704
     sizes = [(64 * s, 20 * s, 1.3, 0), (34 * s, 11 * s, 1.3, .02), (18 * s, 6 * s, 1.4, .03), (10 * s, 3.6 * s, 1.5, .045)]
@@ -207,7 +212,8 @@ def paint_card(work, out, place):
             sx, sy, r = rng.uniform(0, 1), rng.uniform(0, .30), rng.uniform(.8, 2.2) * s
             here = step(r + 1, r - .6, np.hypot(x - sx * w, y - sy * h)) * (1 - alpha)
             canvas = mix(canvas, np.array([1, .97, .82], np.float32), here * .9)
-    canvas = brush.lit(canvas, relief, .30) * mix(np.ones(3, np.float32), INK, line * .60)
+    canvas += (colour - blur(colour, 6)) * .24
+    canvas = brush.lit(canvas, relief, .36) * mix(np.ones(3, np.float32), INK, line * .72)
     light = (raw[..., :3] @ np.array([.30, .59, .11], np.float32)) * alpha + (1 - alpha)
     lead = pencil(light, np.clip(line * 1.2, 0, 1))
     canvas, lead = resize(canvas, 768, 528), resize(lead, 768, 528)
@@ -221,7 +227,8 @@ def paint_sea(out):
     base = noise(rng, (n, n), 5) * .55 + noise(rng, (n, n), 13) * .35
     y, x = np.mgrid[0:n, 0:n].astype(np.float32) / n * 2 * np.pi
     waves = np.sin(9 * y + 2.2 * np.sin(2 * x) + 1.2 * np.sin(3 * x + 1) + base * 1.5)
-    tone = np.clip(.5 + base * .22 + waves * .13, 0, 1)
+    breakers = step(.83, 1, waves) * step(.1, .9, np.sin(6 * x + y + base))
+    tone = np.clip(.48 + base * .25 + waves * .17 + breakers * .27, 0, 1)
     whole = np.pad(tone, ((0, lap), (0, lap)), mode="wrap")
     turn = np.pad(.22 * np.cos(2 * x) + base * .25, ((0, lap), (0, lap)), mode="wrap")
     canvas, relief = brush.paint(np.repeat(whole[..., None], 3, 2), [(110, 20, 1.5, 0), (62, 11, 1.4, .02), (34, 6, 1.1, .03)], loose=.05, lay=(turn, np.ones_like(turn)))

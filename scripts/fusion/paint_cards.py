@@ -15,6 +15,9 @@ SIDE = 512
 INK = np.array([14, 16, 30], float)
 # The ground of each card, from its left upper corner to its right lower one: both parents' colours.
 GROUND = {"sizzlet": ("#4aa6ee", "#f0713c"), "hailjaw": ("#6fb4f2", "#5a35c4")}
+# Keep the printed size stable when the renderer catches a different frame of idle.
+PRINT = {"sizzlet": (429, 410), "sizzlet-back": (396, 410),
+         "hailjaw": (438, 410), "hailjaw-back": (446, 390)}
 
 
 def colour(text: str) -> np.ndarray:
@@ -41,6 +44,9 @@ def inked(shot: pathlib.Path) -> Image.Image:
     line = np.clip((fold - 0.45) / 0.5, 0, 1) * (a > 0.9)
     line = np.asarray(Image.fromarray((line * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0)), float) / 255 * 0.72
     paint = paint * (1 - line[..., None]) + INK * line[..., None]
+    # Light from the top left picks out the silhouette inside the dark keyline.
+    rim = a * (1 - np.roll(a, (11, 8), (0, 1)))
+    paint += (np.array([255, 250, 208]) - paint) * (.80 * rim)[..., None]
     out = grown(a > 0.5, 7)
     rgb = INK * (1 - a[..., None]) + paint * a[..., None]
     return Image.fromarray(np.dstack([rgb, np.maximum(out, a) * 255]).astype(np.uint8), "RGBA")
@@ -55,8 +61,7 @@ def main() -> None:
         for side, tail in (("front", ""), ("back", "-back")):
             titan = inked(args.shots / f"{name}-{side}.png")
             titan = titan.crop(titan.getbbox())
-            scale = min(446 / titan.width, 410 / titan.height)
-            titan = titan.resize((round(titan.width * scale), round(titan.height * scale)), Image.LANCZOS)
+            titan = titan.resize(PRINT[name + tail], Image.LANCZOS)
             cut = Image.new("RGBA", (titan.width + 16, titan.height + 16))
             cut.paste(titan, (8, 8))
             (CARDS / "cut").mkdir(exist_ok=True)
@@ -66,9 +71,22 @@ def main() -> None:
             mix = np.clip((x + y) / 2 * 1.25 - 0.12, 0, 1)[..., None]
             ground = low * (1 - mix) + high * mix
             glow = np.exp(-(((x - 0.5) / 0.42) ** 2 + ((y - 0.45) / 0.42) ** 2))[..., None]
-            ground = ground + (255 - ground) * glow * 0.30
+            # The two colours spiral together behind the titan. Hailjaw's rays
+            # have flat icy facets, while Sizzlet has rounded waves.
+            dx, dy = x - .5, y - .49
+            radius = np.hypot(dx, dy)
+            angle = np.arctan2(dy, dx) + radius * (1.15 if name == "sizzlet" else -.32)
+            ray = np.cos(angle * 12)
+            if name == "hailjaw":
+                ray = np.arccos(ray) / np.pi * 2 - 1
+            flare = .44 * glow + (.09 * ray + .05)[..., None] * np.clip(glow * 2, 0, 1)
+            ground += (255 - ground) * flare
+            for px, py, size in ((.105, .19, .052), (.18, .12, .029), (.91, .29, .053), (.945, .39, .026), (.125, .69, .036)):
+                star = (np.sqrt(abs(x - px)) + np.sqrt(abs(y - py))) / np.sqrt(size)
+                ground += (255 - ground) * (.8 * np.clip((1 - star) * 14, 0, 1))[..., None]
             foot = 452
-            shadow = np.clip(1.15 - ((x * 511 - 256) / (titan.width * 0.46)) ** 2 - ((y * 511 - foot + 6) / 24) ** 2, 0, 0.15)[..., None] / 0.15 * 0.30
+            oval = ((x * 511 - 256) / (titan.width * .46)) ** 2 + ((y * 511 - foot + 6) / 24) ** 2
+            shadow = (.23 * np.clip(2 - 2 * oval, 0, 1) + .42 * np.exp(-oval * 3))[..., None]
             card = Image.fromarray((ground * (1 - shadow) + np.array([40, 20, 70]) * shadow).clip(0, 255).astype(np.uint8), "RGB")
             card.paste(titan, ((SIDE - titan.width) // 2, foot - titan.height + 8), titan)
             card.save(CARDS / f"{name}{tail}.png", optimize=True)
