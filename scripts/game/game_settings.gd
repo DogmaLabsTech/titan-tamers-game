@@ -1,6 +1,6 @@
 class_name GameSettings
 extends RefCounted
-## The player's settings: music volume, sound volume, text speed and how the view turns, kept in their own small file
+## The player's settings: music volume, sound volume, text speed, how the view turns and sticker notes, kept in their own small file
 ## (user://settings.json), never in the save, so a damaged settings file can never cost a titan.
 ## A missing, damaged or odd file gives the defaults (a value of the wrong kind or out of range
 ## gives that one's default). Fields this version does not know are kept and written back.
@@ -26,6 +26,7 @@ var text_speed: float = TEXT_SPEED_DEFAULT
 var view_speed: float = VIEW_SPEED_DEFAULT
 ## Pushing or dragging up looks down, and down looks up.
 var view_flipped: bool = false
+var sticker_notes: bool = true
 var _extra: Dictionary = {}
 
 
@@ -51,8 +52,10 @@ static func read_from(file_path: String = DEFAULT_PATH) -> GameSettings:
 		s.view_flipped = flipped
 	else:
 		push_warning("GameSettings: view_flipped is not true or false; using false")
+	if data.get("sticker_notes") is bool:
+		s.sticker_notes = data["sticker_notes"]
 	for key: Variant in data:
-		if not key in ["music_volume", "sound_volume", "text_speed", "view_speed", "view_flipped"]:
+		if not key in ["music_volume", "sound_volume", "text_speed", "view_speed", "view_flipped", "sticker_notes"]:
 			s._extra[key] = data[key]
 	return s
 
@@ -73,6 +76,8 @@ static func _number(data: Dictionary, key: String, fallback: float, allowed: Vec
 
 func to_dict() -> Dictionary:
 	var out: Dictionary = _extra.duplicate(true)
+	if not sticker_notes:
+		out["sticker_notes"] = false
 	out.merge({"music_volume": music_volume, "sound_volume": sound_volume, "text_speed": text_speed,
 			"view_speed": view_speed, "view_flipped": view_flipped}, true)
 	return out

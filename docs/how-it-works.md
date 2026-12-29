@@ -49,14 +49,14 @@ button (`ThumbPlace`, `scripts/story/thumb_place.gd`), and stay at the bottom on
     own), `Purse` (`purse.gd`: the coins and balls as their models, counting when they change), `HealView`
     (`heal_view.gd`: the healer's team health bars) and `BadgeCard` (`badge_card.gd`: the badge screen). The pause menu:
     `PauseMenu` (`pause_menu.gd`) and its pages `pause_home.gd` (the first one), `pause_team.gd`, `pause_rename.gd`, `pause_bag.gd`,
-    `pause_map.gd`, `pause_settings.gd`, `pause_controls.gd` and `pause_choice.gd` (a list to pick from), built from the shared look in
+    `pause_map.gd`, `pause_album.gd`, `pause_settings.gd`, `pause_controls.gd` and `pause_choice.gd` (a list to pick from), built from the shared look in
     `menu_*.gd` (`MenuLook`, `MenuTile`, `MenuIcon`, `MenuStage`...; `docs/menu-look.md`). The
     hero's name: `HeroName` (`hero_name.gd`: the save's `hero_name` field, "Tamer" when left blank)
     and `HeroNameScreen` (`hero_name_screen.gd`: where it is typed, at the start of a new game and
     from Settings). Sound: the autoload `Audio` (`GameAudio`, `audio.gd`: `music(name)`
     crossfades, `sfx(name)`, `jingle(name)` ducks the music; reach it with `GameAudio.of(self)`); it moves every
     other sound player onto the Sfx bus and makes buttons click (not the menu's own buttons, its cards). `GameSettings`
-    (`game_settings.gd`): music volume, sound volume, text speed and how the view turns (speed, up and
+    (`game_settings.gd`): music volume, sound volume, text speed, sticker notes and how the view turns (speed, up and
     down flipped) in `user://settings.json`, never the save; a broken file gives the defaults.
     `StoryMusic` (`story_music.gd`: town, rooms, wild) and `FightSound`
     (`fight_sound.gd`: the fight's music, which can wait for the VERSUS slam, every titan's own cry, the stings
@@ -140,7 +140,7 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   stills with `tests/game/capture_team.gd`), Bag (every item as its 3D model in its pocket, with counts; the picked
   one stands big, turns under a finger and says what it does; a Potion or Berry is given from there; the five badges),
   Map (the island's places, where you are and the goal line), Titan-dex (its Back comes back to the same spot), Card
-  binder (the cards you own, see Rip a Pack below), Settings (music and sound volume, text speed, how fast
+  binder (the cards you own, see Rip a Pack below), Album (stickers and counts), Settings (music and sound volume, text speed, how fast
   the view turns and up and down flipped, a Controls page for the device in use, and the hero's name) and
   Quit to menu. Text speed (`GameSettings.text_speed`) sets how fast the talking box types its
   lines. Cancel steps back one page; Start closes it. Every change is written at once. Where the tamer stands is kept
@@ -156,6 +156,11 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   and the game's own models, `paint_map.py` paints it with brush strokes into `assets/game/map/` (usage at the top of
   each). After moving a place's `map` spot in `GamePlaces`, change `island.py` too and make the art again. Test:
   `tests/game/test_map.gd`; stills: `tests/game/capture_map.gd`.
+- The Album has 24 stickers. An empty spot says how to fill it. A sticker shows the day it came, or "Earlier"
+  for one an old save already earned. Those come quietly when the party opens. The Album's button turns the
+  little "New sticker!" note and its sound on or off. The stickers stay either way. Kinds count as in the
+  Titan-dex. Catching a wild titan adds one catch, winning a fight or a badge adds one win. Steps come from
+  the tamer's `footstep`. An old save starts with what it can tell us, so some counts can be low.
 - Travel: besides Hearthfield there are Shellport, Cinder Hollow, Galecrest and Starfall Summit, each a town (home,
   shop, Medical Center, gym; their doors lead into the same rooms as Hearthfield's) with a wild area of its own north
   of it (its own tall grass, titans and levels). A signpost by each town's start (Hearthfield's is the sign at the
@@ -363,7 +368,8 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   (the story moments passed, a list of names; written once there is one) and `place` (where the tamer stood:
   `{"area", "room", "x", "y", "z", "yaw"}`, written once the tamer has walked somewhere; a bad one stays as it was
   until then) and `kinds_had` (every species the player ever had, so the Titan-dex keeps one that grew up or was traded
-  away: `DexBook.caught_ids`). Code reads and changes them through
+  away: `DexBook.caught_ids`). The `album` field holds `stickers` (each sticker's name in the file and its day),
+  `wins`, `catches`, `packs` and `steps` (`scripts/game/tamer_album.gd`). Code reads and changes them through
   `Party` (`scripts/battle/party.gd`: `has_flag`/`set_flag`, `item_count`/`add_item`/`take_item`, `buy`,
   `set_place`, `swap`/`rename`/`use_item`, then `persist()`), which merges when two copies of the game wrote the
   save: flags and badges add up, coins, balls and each item move by what this copy used or got, and this copy's

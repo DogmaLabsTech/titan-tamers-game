@@ -574,6 +574,8 @@ func dodge(before_end: float) -> void:
 	var blocked: bool = will_block()
 	var pressed: bool = before_end >= 0.0 and not tripped()
 	var counters: bool = not blocked and pressed and before_end <= counter_window()
+	if counters:
+		party.album.earn("counter")
 	if counters and _foe_answers():
 		return
 	phase = Phase.CHOOSE
@@ -808,6 +810,10 @@ func _award(amount: int) -> void:
 func _finish(how: String) -> void:
 	outcome = how
 	phase = Phase.OVER
+	if how in ["won", "badge"]:
+		party.album.counts["wins"] += 1
+	elif how == "caught":
+		party.album.counts["catches"] += 1
 	if how == "badge":
 		# The big prize comes with the badge; a rematch pays like any win.
 		var badge: String = str(gym_data.get("badge", ""))

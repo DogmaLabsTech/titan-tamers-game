@@ -391,7 +391,7 @@ func the_save_keeps_its_shape() -> void:
 	check(data is Dictionary, "the save reads")
 	if not data is Dictionary:
 		return
-	var known: Array[String] = ["version", "titans", "fighters", "coins", "balls", "badges", "bag", "flags", "kinds_had"]
+	var known: Array[String] = ["version", "titans", "fighters", "coins", "balls", "badges", "bag", "flags", "kinds_had", "album"]
 	for key: String in (data as Dictionary).keys():
 		check(known.has(key), "the save holds only the game's fields (found %s)" % key)
 	check((data["titans"] as Array).is_empty(), "the card collection is untouched")

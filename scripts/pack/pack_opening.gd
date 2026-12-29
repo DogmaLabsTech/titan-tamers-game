@@ -51,6 +51,8 @@ static func _pay_and_add(save: GameSave, titans: GameTitans, ids: PackedStringAr
 	party.put()
 	for i: int in ids.size():
 		save.add_titan(ids[i], "", looks[i])
+		party.kinds_had[ids[i]] = true
+	party.album.counts["packs"] += 1
 	# The binder shows them as new until their page is seen.
 	BinderBook.add_new(save, ids)
-	return save.save_game()
+	return party.write()
