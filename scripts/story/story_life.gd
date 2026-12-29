@@ -61,6 +61,7 @@ var travel: PlaceTravel
 var book: StoryBook
 var box: TalkBox
 var talk_button: Button
+var _greeting: bool = false
 var goal_label: Label
 ## The gym's members and gates (null in a scene without a gym hall).
 var gym: GymLife
@@ -376,7 +377,16 @@ func _physics_process(delta: float) -> void:
 		_track_walking(feet)
 	_last_feet = feet
 	near = _nearest_person() if free else ""
-	talk_button.visible = not near.is_empty()
+	Buddy.follow(self, free, delta)
+	var greet: bool = free and near.is_empty() and _can_greet()
+	if greet != _greeting:
+		_greeting = greet
+		# At the bottom in the middle, Talk would hide the little hop.
+		if greet:
+			ThumbPlace.put(talk_button, 0)
+		else:
+			life._place(talk_button, 0)
+	talk_button.visible = not near.is_empty() or greet
 	# One thing at a time: each of these marks the story busy before it waits on anything.
 	if not _queue.is_empty() and not busy():
 		_run_next()
@@ -750,14 +760,29 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_accept") and not event.is_echo() and not near.is_empty() and not busy():
+	if event.is_action_pressed("ui_accept") and not event.is_echo() and (not near.is_empty() or _greeting) and not busy():
 		get_viewport().set_input_as_handled()
 		talk_to_near()
 
 
-## Talks to the person beside the tamer (the Talk button, or accept).
+## People, the lab, a signpost and a shut star gate get the button before the walking titan.
+func _can_greet() -> bool:
+	if tamer.buddy == null or not tamer.buddy.can_greet() or (travel != null and travel.at_sign()):
+		return false
+	var lab := screen.get_node_or_null("LabDoor") as LabDoor
+	if lab != null and lab.at_door():
+		return false
+	var gate := screen.get_node_or_null("World/StarGate") as StarGate
+	return gate == null or not gate.prompt.visible
+
+
+## Talks to the person beside the tamer or greets the titan (the Talk button, or accept).
 func talk_to_near() -> void:
-	if near.is_empty() or busy():
+	if busy():
+		return
+	if near.is_empty():
+		if _can_greet():
+			tamer.buddy.greet()
 		return
 	var id: String = near
 	_busy = true

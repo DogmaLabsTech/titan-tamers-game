@@ -56,8 +56,8 @@ button (`ThumbPlace`, `scripts/story/thumb_place.gd`), and stay at the bottom on
     from Settings). Sound: the autoload `Audio` (`GameAudio`, `audio.gd`: `music(name)`
     crossfades, `sfx(name)`, `jingle(name)` ducks the music; reach it with `GameAudio.of(self)`); it moves every
     other sound player onto the Sfx bus and makes buttons click (not the menu's own buttons, its cards). `GameSettings`
-    (`game_settings.gd`): music volume, sound volume, text speed and how the view turns (speed, up and
-    down flipped) in `user://settings.json`, never the save; a broken file gives the defaults.
+    (`game_settings.gd`) keeps music volume, sound volume, text speed, how the view turns and whether a titan
+    walks with you in `user://settings.json`. A broken file gives the defaults.
     `StoryMusic` (`story_music.gd`: town, rooms, wild) and `FightSound`
     (`fight_sound.gd`: the fight's music, which can wait for the VERSUS slam, every titan's own cry, the stings
     for the big moments, hits, heals, dodges, the ball, the jingles), each added by one call.
@@ -141,7 +141,8 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   one stands big, turns under a finger and says what it does; a Potion or Berry is given from there; the five badges),
   Map (the island's places, where you are and the goal line), Titan-dex (its Back comes back to the same spot), Card
   binder (the cards you own, see Rip a Pack below), Settings (music and sound volume, text speed, how fast
-  the view turns and up and down flipped, a Controls page for the device in use, and the hero's name) and
+  the view turns and up and down flipped, a Controls page for the device in use, the hero's name and
+  "Titan walks with you") and
   Quit to menu. Text speed (`GameSettings.text_speed`) sets how fast the talking box types its
   lines. Cancel steps back one page; Start closes it. Every change is written at once. Where the tamer stands is kept
   in the save's `place` field when the player leaves Story Mode, closes the game or opens the menu, and the tamer
@@ -212,8 +213,9 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   what still stands between it and the tamer is drawn with a soft hole (`scripts/story/clear_view.gd`).
   While people talk it looks down enough to keep the tamer's feet over the talk box. How fast it turns,
   and up and down flipped, are in the pause menu's Settings. `scripts/story/hearth_edges.gd` hides where
-  Hearthfield ends from it; `scripts/story/low_view_cost.gd` keeps its views cheap. There is a high
-  camera too, steep over the tamer, that never turns: `--camera=high` after `--`, or F9 in a debug build
+  Hearthfield ends from it. `scripts/story/low_view_cost.gd` keeps this view cheap and does the same for
+  the high camera when a titan walks with you. The high camera looks steeply down and never turns.
+  Choose it with `--camera=high` after `--`, or F9 in a debug build
   (`FollowCamera.START_STYLE` is what the game opens with). It follows like a soft spring with no
   bounce, looks a little ahead the way the tamer goes, pulls back a bit at a run and more on the bike,
   and never shows past the edge of the world. Pictures and numbers of both: `tests/story/camera_look.gd`
@@ -373,6 +375,11 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   `python3 scripts/battle/fx_art/paint_fx.py assets/battle/fx`), solid pieces (`fx_shapes.glb`: `blender -b
   --factory-startup -P scripts/battle/blender/build_fx_shapes.py -- --out assets/battle/fx/fx_shapes.glb --preview
   <file.png>`) and eight shaders (`fx_*.gdshader`). `FightFx` moves them all on the fight's clock; `GrowthScene` uses the same kit.
+- Outdoors the first titan on the team follows the tamer's trail, even on the bike (`scripts/story/buddy.gd`).
+  Turn to it and press Talk for a hop and its cry. A titan low on health hangs its head and walks slowly.
+  It stays out of rooms, story scenes, travel and fights. "Titan walks with you" in Settings starts on
+  (`walk_with_titan`). The trail lasts only for the walk. Like the story, it is off in scripts unless
+  `StoryLife.in_scripts` is set.
 - Wild titans (`scripts/battle/wild_life.gd`): wanderers walk with their model's walk at their feet's pace, turn
   smoothly, lean with the slope and keep clear of rocks, logs, trees, water and each other; flat stand-ins face the
   camera and bob a step at a time. A wanderer turns to the tamer and hops before the fight; a hidden one leaps out
@@ -596,7 +603,8 @@ edge for the tests): worn stones of varied size with a broken, mossy edge where 
 alone. The short tufts in town and in the wild area part round the tamer's feet and the bike's wheels and spring back
 (`grass_tuft`, `scripts/story/grass_push.gd`). The tamer leaves footprints on dirt, the muddy shore and (fainter)
 grass, none on cobbles, wood or water, a tyre track on dirt and small dust puffs at steps on dry dirt; they fade after a few
-seconds (`scripts/story/ground_marks.gd`, `ground_mark`: two draw calls in all). Close-ups of the ground:
+seconds (`scripts/story/ground_marks.gd`, `ground_mark`: two draw calls in all). The walking titan shares the
+same prints and dust for its paw marks and the puff when the team changes. Close-ups of the ground:
 `tests/story/capture_ground.gd`; a video of the marks and the grass: `tests/story/ground_tour.gd` (how to run both is
 at their top). Everything that moves loops with Godot's hourly
 restart of shader time, so it never jumps (the looping helpers are in `town_noise.gdshaderinc`). The wind that

@@ -2,7 +2,7 @@ class_name PauseSettings
 extends VBoxContainer
 ## The pause menu's Settings page: music and sound volume (sliders: drag, or left and right with the
 ## highlight on them), text speed (three buttons), how fast the view turns and whether up and down are flipped, Controls,
-## a page that shows the buttons for the device in use, and the hero's name. Kept in GameSettings (user://settings.json, never the save) through GameAudio, so
+## a page that shows the buttons for the device in use, the hero's name and the walking titan. Kept in GameSettings (user://settings.json, never the save) through GameAudio, so
 ## the volumes change at once and stay after a restart.
 
 ## Text speed choices: name -> GameSettings.text_speed.
@@ -22,6 +22,7 @@ var view_speeds: HBoxContainer
 var view_flip: Button
 var controls_button: Button
 var name_button: Button
+var buddy_button: Button
 var name_screen: HeroNameScreen
 var note: Label
 
@@ -72,8 +73,15 @@ func _build() -> void:
 	add_child(last)
 	last.add_child(controls_button)
 	last.add_child(name_button)
-	controls_button.focus_neighbor_left = ^"."
-	name_button.focus_neighbor_right = ^"."
+	buddy_button = Button.new()
+	buddy_button.name = "Buddy"
+	buddy_button.text = "Titan walks with you"
+	buddy_button.toggle_mode = true
+	buddy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buddy_button.button_pressed = audio.settings.walk_with_titan
+	buddy_button.toggled.connect(set_walk_with_titan)
+	last.add_child(buddy_button)
+	_stop_at_the_ends(last)
 	_show_name()
 	note = Label.new()
 	note.name = "Note"
@@ -97,7 +105,7 @@ func _link() -> void:
 	for b: Control in view_speeds.get_children():
 		b.focus_neighbor_top = b.get_path_to(talk)
 		b.focus_neighbor_bottom = b.get_path_to(controls_button)
-	for b: Control in [controls_button, name_button]:
+	for b: Control in [controls_button, name_button, buddy_button]:
 		b.focus_neighbor_top = b.get_path_to(look)
 
 
@@ -227,6 +235,12 @@ func set_view_speed(speed: float) -> void:
 func set_view_flipped(on: bool) -> void:
 	var settings: GameSettings = GameAudio.of(menu).settings
 	settings.view_flipped = on
+	_said(settings.write())
+
+
+func set_walk_with_titan(on: bool) -> void:
+	var settings: GameSettings = GameAudio.of(menu).settings
+	settings.walk_with_titan = on
 	_said(settings.write())
 
 

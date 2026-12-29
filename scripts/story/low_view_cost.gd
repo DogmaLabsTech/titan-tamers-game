@@ -1,15 +1,18 @@
 extends Node
-## Makes Story Mode cheaper to draw while the low over-the-shoulder camera is on (FollowCamera.rig; the high camera is
-## left exactly as it is). Added by StoryScreen. It touches only what the world draws, never the tamer's look:
-## - meshes switch to their coarser import LODs sooner (LOD_PIXELS of error instead of the project's 1),
+## Makes Story Mode cheaper to draw with the low camera (FollowCamera.rig) and on walks with a titan outdoors.
+## Added by StoryScreen. It touches only what the world draws:
+## - meshes switch to their coarser import LODs sooner (LOD_PIXELS or HIGH_PIXELS of error instead of the project's 1),
 ## - small things and ground clutter are not drawn far away (visibility_range; this renderer cannot fade them, so
 ##   the distances are long enough for them to be a few pixels, with a margin so they do not flicker),
 ## - the rooms, which stand out of town, are not drawn from the town,
 ## - the sun's shadows end a little nearer.
-## Everything is put back when the style goes back to high, or the fight camera or another one takes over.
+## Everything is put back with the high camera alone, or when the fight camera or another one takes over.
 
 ## A mesh may be this many pixels off its full shape.
 const LOD_PIXELS: float = 3.0
+## Looking down from farther away, keep the shadow at the tamer's feet in reach.
+const HIGH_PIXELS: float = 8.0
+const HIGH_SHADOW: float = 18.0
 ## How far (m) from the camera each kind is still drawn, measured to its middle (its own half size is added).
 const SMALL_END: float = 38.0
 const COVER_END: float = 30.0
@@ -23,6 +26,7 @@ const COVER: Array[String] = ["GroundCover", "WildCover", "TallGrass"]
 
 var _screen: StoryScreen
 var _on: bool = false
+var _high: bool = false
 var _lod_was: float = 1.0
 var _shadow_was: float = 0.0
 ## The nodes given a range, to take it away again, and the ones that joined the world since the last frame.
@@ -49,9 +53,14 @@ func _exit_tree() -> void:
 
 func _process(_delta: float) -> void:
 	var camera: FollowCamera = _screen.camera()
-	var low: bool = camera.rig != null and get_viewport().get_camera_3d() == camera
-	if low != _on:
-		_switch(low)
+	var walker: Tamer = _screen.tamer()
+	var together: bool = walker.buddy != null and not walker.indoors
+	var needed: bool = (camera.rig != null or together) and get_viewport().get_camera_3d() == camera
+	if _on and needed and _high != (camera.rig == null):
+		_switch(false)
+	if needed != _on:
+		_high = camera.rig == null
+		_switch(needed)
 	elif _on:
 		for node: Variant in _joined:
 			if is_instance_valid(node):
@@ -70,16 +79,16 @@ func _switch(on: bool) -> void:
 	_on = on
 	var viewport: Viewport = _screen.get_viewport()
 	var sun: DirectionalLight3D = _screen.get_node_or_null("World/Sun") as DirectionalLight3D
-	# The tamer keeps its full shape: its bias makes up for the coarser threshold.
+	# Keep more detail on the tamer, its full shape in the low camera.
 	for part: Node in _screen.tamer().find_children("*", "GeometryInstance3D", true, false):
 		var drawn := part as GeometryInstance3D
 		drawn.lod_bias = drawn.lod_bias * LOD_PIXELS if on else drawn.lod_bias / LOD_PIXELS
 	if on:
 		_lod_was = viewport.mesh_lod_threshold
-		viewport.mesh_lod_threshold = LOD_PIXELS
+		viewport.mesh_lod_threshold = HIGH_PIXELS if _high else LOD_PIXELS
 		if sun != null:
 			_shadow_was = sun.directional_shadow_max_distance
-			sun.directional_shadow_max_distance = SHADOW_DISTANCE
+			sun.directional_shadow_max_distance = HIGH_SHADOW if _high else SHADOW_DISTANCE
 		for node: Node in _screen.get_node("World").find_children("*", "GeometryInstance3D", true, false):
 			_range(node as GeometryInstance3D)
 		return
@@ -102,7 +111,7 @@ func _switch(on: bool) -> void:
 func _range(node: GeometryInstance3D) -> void:
 	if _screen.tamer().is_ancestor_of(node):
 		return
-	# A shadow-only model is a coarse one already: coarser still and whole shadows go missing, so it keeps its shape.
+	# A shadow-only model is a coarse one already. Keep more detail so whole shadows do not go missing.
 	if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 		_kept.append([node, node.lod_bias])
 		node.lod_bias *= LOD_PIXELS

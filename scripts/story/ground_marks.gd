@@ -1,6 +1,6 @@
 class_name GroundMarks
 extends Node3D
-## Footprints, tyre tracks and little dust puffs the tamer leaves on soft ground. A print lands at
+## Footprints, tyre tracks and little dust puffs the tamer and its titan leave on soft ground. A print lands at
 ## each foot's landing on dirt and the muddy shores of the pond and the river, fainter on grass, none
 ## on cobbles, wood (the porch step, the bridge) or water (GroundKind says which); the bike leaves a
 ## tyre track on dirt. Old marks fade and their slots are reused: PRINTS prints and TRACKS pieces of track at most, all in one MultiMesh
@@ -33,6 +33,7 @@ const PRINT_STRENGTH: Dictionary[StringName, float] = {GroundKind.DIRT: 1.0, Gro
 const TRACK_STRENGTH: float = 0.85
 ## What the shader paints a mark as (INSTANCE_CUSTOM.r and .b).
 const SHOE: float = 0.0
+const PAW: float = 0.5
 const TYRE: float = 1.0
 const ON_DIRT: float = 0.0
 const ON_GRASS: float = 0.5
@@ -56,6 +57,7 @@ var _strength: PackedFloat32Array = []
 var _shown: PackedFloat32Array = []
 var _surface: PackedFloat32Array = []
 var _spots: Array[Transform3D] = []
+var _shape: PackedFloat32Array = []
 var _next_print: int = 0
 var _next_track: int = 0
 ## Per puff slot: when it was made (-1: empty), where, and which way it drifts.
@@ -86,6 +88,7 @@ func _ready() -> void:
 	_shown.resize(PRINTS + TRACKS)
 	_surface.resize(PRINTS + TRACKS)
 	_spots.resize(PRINTS + TRACKS)
+	_shape.resize(PRINTS + TRACKS)
 	_puff_born.resize(PUFFS)
 	_puff_born.fill(-1.0)
 	_puff_at.resize(PUFFS)
@@ -180,21 +183,45 @@ func foot_landed(foot: int) -> void:
 	var turn := Basis(Vector3.UP, tamer.drawn_yaw(1.0))
 	var side: float = -FOOT_SIDE if foot == 0 else FOOT_SIDE
 	var at: Vector3 = tamer.global_position + turn * Vector3(side, 0.0, -FOOT_AHEAD)
+	var size := Vector2(-PRINT_SIZE.x if foot == 0 else PRINT_SIZE.x, PRINT_SIZE.y)
+	var slot: int = _next_print
+	if _print(at, turn * Vector3.FORWARD, size, SHOE):
+		for i: int in PUFFS_PER_STEP:
+			_add_puff(_spots[slot].origin, turn * Vector3(side * 2.0 * (i + 1), 0.0, 0.25))
+
+
+## The walking titan shares the tamer's row of prints and dust.
+func paw(at: Vector3, forward: Vector3, wide: float) -> void:
+	_print(at, forward, Vector2.ONE * wide, PAW)
+
+
+func clear_paws() -> void:
+	for slot: int in PRINTS:
+		if _shape[slot] == PAW:
+			_born[slot] = -1.0
+			_marks.multimesh.set_instance_transform(slot, _hidden())
+
+
+func puff(at: Vector3) -> void:
+	for i: int in PUFFS:
+		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / PUFFS)
+		_add_puff(at + out * 0.16 + Vector3.UP * 0.12, out * 0.4)
+
+
+## True on dry dirt, where a shoe kicks up dust.
+func _print(at: Vector3, forward: Vector3, size: Vector2, shape: float) -> bool:
 	var kind: StringName = GroundKind.at(at)
 	# GroundKind's cobble stops 0.25 m past a path; the painted stones wander further (PathEdge).
 	if kind == GroundKind.GRASS and at.z >= WildLayout.SOUTH and PathEdge.near_stones(Vector2(at.x, at.z)):
 		kind = GroundKind.COBBLE
 	if not PRINT_STRENGTH.has(kind) or in_water(at):
-		return
+		return false
 	var mud: bool = is_mud(at)
 	var surface: float = ON_MUD if mud else (ON_DIRT if kind == GroundKind.DIRT else ON_GRASS)
-	var mirror: float = -1.0 if foot == 0 else 1.0
-	var spot: Transform3D = _lying(at, turn * Vector3.FORWARD, Vector2(PRINT_SIZE.x * mirror, PRINT_SIZE.y))
-	_add_mark(_next_print, spot, PRINT_STRENGTH[kind], surface, SHOE)
+	var spot: Transform3D = _lying(at, forward, size)
+	_add_mark(_next_print, spot, PRINT_STRENGTH[kind], surface, shape)
 	_next_print = (_next_print + 1) % PRINTS
-	if kind == GroundKind.DIRT and not mud:
-		for i: int in PUFFS_PER_STEP:
-			_add_puff(spot.origin, turn * Vector3(side * 2.0 * (i + 1), 0.0, 0.25))
+	return kind == GroundKind.DIRT and not mud
 
 
 ## On the bike: a piece of track every TRACK_STEP metres the back wheel rolls on dirt.
@@ -284,6 +311,7 @@ func _add_mark(slot: int, spot: Transform3D, strength: float, surface: float, sh
 	_shown[slot] = strength
 	_surface[slot] = surface
 	_spots[slot] = spot
+	_shape[slot] = shape
 	_marks.multimesh.set_instance_transform(slot, spot)
 	_marks.multimesh.set_instance_custom_data(slot, Color(shape, strength, surface, 0.0))
 	_marks.visible = true
@@ -320,9 +348,8 @@ func _fade_marks() -> void:
 			_marks.multimesh.set_instance_custom_data(slot, Color(0.0, 0.0, 0.0, 0.0))
 			continue
 		any = true
-		var shape: float = SHOE if slot < PRINTS else TYRE
 		_shown[slot] = _strength[slot] * (1.0 - smoothstep(life - FADE, life, age))
-		_marks.multimesh.set_instance_custom_data(slot, Color(shape, _shown[slot], _surface[slot], 0.0))
+		_marks.multimesh.set_instance_custom_data(slot, Color(_shape[slot], _shown[slot], _surface[slot], 0.0))
 	_marks.visible = any
 
 
@@ -366,7 +393,7 @@ func live_marks() -> Array[Dictionary]:
 		if _born[slot] < 0.0:
 			continue
 		var spot: Transform3D = _spots[slot]
-		var shape: float = SHOE if slot < PRINTS else TYRE
+		var shape: float = _shape[slot]
 		out.append({"at": spot.origin, "up": spot.basis.y.normalized(), "strength": _shown[slot], "surface": _surface[slot], "shape": shape, "slot": slot})
 	return out
 
