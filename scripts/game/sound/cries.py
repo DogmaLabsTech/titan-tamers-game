@@ -27,6 +27,8 @@ mm = None
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 TITANS_FILE = ROOT / "data" / "titans.json"
+## More titans, in titans.json's shape.
+NEW_FILE = ROOT / "data" / "new_titans.json"
 ## The Fusion Lab's titans: each has the voices of the two it is made of ("from"), one after the other.
 FUSIONS_FILE = ROOT / "data" / "fusions.json"
 ## The folder under the audio folder that holds the cries.
@@ -51,7 +53,7 @@ SHAPES: list[str] = ["shout", "yip", "ask", "growl"]
 
 
 def titans() -> list[dict]:
-    return json.loads(TITANS_FILE.read_text())["titans"] + json.loads(FUSIONS_FILE.read_text())["titans"]
+    return json.loads(TITANS_FILE.read_text())["titans"] + json.loads(NEW_FILE.read_text())["titans"] + json.loads(FUSIONS_FILE.read_text())["titans"]
 
 
 def family_of(titan_id: str, all_titans: list[dict]) -> str:

@@ -5,7 +5,9 @@ extends SceneTree
 ## villain's at night.
 ##   env -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --display-driver x11 \
 ##     --rendering-driver opengl3 --audio-driver Dummy --resolution 1280x720 --fixed-fps 60 \
-##     --script tests/battle/capture_fx.gd -- --out <folder> [--setting villain] [--place <id>] [--only fire,evolve] [--every 4]
+##     --script tests/battle/capture_fx.gd -- --out <folder> [--setting villain] [--place <id>] [--only fire,evolve] [--every 4] \
+##     [--titans <ours>,<theirs>] (the two that fight, a dark one's id with GameTitans.DARK_MARK behind it)
+##     [--from 60] [--to 120] (only these frames) [--score 0.6] (how well the ball is thrown: 1 is the golden one)
 ## (without --rendering-driver: the Mobile renderer, the project's own.)
 ## Saves <out>/<name>/<frame>.jpg, every --every'th frame (60 a second).
 
@@ -22,6 +24,9 @@ var out: String = "user://fx"
 var every: int = 4
 var setting: String = "wild"
 var place: String = GamePlaces.HEARTHFIELD
+var from: int = 0
+var to: int = 100000
+var titans_asked: PackedStringArray = []
 var fight: BattleScreen
 
 
@@ -39,6 +44,9 @@ func _run() -> void:
 	every = int(_arg("--every", str(every)))
 	setting = _arg("--setting", setting)
 	place = _arg("--place", place)
+	from = int(_arg("--from", "0"))
+	to = int(_arg("--to", "100000"))
+	titans_asked = _arg("--titans", "").split(",", false)
 	var only: PackedStringArray = _arg("--only", ",".join(ALL)).split(",", false)
 	for scene: String in only:
 		await _scene(scene)
@@ -65,12 +73,16 @@ func _open(mine: String, foe: String) -> void:
 	fight.where = FightPlaces.where(place, setting == FightPlaces.WILD, "", setting == FightPlaces.VILLAIN)
 	root.add_child(fight)
 	fight.begin(Battle.start(party, [Fighter.make(titans, foe, 9)], false, 7), "Effects")
+	# Drawn once at the end: a stage's very first picture is still empty.
 	for i: int in 40:
+		RenderingServer.render_loop_enabled = i == 39
 		await process_frame
 
 
 func _scene(what: String) -> void:
 	var pair: Array = PAIRS.get(what, ["cinderpup", "vinelet"])
+	if titans_asked.size() == 2:
+		pair = titans_asked
 	await _open(pair[0], pair[1])
 	BattleScreen.shows_in_scripts = true
 	var frames: int = 150
@@ -120,23 +132,26 @@ func _scene(what: String) -> void:
 			fight.refresh()
 			fight.battle.rng.seed = 1
 			fight._on_ball()
-			fight.end_catch(1.0)
+			fight.end_catch(float(_arg("--score", "1.0")))
 			fight._landed = what == "catch"
 			if what == "free":
 				fight.catch_game.visible = false
-			frames = 250
+			frames = 370
 		"send_out":
 			fight.mine_figure.visible = false
 			fight._play(FightShows.send_out(fight, 0))
 			frames = 100
 	var folder: String = out.path_join(what)
 	DirAccess.make_dir_recursive_absolute(folder)
-	for frame: int in frames:
+	for frame: int in mini(frames, to):
 		if what == "dizzy":
 			fight.fx.advance(1.0 / 60.0)
+		# Only what is kept is drawn: the rest of the fight runs unseen, and fast.
+		RenderingServer.render_loop_enabled = frame >= from and (frame % every == 0)
 		await process_frame
-		if frame % every == 0:
+		if frame % every == 0 and frame >= from and frame < to:
 			root.get_texture().get_image().save_jpg("%s/%04d.jpg" % [folder, frame], 0.88)
+	RenderingServer.render_loop_enabled = true
 	BattleScreen.shows_in_scripts = false
 
 

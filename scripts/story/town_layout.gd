@@ -69,19 +69,16 @@ const TREES: Array[Vector3] = [
 const TREE_KINDS: Array[String] = [
 	"oak", "oak", "poplar", "poplar", "maple", "maple", "dogwood", "dogwood", "redbud", "magnolia", "magnolia",
 ]
-## Per kind: [crown size across (x, z) and up, from the style tree's at TOWN_SIZE; inner leaf tint; outer
-## leaf tint] (look_leaves' inner_tint and outer_tint: the style's are (0.55, 0.7, 0.62) and (1.05, 1.05, 0.8)).
-## The season's look is set here: spring blossom on the dogwoods and redbuds, maples green (their autumn red
-## is the commented tint).
+## Per kind: [crown size across (x, z) and up, from the style tree's at TOWN_SIZE]. The oaks and poplars wear the style's
+## green crown, the others one of their own (StoryTrees.KIND_CROWNS), where the season's look is set: spring blossom
+## on the dogwoods and redbuds, maples green.
 const TREE_LOOKS: Dictionary[String, Array] = {
-	"oak": [Vector3(1.25, 1.05, 1.25), Color(0.5, 0.66, 0.5), Color(0.98, 1.02, 0.74)],
-	"poplar": [Vector3(0.78, 1.45, 0.78), Color(0.58, 0.76, 0.56), Color(1.12, 1.12, 0.72)],
-	# Autumn: Color(0.9, 0.36, 0.22), Color(1.5, 0.62, 0.32).
-	"maple": [Vector3(1.0, 0.95, 1.0), Color(0.56, 0.7, 0.52), Color(1.08, 1.06, 0.72)],
-	# The leaf picture is green: blossom tints lift its red and blue far past 1 to turn it white or pink.
-	"dogwood": [Vector3(0.95, 0.7, 0.95), Color(2.3, 1.2, 3.0), Color(3.1, 1.6, 4.0)],
-	"redbud": [Vector3(0.85, 0.72, 0.85), Color(2.5, 0.42, 2.4), Color(3.3, 0.58, 3.1)],
-	"magnolia": [Vector3(1.05, 1.1, 1.05), Color(0.34, 0.5, 0.42), Color(0.72, 0.86, 0.62)],
+	"oak": [Vector3(1.25, 1.05, 1.25)],
+	"poplar": [Vector3(0.78, 1.45, 0.78)],
+	"maple": [Vector3(1.0, 0.95, 1.0)],
+	"dogwood": [Vector3(0.95, 0.7, 0.95)],
+	"redbud": [Vector3(0.85, 0.72, 0.85)],
+	"magnolia": [Vector3(1.05, 1.1, 1.05)],
 }
 ## North of the hedge is the wild area: its trees are WildLayout's.
 const OUTER_TREES: Array[Vector3] = [

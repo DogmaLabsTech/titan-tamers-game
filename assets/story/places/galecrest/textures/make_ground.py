@@ -7,6 +7,8 @@ of the kit's marks, so a whole ground costs one draw call:
   ground-ridge.png   Windy Pass (40 x 40 m): the gravel path, side trails, the rill, leaf litter, flower
                      drifts, limestone pavement, lightning scorches. Clear where the plain grass shows.
   ground-south.png   the car park past the south railing (40 x 9.3 m).
+Beside each, <name>-kinds.png says what every spot is made of (brick, stone, gravel, earth, grass...): the pictures
+hold the colours, and painted_mark.gdshader paints the bricks, pebbles and blades up close.
 Run from the repo root: uv run --with pillow --with numpy python3 assets/story/places/galecrest/textures/make_ground.py [town ridge south]
 Self-made; nothing copied. Axes as PlaceMaps: x east, z south (down the image). The layout keeps its
 own copy of some spots here (PAINTED: the puddles, the crosswalks and the plaque; TRAILS; RILL): change both. The
@@ -63,6 +65,17 @@ def line(x, z, pts):
     return best
 
 
+# What the ground is made of: GroundPaint.KINDS, by number. A kinds picture holds the number times KIND_STEP.
+PLAIN, PAVERS, WALK, STONE, BOARDS, GRAVEL, EARTH, GRASS = range(8)
+KIND_STEP = 16
+
+
+def even(x, z, tones, size=0.8, seed=0.0):
+    """The tones' own colour, a little lighter and darker in soft patches: the bricks themselves come from the shader."""
+    middle = np.asarray(tones, dtype=float).mean(axis=0)
+    return middle * (0.9 + 0.2 * noise(x, z, size, seed))[..., None]
+
+
 class Ground:
     """A picture of the ground from (x0, z0), `w` x `d` m, at `ppm` pixels a metre."""
 
@@ -73,6 +86,8 @@ class Ground:
         zs = z0 + (np.arange(self.size[1]) + 0.5) / ppm
         self.x, self.z = np.meshgrid(xs, zs)
         self.rgb = np.zeros((self.size[1], self.size[0], 3))
+        # What each spot is made of (PLAIN, PAVERS...): painted_mark.gdshader paints its grain.
+        self.kind = np.zeros((self.size[1], self.size[0]), np.uint8)
         self.a = np.zeros((self.size[1], self.size[0]))
 
     def edge(self, d, soft=None):
@@ -80,8 +95,11 @@ class Ground:
         s = soft if soft is not None else 1.0 / self.ppm
         return np.clip(0.5 - d / s, 0.0, 1.0)
 
-    def lay(self, colour, cover):
-        """Paints `colour` (one colour, or a picture of them) over what is there, `cover` 0..1."""
+    def lay(self, colour, cover, kind=0):
+        """Paints `colour` (one colour, or a picture of them) over what is there, `cover` 0..1; `kind` says what it is
+        (None: a stain on what lies there)."""
+        if kind is not None:
+            self.kind = np.where(cover > 0.4, kind, self.kind).astype(np.uint8)
         colour = np.asarray(colour, dtype=float)
         if colour.ndim == 1:
             colour = colour[None, None, :]
@@ -93,6 +111,7 @@ class Ground:
 
     def clear(self, cover):
         self.a = self.a * (1 - cover)
+        self.kind = np.where(cover > 0.4, PLAIN, self.kind).astype(np.uint8)
 
     def shade(self, k):
         self.rgb = self.rgb * (k[..., None] if np.ndim(k) == 2 else k)
@@ -118,6 +137,8 @@ class Ground:
     def save(self, name):
         data = np.dstack([np.clip(self.rgb, 0, 255), np.clip(self.a, 0, 1) * 255]).round().astype(np.uint8)
         Image.fromarray(data, "RGBA").save(os.path.join(OUT, name + ".png"), optimize=True)
+        # Half as fine: each spot's own number, never a mix of two.
+        Image.fromarray(self.kind[::2, ::2] * KIND_STEP, "L").save(os.path.join(OUT, name + "-kinds.png"), optimize=True)
         print("wrote", name, self.size)
 
 
@@ -129,21 +150,6 @@ def bricks(u, v, long, wide, bond, tones, gap, joint=0.018):
     fu, fv = (q / long - col) * long, (v / wide - row) * wide
     near = np.minimum(np.minimum(fu, long - fu), np.minimum(fv, wide - fv))
     return tiles(col, row, near, tones, gap, joint)
-
-
-def herringbone(u, v, wide, tones, gap, joint=0.018):
-    """Bricks twice as long as `wide`, laid herringbone and turned 45 degrees."""
-    c = math.sqrt(0.5)
-    p, q = (u * c - v * c) / wide, (u * c + v * c) / wide
-    i, j = np.floor(p), np.floor(q)
-    k = np.mod(i - j, 4)
-    flat = k < 2
-    ci = np.where(flat, i - k, i)
-    cj = np.where(flat, j, np.where(k == 3, j, j - 1))
-    fu, fv = p - ci, q - cj
-    lu, lv = np.where(flat, 2.0, 1.0), np.where(flat, 1.0, 2.0)
-    near = np.minimum(np.minimum(fu, lu - fu), np.minimum(fv, lv - fv)) * wide
-    return tiles(ci + flat * 0.37, cj, near, tones, gap, joint)
 
 
 def flags(x, z, size, tones, gap, joint):
@@ -172,9 +178,7 @@ def tiles(i, j, near, tones, gap, joint):
 
 # ------------------------------------------------------------------ colours
 WEST_PAVER = [(84, 100, 128), (74, 89, 116), (96, 111, 136), (88, 98, 118)]
-WEST_GAP = (46, 54, 72)
 EAST_BRICK = [(152, 74, 52), (136, 63, 45), (166, 88, 62), (144, 78, 58)]
-EAST_GAP = (84, 42, 33)
 WEST_WALK = [(44, 62, 100), (38, 54, 88), (52, 72, 112)]
 EAST_WALK = [(116, 42, 33), (102, 36, 29), (130, 50, 38)]
 CREAM = (204, 190, 158)
@@ -218,17 +222,17 @@ def town():
     x, z = g.x, g.z
     west = x < 0
     # 1. The two sides' squares, a limestone band every 4 m tying them together.
-    va = herringbone(x, z, 0.21, WEST_PAVER, WEST_GAP)
-    tn = herringbone(x, z, 0.21, EAST_BRICK, EAST_GAP)
-    g.lay(np.where(west[..., None], va, tn), np.ones_like(x))
+    va = even(x, z, WEST_PAVER, 0.8, 21)
+    tn = even(x, z, EAST_BRICK, 0.8, 22)
+    g.lay(np.where(west[..., None], va, tn), np.ones_like(x), PAVERS)
     cream = bricks(x + z, x * 0 + 0.1, 0.4, 0.4, 0.0, [CREAM, (194, 178, 146), (212, 200, 170)], CREAM_GAP)
     for k in (-12.0, -8.0, -4.2, 2.0, 6.5, 12.0):
-        g.lay(cream, g.edge(np.abs(z - k) - 0.13))
+        g.lay(cream, g.edge(np.abs(z - k) - 0.13), STONE)
     for k in (4.0, 8.0, 12.0):
-        g.lay(cream, g.edge(np.abs(np.abs(x) - k) - 0.13))
+        g.lay(cream, g.edge(np.abs(np.abs(x) - k) - 0.13), STONE)
     # A border of long stones round the foot of the wall.
     g.lay(bricks(np.where(np.abs(x) > np.abs(z), z, x), np.maximum(np.abs(x), np.abs(z)) - 15.0, 0.6, 0.3, 0.5,
-                 [(150, 142, 126), (136, 128, 114), (162, 152, 134)], (88, 82, 74)), g.edge(15.1 - np.maximum(np.abs(x), np.abs(z))))
+                 [(150, 142, 126), (136, 128, 114), (162, 152, 134)], (88, 82, 74)), g.edge(15.1 - np.maximum(np.abs(x), np.abs(z))), STONE)
     # 2. The courts in front of each building.
     theatre_court(g)
     pit_apron(g)
@@ -242,15 +246,15 @@ def town():
         beds = np.minimum(beds, rect(x, z, *b))
     for cx, cz, r in RINGS:
         beds = np.minimum(beds, np.hypot(x - cx, z - cz) - r)
-    g.lay(cream, g.edge(beds - 0.16))
-    g.lay(np.asarray(SOIL) * (0.8 + 0.4 * noise(x, z, 0.12))[..., None], g.edge(beds))
+    g.lay(cream, g.edge(beds - 0.16), STONE)
+    g.lay(np.asarray(SOIL) * 1.05, g.edge(beds), EARTH)
     wander = 0.2 + 0.12 * noise(x, z, 0.35, 3)
     g.clear(g.edge(beds + wander, 0.14))
     petals(g, beds)
     # 4. The sidewalks of Line Street, a brass line along each.
     side = np.abs(np.abs(x) - 2.1) - 0.6
-    walk = np.where(west[..., None], bricks(z, x, 0.42, 0.2, 0.5, WEST_WALK, (26, 34, 54)), bricks(z, x, 0.42, 0.2, 0.5, EAST_WALK, (62, 26, 22)))
-    g.lay(walk, g.edge(side))
+    walk = np.where(west[..., None], even(x, z, WEST_WALK, 0.8, 23), even(x, z, EAST_WALK, 0.8, 24)) * 1.12
+    g.lay(walk, g.edge(side), WALK)
     g.lay(BRASS, g.edge(np.abs(np.abs(x) - 2.74) - 0.045))
     # 5. Wear: broad stains, damp by the walls, leaves blown under the oaks.
     wear = 0.86 + 0.2 * noise(x, z, 2.4, 1) + 0.1 * noise(x, z, 0.5, 2)
@@ -270,8 +274,8 @@ def theatre_court(g):
     chips = hash2(np.floor(x * 24), np.floor(z * 24))
     c = np.asarray(VIOLET) * (0.85 + 0.3 * noise(x, z, 0.6, 4))[..., None]
     c = np.where((chips > 0.93)[..., None], np.asarray((190, 170, 210)), c)
-    g.lay(CREAM, g.edge(court - 0.14))
-    g.lay(c, g.edge(court))
+    g.lay(CREAM, g.edge(court - 0.14), STONE)
+    g.lay(c, g.edge(court), STONE)
     ang = np.arctan2(z + 12.9, x + 9.4)
     ray = np.mod(ang / (math.pi / 11), 1.0)
     g.lay(BRASS, g.edge(court + 0.1) * (np.abs(ray - 0.5) < 0.09) * (np.hypot(x + 9.4, z + 12.9) > 1.4))
@@ -287,16 +291,16 @@ def pit_apron(g):
     """Wren's pit yard: dark apron, a checkered line, grid boxes, burnt rubber."""
     x, z = g.x, g.z
     apron = rect(x, z, 4.0, 13.3, -5.6, -2.5, 0.05)
-    g.lay(np.asarray(APRON) * (0.85 + 0.3 * noise(x, z, 0.1, 5))[..., None], g.edge(apron))
+    g.lay(APRON, g.edge(apron), STONE)
     check = np.mod(np.floor(x / 0.25) + np.floor(z / 0.25), 2)
     band = np.minimum(rect(x, z, 4.0, 13.3, -5.6, -5.1), rect(x, z, 4.0, 13.3, -3.5, -3.0))
-    g.lay(np.where(check[..., None] > 0.5, np.asarray(WHITE), np.asarray(INK)), g.edge(band))
+    g.lay(np.where(check[..., None] > 0.5, np.asarray(WHITE), np.asarray(INK)), g.edge(band), STONE)
     for cx in (5.0, 6.6, 10.7, 12.3):
         box = np.abs(rect(x, z, cx - 0.6, cx + 0.6, -4.85, -3.75)) - 0.04
         g.lay((236, 190, 60), g.edge(box) * (z < -3.9))
     for k, (cx, cz, r) in enumerate(((7.4, -1.2, 3.1), (7.4, -1.2, 3.45), (10.6, -7.0, 3.0), (10.6, -7.0, 3.35))):
         burn = np.abs(np.hypot(x - cx, z - cz) - r) - 0.07
-        g.lay(INK, g.edge(burn, 0.06) * g.edge(apron) * 0.55 * noise(x, z, 0.4, k))
+        g.lay(INK, g.edge(burn, 0.06) * g.edge(apron) * 0.55 * noise(x, z, 0.4, k), None)
 
 
 def record_square(g):
@@ -316,7 +320,7 @@ def cafe_terrace(g):
     t = rect(x, z, -15.3, -11.9, 1.5, 7.8, 0.1)
     check = np.mod(np.floor(x / 0.45) + np.floor(z / 0.45), 2)
     g.lay(BRASS, g.edge(t - 0.07))
-    g.lay(np.where(check[..., None] > 0.5, np.asarray((198, 190, 172)), np.asarray((46, 84, 142))), g.edge(t))
+    g.lay(np.where(check[..., None] > 0.5, np.asarray((198, 190, 172)), np.asarray((46, 84, 142))), g.edge(t), STONE)
 
 
 def clinic_court(g):
@@ -324,16 +328,14 @@ def clinic_court(g):
     x, z = g.x, g.z
     t = rect(x, z, 5.5, 11.8, 7.1, 8.5, 0.05)
     band = np.mod(np.floor((x + z) / 0.5), 2)
-    g.lay(np.where(band[..., None] > 0.5, np.asarray((206, 200, 184)), np.asarray((104, 168, 150))), g.edge(t))
+    g.lay(np.where(band[..., None] > 0.5, np.asarray((206, 200, 184)), np.asarray((104, 168, 150))), g.edge(t), STONE)
 
 
 def platform(g):
     """The depot's plank platform with its yellow line."""
     x, z = g.x, g.z
     t = rect(x, z, 4.4, 15.4, 11.9, 15.5)
-    planks = bricks(z, x, 1.8, 0.24, 0.37, [(132, 94, 62), (118, 83, 54), (144, 104, 70)], (58, 40, 28), 0.014)
-    planks = planks * (0.88 + 0.24 * noise(x * 8, z, 0.5, 8))[..., None]
-    g.lay(planks, g.edge(t))
+    g.lay(even(x, z, [(140, 100, 66)], 1.4, 8), g.edge(t), BOARDS)
     g.lay((236, 190, 60), g.edge(rect(x, z, 4.4, 15.4, 11.95, 12.08)))
 
 
@@ -393,13 +395,11 @@ def road(g):
     block = np.mod(np.floor((x + z) / 0.8), 2) > 0.5
     state = np.where((x < 0)[..., None], np.asarray(WEST_BLUE), np.asarray(EAST_RED))
     kerb = np.where(block[..., None], state, np.asarray((196, 186, 164)))
-    g.lay(kerb * (0.88 + 0.16 * noise(x, z, 0.3, 7))[..., None], g.edge(inside) * (1 - g.edge(inside + KERB)))
+    g.lay(kerb, g.edge(inside) * (1 - g.edge(inside + KERB)), STONE)
     tar = g.edge(inside + KERB)
-    # Patches, cracks and seams in the asphalt.
-    g.lay((22, 24, 31), tar * 0.5 * smooth(0.62, 0.8, noise(x, z, 1.7, 9)))
-    g.lay((118, 122, 134), tar * 0.35 * smooth(0.66, 0.85, noise(x, z, 1.1, 11)))
-    crack = np.abs(noise(x, z, 1.3, 12) - 0.5)
-    g.lay((16, 17, 22), tar * 0.75 * (crack < 0.005) * (noise(x, z, 3.0, 13) > 0.45))
+    # Patches in the asphalt.
+    g.lay((30, 33, 42), tar * 0.22 * smooth(0.55, 0.85, noise(x, z, 1.7, 9)), None)
+    g.lay((118, 122, 134), tar * 0.16 * smooth(0.6, 0.88, noise(x, z, 1.1, 11)), None)
     # The road's paint, worn.
     worn = 0.62 + 0.38 * smooth(0.25, 0.6, noise(x, z, 0.35, 14))
     paint = g.edge(np.abs(np.abs(x) - 1.08) - 0.045) * (np.abs(z) < 16) * (np.abs(z + 1) > 1.9) * (np.abs(z - 10) > 1.9)
@@ -411,14 +411,14 @@ def road(g):
     for sx, cz in ((-1, -1.0), (1, -1.0), (-1, 10.0), (1, 10.0)):  # dashes on the cross streets
         dash = (np.mod(np.abs(x), 1.5) < 0.75) * (np.abs(x) > 2.2) * (np.abs(x) < 11.4) * (np.sign(x) == sx)
         paint = np.maximum(paint, dash * g.edge(np.abs(z - cz) - 0.05))
-    g.lay(WHITE, paint * worn * tar)
+    g.lay(WHITE, paint * worn * tar, STONE)
     for cx, cz in ((0.75, 1.0), (-0.75, -11.4), (5.2, -1.6), (-5.4, 10.7)):  # manholes
         d = np.hypot(x - cx, z - cz)
         g.lay((88, 84, 80), g.edge(d - 0.3))
         g.lay((48, 47, 48), g.edge(d - 0.25) * (np.mod(np.floor(x * 14) + np.floor(z * 14), 2) > 0.5))
     # One foot in each state: a granite disc, a blue half and a red half, two footprints.
     d = np.hypot(x, z - 3.2)
-    g.lay((176, 170, 158), g.edge(d - 0.95))
+    g.lay((176, 170, 158), g.edge(d - 0.95), STONE)
     g.lay(np.where((x < 0)[..., None], np.asarray(WEST_BLUE), np.asarray(EAST_RED)), g.edge(np.abs(d - 0.82) - 0.07))
     for sx, col in ((-1, WEST_BLUE), (1, EAST_RED)):
         sole = np.minimum(np.hypot((x - sx * 0.36) / 0.13, (z - 3.1) / 0.2) - 1, np.hypot((x - sx * 0.36) / 0.1, (z - 3.42) / 0.11) - 1)
@@ -455,39 +455,39 @@ def ridge():
     for colour, size, seed, lo, hi, most in (((44, 84, 40), 5.5, 1, 0.48, 0.72, 0.75), ((146, 112, 48), 4.2, 2, 0.58, 0.8, 0.6),
                                              ((116, 70, 44), 3.0, 3, 0.66, 0.86, 0.55), ((98, 128, 46), 2.2, 4, 0.55, 0.8, 0.6)):
         drift = smooth(lo, hi, noise(x, z, size, seed) * 0.8 + noise(x, z, size / 5, seed + 9) * 0.2)
-        g.lay(np.asarray(colour) * blades[..., None], drift * most * fringe)
+        g.lay(np.asarray(colour), drift * most * fringe, GRASS)
     # 2. Limestone pavement: flat grey-cream slabs with grass in the cracks, where the ridge shows through.
     stone_at = np.maximum.reduce([smooth(2.6, 1.2, np.hypot((x - cx) / sx, (z - cz))) for cx, cz, sx in
                                   ((-5.0, -32.6, 1.2), (12.6, -20.4, 1.2), (-15.0, -41.0, 1.5), (9.4, -51.4, 1.4), (16.0, -31.4, 1.3), (4.6, -26.6, 0.8))])
     slabs = flags(x + 0.2 * noise(x, z, 0.5, 6), z + 0.2 * noise(x, z, 0.5, 7), 0.85,
                   [(148, 138, 114), (132, 124, 104), (160, 149, 122), (124, 122, 96)], (58, 78, 40), 0.05)
-    g.lay(slabs * (0.85 + 0.25 * noise(x, z, 0.25, 8))[..., None], np.clip((stone_at - 0.35 + 0.5 * (noise(x, z, 0.9, 10) - 0.5)) * 8, 0, 1) * fringe)
+    g.lay(slabs * (0.85 + 0.25 * noise(x, z, 0.25, 8))[..., None], np.clip((stone_at - 0.35 + 0.5 * (noise(x, z, 0.9, 10) - 0.5)) * 8, 0, 1) * fringe, STONE)
     # 3. Leaf litter and shade under the walnuts.
     for cx, cz in WALNUTS:
         d = np.hypot(x - cx, z - cz) + 0.9 * (noise(x, z, 0.8, 11) - 0.5)
-        g.lay(np.asarray((92, 68, 38)) * blades[..., None], smooth(3.0, 1.2, d) * 0.8 * fringe)
+        g.lay((92, 68, 38), smooth(3.0, 1.2, d) * 0.8 * fringe, EARTH)
     leaves(g, 1500, lambda px, pz: min(math.hypot(px - cx, pz - cz) for cx, cz in WALNUTS) < 3.4, 12, (0.07, 0.13),
            ((224, 178, 52), (200, 140, 44), (168, 100, 40), (232, 198, 90)))
     # 4. The rill from the spring: mud, then water, then a thread of light.
     water = line(x, z, RILL) + 0.3 * (noise(x, z, 0.7, 13) - 0.5)
     ends = smooth(14.2, 12.6, x)
-    g.lay(np.asarray((84, 66, 46)) * blades[..., None], smooth(0.85, 0.5, water) * 0.9 * ends)
+    g.lay((84, 66, 46), smooth(0.85, 0.5, water) * 0.9 * ends, EARTH)
     g.lay(np.asarray((50, 112, 146)) * (0.8 + 0.4 * noise(x, z, 0.3, 14))[..., None], smooth(0.44, 0.36, water) * ends)
     g.lay((156, 208, 226), smooth(0.2, 0.05, np.abs(water - 0.12)) * (noise(x * 2.0, z, 0.4, 15) > 0.55) * 0.8 * ends)
     # The spring's pool is the game's own water: a muddy bank round it, nothing painted over it.
     pool = np.hypot(x - POND[0], z - POND[1]) + 0.2 * (noise(x, z, 0.7, 47) - 0.5)
-    g.lay(np.asarray((96, 80, 54)) * blades[..., None], smooth(POND[2] + 0.6, POND[2] + 0.2, pool) * 0.85)
+    g.lay((96, 80, 54), smooth(POND[2] + 0.6, POND[2] + 0.2, pool) * 0.85, EARTH)
     # 5. Side trails, then the path itself: gravel in the ridge's own ochre, two ruts, a grassy crown.
     for trail in TRAILS:
         d = line(x, z, trail) + 0.35 * (noise(x, z, 0.6, 16) - 0.5)
-        g.lay(np.asarray((132, 104, 70)) * (0.84 + 0.3 * noise(x, z, 0.12, 17))[..., None], smooth(0.62, 0.36, d) * 0.92)
+        g.lay(np.asarray((132, 104, 70)) * (0.9 + 0.2 * noise(x, z, 0.7, 17))[..., None], smooth(0.66, 0.34, d), EARTH)
     gravel(g, path)
     # 6. Lightning scorches: a black star burnt into the ground, its glassy middle faintly blue.
     for k, (cx, cz, r) in enumerate(SCORCHES):
         d = np.hypot(x - cx, z - cz)
         a = np.arctan2(z - cz, x - cx)
         spikes = r * (0.55 + 0.45 * np.abs(np.sin(a * 3.5 + k)) ** 2 + 0.25 * (noise(a * 2 + 9, d, 0.6, 18 + k) - 0.5))
-        g.lay((30, 26, 27), smooth(0.1, -0.25, d - spikes) * 0.85)
+        g.lay((30, 26, 27), smooth(0.1, -0.25, d - spikes) * 0.85, None)
         g.lay((86, 130, 160), smooth(0.3 * r, 0.1 * r, d) * 0.7)
     # 7. Wild flowers: thousands of dots in drifts of one colour each.
     import random
@@ -501,21 +501,22 @@ def ridge():
 
 
 def gravel(g, path):
-    """The wild path: ochre chips, two ruts, a grassy crown, a broken edge (`path`: distance to its middle)."""
+    """The wild path: ochre gravel, two trodden ruts, a grassy crown, a broken edge (`path`: distance to its middle)."""
     x, z = g.x, g.z
-    edge = 1.42 + 0.55 * (noise(x, z, 0.9, 40) - 0.5) + 0.2 * (noise(x, z, 0.2, 41) - 0.5)
-    cover = smooth(0.12, -0.1, path - edge)
-    chips = hash2(np.floor(x * 17 + 3 * noise(x, z, 0.2, 42)), np.floor(z * 17))
-    tones = np.asarray([(134, 110, 77), (124, 101, 70), (145, 121, 86), (114, 93, 66), (154, 133, 99)])
-    c = tones[np.minimum((chips * 5).astype(int), 4)] * (0.82 + 0.32 * noise(x, z, 1.3, 43))[..., None]
-    ruts = smooth(0.2, 0.06, np.abs(path - 0.62))
-    c = c * (1 - 0.24 * ruts[..., None])
-    g.lay(c, cover)
-    g.lay(np.asarray((84, 112, 50)) * (0.8 + 0.4 * chips)[..., None], smooth(0.26, 0.06, path) * (noise(x, z, 0.8, 44) > 0.5) * 0.75)
-    g.lay((62, 92, 42), smooth(0.28, 0.0, np.abs(path - edge)) * (noise(x * 2, z, 0.22, 45) > 0.56) * 0.85)
+    edge = 1.42 + 0.95 * (noise(x, z, 1.5, 40) - 0.5) + 0.2 * (noise(x, z, 0.2, 41) - 0.5)
+    cover = smooth(0.2, -0.16, path - edge)
+    c = np.asarray((134, 111, 79)) * (0.84 + 0.3 * noise(x, z, 1.3, 43))[..., None]
+    g.lay(c, cover, GRAVEL)
+    # Wheels and feet have pressed two ruts down to bare earth.
+    rut = smooth(0.3, 0.12, np.abs(path - 0.62) + 0.16 * (noise(x, z, 0.6, 42) - 0.5))
+    g.lay(np.asarray((112, 88, 60)) * (0.88 + 0.24 * noise(x, z, 0.9, 41))[..., None], rut * cover, EARTH)
+    g.lay((84, 112, 50), smooth(0.3, 0.06, path) * smooth(0.42, 0.6, noise(x, z, 0.8, 44)) * 0.8, GRASS)
+    g.lay((62, 92, 42), smooth(0.34, 0.0, np.abs(path - edge)) * smooth(0.5, 0.62, noise(x * 2, z, 0.22, 45)) * 0.85, GRASS)
     slab = np.hypot(np.mod(x * 1.1 + 2.6 * np.floor(z / 0.9), 1.0) - 0.5, np.mod(z, 0.9) - 0.45)
     pick = hash2(np.floor(x * 1.1 + 2.6 * np.floor(z / 0.9)), np.floor(z / 0.9))
-    g.lay(np.asarray((186, 172, 142)) * (0.85 + 0.2 * noise(x, z, 0.2, 46))[..., None], g.edge(slab - 0.22 * pick) * (pick > 0.72) * (path < 1.2))
+    slab = slab + 0.07 * (noise(x, z, 0.12, 47) - 0.5)
+    g.lay((60, 48, 34), g.edge(slab - 0.22 * pick - 0.03, 0.05) * (pick > 0.72) * (path < 1.2) * 0.7, None)
+    g.lay(np.asarray((186, 172, 142)) * 0.95, g.edge(slab - 0.22 * pick) * (pick > 0.72) * (path < 1.2), STONE)
 
 
 # ------------------------------------------------------------------ the car park
@@ -526,11 +527,10 @@ def south():
     """The car park's asphalt, bays and the brick walk in."""
     g = Ground(-20.0, 16.2, 40.0, 9.3, 51.2)
     x, z = g.x, g.z
-    g.lay(np.asarray((60, 63, 72)) * (0.84 + 0.3 * noise(x, z, 0.09, 50))[..., None], np.ones_like(x))
-    g.lay((34, 36, 43), 0.5 * smooth(0.55, 0.8, noise(x, z, 1.9, 51)))
-    g.lay((16, 17, 22), 0.8 * (np.abs(noise(x, z, 1.5, 52) - 0.5) < 0.005))
+    g.lay((60, 63, 72), np.ones_like(x), STONE)
+    g.lay((34, 36, 43), 0.5 * smooth(0.55, 0.8, noise(x, z, 1.9, 51)), None)
     for cx in (-13.1, -7.0, 5.0, 11.0):  # oil under the cars
-        g.lay((20, 20, 24), 0.6 * smooth(0.5, 0.2, np.hypot(x - cx, z - 18.6)))
+        g.lay((20, 20, 24), 0.6 * smooth(0.5, 0.2, np.hypot(x - cx, z - 18.6)), None)
     worn = 0.65 + 0.35 * smooth(0.25, 0.6, noise(x, z, 0.35, 53))
     bay = np.abs(np.mod(x + BAYS / 2 + BAYS / 2, BAYS) - BAYS / 2)
     marks = g.edge(BAYS / 2 - 0.05 - bay) * ((z < 19.9) | (z > 23.2)) * (np.abs(x) > 1.9)
@@ -538,15 +538,15 @@ def south():
         shaft = rect(x, z, cx - 0.8, cx + 0.3, cz - 0.07, cz + 0.07)
         head = np.maximum(np.abs(z - cz) - (cx + 0.9 - x) * 0.55, cx + 0.3 - x)
         marks = np.maximum(marks, np.maximum(g.edge(shaft), g.edge(head)))
-    g.lay(WHITE, marks * worn)
+    g.lay(WHITE, marks * worn, STONE)
     for cx, word, col in ((-3.0, "W", WEST_BLUE), (3.0, "E", EAST_RED)):
         b = rect(x, z, cx - 0.9, cx + 0.9, 16.9, 19.8)
-        g.lay(col, g.edge(b) * worn * 0.95)
-        g.lay(WHITE, g.stencil(word, cx, 18.5, 0.8) * worn)
+        g.lay(col, g.edge(b) * worn * 0.95, STONE)
+        g.lay(WHITE, g.stencil(word, cx, 18.5, 0.8) * worn, STONE)
     # The brick walk in from the car park, cut by the line, and a walk along the railing's foot.
     walk = np.minimum(rect(x, z, -1.7, 1.7, 16.2, 25.5), rect(x, z, -20, 20, 16.2, 16.95))
-    laid = np.where((x < 0)[..., None], bricks(z, x, 0.42, 0.2, 0.5, WEST_WALK, (26, 34, 54)), bricks(z, x, 0.42, 0.2, 0.5, EAST_WALK, (62, 26, 22)))
-    g.lay(laid, g.edge(walk))
+    laid = np.where((x < 0)[..., None], even(x, z, WEST_WALK, 0.8, 25), even(x, z, EAST_WALK, 0.8, 26)) * 1.12
+    g.lay(laid, g.edge(walk), WALK)
     g.lay(BRASS, g.edge(rect(x, z, -0.07, 0.07, 16.2, 25.5)))
     for cx, cz, rx, rz in ((-8.8, 20.9, 1.5, 0.5), (6.8, 20.6, 1.2, 0.45), (14.0, 22.0, 1.3, 0.5)):
         r = np.hypot((x - cx) / rx, (z - cz) / rz) + 0.35 * (noise(x, z, 0.45, 54) - 0.5)

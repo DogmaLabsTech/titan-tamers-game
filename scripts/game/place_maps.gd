@@ -82,7 +82,7 @@ const PLACES: Dictionary[String, Dictionary] = {
 				[Vector2(-9.0, -41.0), Vector2(7.0, 6.0)], [Vector2(10.0, -51.0), Vector2(6.0, 4.0)]],
 		"homes": [Vector2(-6.0, -28.5), Vector2(6.5, -24.0), Vector2(-4.0, -39.0), Vector2(7.0, -33.5),
 				Vector2(-7.5, -47.5), Vector2(6.0, -46.0)],
-		"pool": ["bubbo", "driplet", "frostnip", "frostfang", "splashfin", "vinelet", "mossling"],
+		"pool": ["bubbo", "driplet", "frostnip", "frostfang", "splashfin", "vinelet", "mossling", "gillagrin"],
 		"levels": Vector2i(6, 9),
 		"sea": [Vector2(0.0, 27.5), Vector2(110.0, 21.0)],
 	},
@@ -114,7 +114,7 @@ const PLACES: Dictionary[String, Dictionary] = {
 				[Vector2(-9.0, -50.5), Vector2(7.0, 5.0)], [Vector2(6.5, -50.5), Vector2(5.0, 4.0)]],
 		"homes": [Vector2(-5.5, -27.0), Vector2(5.0, -21.0), Vector2(3.0, -38.0), Vector2(-7.0, -38.5),
 				Vector2(-5.0, -46.0), Vector2(13.5, -35.0)],
-		"pool": ["magmite", "coalcub", "cinderpup", "magmaw", "blazehound"],
+		"pool": ["magmite", "coalcub", "cinderpup", "chugbug", "magmaw", "blazehound", "boilhorn"],
 		"levels": Vector2i(10, 13),
 		"sea": [],
 	},
@@ -146,7 +146,7 @@ const PLACES: Dictionary[String, Dictionary] = {
 				[Vector2(10.0, -46.5), Vector2(7.0, 6.0)], [Vector2(-6.0, -52.0), Vector2(4.0, 3.0)]],
 		"homes": [Vector2(-4.0, -25.5), Vector2(5.0, -26.0), Vector2(-5.0, -40.0), Vector2(6.0, -38.5),
 				Vector2(12.0, -40.5), Vector2(-12.0, -31.0)],
-		"pool": ["zaplet", "gustling", "sparkit", "galeforce", "voltjaw", "diamondhead", "cristallord"],
+		"pool": ["zaplet", "gustling", "sparkit", "galeforce", "voltjaw", "thundeer", "diamondhead", "cristallord"],
 		"levels": Vector2i(14, 17),
 		"sea": [],
 	},
@@ -178,7 +178,7 @@ const PLACES: Dictionary[String, Dictionary] = {
 				[Vector2(-9.0, -48.0), Vector2(6.0, 6.0)], [Vector2(11.0, -38.0), Vector2(5.0, 5.0)]],
 		"homes": [Vector2(-5.0, -29.0), Vector2(6.0, -27.5), Vector2(-6.0, -42.5), Vector2(5.0, -47.5),
 				Vector2(-12.5, -26.0), Vector2(13.0, -45.0)],
-		"pool": ["drageen", "cristallord", "diamondhead", "rockceen", "rockcor", "skarn", "gnashor", "abyssa",
+		"pool": ["drageen", "cristallord", "diamondhead", "rockceen", "rockcor", "skarn", "gnashor", "abyssa", "trisnap",
 				"thornbeast", "magmaw"],
 		"levels": Vector2i(18, 22),
 		"sea": [],
@@ -188,7 +188,7 @@ const PLACES: Dictionary[String, Dictionary] = {
 ## The small places behind the star gates (GamePlaces.BEYOND): each one's whole data is its own file (OWN_FILE), with every
 ## key a PLACES entry has. They have no town, no signpost and no houses: "walk" (a Rect2, from the origin) is all the
 ## ground there is, wild from end to end, and "start" where the tamer steps out of the gate.
-const BEYOND: Array[String] = ["lantern-hollow"]
+const BEYOND: Array[String] = ["lantern-hollow", "moonwater-cove", "thunder-shelf", "ember-deep", "star-garden"]
 
 ## The pause menu's painted map (MapView) from here on: only how the island is drawn, nothing of where things stand in
 ## the world. Spots are the map's own shares, as GamePlaces' "map".
@@ -335,7 +335,11 @@ static func contains(id: String, at: Vector3, margin: float = 0.0) -> bool:
 		return false
 	var local: Vector3 = at - origin(id)
 	if is_pocket(id):
-		return (of(id)["walk"] as Rect2).grow(-margin).has_point(Vector2(local.x, local.z))
+		var spot := Vector2(local.x, local.z)
+		if not (of(id)["walk"] as Rect2).grow(-margin).has_point(spot):
+			return false
+		# Islands in the air: there is nothing to stand on between them.
+		return not of(id).has("isles") or margin < 0.0 or PlaceIsles.isle_at(of(id), spot, margin) >= 0 or PlaceIsles.on_road(of(id), spot, margin)
 	var town := Rect2(-TOWN_HALF, -TOWN_HALF, 2.0 * TOWN_HALF, 2.0 * TOWN_HALF).grow(-margin)
 	var wild := Rect2(-WILD_HALF, WILD_NORTH, 2.0 * WILD_HALF, WILD_NORTH * -1.0 - TOWN_HALF).grow(-margin)
 	var flat := Vector2(local.x, local.z)

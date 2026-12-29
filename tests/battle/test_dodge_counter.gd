@@ -160,7 +160,7 @@ func every_titan_moves_and_comes_home() -> void:
 	var stage := Node3D.new()
 	root.add_child(stage)
 	var evades: Dictionary[String, int] = {}
-	for species: GameTitans.Titan in titans.all():
+	for species: GameTitans.Titan in titans.all() + titans.fusions():
 		var id: String = species.id
 		if not TitanModel.has_model(id):
 			continue
@@ -212,7 +212,7 @@ const TOE: float = 0.07
 func no_titan_sinks_into_the_ground() -> void:
 	var stage := Node3D.new()
 	root.add_child(stage)
-	for species: GameTitans.Titan in titans.all():
+	for species: GameTitans.Titan in titans.all() + titans.fusions():
 		if not TitanModel.has_model(species.id):
 			continue
 		var figure: TitanFigure = TitanFigure.make(species, BattleScreen.tall_of(species))

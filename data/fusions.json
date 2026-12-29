@@ -27,6 +27,29 @@
 			"in_packs": false
 		},
 		{
+			"id": "snolder",
+			"name": "Snolder",
+			"from": ["coalcub", "frostnip"],
+			"type": "fire",
+			"stage": 2,
+			"rarity": "epic",
+			"stats": {"hp": 52, "atk": 15, "def": 15, "spd": 11},
+			"moves": ["flame-breath", "aqua-jet", "mend"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/snolder.png",
+				"card_back": "res://assets/cards/snolder-back.png",
+				"cutout": "res://assets/cards/cut/snolder.webp",
+				"cutout_back": "res://assets/cards/cut/snolder-back.webp"
+			},
+			"icon": "\ud83d\udc3c",
+			"flavor": "A snow bear with a warm fire inside.",
+			"lore": "Snolder never gets cold and never melts. Little titans curl up against its embers on winter nights, and in the morning they build snowmen on its back.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
 			"id": "hailjaw",
 			"name": "Hailjaw",
 			"from": ["frostfang", "voltjaw"],
@@ -46,6 +69,75 @@
 			"icon": "\ud83d\udc3a",
 			"flavor": "First comes the flash, then the frost.",
 			"lore": "Hailjaw runs ahead of winter storms to warn everyone to go inside. The ice on its shoulders is so cold that lightning gets stuck in it.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "briarjaw",
+			"name": "Briarjaw",
+			"from": ["gnashor", "thornbeast"],
+			"type": "nature",
+			"stage": 3,
+			"rarity": "legendary",
+			"stats": {"hp": 92, "atk": 25, "def": 23, "spd": 13},
+			"moves": ["vine-lash", "aqua-jet", "guard"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/briarjaw.png",
+				"card_back": "res://assets/cards/briarjaw-back.png",
+				"cutout": "res://assets/cards/cut/briarjaw.webp",
+				"cutout_back": "res://assets/cards/cut/briarjaw-back.webp"
+			},
+			"icon": "\ud83d\udc0a",
+			"flavor": "A crocodile with a wild garden on its back.",
+			"lore": "Wherever Briarjaw naps, flowers grow by the time it wakes up. It looks grumpy when you put one behind its ear, but it never takes it off.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "krakashell",
+			"name": "Krakashell",
+			"from": ["boulderback", "abyssa"],
+			"type": "water",
+			"stage": 3,
+			"rarity": "legendary",
+			"stats": {"hp": 126, "atk": 26, "def": 30, "spd": 10},
+			"moves": ["aqua-jet", "vine-lash", "guard"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/krakashell.png",
+				"card_back": "res://assets/cards/krakashell-back.png",
+				"cutout": "res://assets/cards/cut/krakashell.webp",
+				"cutout_back": "res://assets/cards/cut/krakashell-back.webp"
+			},
+			"icon": "\ud83d\udc19",
+			"flavor": "Two strong fists, four sneaky arms, one coral reef.",
+			"lore": "Krakashell carries a piece of the deep sea on its shell, and tiny fish still ask if they may live there. It can high-five six friends at once.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "voidgryph",
+			"name": "Voidgryph",
+			"from": ["skarn", "obsidraan"],
+			"type": "cosmic",
+			"stage": 3,
+			"rarity": "legendary",
+			"stats": {"hp": 144, "atk": 34, "def": 25, "spd": 22},
+			"moves": ["titan-beam", "thunder-zap", "guard"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/voidgryph.png",
+				"card_back": "res://assets/cards/voidgryph-back.png",
+				"cutout": "res://assets/cards/cut/voidgryph.webp",
+				"cutout_back": "res://assets/cards/cut/voidgryph-back.webp"
+			},
+			"icon": "\ud83c\udf0c",
+			"flavor": "A thunderbird carved from the night.",
+			"lore": "When Voidgryph spreads its wings, the stars look like they are shining through it. It flies so quietly that you only hear the thunder afterwards.",
 			"from_drawing": false,
 			"in_packs": false
 		}

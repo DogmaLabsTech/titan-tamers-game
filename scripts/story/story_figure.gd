@@ -62,9 +62,11 @@ static func make(person_id: String, model_id: String, tint: Color) -> StoryFigur
 		LookToon.apply(f.model)
 		if model_id != LEADER:
 			PeoplePaint.dress(f.model, PeopleLooks.colours_of(person_id, model_id, tint))
+			f.model.scale *= PeopleLooks.size_of(person_id, model_id)
 		f.life = PersonLife.give(f.model)
 		if f.life != null:
 			f.player = f.life.player
+	SoftPatches.put_under(f, f._patch_size())
 	f.mark = Label3D.new()
 	f.mark.name = "Mark"
 	f.mark.text = "!"
@@ -77,6 +79,14 @@ static func make(person_id: String, model_id: String, tint: Color) -> StoryFigur
 	f.mark.visible = false
 	f.add_child(f.mark)
 	return f
+
+
+## The soft patch under it: a person's, or as big as the titan that stands here.
+func _patch_size() -> Vector2:
+	if not model is TitanModel:
+		return SoftPatches.PERSON
+	var box: AABB = _bounds(model, Transform3D.IDENTITY)
+	return SoftPatches.size_for(Vector2(box.size.x, box.size.z), TITAN_HEIGHT)
 
 
 ## The titan `titan_id`'s own model, TITAN_HEIGHT tall, its feet on the ground, turned to the
@@ -129,6 +139,7 @@ func dress(grow: float, hat: String, hat_at: Vector3 = Vector3.INF) -> void:
 		return
 	if not is_equal_approx(grow, 1.0):
 		model.scale *= grow
+		SoftPatches.put_under(self, _patch_size() * (1.0 if model is TitanModel else grow))
 		if mark != null:
 			mark.position.y = HEIGHT * grow + 0.6
 	if hat.is_empty():
@@ -148,7 +159,7 @@ func dress(grow: float, hat: String, hat_at: Vector3 = Vector3.INF) -> void:
 	life.carry(worn)
 	# A hat on the head holds the hair down; a scarf round the neck does not.
 	var head: Vector2 = PeopleLooks.HEADS.get(PeopleLooks.model_of(id, model_id), Vector2.ZERO)
-	if head != Vector2.ZERO and worn.position.y > head.x * grow - 0.1:
+	if head != Vector2.ZERO and worn.position.y > head.x * PeopleLooks.size_of(id, model_id) * grow - 0.1:
 		PeoplePaint.dress(model, PeoplePaint.worn(model), [Vector3(0.0, head.x, 0.0), head.y])
 
 

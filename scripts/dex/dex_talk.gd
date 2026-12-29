@@ -13,6 +13,7 @@ const WORD: float = 0.15
 const LETTER: float = 0.045
 const STOP: float = 0.30
 const NUMBERS: Array[String] = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+const TENS: Dictionary[int, String] = {20: "twenty", 30: "thirty", 40: "forty", 50: "fifty"}
 
 
 ## One sentence (or, without a voice, a few).
@@ -175,4 +176,7 @@ static func _many(name: String) -> String:
 
 
 static func number(n: int) -> String:
-	return NUMBERS[n] if n >= 0 and n < NUMBERS.size() else str(n)
+	if n >= 0 and n < NUMBERS.size():
+		return NUMBERS[n]
+	var tens: int = n - n % 10
+	return (TENS[tens] + (" " + NUMBERS[n % 10] if n % 10 > 0 else "")) if TENS.has(tens) else str(n)

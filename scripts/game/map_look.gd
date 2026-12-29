@@ -19,7 +19,7 @@ const TITANS: Array[String] = [
 	"diamondhead", "diamondknite", "drageen", "driplet", "emberclaw", "frostfang", "frostnip", "galeforce", "gnashor",
 	"grovecolossus", "gustling", "hackeen", "hackerlord", "magmaw", "magmite", "mossling", "obsidraan", "pebblump",
 	"rockceen", "rockcor", "rooktan", "skarn", "sparkit", "splashfin", "stormzilla", "thornbeast", "tsunamaw", "vinelet",
-	"voltjaw", "zaplet",
+	"voltjaw", "zaplet", "boilhorn", "chugbug", "fossiblaze", "fizzfawn", "thundeer", "cometooth", "galaxodon", "nibula", "gillagrin", "trisnap",
 ]
 const TITAN_COLUMNS: int = 8
 const TITAN_SIZE: float = 128.0

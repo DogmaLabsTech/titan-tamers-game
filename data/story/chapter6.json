@@ -10,6 +10,42 @@
 				{"say": ["Visitors! Hardly anyone ever comes through the gate.", "I'm Wick. I look after the lanterns. But they all went dark!",
 					"Walk up to one. I think they will shine for a champion."], "then": "wick_met"}
 			]
+		},
+		"ebb": {
+			"name": "Ebb", "area": "moonwater-cove", "where": "wild", "at": [-3.0, -4.6], "face": 215, "model": "healer", "tint": "#7fd8d0",
+			"lines": [
+				{"if": ["cove_dry"], "say": ["The whole cave is dry! I can walk to the moon pool again.", "Tsunamaw came up to see who did it. Go and say hello!"]},
+				{"if": ["ebb_met"], "say": ["Look for a floating pearl. There is a shell under it.", "Step on the shell and the sea goes back a little. There are five!"]},
+				{"say": ["Oh! Mind your shoes. The sea is high in here.", "I'm Ebb. I look after the singing shells, but they don't listen to me!",
+					"Step on one, champion. Maybe the sea will listen to you."], "then": "ebb_met"}
+			]
+		},
+		"garnet": {
+			"name": "Garnet", "area": "ember-deep", "where": "wild", "at": [3.6, -6.6], "face": 60, "model": "healer", "tint": "#e8703c",
+			"lines": [
+				{"if": ["deep_calm"], "say": ["All three crystals are home. The mountain sleeps well now!", "Emberclaw lies by the great crystal. It likes it warm there."]},
+				{"if": ["garnet_met"], "say": ["Walk right into a crystal to push it. Follow the arrows!", "When it is home, the lava turns to stone. Then you can cross."]},
+				{"say": ["Mind your toes! That is real lava.", "I'm Garnet. I dig for crystals. The three big ones are too heavy for me!",
+					"You look strong, champion. Lean on one and push!"], "then": "garnet_met"}
+			]
+		},
+		"twyla": {
+			"name": "Twyla", "area": "star-garden", "where": "wild", "at": [-2.6, -2.6], "face": 200, "model": "healer", "tint": "#8f6bff",
+			"lines": [
+				{"if": ["garden_lit"], "say": ["Look up! There is a new dragon in the sky. You put it there!", "Crownadon sleeps by the moon now. Isn't it golden?"]},
+				{"if": ["twyla_met"], "say": ["Walk up to the falling star. It will show you the way.", "Where it flies, it leaves a road of light. You can walk on it!"]},
+				{"say": ["Shh... hear that? That's the stars humming.", "I'm Twyla. I water the star lilies. One little star fell down and got lost.",
+					"Will you help it home, champion? It likes to be followed."], "then": "twyla_met"}
+			]
+		},
+		"nim": {
+			"name": "Nim", "area": "thunder-shelf", "where": "wild", "at": [-2.7, -3.2], "face": 215, "model": "healer", "tint": "#ffd23f",
+			"lines": [
+				{"if": ["shelf_awake"], "say": ["All five wind stones are turning! Can you feel it?", "Stormzilla came to ride the wind. It is on the biggest rock!"]},
+				{"if": ["nim_met"], "say": ["Step into a stone ring. The wind carries you to the next rock.", "There are five wind stones. They carry you back, too!"]},
+				{"say": ["Whoa, hold on tight! It is a long way down.", "I'm Nim. I look after the wind stones. But the wind fell asleep!",
+					"Step into a ring, champion. Maybe it wakes up for you."], "then": "nim_met"}
+			]
 		}
 	},
 	"trainers": {
@@ -19,11 +55,47 @@
 			"before": ["Shh! The titans here are strong and shy.", "Are you strong too? Show me!"],
 			"won": ["Wow! You really are the Island Champion."],
 			"chat": ["Some titans live only here. Rooktan is one of them!"]
+		},
+		"flo": {
+			"name": "Flo", "area": "moonwater-cove", "where": "wild", "at": [-8.8, -4.6], "face": 270, "spot": 4.0, "model": "tamer", "tint": "#ff9e7a",
+			"team": [["splashfin", 33], ["gnashor", 34], ["abyssa", 36]], "prize": 330,
+			"before": ["Did you bring the waves with you?", "My titans love deep water. Let's see if you can swim with us!"],
+			"won": ["Splash! You are as strong as the tide."],
+			"chat": ["When the sea goes out, look by the moon pool. Something big lives there!"]
+		},
+		"dash": {
+			"name": "Dash", "area": "thunder-shelf", "where": "wild", "at": [-7.6, -14.8], "face": 270, "spot": 4.0, "model": "tamer", "tint": "#4fb6ff",
+			"team": [["galeforce", 34], ["skarn", 35], ["voltjaw", 37]], "prize": 360,
+			"before": ["You flew here too? Isn't it the best?", "My titans love thunder. BOOM! Let's go!"],
+			"won": ["Wow! You are as fast as lightning."],
+			"chat": ["The crystals catch the lightning. That is why they glow!"]
+		},
+		"smudge": {
+			"name": "Smudge", "area": "ember-deep", "where": "wild", "at": [-7.4, -17.0], "face": 270, "spot": 4.0, "model": "tamer", "tint": "#7a5cff",
+			"team": [["rockceen", 35], ["blazehound", 36], ["magmaw", 38]], "prize": 390,
+			"before": ["Is my face dirty again? I don't care!", "My titans roll in the ashes all day. Watch out!"],
+			"won": ["Hot, hot, hot! You are too good."],
+			"chat": ["Blue crystals are cold. Orange ones are warm like soup!"]
+		},
+		"orin": {
+			"name": "Orin", "area": "star-garden", "where": "wild", "at": [-14.0, -19.8], "face": 270, "spot": 4.0, "model": "tamer", "tint": "#ffcf4a",
+			"team": [["diamondhead", 41], ["cristallord", 42], ["drageen", 44]], "prize": 500,
+			"before": ["You made it all the way out here? Wow!", "Then you must be the best. Show me how bright you shine!"],
+			"won": ["You shine brighter than all of them!"],
+			"chat": ["I count the stars every night. I always lose count at nine."]
 		}
 	},
 	"steps": [
 		{"until": "hollow_found", "goal": "Find the star gate at the top of Whisper Meadow"},
-		{"until": "hollow_lit", "goal": "Light the five lanterns in Lantern Hollow"}
+		{"until": "hollow_lit", "goal": "Light the five lanterns in Lantern Hollow"},
+		{"until": "cove_found", "goal": "Find the star gate by the waterfall near Shellport"},
+		{"until": "cove_dry", "goal": "Step on the five shells in Moonwater Cove"},
+		{"until": "shelf_found", "goal": "Find the star gate at the end of Windy Pass"},
+		{"until": "shelf_awake", "goal": "Wake the five wind stones on Thunder Shelf"},
+		{"until": "deep_found", "goal": "Find the star gate at the top of the mountain trail"},
+		{"until": "deep_calm", "goal": "Push the three great crystals home in Ember Deep"},
+		{"until": "garden_found", "goal": "Find the last star gate, on top of Starfall Summit"},
+		{"until": "garden_lit", "goal": "Follow the falling star through the Star Garden"}
 	],
 	"triggers": [
 		{"on": "open", "if": ["game_complete", "!gate_told"], "do": "gate_opens"},
@@ -31,7 +103,34 @@
 		{"on": "arrive:lantern-hollow", "if": ["!hollow_found"], "do": "hollow_first"},
 		{"on": "open", "if": ["place:lantern-hollow", "!hollow_found"], "do": "hollow_first"},
 		{"on": "flag:hollow_lit", "if": ["!hollow_prize"], "do": "hollow_wakes"},
-		{"on": "open", "if": ["hollow_lit", "!hollow_prize"], "do": "hollow_wakes"}
+		{"on": "open", "if": ["hollow_lit", "!hollow_prize"], "do": "hollow_wakes"},
+		{"on": "arrive:hearthfield", "if": ["hollow_prize", "!cove_told"], "do": "cove_opens"},
+		{"on": "open", "if": ["hollow_prize", "!cove_told", "!place:lantern-hollow"], "do": "cove_opens"},
+		{"on": "arrive:moonwater-cove", "if": ["!cove_found"], "do": "cove_first"},
+		{"on": "open", "if": ["place:moonwater-cove", "!cove_found"], "do": "cove_first"},
+		{"on": "flag:cove_dry", "if": ["!cove_prize"], "do": "cove_wakes"},
+		{"on": "open", "if": ["cove_dry", "!cove_prize"], "do": "cove_wakes"},
+		{"on": "arrive:shellport", "if": ["cove_prize", "!shelf_told"], "do": "shelf_opens"},
+		{"on": "open", "if": ["cove_prize", "!shelf_told", "!place:moonwater-cove"], "do": "shelf_opens"},
+		{"on": "arrive:thunder-shelf", "if": ["!shelf_found"], "do": "shelf_first"},
+		{"on": "open", "if": ["place:thunder-shelf", "!shelf_found"], "do": "shelf_first"},
+		{"on": "flag:shelf_awake", "if": ["!shelf_prize"], "do": "shelf_wakes"},
+		{"on": "open", "if": ["shelf_awake", "!shelf_prize"], "do": "shelf_wakes"},
+		{"on": "arrive:galecrest", "if": ["shelf_prize", "!deep_told"], "do": "deep_opens"},
+		{"on": "open", "if": ["shelf_prize", "!deep_told", "!place:thunder-shelf"], "do": "deep_opens"},
+		{"on": "arrive:ember-deep", "if": ["!deep_found"], "do": "deep_first"},
+		{"on": "open", "if": ["place:ember-deep", "!deep_found"], "do": "deep_first"},
+		{"on": "flag:deep_calm", "if": ["!deep_prize"], "do": "deep_wakes"},
+		{"on": "open", "if": ["deep_calm", "!deep_prize"], "do": "deep_wakes"},
+		{"on": "arrive:hearthfield", "if": ["hollow_prize", "cove_prize", "shelf_prize", "deep_prize", "!garden_told"], "do": "garden_opens"},
+		{"on": "arrive:shellport", "if": ["hollow_prize", "cove_prize", "shelf_prize", "deep_prize", "!garden_told"], "do": "garden_opens"},
+		{"on": "arrive:galecrest", "if": ["hollow_prize", "cove_prize", "shelf_prize", "deep_prize", "!garden_told"], "do": "garden_opens"},
+		{"on": "arrive:cinder-hollow", "if": ["hollow_prize", "cove_prize", "shelf_prize", "deep_prize", "!garden_told"], "do": "garden_opens"},
+		{"on": "open", "if": ["hollow_prize", "cove_prize", "shelf_prize", "deep_prize", "!garden_told", "!place:lantern-hollow", "!place:moonwater-cove", "!place:thunder-shelf", "!place:ember-deep"], "do": "garden_opens"},
+		{"on": "arrive:star-garden", "if": ["!garden_found"], "do": "garden_first"},
+		{"on": "open", "if": ["place:star-garden", "!garden_found"], "do": "garden_first"},
+		{"on": "flag:garden_lit", "if": ["!garden_prize"], "do": "garden_wakes"},
+		{"on": "open", "if": ["garden_lit", "!garden_prize"], "do": "garden_wakes"}
 	],
 	"events": {
 		"gate_opens": {
@@ -51,6 +150,79 @@
 				{"who": "wick", "text": "Take these, champion. You brought the light back."}],
 			"give": {"coins": 500, "big-potion": 3},
 			"set": ["hollow_prize"]
+		},
+		"cove_opens": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "You lit the lanterns! And now another star gate is glowing!",
+				"It is up the river trail from Shellport, right by the waterfall.", "Listen well there. They say you can hear the sea behind it!"],
+			"set": ["cove_told"]
+		},
+		"cove_first": {
+			"say": ["You step out of the light... into Moonwater Cove.", "The full moon looks into a cave full of sea."],
+			"set": ["cove_found", "cove_told", "gate_told"]
+		},
+		"ebb_met": {"set": ["ebb_met"]},
+		"cove_wakes": {
+			"say": ["The five shells sing together, and the sea goes all the way out!", "The moon pool bubbles. Something BIG comes up!",
+				{"who": "ebb", "text": "Tsunamaw! When it yawns, even the tide goes out to hide!"},
+				{"who": "ebb", "text": "Take these, champion. The sea listened to you."}],
+			"give": {"coins": 500, "lucky-charm": 1, "big-potion": 2},
+			"set": ["cove_prize"]
+		},
+		"shelf_opens": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "You made the sea go out! And now a third star gate is glowing!",
+				"It stands at the far end of Windy Pass, up above Galecrest.", "Hold on to your hat. They say it is VERY windy in there!"],
+			"set": ["shelf_told"]
+		},
+		"shelf_first": {
+			"say": ["You step out of the light... onto Thunder Shelf.", "Six great rocks float in the middle of a storm."],
+			"set": ["shelf_found", "shelf_told", "gate_told"]
+		},
+		"nim_met": {"set": ["nim_met"]},
+		"shelf_wakes": {
+			"say": ["Five wheels spin, and the whole storm starts to hum!", "Something BIG lands on the last rock!",
+				{"who": "nim", "text": "Stormzilla! It only comes when the wind is awake!"},
+				{"who": "nim", "text": "Take these, champion. The sky is all yours now."}],
+			"give": {"coins": 600, "big-potion": 3},
+			"set": ["shelf_prize"]
+		},
+		"deep_opens": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "You flew with the wind! And now a fourth star gate is glowing!",
+				"It stands on top of the mountain trail, behind Cinder Hollow.", "It leads deep under the mountain. Take a cold drink with you!"],
+			"set": ["deep_told"]
+		},
+		"deep_first": {
+			"say": ["You step out of the light... into Ember Deep.", "Three slow rivers of lava glow in the dark."],
+			"set": ["deep_found", "deep_told", "gate_told"]
+		},
+		"garnet_met": {"set": ["garnet_met"]},
+		"deep_wakes": {
+			"say": ["The last river turns to stone. It is quiet now...", "Then something BIG stretches by the great crystal!",
+				{"who": "garnet", "text": "Emberclaw! It has slept there for a hundred years!"},
+				{"who": "garnet", "text": "Here, champion. You earned this. Not even I could push those!"}],
+			"give": {"coins": 700, "big-potion": 2, "lucky-charm": 1},
+			"set": ["deep_prize"]
+		},
+		"garden_opens": {
+			"who": "rowan_msg",
+			"say": [{"who": "", "text": "Ding! A message from Grandpa Rowan."}, "Four guardians are awake! You really found them all!",
+				"And now the LAST star gate shines, on top of Starfall Summit.", "Nobody has gone through it in a thousand years. You will be the first!"],
+			"set": ["garden_told"]
+		},
+		"garden_first": {
+			"say": ["You step out of the light... into the Star Garden.", "There are stars above you. There are stars below you, too!", "And one little star is waiting for you."],
+			"set": ["garden_found", "garden_told", "gate_told"]
+		},
+		"twyla_met": {"set": ["twyla_met"]},
+		"garden_wakes": {
+			"say": ["The little star flies home, and a dragon of stars lights up!", "Then something BIG and golden lands by the moon!",
+				{"who": "twyla", "text": "Crownadon! The guardian of all the stars!"},
+				{"who": "twyla", "text": "This is for you. No one has ever walked this far!"},
+				{"who": "rowan_msg", "text": "I can see your dragon from my garden! I am so proud of you."}],
+			"give": {"coins": 1000, "big-potion": 5, "lucky-charm": 2},
+			"set": ["garden_prize"]
 		}
 	}
 }

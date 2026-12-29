@@ -11,6 +11,10 @@ const REACH: float = 0.12
 ## A furry one's legs slide up under the fur that hangs over them, Gnashor's, Magmaw's, Boulderback's and Crownadon's thick shins fold into their haunches and feet, and Voltjaw's cuffs and round plates slide over one another as its legs
 ## bend; Stormzilla's heavy haunches fold over its shins: there only the paws are held to MOST_INSIDE, up to this high (metres, at rest).
 const PAWS: Dictionary[String, float] = {"coalcub": 0.05, "voltjaw": 0.05, "stormzilla": 0.05, "frostfang": 0.05, "gnashor": 0.07, "magmaw": 0.08, "skarn": 0.05, "boulderback": 0.12, "rockceen": 0.12, "crownadon": 0.09, "drageen": 0.12}
+## Those that walk upright on two legs and swing their fists: a fist goes forward with the foot on the other side.
+const SWINGING: Array[String] = ["magmaw", "boulderback", "krakashell", "rockceen", "crownadon", "gnashor", "diamondknite", "drageen", "skarn", "voidgryph"]
+## Where on a hand or a foot that is measured: this far along its bone (metres), since a loose wrist can swing the hand the other way.
+const PAST: Vector3 = Vector3(0, 0.15, 0)
 ## The most points of the whole skin that may lie inside it then, where that is known (Voltjaw's joints: 233 with a leg bent furthest; Stormzilla's: 240; Frostfang's: 370, under the fur of its chest and hips; Gnashor's: 255; Magmaw's: 139; Skarn's: 192, most of them where its thin feathers and tufts lie on one another at rest; Boulderback's: 63, with its neck in its shell; Crownadon's: 235, its round guards and haunches over its shins).
 const FOLDED: Dictionary[String, int] = {"voltjaw": 260, "stormzilla": 265, "frostfang": 410, "gnashor": 285, "magmaw": 150, "skarn": 215, "boulderback": 70, "rockceen": 260, "crownadon": 260, "drageen": 230}
 ## One whose tentacles are skins of their own: each comes out of the body as out of a sleeve, and the plates on its head fold over
@@ -20,13 +24,13 @@ const STEP: float = 1.0 / 30.0
 ## How high its mouth stays worn out, as a share of its height when fresh, and how far (a share of its height) anything
 ## on it may dip under the ground. Frostnip's whole figure settles more when it is worn out: it is shorter, on softer legs.
 ## Coalcub has a neck and leans on its forepaws as every titan on four legs does (Cinderpup's sink as far).
-## Abyssa's front tentacles take its whole weight. Stormzilla's feet reach the furthest ahead of its legs, so their toes sink a little more as it leans.
-const MOUTH_UP: Dictionary[String, float] = {"magmite": 0.72, "magmaw": 0.72, "frostnip": 0.68, "coalcub": 0.58, "voltjaw": 0.65, "stormzilla": 0.65, "abyssa": 0.70, "frostfang": 0.65, "gnashor": 0.78, "skarn": 0.70, "boulderback": 0.72, "rockceen": 0.70, "crownadon": 0.72, "drageen": 0.72}
+## Abyssa's front tentacles take its whole weight. Rockcor has no legs to fold: it settles into its moss, its mouth low on its boulder. Stormzilla's feet reach the furthest ahead of its legs, so their toes sink a little more as it leans.
+const MOUTH_UP: Dictionary[String, float] = {"magmite": 0.72, "magmaw": 0.72, "frostnip": 0.68, "coalcub": 0.58, "voltjaw": 0.65, "stormzilla": 0.65, "abyssa": 0.70, "frostfang": 0.65, "gnashor": 0.78, "skarn": 0.70, "boulderback": 0.72, "rockceen": 0.70, "crownadon": 0.72, "drageen": 0.72, "rockcor": 0.58}
 ## The bone its mouth is looked for at, where it is no "mouth": the lightning in Voltjaw's, Stormzilla's jaw, the hinge of Gnashor's, of Skarn's beak, of Crownadon's and of Drageen's.
 const MOUTH_BONE: Dictionary[String, String] = {"voltjaw": "spark", "stormzilla": "jaw", "gnashor": "jaw", "skarn": "jaw", "crownadon": "jaw", "drageen": "jaw"}
 ## Where that bone starts too far back: the spot on it that is looked at (metres, at rest). The front of Stormzilla's lower lip.
 const MOUTH_SPOT: Dictionary[String, Vector3] = {"stormzilla": Vector3(0.0, 1.25, 1.0)}
-const DIP: Dictionary[String, float] = {"magmite": 0.03, "magmaw": 0.03, "frostnip": 0.045, "coalcub": 0.045, "voltjaw": 0.045, "stormzilla": 0.05, "abyssa": 0.045, "frostfang": 0.045, "gnashor": 0.03, "skarn": 0.045, "boulderback": 0.03, "rockceen": 0.03, "crownadon": 0.03, "drageen": 0.03}
+const DIP: Dictionary[String, float] = {"magmite": 0.03, "magmaw": 0.03, "frostnip": 0.045, "coalcub": 0.045, "voltjaw": 0.045, "stormzilla": 0.05, "abyssa": 0.045, "frostfang": 0.045, "gnashor": 0.03, "skarn": 0.045, "boulderback": 0.03, "rockceen": 0.03, "crownadon": 0.03, "drageen": 0.03, "rockcor": 0.045}
 ## Titans whose eyes lie on so round a cheek that the shader's blink would leave a patch of its dark on it: they blink in their idle move.
 const OWN_BLINK: Array[String] = ["voltjaw", "frostfang", "stormzilla"]
 ## One whose eyes are drawn on, none of the kit's: they blink in its idle move and squeeze shut to a line when it is hit.
@@ -48,6 +52,8 @@ func run() -> void:
 			await _blinks_and_winces(id)
 		else:
 			_no_eye_looks_back(id)
+	for id: String in SWINGING:
+		await _swings_against_its_steps(id)
 	_no_eye_looks_back("rooktan")  # its stones sit inside each other on purpose: only its eyes are looked at
 	for file: String in DirAccess.get_files_at(TITANS):
 		if file.ends_with(".glb.import"):
@@ -187,6 +193,34 @@ func _walks_whole(id: String) -> void:
 			check(folded <= FOLDED[id], "%s: its joints fold no further than they may (%d points inside, frame %d)" % [id, folded, frame])
 	model.queue_free()
 	await process_frame
+
+
+## Its left foot in front, its left hand is behind the right one: both on one side together read as a shuffle.
+func _swings_against_its_steps(id: String) -> void:
+	var model: TitanModel = _stand(id)
+	var bones: Skeleton3D = _bones(model)
+	var frames: int = roundi(model.animation_player().get_animation(TitanFigure.WALK).length / STEP)
+	var steps: PackedFloat32Array = []
+	var swings: PackedFloat32Array = []
+	for frame: int in frames:
+		model.hold(TitanFigure.WALK, frame * STEP)
+		var ahead: Callable = func(bone: String) -> float:
+			return (bones.get_bone_global_pose(bones.find_bone(bone + ".L")) * PAST).z - (bones.get_bone_global_pose(bones.find_bone(bone + ".R")) * PAST).z
+		steps.append(ahead.call("foot"))
+		swings.append(ahead.call("hand"))
+	var together: float = 0.0
+	for frame: int in frames:
+		together += (steps[frame] - _mean(steps)) * (swings[frame] - _mean(swings))
+	check(together < 0.0, "%s: its fists swing against its steps as it walks (%.3f)" % [id, together])
+	model.queue_free()
+	await process_frame
+
+
+func _mean(some: PackedFloat32Array) -> float:
+	var sum: float = 0.0
+	for one: float in some:
+		sum += one
+	return sum / some.size()
 
 
 ## The points that a tentacle's links carry, from its link `first` out.

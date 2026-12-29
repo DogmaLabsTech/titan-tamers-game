@@ -15,8 +15,8 @@ float hash(vec2 p) {
 void fragment() {
 	// COLOR already holds the picture times the node's colour (Godot 4).
 	vec4 c = COLOR;
-	// Warm and bright: a lit window, not the violet haze or the sky.
-	float warm = smoothstep(0.55, 0.85, c.r) * smoothstep(0.05, 0.25, c.r - c.b);
+	// Bright and more yellow than blue: a lit window, not the rosy haze, the hills or the sky.
+	float warm = smoothstep(0.55, 0.85, c.r) * smoothstep(0.02, 0.15, c.g - c.b);
 	vec2 cell = floor(UV * cells);
 	float seed = hash(cell);
 	// Most patches glow steadily; about one in four pulses now and then.

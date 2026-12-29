@@ -1,5 +1,5 @@
 extends PlacesKit
-## A screen, a door and a trip by signpost close the same circle before moving the player.
+## Screens and trips by signpost share a circle. A door lets the player walk on without it.
 ## An old save of this test's own (PlacesKit), never the player's.
 
 
@@ -54,16 +54,12 @@ func through_a_door() -> void:
 	key.physical_keycode = KEY_W
 	key.pressed = true
 	await send(key)
-	await until(func() -> bool: return doors().trip == BuildingDoors.Trip.GOING_IN, "walking through the door")
-	await steps(3)
-	check(doors().darkness() > 0.0 and doors().darkness() < 1.0, "the circle closes as the tamer walks")
+	await until(func() -> bool: return doors().is_changing(), "walking through the door")
+	check(not router._veil.visible and not travel()._veil.visible, "neither circle covers the door")
+	check(not tamer().held, "the player keeps walking as the street melts away")
 	key.pressed = false
 	await send(key)
-	var veil: ColorRect = doors().get_node("Fade/Veil") as ColorRect
-	await until(func() -> bool: return doors().trip == BuildingDoors.Trip.COMING_IN, "the room")
-	covered(veil, "a door")
-	await until(func() -> bool: return doors().trip == BuildingDoors.Trip.INSIDE, "the circle to open")
-	check(not veil.visible and not tamer().held, "the player can walk inside")
+	await until(func() -> bool: return doors().trip == BuildingDoors.Trip.INSIDE, "the room")
 	tamer().back_to_start()
 
 
@@ -75,12 +71,8 @@ func by_signpost() -> void:
 	await tap(travel().choices.get_node("Shellport") as Button)
 	var veil: ColorRect = travel().get_node("Fade/Veil") as ColorRect
 	await until(func() -> bool: return travel().area == "shellport", "Shellport")
-	covered(veil, "the signpost")
+	check(veil.visible and veil.color == GameTheme.INK and tamer().held, "the circle is closed for the move")
+	check(veil.material is ShaderMaterial and (veil.material as ShaderMaterial).shader == (router._veil.material as ShaderMaterial).shader,
+		"the signpost uses the same circle as the router")
 	await until(func() -> bool: return not travel().travelling(), "the end of the trip")
 	check(not veil.visible and not tamer().held, "the player can walk in Shellport")
-
-
-func covered(veil: ColorRect, where: String) -> void:
-	check(veil.visible and veil.color == GameTheme.INK and tamer().held, "%s: the circle is closed for the move" % where)
-	check(veil.material is ShaderMaterial and (veil.material as ShaderMaterial).shader == (router._veil.material as ShaderMaterial).shader,
-		"%s: the same circle as the router's" % where)

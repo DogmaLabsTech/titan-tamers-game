@@ -18,7 +18,7 @@ const HOME_SIGN: Vector3 = Vector3(-2.9, 0.0, 7.8)
 ## outdoors is hidden (BuildingDoors.SHOWN_INSIDE, the places and the day's lights).
 const KEPT: Array[StringName] = [&"Rooms", &"Tamer", &"Camera", &"Sun", &"WorldEnvironment", &"GroundMarks",
 	&"Places", &"DayCycle", &"Sound"]
-## Seconds for each half of the fade (as the doors').
+## Seconds for the circle to close and the same again to open.
 const FADE_TIME: float = 0.35
 const SIGN_HEIGHT: float = 2.3
 
@@ -343,8 +343,10 @@ func go_now(id: String) -> void:
 			if place.sounds != null:
 				place.sounds.master = sound
 	tamer.place_at(tamer.start)
-	if by_gate and StarGate.HOMES.has(id):
+	if by_gate and not StarGate.home(id).is_empty():
 		tamer.place_at(StarGate.way_out(id), PI)
+		if place != null:
+			place.gate.stand_open()  # The gate they came through.
 	screen.camera().snap()
 	var day: DayCycle = screen.get_node_or_null("World/DayCycle") as DayCycle
 	# DayCycle must find everything's own materials, not the ones it is opened with.

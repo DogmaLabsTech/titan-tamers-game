@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import mathutils as mu  # noqa: E402
-from bkit import ROOT, at, export, reset  # noqa: E402
+from bkit import ROOT, at, export, leafy, reset  # noqa: E402
 from room_kit import material  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,12 +34,22 @@ OUT = os.path.join(ROOT, "assets", "story", "places", "galecrest", "models")
 OWN_GLOW = {"lamp-west", "lamp-east", "light-pole", "traffic-signal", "trail-lantern"}
 
 
-def build_set(items: list) -> list:
-    """Builds each piece with its own builder, moves it to its spot and joins them all into one mesh."""
+# The wild area's sets, whose plants all go into the last of their side: one draw call for a side's shrubs and flowers.
+LEAVES_IN = {"set-wild-west-": "set-wild-west-4", "set-wild-east-": "set-wild-east-4"}
+
+
+def build_set(items: list, more: list, leaves_here: bool) -> list:
+    """Builds each piece with its own builder, moves it to its spot and joins them all into one mesh; the painted leaves in a
+    mesh of their own, with those of the `more` pieces, or left out (not `leaves_here`: another set has them)."""
     obs = []
     lamps = 0
-    for name, x, z, turn, scale in items:
+    for k, (name, x, z, turn, scale) in enumerate(items + more):
         made = BUILDERS[name]()
+        if k >= len(items) or not leaves_here:
+            unwanted = [ob for ob in made if leafy(ob) != (k >= len(items))]
+            made = [ob for ob in made if ob not in unwanted]
+            for ob in unwanted:
+                bpy.data.objects.remove(ob)
         if name in OWN_GLOW:
             lamps += 1
             for ob in made:
@@ -57,11 +67,20 @@ def build_set(items: list) -> list:
         ob.data = ob.data.copy()
         ob.data.transform(ob.matrix_world)
         ob.matrix_world = mu.Matrix.Identity(4)
-    bpy.ops.object.select_all(action="DESELECT")
-    for ob in obs:
-        ob.select_set(True)
-    bpy.context.view_layer.objects.active = obs[0]
-    bpy.ops.object.join()
+    # The painted leaves (build_trees.py) are a mesh of their own, "Leaves": they wear the leaf shader.
+    green = [ob for ob in obs if leafy(ob)]
+    obs = [ob for ob in obs if ob not in green]
+    for group in (green, obs):
+        if group:
+            bpy.ops.object.select_all(action="DESELECT")
+            for ob in group:
+                ob.select_set(True)
+            bpy.context.view_layer.objects.active = group[0]
+            bpy.ops.object.join()
+    if green:
+        green = green[:1]
+        green[0].name = "Leaves"
+        green[0].data.name = "Leaves"
     body = obs[0]
     body.name = "Body"
     body.data.name = "Body"
@@ -80,7 +99,7 @@ def build_set(items: list) -> list:
     # one-surface-per-lamp costs no shadow passes.
     own = {i for i, n in enumerate(order) if "." in n}
     if not own:
-        return [body]
+        return [body] + green
     bpy.ops.object.select_all(action="DESELECT")
     body.select_set(True)
     bpy.context.view_layer.objects.active = body
@@ -96,7 +115,7 @@ def build_set(items: list) -> list:
     lamps.name = "Lamps"
     lamps.data.name = "Lamps"
     # (Both keep every slot: the glTF export writes only the materials a mesh's faces use.)
-    return [body, lamps]
+    return [body, lamps] + green
 
 
 def main() -> None:
@@ -105,7 +124,10 @@ def main() -> None:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     for name in argv or list(sets):
         reset()
-        export(build_set(sets[name]), os.path.join(OUT, "%s.glb" % name))
+        side = next((k for k in LEAVES_IN if name.startswith(k)), "")
+        here = side == "" or name == LEAVES_IN[side]
+        more = [item for other in sets if side and here and other.startswith(side) and other != name for item in sets[other]]
+        export(build_set(sets[name], more, here), os.path.join(OUT, "%s.glb" % name))
 
 
 if __name__ == "__main__":

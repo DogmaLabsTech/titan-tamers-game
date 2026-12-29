@@ -17,14 +17,18 @@ const DIR: String = "res://assets/story/places/starfall-summit/"
 ## Triangle budgets [lowest, highest] per kind of model (the Blender scripts' own, a little looser):
 ## buildings, the big landmarks, the cloud sea and ground details, the props, the trees and the hats.
 const BUDGETS: Dictionary[String, Vector2i] = {
-	"gap-shop": Vector2i(2000, 6500), "star-dome": Vector2i(2000, 6500), "cloud-inn": Vector2i(2000, 6500),
-	"ranger-post": Vector2i(2000, 6500),
+	# The four buildings are made with house_kit (round logs, framed windows, porches), like every
+	# town's: they measure 8,770, 10,445, 9,526 and 9,402. The kit allows 14,000; this town is the slowest, so less here.
+	"gap-shop": Vector2i(3000, 9500), "star-dome": Vector2i(3000, 11000), "cloud-inn": Vector2i(3000, 10000),
+	"ranger-post": Vector2i(3000, 10000),
 	"summit-arch": Vector2i(400, 2200), "star-lookout": Vector2i(1000, 4500), "cloudtop-ruins": Vector2i(800, 3500),
 	"trail-shelter": Vector2i(600, 2500), "garden-loop": Vector2i(600, 2500), "gap-cairn": Vector2i(100, 900),
 	"cloud-sea-south": Vector2i(1000, 8000), "cloud-sea-side": Vector2i(500, 5000), "cloud-sea-wild": Vector2i(500, 5000),
 	"cloud-sea-far": Vector2i(500, 5000), "town-ground": Vector2i(1000, 3300), "wild-ground": Vector2i(1000, 6000),
 	"trail": Vector2i(1200, 5200), "meadow-town": Vector2i(1500, 6000), "meadow-wild": Vector2i(2500, 7000),
 }
+## The towns' painted leaves (plant_import.gd) draw their vertex colours in a shader of their own.
+const LEAF_SHADER: String = "res://assets/titans/look/look_leaves_tinted.gdshader"
 const PROP_BUDGET: Vector2i = Vector2i(30, 1400)
 const TREE_BUDGET: Vector2i = Vector2i(80, 700)
 const HAT_BUDGET: Vector2i = Vector2i(40, 300)
@@ -152,6 +156,9 @@ func model_is_sound(path: String, kind: String) -> void:
 	var plain: int = 0
 	for mesh: MeshInstance3D in meshes(model):
 		for s: int in mesh.mesh.get_surface_count():
+			var leaves: ShaderMaterial = mesh.mesh.surface_get_material(s) as ShaderMaterial
+			if leaves != null and leaves.shader.resource_path == LEAF_SHADER:
+				continue
 			var material: BaseMaterial3D = mesh.mesh.surface_get_material(s) as BaseMaterial3D
 			if material == null or not material.vertex_color_use_as_albedo:
 				plain += 1

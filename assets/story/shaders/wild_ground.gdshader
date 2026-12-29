@@ -81,8 +81,9 @@ void fragment() {
 	float blade;
 	vec4 bare = earth_at(p);
 	// How the shore's and the banks' edges wander (0 to 1).
-	float wander = grass_noise(p + 5.0, 1.3);
-	vec3 c = town_grass(p, grass_dark, grass_light, grass_dry, blade);
+	float px = max(length(dFdx(p)), length(dFdy(p)));
+	float wander = grass_noise(p + 5.0, 1.3, px);
+	vec3 c = town_grass_at(p, px, grass_dark, grass_light, grass_dry, blade);
 	c *= 1.0 + 0.14 * town_grass_gust(p, TIME) * blade;
 	// How far the grass hangs over an edge here (metres): a tip reaches out, a gap falls back.
 	float hang = (blade - 0.5) * 0.34;

@@ -9,8 +9,6 @@ const STEP: float = 1.0 / 30.0
 const TITANS: String = "res://assets/titans"
 ## How far (metres) a joint may go past a straight leg to the other side.
 const PAST: float = 0.02
-## Blazehound's forelegs go a little past straight for four frames of its trot, which does not show.
-const PAST_OF: Dictionary[String, float] = {"blazehound": 0.055}
 ## A leg that is built this straight (metres its joint stands off the line) has no side of its own to keep to.
 const BENT: float = 0.004
 
@@ -49,7 +47,7 @@ func _bends_forward(id: String) -> void:
 				model.hold(TitanFigure.WALK, frame * STEP)
 				var now: float = _off(bones.get_bone_global_pose(line[0]).origin, bones.get_bone_global_pose(line[1]).origin, bones.get_bone_global_pose(line[2]).origin).dot(built.normalized())
 				worst = minf(worst, now)
-				wrong += int(now < -float(PAST_OF.get(id, PAST)))
+				wrong += int(now < -PAST)
 			check(wrong == 0, "%s: its %s.%s bends the way it is built as it walks (%d of %d frames the other way, %.2f m at most)" % [id, leg[1], side, wrong, frames, -worst])
 	model.queue_free()
 	await process_frame

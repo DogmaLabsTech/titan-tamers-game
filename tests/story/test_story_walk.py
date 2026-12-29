@@ -10,9 +10,13 @@ FOLDER = pathlib.Path(__file__).resolve().parents[2] / "data" / "story"
 # The places in order (GamePlaces.ORDER), the badge each one's gym gives, and what opens its road.
 PLACES = {"hearthfield": "first", "shellport": "tide", "cinder-hollow": "ember", "galecrest": "gale", "starfall-summit": "star"}
 ROADS = dict(zip(list(PLACES)[1:], list(PLACES.values())))
-# The places behind the star gates (GamePlaces.BEYOND): where the gate stands, the flag that opens it, and the flag that
+# The places behind the star gates (GamePlaces.BEYOND): where the gate stands, the flags that open it, and the flag that
 # finding every light in there sets (its guardian's, assets/story/places/<id>/place.gd).
-BEYOND = {"lantern-hollow": ("hearthfield", "game_complete", "hollow_lit")}
+BEYOND = {"lantern-hollow": ("hearthfield", ["game_complete"], "hollow_lit"),
+          "moonwater-cove": ("shellport", ["game_complete"], "cove_dry"),
+          "thunder-shelf": ("galecrest", ["game_complete"], "shelf_awake"),
+          "ember-deep": ("cinder-hollow", ["game_complete"], "deep_calm"),
+          "star-garden": ("starfall-summit", ["hollow_lit", "cove_dry", "shelf_awake", "deep_calm"], "garden_lit")}
 # The chapter that ends the story. What comes after it only starts once it is done, so it is walked on its own
 # (AfterTheEnding): both together would be thirty times as many states and tell nothing more.
 ENDING = 5
@@ -47,7 +51,8 @@ class Book:
                 self.talks[person.get("area", "hearthfield")].append(lines)
         self.roads = {place: self.bit("road_" + place) | self.bit("badge:" + badge) for place, badge in ROADS.items()}
         for _, opens, lit in BEYOND.values():
-            self.bit(opens), self.bit(lit)
+            for flag in [*opens, lit]:
+                self.bit(flag)
         # Flags that nothing asks for tell no two games apart: they are left out.
         self.sets = {id: [f for f in e.get("set", []) if f in self.names or f in self.gift_flags()] for id, e in self.events.items()}
 
@@ -111,7 +116,7 @@ class Walk:
         if walked != {state}:
             return (out | walked) - {state}
         for place, (home, opens, _) in BEYOND.items():
-            if here == home and state & self.bit(opens) and self.book.goes_beyond:
+            if here == home and all(state & self.bit(flag) for flag in opens) and self.book.goes_beyond:
                 out |= self.fire("arrive:" + place, self.move(state, place))
         for place in PLACES:
             if place != here and (place not in ROADS or state & self.book.roads[place]):

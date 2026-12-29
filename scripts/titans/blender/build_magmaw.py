@@ -907,12 +907,13 @@ SWAY = 0.050  # how far it leans over the leg that carries it (m)
 def walk_pose(t: float) -> tuple:
     """A swaggering stomp: it rolls over each leg in turn, belly first, the fist still up, the other arm swinging wide."""
     wv = 2 * math.pi * t
-    s, c = math.sin(wv), math.cos(wv)
+    arm = wv + math.pi  # half a step on: its left foot is out in front when a step begins, and its left arm is back then
+    s, c = math.sin(wv), math.cos(arm)
     rot = {
         "hips": (2 + 2.0 * math.cos(2 * wv), 7.0 * s, 8 * c), "spine": (1.5 * math.cos(2 * wv - 0.5), -5.0 * s, -6 * c), "chest": (-1 + 2.0 * math.cos(2 * wv - 0.9), -7.0 * s, -10 * c),
         "head": (-3.0 * math.cos(2 * wv - 1.3), 5.0 * math.sin(wv - 0.3), 8 * c), "jaw": (-4.0 + 3.0 * math.cos(2 * wv - 1.7), 0, 0),
-        "arm.L": (0.10 + 0.12 * max(0.0, c), -0.18 - 0.42 * math.cos(wv + 0.2), -0.24 - 0.20 * math.cos(wv + 0.2)), "fore.L": (0.10 + 0.25 * max(0.0, c), -0.42 - 0.40 * math.cos(wv - 0.2), -0.10), "hand.L": (8 * math.cos(wv - 0.8), 0, 0),
-        "arm.R": (-0.20 - 0.40 * max(0.0, math.cos(wv - 0.7)), 0.46 * c, 0.05), "fore.R": (-0.55 * max(0.0, math.cos(wv - 0.7)), 0.42 * math.cos(wv - 0.4), 0.10 - 0.22 * math.cos(wv - 0.4)),
+        "arm.L": (0.10 + 0.12 * max(0.0, c), -0.18 - 0.42 * math.cos(arm + 0.2), -0.24 - 0.20 * math.cos(arm + 0.2)), "fore.L": (0.10 + 0.25 * max(0.0, c), -0.42 - 0.40 * math.cos(arm - 0.2), -0.10), "hand.L": (8 * math.cos(arm - 0.8), 0, 0),
+        "arm.R": (-0.20 - 0.40 * max(0.0, math.cos(arm - 0.7)), 0.46 * c, 0.05), "fore.R": (-0.55 * max(0.0, math.cos(arm - 0.7)), 0.42 * math.cos(arm - 0.4), 0.10 - 0.22 * math.cos(arm - 0.4)),
     }
     for side_ in "LR":  # where its feet go is worked out from the ground (`step_out`)
         rot.update({f"thigh.{side_}": (-30, 0, 0), f"shin.{side_}": (60, 0, 0)})
