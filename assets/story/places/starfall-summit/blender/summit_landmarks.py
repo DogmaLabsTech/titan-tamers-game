@@ -1,9 +1,6 @@
 """Builds Starfall Summit's landmarks in headless Blender, as
 assets/story/places/starfall-summit/<name>.glb:
 - summit-arch: the Highlands gate over the town's north opening;
-- star-lookout: the wild area's timber lookout tower with its lit cab;
-- cloudtop-ruins: the old hotel's stone footings, a lone chimney and steps to nothing;
-- trail-shelter: the three-walled log shelter (open side east);
 - garden-loop: the gardens' boardwalk loop round (12, -30) and its deck;
 - gap-cairn: the stacked slate marker stone by the main path;
 - cloud-sea-south / cloud-sea-side / cloud-sea-wild: the sea of clouds past the edges (the land "falls away":
@@ -14,7 +11,8 @@ assets/story/places/starfall-summit/<name>.glb:
 Run from the repo root, in headless Blender:
   blender -b --factory-startup --python-exit-code 1 -P assets/story/places/starfall-summit/blender/summit_landmarks.py -- \
       --out assets/story/places/starfall-summit --blend-dir <scratch folder> [--only summit-arch]
-then assets/story/places/starfall-summit/blender/imports.sh.
+then assets/story/places/starfall-summit/blender/imports.sh. (The lookout tower, the old hotel's ruins and the trail shelter are
+build_marks.py's.)
 """
 
 import math
@@ -26,10 +24,9 @@ import bmesh
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from summit_kit import *  # noqa: E402,F401,F403
-from summit_kit import Model, at, flat_star, lantern, log_x, log_z, roof_ribs, run, star, window, fieldstones, GLOW, GLASS  # noqa: E402
+from summit_kit import Model, at, flat_star, lantern, log_x, log_z, run, star, window, fieldstones, GLOW, GLASS  # noqa: E402
 
-BUDGET = {"cloud-sea-far": (500, 5000), "summit-arch": (600, 2200), "star-lookout": (1500, 4500), "cloudtop-ruins": (800, 3500),
-          "trail-shelter": (1000, 3500), "garden-loop": (800, 3500), "gap-cairn": (150, 900),
+BUDGET = {"cloud-sea-far": (500, 5000), "summit-arch": (600, 2200), "garden-loop": (800, 3500), "gap-cairn": (150, 900),
           "cloud-sea-south": (500, 8000), "cloud-sea-side": (300, 4000), "cloud-sea-wild": (300, 5000),
           "town-ground": (100, 3000), "wild-ground": (300, 6000), "fog-drift": (300, 2500), "star-sparks": (100, 900)}
 GROUND = 0.035     # flat ground details lie this high (over the wild path's 0.02 and the marks' 0.03)
@@ -85,145 +82,6 @@ def summit_arch() -> list:
     m.rod((2.4, 1.5, 0.375), (2.6, 1.38, 0.375), 0.008, BARN, sides=3)
     for sx in (-2.95, 2.95):
         star(m, (sx, 3.2), 0.12, 0.17, 0.19, STAR)
-    return [m.finish()]
-
-
-# ================================================================ the lookout tower
-def star_lookout() -> list:
-    m = Model("StarLookout", seed=32)
-    h_cab = 6.8
-    legs = [(-1.3, -1.3), (1.3, -1.3), (1.3, 1.3), (-1.3, 1.3)]
-    for lx, lz in legs:
-        m.span((lx * 1.0 - 0.25, lx * 1.0 + 0.25), (0.0, 0.3), (lz - 0.25, lz + 0.25), SLATE)
-        m.rod((lx, 0.3, lz), (lx * 0.72, h_cab, lz * 0.72), 0.1, TIMBER, sides=6)
-    # cross braces on each face, three storeys
-    for k in range(3):
-        y0, y1 = 0.6 + k * 2.05, 0.6 + (k + 1) * 2.05
-        s0, s1 = 1.3 - 0.38 * (y0 - 0.3) / (h_cab - 0.3) * 1.0, 1.3 - 0.38 * (y1 - 0.3) / (h_cab - 0.3)
-        for f in range(4):
-            def brace(a0=s0, a1=s1, b0=y0, b1=y1) -> None:
-                m.rod((-a0, b0, a0), (a1, b1, a1), 0.045, TIMBER_DARK, sides=4)
-                m.rod((a0, b0, a0), (-a1, b1, a1), 0.045, TIMBER_DARK, sides=4)
-                m.rod((-a1, b1, a1), (a1, b1, a1), 0.05, TIMBER, sides=4)
-            m.turned(90.0 * f, (0.0, 0.0, 0.0), brace)
-    # zigzag stairs inside the legs, with landings
-    for k in range(3):
-        y0 = 0.3 + k * 2.15
-        z_a, z_b = (-0.7, 0.7) if k % 2 == 0 else (0.7, -0.7)
-        steps = 8
-        for i in range(steps):
-            t = i / steps
-            m.span((-0.35, 0.35), (y0 + t * 2.0, y0 + t * 2.0 + 0.05), (z_a + (z_b - z_a) * t - 0.11, z_a + (z_b - z_a) * t + 0.11),
-                   TIMBER_GREY)
-        m.rod((0.38, y0 + 0.9, z_a), (0.38, y0 + 2.9, z_b), 0.025, TIMBER_DARK, sides=4)
-        m.span((-0.45, 0.45), (y0 + 2.0, y0 + 2.07), (z_b - 0.35, z_b + 0.35), TIMBER)
-    # the cab: a deck with a rail, lit windows all round, a red pyramid roof, a star wind vane, a telescope
-    m.span((-1.25, 1.25), (h_cab, h_cab + 0.12), (-1.25, 1.25), TIMBER)
-    m.span((-0.95, 0.95), (h_cab + 0.12, h_cab + 0.9), (-0.95, 0.95), TIMBER_GREY)
-    for f in range(4):
-        def side() -> None:
-            m.span((-0.85, 0.85), (h_cab + 0.9, h_cab + 1.8), (0.9, 0.95), WINDOW, GLOW)
-            for k in range(4):
-                x = -0.85 + k * 1.7 / 3
-                m.span((x - 0.04, x + 0.04), (h_cab + 0.9, h_cab + 1.8), (0.95, 0.99), TIMBER_DARK)
-            m.span((-1.2, 1.2), (h_cab + 0.6, h_cab + 0.66), (1.17, 1.23), TIMBER)
-            for k in range(7):
-                x = -1.2 + k * 0.4
-                m.span((x - 0.03, x + 0.03), (h_cab + 0.12, h_cab + 0.6), (1.17, 1.23), TIMBER_DARK)
-        m.turned(90.0 * f, (0.0, 0.0, 0.0), side)
-    m.span((-0.98, 0.98), (h_cab + 1.8, h_cab + 1.9), (-0.98, 0.98), TIMBER_DARK)
-    m.cylinder((0.0, h_cab + 1.9, 0.0), 1.55, 1.0, BARN, top=0.08, sides=4)
-    m.rod((0.0, h_cab + 2.85, 0.0), (0.0, h_cab + 3.4, 0.0), 0.02, IRON, sides=4)
-    star(m, (0.0, h_cab + 3.3), 0.17, -0.01, 0.01, STAR)
-    m.sign("Lookout", (0.0, h_cab + 0.5, 0.96), 1.2, 0.3, "f1e6c8", BARN, edge=TIMBER_DARK, depth=0.03)
-    m.rod((0.5, h_cab + 1.35, 0.95), (0.95, h_cab + 1.7, 1.6), 0.07, BRASS, sides=8)
-    m.rod((0.95, h_cab + 1.7, 1.6), (1.0, h_cab + 1.73, 1.68), 0.09, BRASS, sides=8)
-    lantern(m, (-1.05, h_cab + 0.6, 1.05), 0.8)
-    return [m.finish()]
-
-
-# ================================================================ the old hotel's ruins
-def cloudtop_ruins() -> list:
-    m = Model("CloudtopRuins", seed=33)
-    cols = [SLATE, SLATE_LIGHT, SLATE_DARK, "8c95a1"]
-    # the footings: low broken walls round a 5.4 x 4.4 rectangle, gaps where they fell
-    runs = [((-2.7, -2.2), (-2.2, 0.0), 0.55), ((-2.2, 0.0), (-2.2, -2.2), 0.3), ((0.6, 2.7), (-2.2, -2.2), 0.7),
-            ((2.7, 2.7), (-2.2, 0.4), 0.45), ((2.7, 2.7), (1.2, 2.2), 0.25), ((-0.8, 2.7), (2.2, 2.2), 0.35),
-            ((-2.7, -2.7), (-2.2, 2.2), 0.6)]
-    for (x0, x1), (z0, z1), h in runs:
-        n = max(int(max(abs(x1 - x0), abs(z1 - z0)) / 0.42), 1)
-        for i in range(n):
-            t0, t1 = i / n, (i + 1) / n
-            hh = h * m.rng.uniform(0.55, 1.15)
-            xa, xb = x0 + (x1 - x0) * t0, x0 + (x1 - x0) * t1
-            za, zb = z0 + (z1 - z0) * t0, z0 + (z1 - z0) * t1
-            m.span((min(xa, xb) - 0.2, max(xa, xb) + 0.2), (0.0, hh), (min(za, zb) - 0.2, max(za, zb) + 0.2),
-                   m.rng.choice(cols))
-            if m.rng.random() < 0.5:
-                m.ball(((xa + xb) / 2, hh, (za + zb) / 2), 0.16, MOSS, squash=(1.3, 0.35, 1.0), detail=5, smooth=False)
-    # fallen blocks on the ground, grass tufts in the cracks
-    for i in range(9):
-        x, z = m.rng.uniform(-2.4, 2.4), m.rng.uniform(-1.9, 1.9)
-        m.box((x, 0.12, z), (m.rng.uniform(0.3, 0.6), 0.24, m.rng.uniform(0.25, 0.45)), m.rng.choice(cols))
-    for i in range(6):
-        x, z = m.rng.uniform(-2.6, 2.6), m.rng.uniform(-2.1, 2.1)
-        for k in range(3):
-            a = k * 2.1 + i
-            m.rod((x, 0.0, z), (x + math.cos(a) * 0.1, 0.35, z + math.sin(a) * 0.1), 0.025, OAT if k else BALD, sides=3)
-    # the lone chimney (north-west), its hearth hole lit dark, moss on top
-    m.span((-2.4, -1.4), (0.0, 4.2), (-2.25, -1.55), SLATE)
-    fieldstones(m, (-2.4, -1.4), (0.0, 4.2), -1.55, "south", cols, size=0.42,
-                skip=lambda a, b: abs(a + 1.9) < 0.32 and b < 0.85)
-    fieldstones(m, (-2.25, -1.55), (0.0, 4.2), -1.4, "east", cols, size=0.42)
-    m.span((-2.2, -1.6), (0.05, 0.8), (-1.6, -1.5), HALL)
-    m.arch(-1.9, 0.8, 0.3, 0.42, -1.55, -1.45, SLATE_DARK, sides=6)
-    m.span((-2.48, -1.32), (4.2, 4.32), (-2.32, -1.48), SLATE_LIGHT)
-    m.ball((-1.9, 4.32, -1.9), 0.4, MOSS, squash=(1.2, 0.3, 0.9), detail=6, smooth=False)
-    # stone steps going up to nothing (south side)
-    for k in range(4):
-        m.span((-0.6, 0.6), (0.0, 0.2 * (k + 1)), (2.2 - 0.32 * k, 2.52 - 0.32 * k), SLATE_LIGHT if k % 2 else SLATE)
-    # the cracked marker stone "Old Hotel"
-    m.span((1.4, 2.3), (0.0, 0.85), (0.9, 1.15), SLATE_LIGHT)
-    m.words("Old Hotel", (1.85, 0.62, 1.15), 0.16, INDIGO, 0.01, max_width=0.8)
-    m.words("It stood here long ago.", (1.85, 0.36, 1.15), 0.07, SLATE_DARK, 0.01, max_width=0.8)
-    m.rod((1.6, 0.85, 1.16), (1.75, 0.45, 1.16), 0.012, SLATE_DARK, sides=3)
-    # Gray's lilies: three orange bells on single stems, a hidden treat
-    for i, (x, z) in enumerate(((0.8, -1.2), (1.1, -0.9), (0.5, -0.7))):
-        m.rod((x, 0.0, z), (x, 0.55 + 0.08 * i, z), 0.015, SHADE, sides=3)
-        m.cylinder((x, 0.42 + 0.08 * i, z), 0.06, 0.12, AZALEA, top=0.02, sides=6)
-    return [m.finish()]
-
-
-# ================================================================ the trail shelter (open side east)
-def trail_shelter() -> list:
-    m = Model("TrailShelter", seed=34)
-    hx, hz, top = 2.0, 1.6, 1.9
-    m.span((-hx, hx), (0.0, 0.3), (-hz, hz), SLATE)
-    fieldstones(m, (-hx, hx), (0.0, 0.3), hz, "south", [SLATE_LIGHT, SLATE_DARK], size=0.3)
-    m.span((-hx + 0.2, hx), (0.3, 0.36), (-hz + 0.2, hz - 0.2), TIMBER)
-    r = 0.12
-    rows = int((top - 0.3) / (2 * r))
-    for k in range(rows):
-        y = 0.3 + r + k * 2 * r
-        log_z(m, (-hz - 0.1, hz + 0.1), y, -hx + r, r, TIMBER if k % 2 else TIMBER_DARK, ends=CHINK)
-        log_x(m, (-hx - 0.1, hx - 0.3), y + 0.02, -hz + r, r, TIMBER_GREY if k % 2 else TIMBER, ends=CHINK)
-        log_x(m, (-hx - 0.1, hx - 0.3), y + 0.02, hz - r, r, TIMBER_GREY if k % 2 else TIMBER, ends=CHINK)
-    # the roof slopes from high at the open east side down to the back (west)
-    m.quad_slab([(-hx - 0.3, top, -hz - 0.3), (-hx - 0.3, top, hz + 0.3), (hx + 0.5, top + 1.1, hz + 0.3), (hx + 0.5, top + 1.1, -hz - 0.3)],
-                0.12, SPRUCE)
-    for k in range(8):
-        z = -hz - 0.2 + k * (2 * hz + 0.4) / 7
-        m.rod((-hx - 0.3, top + 0.14, z), (hx + 0.5, top + 1.24, z), 0.02, SPRUCE_LIGHT, sides=4)
-    for pz in (-hz + 0.12, hz - 0.12):
-        m.cylinder((hx - 0.15, 0.3, pz), 0.12, top + 0.75, TIMBER, sides=6)
-        m.span((-hx + 0.1, hx), (top - 0.05, top + 0.1), (pz - 0.1, pz + 0.1), TIMBER_DARK)
-    # inside: a bench along the back, a clothes line with a sock and a mug hung on a peg, the "Rest here." board
-    m.span((-hx + 0.25, -hx + 0.65), (0.36, 0.75), (-hz + 0.35, hz - 0.35), TIMBER_DARK)
-    m.rod((-hx + 0.3, 2.0, -hz + 0.3), (hx - 0.3, 2.3, -hz + 0.3), 0.01, ROPE, sides=3)
-    m.span((0.0, 0.14), (1.78, 2.08), (-hz + 0.28, -hz + 0.32), BARN)
-    m.span((0.0, 0.22), (1.78, 1.86), (-hz + 0.28, -hz + 0.32), BARN)
-    m.cylinder((0.8, 1.85, -hz + 0.3), 0.06, 0.12, SKY, sides=6)
-    m.sign("Rest here.", (hx - 0.15, 2.2, hz - 0.12), 1.3, 0.3, "f1e6c8", SPRUCE, edge=TIMBER_DARK, depth=0.03, turn=90.0)
     return [m.finish()]
 
 
@@ -612,8 +470,7 @@ def wild_ground() -> list:
     return [m.finish()]
 
 
-BUILDERS = {"summit-arch": summit_arch, "star-lookout": star_lookout, "cloudtop-ruins": cloudtop_ruins,
-            "trail-shelter": trail_shelter, "garden-loop": garden_loop, "gap-cairn": gap_cairn,
+BUILDERS = {"summit-arch": summit_arch, "garden-loop": garden_loop, "gap-cairn": gap_cairn,
             "cloud-sea-south": cloud_sea_south, "cloud-sea-side": cloud_sea_side, "cloud-sea-wild": cloud_sea_wild,
             "cloud-sea-far": cloud_sea_far,
             "town-ground": town_ground, "wild-ground": wild_ground, "fog-drift": fog_drift, "star-sparks": star_sparks}

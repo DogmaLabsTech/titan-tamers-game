@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Story Mode's pause menu: the Pause button (top left, only while a finger was used last), Escape or the controller's Start
 ## open it. The world stands still while it is open (the tree is paused; this layer keeps running) and
 ## is not drawn behind it (MenuBackdrop).
-## Its first page (PauseHome): Team, Bag, Map, Titan-dex, Card binder (CardBinder), Album, Settings and
+## Its first page (PauseHome): Team, Bag, Map, Titan-dex, Card binder (CardBinder), Settings, Album and
 ## Quit to menu (the main menu; the only way there by keys or controller, B never leaves Story Mode).
 ## Each opens a page over it; cancel (B, Escape, Backspace) or a page's Back button steps back one page (or
 ## out of a page's own step, such as picking where a titan moves), and closes the menu from the first page.
@@ -34,11 +34,12 @@ const COVERED: float = MenuBackdrop.COVER_TIME + 0.03
 const TRAVEL_TIME: float = 0.28
 const MAIN_PAGES: Array[Array] = [
 	["Team", "Team"], ["Bag", "Bag"], ["Map", "Map"], ["Dex", "Titan-dex"], ["Binder", "Card binder"],
-	["Album", "Album"], ["MainMenu", "Quit to menu"], ["Settings", "Settings"],
+	["Settings", "Settings"], ["MainMenu", "Quit to menu"], ["Album", "Album"],
 ]
 ## The pages with a tab: the ones inside the menu.
 const TABS: Array[String] = ["Team", "Bag", "Map", "Binder", "Album", "Settings"]
-## All the tabs, in the first page's order. The Titan-dex is a screen of its own: its tab leaves the menu, and the
+## Settings stays last so a turn back from Team still reaches it.
+## The Titan-dex is a screen of its own: its tab leaves the menu, and the
 ## buttons that turn the pages go past it.
 const SHOWN_TABS: Array[String] = ["Team", "Bag", "Map", "Dex", "Binder", "Album", "Settings"]
 const DEFAULT_ACTS: Array[Array] = [["pick", "Pick"], ["back", "Back"]]

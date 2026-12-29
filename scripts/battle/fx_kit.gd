@@ -25,9 +25,9 @@ const PAINT: Dictionary[String, Array] = {
 	"earth": [Color("d8a878"), Color("a4744c"), Color("6a4632")],
 	"light": [Color("ffffff"), Color("fff6d8"), Color("ffdf96")],
 }
-## The sheet's cells: [the first, how many alike]. (8, a drop, is spare.)
+## The sheet's cells: [the first, how many alike]. A "mote" is a soft round spark; "sparks" are motes and glints mixed.
 const CELLS: Dictionary[String, Array] = {
-	"flame": [0, 4], "puff": [4, 3], "glint": [9, 1], "disc": [10, 1],
+	"flame": [0, 4], "puff": [4, 3], "mote": [8, 1], "glint": [9, 1], "sparks": [8, 2], "disc": [10, 1],
 	"streak": [11, 1], "flash": [12, 1], "slash": [13, 1], "bubble": [14, 1], "splat": [15, 1], "splash": [7, 1],
 }
 ## How a particle's size runs over its life, as [share of its life, size] pairs.
@@ -179,6 +179,8 @@ static func puffs(kind: String, o: Dictionary) -> CPUParticles3D:
 		var which: Array = CELLS[o.get("cell", "glint")]
 		look["cell"] = which[0]
 		look["cells"] = which[1]
+		if o.get("cell", "") in ["mote", "sparks"]:
+			look.get_or_add("pulse", 1.0)
 		if o.get("along", false):
 			look["along"] = true
 			p.set_particle_flag(CPUParticles3D.PARTICLE_FLAG_ALIGN_Y_TO_VELOCITY, true)

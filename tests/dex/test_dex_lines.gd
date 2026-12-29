@@ -17,7 +17,7 @@ const NEARLY: Dictionary[String, Array] = {
 }
 
 ## Those that live only behind a star gate: once it is open Glim says so in words without a voice.
-const WITHOUT_VOICE: Array[String] = ["rooktan", "grovecolossus", "boulderback"]
+const WITHOUT_VOICE: Array[String] = ["rooktan", "grovecolossus", "boulderback", "tsunamaw", "stormzilla", "emberclaw"]
 
 
 func run() -> void:

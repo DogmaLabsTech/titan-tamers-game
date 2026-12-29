@@ -37,7 +37,7 @@ to pick from are made of it; every other page gets the theme by itself and build
 - **Long names** come down in size a little (`MenuTile.show_name`, `MenuLook.fit()`) and have a row of their own, so all of a titan's name can be read
   (twelve capitals too).
 - **What happens is seen in order:** a pick is saved at once, but the numbers, the words and the sound wait until the potion lands.
-- **Titans are 3D:** on a card too (`MenuPortrait`). The cut-outs stand in for a titan without a model.
+- **Titans are 3D:** on a card too (`MenuPortrait`), never the pixel cut-outs, which are for a titan without a model.
   The Album uses them for its flat stickers (`HudArt.face`). Its own sticker goes on the card and tab too.
 - **Gold, gems and glass** have the menu's own materials (`MenuIcon.SHINY`), put on by themselves by the `.blend` material's name.
   A badge that is not won yet is weathered stone (`MenuIcon.lock()`, `carve()`), its curtain never its own colour.

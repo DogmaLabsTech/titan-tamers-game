@@ -180,11 +180,16 @@ func the_save_fills_the_card_wall_and_beds() -> void:
 	check(life().titans_shown["Home"] == ["bubbo"], "the titan bed holds the first titan (%s)" % [life().titans_shown["Home"]])
 	check(life().titans_shown["Medical"] == first_four, "the nursery beds hold the player's titans (%s)" % [life().titans_shown["Medical"]])
 	var titan: Node3D = room("Home").find_child("TitanSpot1", true, false).get_node("Shown/Titan") as Node3D
+	var bed: Transform3D = (titan.get_parent() as Node3D).global_transform.affine_inverse()
 	var tall: float = 0.0
+	var low: float = INF
 	for found: Node in titan.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
-		tall = maxf(tall, (titan.global_transform.affine_inverse() * mesh_node.global_transform * mesh_node.get_aabb()).end.y * titan.scale.y)
+		var part: AABB = bed * mesh_node.global_transform * mesh_node.get_aabb()
+		tall = maxf(tall, part.end.y)
+		low = minf(low, part.position.y)
 	check(tall > 0.3 and tall <= RoomLife.TITAN_HEIGHT + 0.05, "a titan on its bed is bed-sized (%.2f m)" % tall)
+	check(low < 0.01, "it lies on its bed, also one that floats when it is awake (%.2f m over it)" % low)
 
 
 ## The buildings and the room models cast their shadows from a lowest-detail copy (BuildingList.

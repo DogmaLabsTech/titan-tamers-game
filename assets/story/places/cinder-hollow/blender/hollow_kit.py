@@ -442,7 +442,7 @@ def export_all(obs: list, out_dir: str, blend_dir: str) -> None:
     glb = os.path.join(out_dir, body.name + ".glb")
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True, export_apply=False,
                               export_yup=True, export_materials="EXPORT", export_vertex_color="MATERIAL",
-                              export_texcoords=False, export_animations=False)
+                              export_texcoords=any(m is not None and m.name == "Plants" for ob in obs for m in ob.data.materials), export_animations=False)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(blend_dir, body.name + ".blend"))
     print("PIECE %s tris=%d size=%.2fx%.2fx%.2f parts=%d" % (body.name, sum(tris(ob) for ob in obs),
                                                              *body.dimensions, len(obs)))

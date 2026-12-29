@@ -144,10 +144,13 @@ func _restore() -> void:
 		var door: Vector3 = BuildingDoors.room_arrival(GymLife.BUILDING)
 		place.merge({"x": door.x, "y": door.y, "z": door.z, "yaw": 0.0}, true)
 	if place.is_empty() or not _fits(place):
-		if travel != null and travel.area != GamePlaces.HEARTHFIELD:
+		# Behind a star gate the tamer stays, at that place's own start: something may have gone back to where they stood (a
+		# crystal pushed halfway, PushCrystals), and the way there is long.
+		var stays: bool = not place.is_empty() and travel != null and travel.area == str(place["area"]) and PlaceMaps.is_pocket(travel.area)
+		if travel != null and travel.area != GamePlaces.HEARTHFIELD and not stays:
 			travel.go_now(GamePlaces.HEARTHFIELD)
 		if not place.is_empty():
-			push_warning("StoryPlace: the saved spot is not a place to stand; starting in the town")
+			push_warning("StoryPlace: the saved spot is not a place to stand; starting %s" % ("where the place begins" if stays else "in the town"))
 		outcome = "start"
 		_last_good = here()
 		_kept = _last_good.duplicate()

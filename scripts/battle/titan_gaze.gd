@@ -15,8 +15,10 @@ const FOLLOW: float = 5.0
 const LEAN_FOLLOW: float = 11.0
 ## Titans that are all head, or whose big head sits right on the body, and the most they droop, sniff or tilt (radians): their whole body goes down with it, and
 ## a droop as deep as a neck's puts the face on the ground.
-const ALL_HEAD: Dictionary[String, float] = {"magmite": 0.24, "magmaw": 0.18, "frostnip": 0.14, "coalcub": 0.18, "voltjaw": 0.18, "stormzilla": 0.14, "abyssa": 0.14, "frostfang": 0.18, "boulderback": 0.14, "rockceen": 0.18,
-	"sizzlet": 0.24, "hailjaw": 0.18}
+const ALL_HEAD: Dictionary[String, float] = {"magmite": 0.24, "magmaw": 0.18, "frostnip": 0.14, "coalcub": 0.18, "voltjaw": 0.18, "stormzilla": 0.14, "abyssa": 0.14, "frostfang": 0.18, "boulderback": 0.14, "rockceen": 0.18, "rockcor": 0.10,
+	"sizzlet": 0.24, "hailjaw": 0.18, "snolder": 0.18, "krakashell": 0.14,
+	"chugbug": 0.18, "boilhorn": 0.16, "fizzfawn": 0.24,
+	"nibula": 0.20, "cometooth": 0.16, "galaxodon": 0.12, "gillagrin": 0.16, "trisnap": 0.14}
 
 ## Where it looks (world space); INF: straight ahead, as its move has it.
 var target: Vector3 = Vector3.INF

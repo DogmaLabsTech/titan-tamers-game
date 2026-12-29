@@ -31,6 +31,10 @@ const SPARK_SIZE: float = 0.055
 const SPARK_FOR: float = 0.38
 const SPARK_COLOUR := Color(1.0, 0.90, 0.55)
 
+## The toon paint of the items as they are in a hand, by the paint every copy of the item shares (ItemModel): out in the
+## world it takes the hour's light, which the bag's picture of the same item must not.
+static var _in_hand: Dictionary[ShaderMaterial, ShaderMaterial] = {}
+
 var node: Node3D
 var _reads: bool = false
 var _size: Vector3 = Vector3.ONE
@@ -60,6 +64,29 @@ func take(item: String) -> void:
 	node.visible = false
 	_size = node.scale
 	_skeleton.add_child(node)
+	_light()
+
+
+## Lights it as the hour lights the tamer; in a fight, which has a light of its own, as at noon.
+func _light() -> void:
+	for found: Node in node.find_children("*", "MeshInstance3D", true, false):
+		var mesh := found as MeshInstance3D
+		for i: int in mesh.get_surface_override_material_count():
+			var paint := mesh.get_surface_override_material(i) as ShaderMaterial
+			if paint == null or paint.shader == null or not paint.shader.resource_path in DayCycle.SHADE_SHADERS:
+				continue
+			if not _in_hand.has(paint):
+				_in_hand[paint] = paint.duplicate() as ShaderMaterial
+			_in_hand[paint].set_shader_parameter(&"shade_light", Vector3.ONE)
+			_in_hand[paint].set_shader_parameter(&"back_light", Vector3.ZERO)
+			mesh.set_surface_override_material(i, _in_hand[paint])
+	var above: Node = _skeleton
+	while above != null:
+		var day := above.get_node_or_null(^"DayCycle") as DayCycle
+		if day != null:
+			day.light_newcomer(node, false)
+			return
+		above = above.get_parent()
 
 
 ## Puts it away: gone from the hand at once, in a blink for the eye.

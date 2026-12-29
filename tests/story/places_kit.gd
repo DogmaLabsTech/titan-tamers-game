@@ -326,14 +326,14 @@ func lamps_glow(id: String) -> void:
 
 
 ## Each building: walking up its step and through its open door goes into its room; walking out
-## puts the tamer back on the same building's step in this place.
+## puts the tamer back before the same building's door in this place.
 func doors_lead_in_and_out(id: String) -> void:
 	var houses: HouseLife = travel().place.houses
 	for i: int in houses.shapes.size():
 		var building: String = houses.buildings[i]
 		var door: Array[Vector3] = houses.door_of(i)
-		var step: Array = doors().step_out_of(i)
-		tamer().place_at(step[0] + door[1] * 1.0, PI)
+		var before: Vector3 = doors().come_out_of(i)
+		tamer().place_at(doors().step_out_of(i)[0] + door[1] * 1.0, PI)
 		await steps(2)
 		var report: Dictionary = {"lowest": 0.0, "outside": false}
 		tamer().held = true
@@ -359,7 +359,7 @@ func doors_lead_in_and_out(id: String) -> void:
 		await steps(2)
 		var out: Vector3 = tamer().global_position
 		check(doors().trip == BuildingDoors.Trip.OUTSIDE and travel().place.is_visible_in_tree(), "%s: back out of the %s" % [id, building])
-		check(Vector2(out.x - step[0].x, out.z - step[0].z).length() < 1.6, "%s: on the %s's step (%s, step %s)" % [id, building, out, step[0]])
+		check(Vector2(out.x - before.x, out.z - before.z).length() < 1.6, "%s: before the %s's door (%s, wanted %s)" % [id, building, out, before])
 		check(PlaceMaps.contains(id, out), "%s: still in the place" % id)
 	tamer().place_at(PlaceMaps.start(id))
 	await steps(3)

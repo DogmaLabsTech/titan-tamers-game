@@ -1,7 +1,7 @@
 class_name PauseHome
 extends HBoxContainer
 ## The pause menu's first page: the pages as cards with their pictures (two across, PauseMenu.MAIN_PAGES
-## in reading order, Quit to menu and Settings below) and, beside them, the titan in front of the team in 3D
+## in reading order, Quit to menu and Album below) and, beside them, the titan in front of the team in 3D
 ## on a patch of grass, where the tamer is, what to do next, and the five badges.
 
 const LINES: Dictionary[String, String] = {
@@ -72,7 +72,7 @@ func _build() -> void:
 	left.add_child(bottom)
 	for entry: Array in PauseMenu.MAIN_PAGES:
 		var id: String = entry[0]
-		var low: bool = id in ["Settings", "MainMenu"]
+		var low: bool = id in ["MainMenu", "Album"]
 		var tile: MenuTile = MenuTile.make(id, PICTURES.get(id, ""), MenuLook.PAGE_COLOURS.get(id, MenuLook.CATCHING), entry[1],
 				LINES.get(id, " "), low, 64 if low else 180)
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -84,17 +84,16 @@ func _build() -> void:
 		if low:
 			tile.custom_minimum_size = Vector2(0.0, LOW)
 			tile.line_label.add_theme_font_size_override("font_size", MenuLook.SMALLEST)
+			if id == "Album":
+				var sticker := PauseAlbum.cover()
+				sticker.set_anchors_preset(Control.PRESET_FULL_RECT)
+				tile.window.add_child(sticker)
 			bottom.add_child(tile)
 		else:
 			tile.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			tile.stand_out(34.0)
 			if id == "Team":
 				tile.pin(PICTURES[id])
-			if id == "Album":
-				var sticker := PauseAlbum.cover()
-				sticker.set_anchors_preset(Control.PRESET_FULL_RECT)
-				sticker.offset_top = -18.0
-				tile.window.add_child(sticker)
 			grid.add_child(tile)
 		tiles[id] = tile
 	_link()

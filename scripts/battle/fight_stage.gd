@@ -109,6 +109,19 @@ var solids: Array[AABB] = []
 var sun: DirectionalLight3D
 var env: Environment
 var set_node: FightSet
+## The wood behind a field: half its width, how deep it is, half the gap it leaves for the landmark, and how far behind it the
+## second one stands; how much of a bush is in the grass (m).
+const WOODS_WIDE: float = 34.0
+const WOODS_DEEP: float = 5.0
+const WOODS_GAP: float = 6.5
+const WOODS_BACK: float = 13.0
+const BUSH_SINK: float = 0.16
+## The towns' leaves, and the cheaper ones of a wood no shadow reaches.
+const TOWN_LEAVES: String = "res://assets/titans/look/look_leaves_tinted.gdshader"
+const FAR_LEAVES: String = "res://assets/titans/look/look_leaves_far.gdshader"
+## From here back a grove casts no shadow and blocks nothing (m).
+const GROVE_SHADOW_Z: float = -16.0
+
 var _toon: ShaderMaterial
 
 
@@ -296,10 +309,27 @@ func _paint_ground(m: ShaderMaterial) -> void:
 	if water.has("colours"):
 		m.set_shader_parameter(&"water_light", _rgb(water["colours"][0], night()))
 		m.set_shader_parameter(&"water_deep", _rgb(water["colours"][1], night()))
+		_mirror_sky(m)
 	if look.has("patches") and not in_town():
 		m.set_shader_parameter(&"patch_colour", _rgb(look["patches"][0], night()))
 		m.set_shader_parameter(&"patch_share", float(look["patches"][1]))
 		m.set_shader_parameter(&"patch_size", float(look["patches"][2]))
+
+
+## The stage's own sky and sun on the creek of ground `m` (look_mirror.gdshaderinc), as the sky is painted (_add_light).
+func _mirror_sky(m: ShaderMaterial) -> void:
+	var sky: ShaderMaterial = env.sky.sky_material as ShaderMaterial
+	var bright: Variant = sky.get_shader_parameter(&"cloud_bright")
+	m.set_shader_parameter(&"mirror_top", WaterSky.linear(_sky_colour(sky, &"top_colour", LookLight.SKY_TOP)))
+	m.set_shader_parameter(&"mirror_horizon", WaterSky.linear(_sky_colour(sky, &"horizon_colour", LookLight.SKY_HORIZON)))
+	m.set_shader_parameter(&"mirror_clouds", WaterSky.linear(_sky_colour(sky, &"cloud_lit", Color.WHITE)) * (WaterSky.CLOUDS_DAY if bright == null else float(bright)))
+	m.set_shader_parameter(&"mirror_sun_way", sun.global_basis.z.normalized())
+	m.set_shader_parameter(&"mirror_sun", WaterSky.linear(sun.light_color) * minf(sun.light_energy / LookLight.sun_share(), WaterSky.SUN_MOST))
+
+
+static func _sky_colour(sky: ShaderMaterial, name: StringName, fallback: Color) -> Color:
+	var set_to: Variant = sky.get_shader_parameter(name)
+	return set_to if set_to is Color else fallback
 
 
 ## The grass painted on a field's ground (fight_lawn.gdshader), in the place's colours, off its path and creek: the
@@ -412,6 +442,9 @@ func _build_wild(views: Array[Transform3D], fovs: PackedFloat32Array) -> void:
 	resize(props.get_node("TallGrass"), TALL_GRASS_SIZE)
 	_paint_grass(props)
 	stage.add_child(props)
+	if bool(look.get("bare", false)):
+		(props.get_node("TallGrass") as Node3D).visible = false
+		(stage.get_node("Grass") as Node3D).visible = false
 	# The style's gust (0.11 m at a tip) times the place's wind.
 	var wind: float = float(look.get("wind", 1.0))
 	LookProps.set_wind(props, &"gust", GUST * wind)
@@ -435,7 +468,106 @@ func _build_wild(views: Array[Transform3D], fovs: PackedFloat32Array) -> void:
 				var size: Vector3 = (block[0] as Vector3) * float(item[4])
 				var longest: float = maxf(size.x, size.z)
 				_solid_box(at, Vector3(longest, size.y, longest))
+	_plant_groves()
 	FightArena.field(str(where["place"]), stage, pads, solids)
+
+
+## The place's own trees and bushes (the look's "groves") and the wood along the field's far side ("woods"), the copies of
+## each model one row in a material of this stage's own (Story Mode's shared one carries its time of day).
+func _plant_groves() -> void:
+	var rows: Dictionary[String, Array] = {}
+	for grove: Array in look.get("groves", []):
+		(rows.get_or_add(str(grove[0]), []) as Array).append_array(grove[1])
+	var woods: Dictionary = look.get("woods", {})
+	if not woods.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = SEED
+		var kinds: Array = woods["kinds"]
+		var count: int = woods["count"]
+		var under: Array = woods.get("under", [])
+		var middle: float = 0.0
+		var back: Array = woods.get("back", [])
+		for i: int in count:
+			# In groups of three from side to side, each group's trees a few steps apart, with the middle open for the landmark.
+			if i % 3 == 0:
+				middle = lerpf(-WOODS_WIDE, WOODS_WIDE, (i + 1.5 + rng.randf_range(-0.7, 0.7)) / count)
+			var x: float = middle + (i % 3 - 1) * rng.randf_range(1.6, 2.8)
+			var z: float = -float(woods.get("near", 25.0)) - (WOODS_DEEP if i % 3 == 1 else 0.0) - rng.randf_range(0.0, 3.0) + absf(x) * 0.14
+			if i % 3 != 1 and not under.is_empty() and absf(x) > WOODS_GAP and _off_path(x, z + 1.6):
+				# A bush at the wood's foot.
+				(rows.get_or_add(str(under[rng.randi() % under.size()]), []) as Array).append(
+						Vector4(x + rng.randf_range(-1.0, 1.0), z + 1.6, rng.randf() * 360.0, rng.randf_range(0.9, 2.0)))
+			# (The path and the creek run on through the wood.)
+			if absf(x) < WOODS_GAP or not _off_path(x, z):
+				continue
+			# (The one further back in each three is a far tree: a near one's every leaf is lost behind the other two.)
+			var from: Array = back if i % 3 == 1 and not back.is_empty() else kinds
+			(rows.get_or_add(str(from[rng.randi() % from.size()]), []) as Array).append(
+					Vector4(x, z, rng.randf() * 360.0, float(woods.get("size", 1.0)) * rng.randf_range(0.85, 1.25)))
+		# And a second wood behind the first, in the haze, or bare hill shows between the trunks.
+		for i: int in 0 if back.is_empty() else count:
+			var x: float = lerpf(-WOODS_WIDE, WOODS_WIDE, (i + rng.randf()) / count) * 1.35
+			var z: float = -float(woods.get("near", 25.0)) - WOODS_BACK - rng.randf_range(0.0, 7.0)
+			if absf(x) > WOODS_GAP * 0.8 and _off_path(x, z):
+				(rows.get_or_add(str(back[rng.randi() % back.size()]), []) as Array).append(
+						Vector4(x, z, rng.randf() * 360.0, rng.randf_range(1.0, 1.5)))
+	if rows.is_empty():
+		return
+	var groves := Node3D.new()
+	groves.name = "Groves"
+	stage.add_child(groves)
+	for path: String in rows:
+		_grove(path, rows[path], groves)
+
+
+static func _off_path(x: float, z: float) -> bool:
+	return minf(LookLand.earth_reach(Vector2(x, z)), LookLand.water_reach(Vector2(x, z))) > 0.8
+
+
+## Copies of model `path` at `spots` (x, z, turned, size), one row a mesh. Those beside the field are solid.
+func _grove(path: String, spots: Array, parent: Node3D) -> void:
+	var near: bool = spots.any(func(spot: Vector4) -> bool: return spot.y > GROVE_SHADOW_Z)
+	var box := AABB()
+	# The nearest first, so the leaves they hide are never painted.
+	spots.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.y > b.y)
+	for part: Array in ModelRows.parts_of(path):
+		var mesh: Mesh = part[0]
+		box = box.merge((part[1] as Transform3D) * mesh.get_aabb())
+		# A bush stands a little in the grass, or its lowest leaves curl up round nothing.
+		var sink: float = 0.06 if box.size.y > 2.6 else 0.06 + box.size.y * BUSH_SINK
+		var multi := MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.mesh = mesh
+		multi.instance_count = spots.size()
+		for i: int in spots.size():
+			var spot: Vector4 = spots[i]
+			multi.set_instance_transform(i, Transform3D(Basis(Vector3.UP, deg_to_rad(spot.z)).scaled(Vector3.ONE * spot.w),
+					_on_ground(Vector3(spot.x, 0.0, spot.y)) - Vector3(0.0, sink * spot.w, 0.0)) * (part[1] as Transform3D))
+		var row := MultiMeshInstance3D.new()
+		row.name = path.get_file().get_basename().to_pascal_case()
+		row.multimesh = multi
+		var leaves := mesh.surface_get_material(0) as ShaderMaterial
+		if leaves != null and mesh.get_surface_count() == 1:
+			leaves = leaves.duplicate() as ShaderMaterial
+			leaves.set_shader_parameter(&"shade_light", Vector3.ONE)
+			for tint: StringName in [&"inner_tint", &"outer_tint"]:
+				var own: Variant = leaves.get_shader_parameter(tint)
+				if look.has("leaf_tint") and own is Color:
+					leaves.set_shader_parameter(tint, (own as Color) * (look["leaf_tint"] as Color))
+			if not near and leaves.shader.resource_path == TOWN_LEAVES:
+				leaves.shader = load(FAR_LEAVES)
+			row.material_override = leaves
+		if not near:
+			row.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(row)
+	for spot: Vector4 in spots:
+		if spot.y < GROVE_SHADOW_Z:
+			continue
+		var foot: Vector3 = _on_ground(Vector3(spot.x, 0.0, spot.y))
+		if box.size.y > 2.6:
+			_tree_solid(foot, spot.w)
+		else:
+			_solid_box(foot, Vector3(box.size.x * 0.7, box.size.y, box.size.z * 0.7) * spot.w)
 
 
 ## The place's own landmarks round the fight (FightPlaces.backdrop_of, at BACKDROP_SPOTS): the first in
@@ -778,7 +910,7 @@ func _add_set() -> void:
 func _night_shade() -> void:
 	if _toon != null:
 		_toon.set_shader_parameter(&"shade_light", FightPlaces.NIGHT_SHADE)
-	for trees: Node in stage.find_children("Trees", "", true, false):
+	for trees: Node in stage.find_children("Trees", "", true, false) + stage.find_children("Groves", "", true, false):
 		for found: Node in trees.find_children("*", "GeometryInstance3D", true, false):
 			var look := (found as GeometryInstance3D).material_override as ShaderMaterial
 			if look != null and look.shader != null and look.shader.resource_path in DayCycle.SHADE_SHADERS:
@@ -864,7 +996,7 @@ func _bulb(at: Vector3) -> MeshInstance3D:
 ## its painted vertex colours; the wild rocks are the style's own).
 func _prop(model: String, layout: String, parent: Node3D, at: Vector3, turned: float, size: float) -> MeshInstance3D:
 	var style: Dictionary = PropRows.STYLE_MODELS[layout]
-	var mesh: Mesh = LookProps.meshes()[style[model]] if style.has(model) else PropRows.prop_mesh(model, layout)
+	var mesh: Mesh = PropRows.style_mesh(style[model]) if style.has(model) else PropRows.prop_mesh(model, layout)
 	if mesh == null:
 		return null
 	var node := MeshInstance3D.new()

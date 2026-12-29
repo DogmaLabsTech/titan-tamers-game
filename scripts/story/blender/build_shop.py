@@ -33,7 +33,8 @@ The building contract (shared by every building):
 
 Materials (at most six a model): "Palette" (colour from the vertex colours, like the town pieces:
 Godot's scripts/story/piece_import.gd turns that on), "Glow" (the same, shining a little), "Pack"
-(the Silver Crest pack picture, assets/pack/silver-crest.png) and, inside, "CardBack" (the card
+(the Silver Crest pack picture, assets/pack/silver-crest.png) and, inside, "Room" and "Palette" with baked
+pictures of their paint and lamplight (room_paint.py, room_finish.py) and "CardBack" (the card
 back, assets/pack/card-back.png, on every card frame until the game puts cards there). The GLBs
 point at those two pictures where they are (../../../pack/...): no copy is made. Round parts are
 smooth-shaded with enough sides that no facets show; boxes are flat.
@@ -55,6 +56,14 @@ import sys
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import room_finish  # noqa: E402
+import room_kit  # noqa: E402
+import room_paint  # noqa: E402
+import room_parts  # noqa: E402
+from room_finish import Lamp  # noqa: E402
+from room_kit import Kit  # noqa: E402
 
 # ---------------------------------------------------------------- sizes (metres, Godot axes)
 # Outside: the walls, the roof and the door.
@@ -107,8 +116,6 @@ STONE_DARK = "a39d94"
 TEALS = ["2e7d74", "2a7269", "358a80"]
 MAROON = "7c2a30"
 GOLD = "e0b050"
-# The den's trims and kerbs: a deeper gold, so the toon light does not bloom on them.
-TRIM_GOLD = "c9973e"
 CREAM = "f6e7bd"
 FRAME_WHITE = "f4efe0"
 HALL_DARK = "1a1412"
@@ -122,21 +129,6 @@ HOOP = "6b4024"
 LEAVES = ["3f7a22", "528c29", "6aa232"]
 FLOWERS = ["f56bad", "f7f5e6", "ffd640"]
 PACK_SILVER = "c9d2de"
-DEN_FLOOR = ["6b4a3a", "5e4033", "775443"]
-DEN_UNDER = "2a1d17"
-DEN_WALL = "33264a"
-COUNTER_BODY = "335a6e"
-COUNTER_SLAT = "47748a"
-COUNTER_TOP = "c98a4a"
-REGISTER = "c4442c"
-SCREEN = "2b3566"
-SHELF_BACK = "6b4024"
-SHELF_SIDE = "8a5a36"
-SHELF_BOARD = "a8774a"
-CASE_GLASS = "c4edff"
-FLOOR_LIGHT = "ffd27a"
-MAT_RED = "b2302c"
-POT = "c4724a"
 POTION_RED = "e1383f"
 POTION_BLUE = "3873ce"
 POTION_GLASS = "d9f1f6"
@@ -362,6 +354,16 @@ class Model:
                     loop[uv].uv = (loop.vert.co.x / w + 0.5, loop.vert.co.z / h + 0.5)
         bmesh.ops.translate(bm, vec=at(*centre), verts=bm.verts)
         self.add(bm, back_hex)
+
+    def face(self, centre: tuple, w: float, h: float, slot: int) -> None:
+        """Only the picture of `slot`, facing south, its middle at `centre`."""
+        bm = bmesh.new()
+        uv = bm.loops.layers.uv.verify()
+        f = bm.faces.new([bm.verts.new(at(centre[0] + a * w, centre[1] + b * h, centre[2])) for a, b in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))])
+        f.material_index = slot
+        for loop, spot in zip(f.loops, ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))):
+            loop[uv].uv = spot
+        self.add(bm, CREAM)
 
     def tile(self, quad: list, normal: Vector, thick: float, hex_code: str) -> None:
         """A roof tile: the quad (Blender points) and a copy `thick` along `normal`."""
@@ -655,122 +657,347 @@ def door_leaf() -> bpy.types.Object:
 
 
 # ---------------------------------------------------------------- inside
-def den_room(m: Model) -> None:
-    hx, hz = ROOM_W / 2, ROOM_D / 2
-    m.span((-hx - 0.29, hx + 0.29), (-0.24, -0.03), (-hz - 0.29, hz + 0.11), DEN_UNDER)
-    x = -hx
-    while x < hx - 0.1:
-        z = -hz
-        while z < hz - 0.05:
-            ln = min(RNG.uniform(1.3, 2.6), hz - z)
-            m.span((x + 0.0075, x + 0.4925), (-0.04, 0.0), (z + 0.0075, z + ln - 0.0075), RNG.choice(DEN_FLOOR))
-            z += ln
-        x += 0.5
-    # Walls: the back wall runs behind the side walls' ends.
-    m.span((-hx - 0.29, hx + 0.29), (-0.25, ROOM_H), (-hz - 0.3, -hz), DEN_WALL)
-    for side in (1, -1):
-        x0, x1 = sorted((side * hx, side * (hx + 0.3)))
-        m.span((x0, x1), (-0.245, ROOM_H - 0.005), (-hz + 0.001, hz + 0.12), DEN_WALL)
-        # Gold trim along the top, a skirting board and the low kerb at the front (the door gap
-        # in its middle).
-        tx0, tx1 = sorted((side * (hx - 0.06), side * (hx + 0.36)))
-        m.span((tx0, tx1), (ROOM_H - 0.065, ROOM_H + 0.065), (-hz - 0.35, hz + 0.17), TRIM_GOLD)
-        sx0, sx1 = sorted((side * (hx - 0.08), side * (hx + 0.01)))
-        m.span((sx0, sx1), (-0.01, 0.24), (-hz + 0.08, hz - 0.05), TRIM_GOLD)
-        kx0, kx1 = sorted((side * DOOR_GAP_HALF, side * (hx + 0.29)))
-        m.span((kx0, kx1), (-0.03, 0.3), (hz - 0.12, hz + 0.115), TRIM_GOLD)
-    m.span((-hx - 0.35, hx + 0.35), (ROOM_H - 0.07, ROOM_H + 0.07), (-hz - 0.36, -hz + 0.06), TRIM_GOLD)
-    m.span((-hx + 0.005, hx - 0.005), (-0.01, 0.24), (-hz - 0.01, -hz + 0.08), TRIM_GOLD)
-    m.span((-0.65, 0.65), (-0.015, 0.02), (hz - 0.75, hz - 0.15), MAT_RED)
+# The inside is painted (room_paint.py), lit (room_finish.py) and furnished from the parts the four rooms
+# share (room_parts.py). Two painted meshes, Room (floor, walls, rug) and Den (what stands and hangs
+# there), are baked and then joined with the pictures (Pack, CardBack) into the one ShopInside mesh.
+SIZE = (ROOM_W, ROOM_D)
+WAINSCOT = 0.94
+DEN_WOOD = room_kit.C("8a5634")
+DEN_DARK = room_kit.C("5a3422")
+DEN_PAPER = room_kit.C("4a3a6c")
+DEN_BOARDS = (room_kit.C("7d5239"), room_kit.C("6f4833"), room_kit.C("895b3e"))
+VELVET = room_kit.C("8c2a34")
+TEAL = room_kit.C("2f6a72")
+TEAL_LIGHT = room_kit.C("4f8f94")
+BRASS = room_parts.BRASS
+THREAD = room_kit.C("e6c98a")
+IVORY = room_kit.C("f1e6cd")
+DEN_PAINT = {DEN_WOOD: "wood", DEN_DARK: "wood", VELVET: "fabric", BRASS: "metal"}
+RC = room_kit.C
 
 
-def card_wall(m: Model) -> list:
-    """Twenty card frames on the back wall round the "Benny's" sign. Returns each card face's middle."""
+def den_room(k: Kit) -> list:
+    """The floor, the rug, and the walls: walnut panelling under a plum paper with small gold marks, a gold
+    line and a crown moulding, posts where the room opens. Returns the lamps on them."""
+    room_parts.planks(k, SIZE, DEN_BOARDS, 1214)
+    # The walls' backs, for the sun's shadow (their faces lie just behind the papered ones).
+    k.box((0.0, ROOM_H / 2, -ROOM_D / 2 - 0.16), (ROOM_W + 0.58, ROOM_H, 0.3), DEN_DARK, 0.0, segments=1)
+    for side in (-1, 1):
+        k.box((side * (ROOM_W / 2 + 0.16), ROOM_H / 2, 0.05), (0.3, ROOM_H - 0.01, ROOM_D + 0.1), DEN_DARK, 0.0, segments=1)
+        x0 = side * (DOOR_GAP_HALF + (ROOM_W / 2 + 0.29 - DOOR_GAP_HALF) / 2)
+        wide = ROOM_W / 2 + 0.29 - DOOR_GAP_HALF
+        k.box((x0, 0.13, ROOM_D / 2), (wide - 0.02, 0.26, 0.2), DEN_WOOD, 0.02, segments=2)
+        k.box((x0, 0.28, ROOM_D / 2), (wide, 0.05, 0.235), DEN_DARK, 0.02, segments=2)
+    room_parts.wall_faces(k, SIZE, WAINSCOT, ROOM_H, 0.0, DEN_PAPER, "paper-diamond")
+    room_parts.wall_faces(k, SIZE, 0.0, WAINSCOT, 0.02, DEN_WOOD, "wood")
+    room_parts.panels(k, SIZE, 0.29, 0.8, 0.02, (9, 6), DEN_WOOD, 0.1)
+    room_parts.skirting(k, SIZE, DEN_DARK, 0.2, 0.06)
+    room_parts.rail(k, SIZE, WAINSCOT, DEN_DARK, 0.06)
+    room_parts.cornice(k, SIZE, ROOM_H, DEN_DARK, BRASS, 0.06, deep=0.095)
+    room_parts.corner_posts(k, SIZE, ROOM_H, DEN_WOOD, DEN_DARK)
+    room_parts.round_rug(k, 0.0, TABLE_Z, 1.86, 1.22, VELVET, RC("5a1f35"), (BRASS, TEAL_LIGHT), THREAD, 18)
+    room_parts.mat(k, 0.0, ROOM_D / 2 - 0.45, 1.3, 0.6, RC("a5322f"), THREAD)
+    return []
+
+
+def titan_ball(k: Kit, x: float, up: float, z: float, r: float, top: tuple, turn: float = 0.0) -> None:
+    """A titan ball: a coloured half over a pale one, a dark seam and a button towards the room."""
+    m = Matrix.Translation(room_kit.at(x, up + r, z))
+    k.lathe([(0.0, r)] + [(r * math.cos(a), r * math.sin(a)) for a in (1.1, 0.65, 0.12)], top, seg=14, m=m)
+    k.lathe([(r * math.cos(a), r * math.sin(a)) for a in (-0.12, -0.65, -1.1)] + [(0.0, -r)], IVORY, seg=14, m=m)
+    k.lathe([(r * 0.99, r * 0.13), (r * 1.03, r * 0.1), (r * 1.03, -r * 0.1), (r * 0.99, -r * 0.13)], room_parts.IRON, seg=14, m=m)
+    k.disc((x + r * 0.98 * math.sin(turn), up + r, z + r * 0.98 * math.cos(turn)), r * 0.26, r * 0.16, BRASS, seg=10, turn=turn, paint="metal")
+
+
+def flask(k: Kit, x: float, up: float, z: float, s: float, liquid: tuple) -> None:
+    """A round flask, its drink glowing a little, a pale neck, a cork and a paper tag."""
+    m = Matrix.Translation(room_kit.at(x, up, z))
+    with k.shining(0.14):
+        k.lathe([(0.0, 0.0), (0.07 * s, 0.0), (0.118 * s, 0.055 * s), (0.128 * s, 0.11 * s), (0.1 * s, 0.185 * s), (0.045 * s, 0.225 * s)], liquid, seg=12, m=m)
+    k.lathe([(0.045 * s, 0.225 * s), (0.04 * s, 0.3 * s), (0.052 * s, 0.31 * s), (0.052 * s, 0.33 * s), (0.0, 0.33 * s)], RC("d9f1f6"), seg=9, m=m)
+    k.cyl((x, up + 0.35 * s, z), 0.036 * s, 0.06 * s, RC("b98a58"), seg=8)
+    k.lathe([(0.13 * s, 0.09 * s), (0.131 * s, 0.14 * s)], IVORY, seg=12, m=m)
+
+
+def den_pack(k: Kit, m: Model, x: float, bottom: float, z: float, tall: float) -> None:
+    """The Silver Crest pack standing on `bottom`: its foil body, and its picture facing south."""
+    w = tall * 0.6
+    k.box((x, bottom + tall * 0.49, z + 0.02), (w * 0.97, tall * 0.97, 0.05), RC(PACK_SILVER), 0.016, segments=1, paint="metal")
+    m.face((x, bottom + tall / 2, z + 0.052), w, tall, PACK)
+
+
+def den_supply(k: Kit, kind: int, x: float, up: float, z: float, s: float = 1.0) -> None:
+    """0 Potion, 1 Big Potion, 2 Wake-Up Berry, 3 Lucky Charm, standing on `up`."""
+    if kind == 0:
+        flask(k, x, up, z, s, RC("d8343a"))
+    elif kind == 1:
+        flask(k, x, up, z, 1.4 * s, RC("3873ce"))
+    elif kind == 2:
+        for dx, dz, du in ((-0.075, 0.02, 0.075), (0.075, 0.0, 0.075), (0.0, -0.04, 0.17)):
+            k.ball((x + dx * s, up + du * s, z + dz * s), 0.082 * s, RC("8a4fd0"), seg=10)
+        for a in (0.4, 2.4, 4.4):
+            k.ball((x + 0.05 * s * math.cos(a), up + 0.255 * s, z - 0.04 * s + 0.05 * s * math.sin(a)), 0.05 * s, room_parts.LEAVES[1], sq=(1.0, 0.25, 0.7), seg=8)
+    else:
+        k.cyl((x, up + 0.02 * s, z), 0.07 * s, 0.04 * s, DEN_DARK, seg=16, bevel=0.006)
+        k.cyl((x, up + 0.08 * s, z), 0.01 * s, 0.1 * s, BRASS, seg=6, paint="metal")
+        for n in range(4):
+            a = n * math.pi / 2 + math.pi / 4
+            k.ball((x + 0.066 * s * math.cos(a), up + (0.2 + 0.066 * math.sin(a)) * s, z), 0.066 * s, RC("f2c33a"), sq=(1.0, 1.0, 0.4), seg=10, paint="metal")
+
+
+def den_cards(k: Kit, m: Model) -> tuple:
+    """Twenty cards in slim gold frames on the back wall, a picture light over each half, round the lit
+    "Benny's" sign. Returns each card face's middle and the lamps."""
     back = -ROOM_D / 2
     spots = []
     for y in CARD_ROWS_Y:
         for x in CARD_XS:
-            m.span((x - CARD_W / 2 - 0.06, x + CARD_W / 2 + 0.06), (y - CARD_H / 2 - 0.06, y + CARD_H / 2 + 0.06),
-                   (back - 0.01, back + 0.05), CREAM)
-            m.picture((x, y, back + 0.051), CARD_W, CARD_H, 0.01, CARD_BACK, CREAM)
+            kk = Kit(painted=True, paint_of=DEN_PAINT)
+            room_parts.plate(kk, (x - CARD_W / 2 - 0.055, x + CARD_W / 2 + 0.055), (y - CARD_H / 2 - 0.055, y + CARD_H / 2 + 0.055), 0.0, 0.045, BRASS, "metal", 0.02)
+            room_parts.plate(kk, (x - CARD_W / 2 - 0.028, x + CARD_W / 2 + 0.028), (y - CARD_H / 2 - 0.028, y + CARD_H / 2 + 0.028), 0.042, 0.008, IVORY, "plain", 0.004)
+            room_parts.pour(k, kk, room_parts.on_wall("back", 0.0, SIZE))
+            m.face((x, y, back + 0.056), CARD_W, CARD_H, CARD_BACK)
             spots.append((x, y, back + 0.056))
-    sign_board(m, 0.0, 2.55, back - 0.01, 1.5, 0.62, "Benny's")
-    return spots
+    lamps = []
+    hung = Kit(painted=True, paint_of=DEN_PAINT)
+    for side in (-1, 1):
+        x = side * (CARD_XS[5] + CARD_XS[9]) / 2
+        hung.cyl((x, 2.76, 0.17), 0.028, 2.7, BRASS, seg=10, paint="metal", m=Matrix.Rotation(math.pi / 2, 4, "Y"))
+        with hung.shining(0.95):
+            hung.box((x, 2.738, 0.172), (2.6, 0.014, 0.03), room_parts.SHADE_LIT, 0.0, segments=1)
+        for dx in (-1.0, 1.0):
+            hung.tube([room_kit.at(x + dx, 2.8, 0.0), room_kit.at(x + dx, 2.83, 0.1), room_kit.at(x + dx, 2.77, 0.165)], 0.009, BRASS, sides=5, paint="metal")
+        for dx in (-0.8, 0.0, 0.8):
+            lamps.append(Lamp((x + dx, 2.68, back + 0.24), (1.0, 0.78, 0.5), 0.2, 0.1))
+    # The sign: a carved board in a gold frame, lit bulbs round it.
+    y, w, h = 2.4, 1.42, 0.6
+    hung.box((0.0, y, 0.035), (w + 0.12, h + 0.12, 0.07), DEN_DARK, 0.03, segments=2)
+    hung.box((0.0, y, 0.06), (w + 0.02, h + 0.02, 0.05), BRASS, 0.015, segments=1, paint="metal")
+    hung.box((0.0, y, 0.07), (w - 0.08, h - 0.08, 0.05), RC("8c2a34"), 0.012, segments=1, paint="wood")
+    hung.text("Benny's", (0.0, y - 0.01, 0.1), 0.4, RC("ffe6a6"), 1.12, thick=0.025)
+    n = 18
+    for i in range(n):
+        t = 2 * (w + h) * i / n
+        edge = [(-w / 2 + t, h / 2)] if t < w else [(w / 2, h / 2 - (t - w))] if t < w + h else [(w / 2 - (t - w - h), -h / 2)] if t < 2 * w + h else [(-w / 2, -h / 2 + (t - 2 * w - h))]
+        with hung.shining(0.95):
+            hung.ball((edge[0][0], y + edge[0][1], 0.095), 0.026, RC("ffe9b8"), seg=6)
+    room_parts.pour(k, hung, room_parts.on_wall("back", 0.0, SIZE))
+    lamps.append(Lamp((0.0, 2.2, back + 0.45), (1.0, 0.74, 0.42), 0.32, 0.2))
+    return spots, lamps
 
 
-def counter(m: Model) -> None:
+def den_counter(k: Kit, m: Model) -> list:
+    """The counter: a teal panelled front between fluted corner posts on a dark foot, a thick rounded walnut
+    top, a brass rail; on it the till, a green reading lamp, a bell and a stand of packs."""
     z, w = COUNTER_Z, COUNTER_W
-    m.box((0.0, 0.48, z), (w, 0.96, 0.75), COUNTER_BODY, bevel=0.03)
-    m.box((0.0, 1.0, z), (w + 0.16, 0.1, 0.9), COUNTER_TOP, bevel=0.02)
-    # Short side counters back to the wall close off Benny's place behind the counter.
+    front = z + 0.375
+    k.box((0.0, 0.07, z), (w - 0.06, 0.14, 0.7), DEN_DARK, 0.02, segments=1)
+    k.box((0.0, 0.53, z), (w - 0.02, 0.82, 0.73), TEAL, 0.02, segments=2, paint="wood")
+    k.box((0.0, 1.0, z), (w + 0.16, 0.09, 0.9), DEN_WOOD, 0.035, segments=3)
+    k.box((0.0, 0.935, z), (w + 0.06, 0.05, 0.8), DEN_DARK, 0.015, segments=1)
+    for i in range(3):
+        x = -0.68 + i * 0.68
+        for grow, thick, c in ((0.0, 0.018, TEAL_LIGHT), (-0.045, 0.026, TEAL)):
+            kk = Kit(painted=True)
+            room_parts.plate(kk, (x - 0.27 - grow, x + 0.27 + grow), (0.24 - grow, 0.84 + grow), 0.0, thick, c, "wood", 0.012)
+            room_parts.pour(k, kk, Matrix.Translation(room_kit.at(0.0, 0.0, front - 0.012)))
+        k.lathe([(0.0, 0.0), (0.05, 0.0), (0.05, 0.012), (0.0, 0.014)], BRASS, seg=14, paint="metal",
+                m=Matrix.Translation(room_kit.at(x, 0.54, front + 0.012)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    for side in (-1, 1):
+        k.box((side * (w / 2 - 0.05), 0.53, front - 0.02), (0.1, 0.82, 0.08), DEN_WOOD, 0.02, segments=2)
+    k.tube([room_kit.at(x, 0.2, front + 0.06) for x in (-w / 2 + 0.08, 0.0, w / 2 - 0.08)], 0.017, BRASS, sides=8, paint="metal")
+    for x in (-0.95, 0.0, 0.95):
+        k.tube([room_kit.at(x, 0.2, front + 0.06), room_kit.at(x, 0.17, front - 0.02)], 0.012, BRASS, sides=6, paint="metal")
     back = -ROOM_D / 2
     for side in (1, -1):
         sx = side * (w / 2 - 0.15)
-        m.span((sx - 0.15, sx + 0.15), (0.0, 0.96), (back + 0.01, z - 0.3), COUNTER_BODY)
-        m.span((sx - 0.19, sx + 0.19), (0.95, 1.04), (back + 0.015, z - 0.36), COUNTER_TOP)
-    for i in range(3):
-        m.box((-w / 2 + 0.45 + i * 0.65, 0.48, z + 0.38), (0.16, 0.8, 0.03), COUNTER_SLAT, tilt_x=0.0)
-    rx = -w / 2 + 0.5
-    m.box((rx, 1.16, z), (0.55, 0.24, 0.42), REGISTER, bevel=0.04)
-    m.box((rx, 1.38, z - 0.1), (0.34, 0.24, 0.07), SCREEN, bevel=0.015)
-    # A small stand of packs on the counter.
-    m.box((0.55, 1.08, z + 0.05), (0.9, 0.06, 0.3), SHELF_SIDE, bevel=0.01)
-    for i, dx in enumerate((-0.28, 0.0, 0.28)):
-        pack(m, 0.55 + dx, 1.1, z - 0.02 + (0.03 if i == 1 else 0.0), 0.38 + (0.06 if i == 1 else 0.0))
+        long_ = z - 0.3 - back
+        k.box((sx, 0.48, back + long_ / 2), (0.3, 0.94, long_ - 0.02), TEAL, 0.015, segments=1, paint="wood")
+        k.box((sx, 0.995, back + long_ / 2 - 0.02), (0.38, 0.08, long_ - 0.06), DEN_WOOD, 0.025, segments=2)
+    # The till: an old brass one on a wooden drawer, its keys in rows, a little lit price window.
+    top, rx = 1.045, -w / 2 + 0.46
+    k.box((rx, top + 0.06, z), (0.5, 0.12, 0.42), DEN_DARK, 0.015, segments=2)
+    k.box((rx, top + 0.06, z + 0.212), (0.42, 0.075, 0.012), DEN_WOOD, 0.005, segments=1)
+    k.ball((rx, top + 0.06, z + 0.225), 0.016, BRASS, seg=8, paint="metal")
+    k.box((rx, top + 0.2, z - 0.05), (0.44, 0.18, 0.28), RC("b03a2e"), 0.05, segments=3, paint="plain")
+    k.box((rx, top + 0.34, z - 0.08), (0.36, 0.16, 0.16), RC("b03a2e"), 0.035, segments=2, paint="plain")
+    with k.shining(0.7):
+        k.box((rx, top + 0.35, z + 0.0), (0.27, 0.085, 0.012), RC("a6ecd0"), 0.0, segments=1)
+    for row in range(3):
+        for i in range(4):
+            k.cyl((rx - 0.105 + i * 0.07, top + 0.165 + row * 0.03, z + 0.17 - row * 0.045), 0.02, 0.05, IVORY if (i + row) % 3 else RC("d2a046"), seg=6)
+    # The bell and the lamp.
+    k.cyl((-0.12, top + 0.01, z + 0.25), 0.06, 0.02, DEN_DARK, seg=18)
+    k.lathe([(0.055, 0.0), (0.05, 0.025), (0.03, 0.047), (0.0, 0.052)], BRASS, seg=16, paint="metal", m=Matrix.Translation(room_kit.at(-0.12, top + 0.02, z + 0.25)))
+    k.cyl((-0.12, top + 0.08, z + 0.25), 0.009, 0.02, BRASS, seg=8, paint="metal")
+    # A tray of packs, stepped.
+    k.box((0.55, top + 0.025, z + 0.03), (0.94, 0.05, 0.32), DEN_DARK, 0.012, segments=2)
+    k.box((0.55, top + 0.06, z - 0.06), (0.9, 0.04, 0.12), DEN_WOOD, 0.01, segments=1)
+    for i, dx in enumerate((-0.3, 0.0, 0.3)):
+        den_pack(k, m, 0.55 + dx, top + 0.05, z - 0.01 + (0.03 if i == 1 else 0.0), 0.38 + (0.06 if i == 1 else 0.0))
+    return []
 
 
-def pack_table(m: Model) -> None:
+def den_table(k: Kit, m: Model) -> list:
+    """The pack table: a turned foot, a round top with a gold rim and an inlaid star, the big pack on a lit
+    stand; ten small lamps in brass cups on the floor round it."""
     z = TABLE_Z
-    m.cylinder((0.0, 0.0, z), 0.3, 0.44, TIMBER, sides=32)
-    m.cylinder((0.0, 0.39, z), TABLE_R, 0.12, MAROON, sides=64)
-    m.cylinder((0.0, 0.505, z), 1.0, 0.05, GOLD, sides=64)
-    pack(m, 0.0, 0.55, z - 0.05, 1.1)
+    at_ = Matrix.Translation(room_kit.at(0.0, 0.0, z))
+    k.lathe([(0.0, 0.03), (0.52, 0.03), (0.54, 0.06), (0.5, 0.1), (0.3, 0.13), (0.22, 0.18), (0.2, 0.26), (0.27, 0.31), (0.34, 0.36), (0.6, 0.39)], DEN_DARK, seg=36, m=at_, paint="wood")
+    k.lathe([(0.6, 0.39), (1.02, 0.4), (1.1, 0.42), (1.13, 0.455), (1.1, 0.5), (1.06, 0.512)], DEN_WOOD, seg=56, m=at_, paint="wood")
+    k.lathe([(1.06, 0.508), (1.05, 0.52), (1.0, 0.52), (0.985, 0.51)], BRASS, seg=56, m=at_, paint="metal")
+    k.lathe([(0.99, 0.51), (0.0, 0.51)], TEAL, seg=56, m=at_, paint="fabric")
+    star = [(p[0], z - p[1]) for p in room_parts.star_points(0.0, 0.0, 0.9, 10, 0.62)]
+    room_parts.floor_poly(k, star, 0.5125, RC("3c7f86"))
+    room_parts.floor_poly(k, [(p[0], z - p[1]) for p in room_parts.star_points(0.0, 0.0, 0.66, 10, 0.68, math.pi / 10)], 0.514, THREAD)
+    room_parts.floor_poly(k, [(p[0], z - p[1]) for p in room_parts.star_points(0.0, 0.0, 0.62, 10, 0.68, math.pi / 10)], 0.5155, TEAL)
+    k.lathe([(0.44, 0.51), (0.44, 0.535), (0.42, 0.55), (0.0, 0.55)], DEN_DARK, seg=36, m=at_, paint="wood")
+    with k.shining(0.9):
+        k.lathe([(0.445, 0.518), (0.452, 0.526), (0.445, 0.534)], room_parts.SHADE_LIT, seg=36, m=at_)
+    den_pack(k, m, 0.0, 0.55, z - 0.05, 1.1)
+    lamps = [Lamp((0.0, 0.62, z + 0.42), (1.0, 0.8, 0.5), 0.09, 0.1), Lamp((0.0, 0.62, z - 0.42), (1.0, 0.8, 0.5), 0.07, 0.1)]
     for i in range(10):
         a = 2 * math.pi * i / 10
-        m.ball((math.cos(a) * 1.35, 0.045, z + math.sin(a) * 1.35), 0.07, FLOOR_LIGHT, detail=16, slot=GLOW)
+        x, s = math.cos(a) * 1.35, z + math.sin(a) * 1.35
+        here = Matrix.Translation(room_kit.at(x, 0.0, s))
+        k.lathe([(0.1, 0.02), (0.1, 0.038), (0.07, 0.046), (0.064, 0.036)], BRASS, seg=12, m=here, paint="metal")
+        k.lathe([(0.068, 0.036), (0.055, 0.058), (0.0, 0.074)], RC("ffd27a"), seg=10, m=here, glow=True)
+        lamps.append(Lamp((x, 0.13, s), (1.0, 0.72, 0.36), 0.03, 0.05))
+    return lamps
 
 
-def supply_shelf(m: Model) -> None:
+def den_shelf(k: Kit) -> list:
+    """The supply shelf: a walnut bookcase with a carved top, boarded back, a lamp under its head, the
+    supplies on three boards with a price tag each, and baskets of berries below."""
     x, z, w = -3.6, -1.1, 1.5
-    m.box((x, 0.95, z), (w - 0.02, 1.88, 0.12), SHELF_BACK)
+    k.box((x, 0.98, z - 0.02), (w - 0.06, 1.82, 0.05), DEN_WOOD, 0.0, segments=1, paint="boards")
     for side in (1, -1):
-        m.box((x + side * w / 2, 0.95, z + 0.2), (0.1, 1.9, 0.42), SHELF_SIDE)
-    rows = [(0, 0, 1), (2, 2, 3), (3, 1, 2)]
-    for row, kinds in enumerate(rows):
+        k.box((x + side * (w / 2 - 0.02), 0.96, z + 0.19), (0.08, 1.9, 0.44), DEN_WOOD, 0.015, segments=2)
+        k.box((x + side * (w / 2 - 0.02), 0.96, z + 0.412), (0.05, 1.6, 0.014), DEN_DARK, 0.005, segments=1)
+    k.box((x, 0.09, z + 0.18), (w + 0.1, 0.16, 0.46), DEN_DARK, 0.015, segments=2)
+    k.box((x, 1.9, z + 0.2), (w + 0.08, 0.07, 0.5), DEN_DARK, 0.025, segments=2)
+    crest = [(-0.62, 0.0), (0.62, 0.0), (0.56, 0.06), (0.34, 0.08), (0.2, 0.17), (0.0, 0.21), (-0.2, 0.17), (-0.34, 0.08), (-0.56, 0.06)]
+    k.prism(crest, 0.05, DEN_WOOD, Matrix.Translation(room_kit.at(x, 1.93, z + 0.36)), paint="wood")
+    k.disc((x, 2.03, z + 0.42), 0.055, 0.03, BRASS, seg=16, paint="metal")
+    with k.shining(0.9):
+        k.box((x, 1.85, z + 0.33), (w - 0.3, 0.02, 0.05), room_parts.SHADE_LIT, 0.0, segments=1)
+    for row, kinds in enumerate(((0, 0, 1), (2, 2, 3), (3, 1, 2))):
         up = 0.3 + row * 0.56
-        m.box((x, up, z + 0.21), (w, 0.07, 0.42), SHELF_BOARD)
+        k.box((x, up, z + 0.19), (w - 0.1, 0.05, 0.42), DEN_WOOD, 0.012, segments=1)
         for i, kind in enumerate(kinds):
-            supply(m, kind, x + (i - 1) * 0.4, up + 0.035, z + 0.26, 0.85 if kind == 1 else 1.0)
+            den_supply(k, kind, x + (i - 1) * 0.42, up + 0.025, z + 0.2, 0.86 if kind == 1 else 1.0)
+            k.box((x + (i - 1) * 0.42, up + 0.0, z + 0.408), (0.13, 0.055, 0.008), IVORY, 0.0, segments=1)
+            k.box((x + (i - 1) * 0.42, up + 0.004, z + 0.414), (0.08, 0.01, 0.003), RC("8c2a34"), 0.0, segments=1)
+    return [Lamp((x - 0.35, 1.8, z + 0.34), (1.0, 0.76, 0.45), 0.12, 0.08), Lamp((x + 0.35, 1.8, z + 0.34), (1.0, 0.76, 0.45), 0.12, 0.08)]
 
 
-def cases(m: Model) -> list:
-    """Three glass-topped cases along the east wall, two supplies on each. Returns their blocks."""
-    blocks = []
-    for k, z in enumerate((-0.6, 0.9, 2.2)):
-        m.box((3.7, 0.5, z), (0.8, 1.0, 1.1), TIMBER, bevel=0.03)
-        m.box((3.7, 1.02, z), (0.72, 0.06, 1.0), CASE_GLASS, bevel=0.01)
+def den_cases(k: Kit) -> tuple:
+    """Three show cases along the east wall: a panelled foot, a lit glass box in a brass frame with cards and
+    titan balls on velvet inside, two supplies on top. Returns their blocks and lamps."""
+    blocks, lamps = [], []
+    for n, z in enumerate((-0.6, 0.9, 2.2)):
+        k.box((3.7, 0.05, z), (0.74, 0.1, 1.02), DEN_DARK, 0.012, segments=1)
+        k.box((3.7, 0.33, z), (0.78, 0.48, 1.08), DEN_WOOD, 0.02, segments=2)
+        turn = Matrix.Translation(room_kit.at(3.31, 0.0, z)) @ Matrix.Rotation(-math.pi / 2, 4, "Z")
+        kk = Kit(painted=True, paint_of=DEN_PAINT)
+        for dx in (-0.26, 0.26):
+            room_parts.plate(kk, (dx - 0.22, dx + 0.22), (0.16, 0.5), -0.004, 0.016, DEN_DARK, "wood", 0.012)
+            room_parts.plate(kk, (dx - 0.18, dx + 0.18), (0.2, 0.46), 0.008, 0.012, DEN_WOOD, "wood", 0.012)
+        # Behind the glass: velvet, three cards standing, a ball between them; all of it lit.
+        with kk.shining(0.34):
+            room_parts.poly(kk, [(-0.5, 0.58), (0.5, 0.58), (0.5, 0.97), (-0.5, 0.97)], 0.0, RC("7e3350"), "fabric")
+            for i, c in enumerate(("e2574a", "4b87d6", "5da85a")):
+                cx = -0.32 + i * 0.32
+                room_parts.poly(kk, [(cx - 0.1, 0.62), (cx + 0.1, 0.62), (cx + 0.1, 0.9), (cx - 0.1, 0.9)], 0.004, RC("f3dfa6"), "plain")
+                room_parts.poly(kk, [(cx - 0.085, 0.64), (cx + 0.085, 0.64), (cx + 0.085, 0.885), (cx - 0.085, 0.885)], 0.006, RC(c), "plain")
+                room_parts.poly(kk, room_parts.star_points(cx, 0.775, 0.06, 5 + (i + n) % 3, 0.5), 0.008, RC("fff3cf"), "plain")
+                room_parts.poly(kk, [(cx - 0.07, 0.655), (cx + 0.07, 0.655), (cx + 0.07, 0.69), (cx - 0.07, 0.69)], 0.008, RC("f3dfa6"), "plain")
+        # A streak of light on the pane.
+        with kk.shining(0.3):
+            room_parts.poly(kk, [(-0.44, 0.6), (-0.36, 0.6), (-0.2, 0.95), (-0.28, 0.95)], 0.0095, RC("a7b7cf"), "plain")
+        for a, b in (((-0.54, -0.5), (0.56, 0.99)), ((0.5, 0.54), (0.56, 0.99)), ((-0.5, 0.5), (0.56, 0.59)), ((-0.5, 0.5), (0.96, 0.99))):
+            room_parts.plate(kk, a, b, 0.0, 0.022, BRASS, "metal", 0.006)
+        room_parts.pour(k, kk, turn)
+        k.box((3.71, 0.775, z), (0.76, 0.41, 1.07), DEN_DARK, 0.0, segments=1)
+        k.box((3.7, 1.0, z), (0.8, 0.05, 1.12), BRASS, 0.015, segments=2, paint="metal")
+        with k.shining(0.12):
+            k.box((3.7, 1.02, z), (0.7, 0.03, 1.02), RC("bfe0ea"), 0.008, segments=1)
         for i in range(2):
-            supply(m, (2 * k + i) % 4, 3.52 + i * 0.36, 1.05, z, 0.85 if (2 * k + i) % 4 == 1 else 1.0)
+            kind = (2 * n + i) % 4
+            k.cyl((3.7, 1.045, z - 0.24 + i * 0.48), 0.15, 0.03, VELVET, seg=20, bevel=0.008)
+            den_supply(k, kind, 3.7, 1.06, z - 0.24 + i * 0.48, 0.85 if kind == 1 else 1.0)
         blocks.append([3.7, z, 0.85, 1.15])
-    return blocks
+        lamps.append(Lamp((3.22, 0.78, z), (1.0, 0.76, 0.5), 0.05, 0.1))
+    return blocks, lamps
 
 
-def plant(m: Model, x: float, z: float) -> None:
-    m.cylinder((x, 0.0, z), 0.2, 0.4, POT, top=0.27, sides=28)
-    for dx, du, dz, r in ((0.0, 0.66, 0.0, 0.3), (-0.2, 0.52, 0.06, 0.2), (0.2, 0.55, -0.04, 0.22), (0.02, 0.94, 0.0, 0.18)):
-        m.ball((x + dx, du, z + dz), r, RNG.choice(LEAVES), detail=20, lumpy=0.06)
+def den_walls(k: Kit) -> list:
+    """What hangs on the side walls: a curtained window, shelves of binders, boxes, balls and a cup, framed
+    pictures, and wall lamps."""
+    lamps = [room_parts.window(k, "left", 1.55, SIZE, 1.25, 1.3, 2.35, DEN_WOOD, VELVET, BRASS, (3, 2), seed=3, tie=BRASS)]
+    for wall, along in (("left", 0.05), ("left", 2.95), ("right", -1.55), ("right", 2.95), ("left", -3.05)):
+        lamps.append(room_parts.sconce(k, wall, along, SIZE, 1.75))
+    kk = Kit(painted=True, paint_of=DEN_PAINT)
+    rng = random.Random(5)
+    # The long shelf over the show cases (it reads left to right as north to south: the wall is east).
+    room_parts.shelf(kk, 0.0, 1.95, 3.3, 0.2, DEN_WOOD, DEN_DARK)
+    room_parts.books(kk, -1.6, -0.95, 1.95, 0.02, 0.3, rng)
+    for i, c in enumerate(("c8443a", "3f78c4", "5da04a", "e0a63a")):
+        titan_ball(kk, -0.72 + i * 0.25, 1.95, 0.11, 0.095, RC(c))
+    for i, (c, w) in enumerate((("2e7d74", 0.22), ("b2302c", 0.2), ("3a5f9c", 0.24))):
+        bx = 0.42 + i * 0.27
+        room_parts.plate_box(kk, (bx - w / 2, bx + w / 2), (1.95, 2.16), (0.03, 0.17), RC(c), "plain")
+        room_parts.poly(kk, room_parts.star_points(bx, 2.055, 0.065), 0.172, RC("f3dfa6"), "plain")
+    kk.lathe([(0.0, 0.0), (0.06, 0.0), (0.06, 0.05), (0.02, 0.07), (0.018, 0.12), (0.07, 0.17), (0.09, 0.27), (0.096, 0.28), (0.08, 0.27), (0.0, 0.2)], BRASS, seg=18,
+             paint="metal", m=Matrix.Translation(room_kit.at(1.42, 1.95, 0.11)))
+    room_parts.pour(k, kk, room_parts.on_wall("right", 0.8, SIZE))
+    # A framed picture: a mountain at sunset, over a small shelf.
+    for wall, along, w, h, seed in (("left", -2.0, 0.95, 0.66, 1), ("right", -2.55, 0.95, 0.72, 2)):
+        kk = Kit(painted=True, paint_of=DEN_PAINT)
+        y = 1.98
+        room_parts.frame(kk, 0.0, y, w, h, BRASS, None, 0.05, 0.04, "metal")
+        room_parts.landscape(kk, 0.0, y, w, h, "sunset" if seed == 1 else "lake")
+        room_parts.pour(k, kk, room_parts.on_wall(wall, along, SIZE))
+    kk = Kit(painted=True, paint_of=DEN_PAINT)
+    room_parts.shelf(kk, 0.0, 1.36, 1.5, 0.2, DEN_WOOD, DEN_DARK)
+    room_parts.books(kk, -0.7, -0.05, 1.36, 0.02, 0.26, rng)
+    titan_ball(kk, 0.12, 1.36, 0.11, 0.09, RC("8a4fd0"))
+    room_parts.potted(kk, 0.36, 1.36, 0.11, 0.075, RC("c4724a"), 8, 4)
+    titan_ball(kk, 0.6, 1.36, 0.11, 0.09, RC("e0a63a"))
+    room_parts.pour(k, kk, room_parts.on_wall("left", -2.0, SIZE))
+    kk = Kit(painted=True, paint_of=DEN_PAINT)
+    flags = [RC("b03a3a"), RC("e0b050"), RC("2f7a80"), RC("efe2c4")]
+    room_parts.bunting(kk, -1.1, 1.2, 2.72, 0.16, 0.03, flags)
+    room_parts.pour(k, kk, room_parts.on_wall("right", 0.7, SIZE))
+    return lamps
 
 
-def inside_body() -> tuple:
-    m = Model("ShopInside")
-    den_room(m)
-    cards = card_wall(m)
-    counter(m)
-    pack_table(m)
-    supply_shelf(m)
-    case_blocks = cases(m)
-    plant(m, -4.0, 2.8)
-    body = m.finish()
+def inside_body(blend_dir: str) -> tuple:
+    room_paint.LIT_EDGES = True
+    k, den, m = Kit(painted=True, paint_of=DEN_PAINT), Kit(painted=True, paint_of=DEN_PAINT), Model("ShopInside")
+    lamps = den_room(k)
+    cards, more = den_cards(den, m)
+    lamps += more + den_counter(den, m) + den_table(den, m) + den_shelf(den)
+    case_blocks, more = den_cases(den)
+    lamps += more + den_walls(den)
+    room_parts.tall_plant(den, -4.0, 2.8, (0.36, 0.32), RC("b9683f"), 3)
+    # The lamp under the ceiling over the table (RoomShell draws it, with the beams).
+    lamps.append(Lamp((0.0, 2.76, TABLE_Z), (1.0, 0.76, 0.45), 2.4, 0.15))
+    pictures = m.finish()
+    for name in ("Palette", "Glow"):  # The painted meshes' own have these names.
+        spare = bpy.data.materials.get(name)
+        if spare is not None:
+            bpy.data.materials.remove(spare)
+    painted = [k.mesh("Room"), den.mesh("Den")]
+    gone = room_finish.cull(painted)
+    print("SHOP inside: %d hidden faces taken out" % gone)
+    room_finish.finish(painted, blend_dir, "Den", lamps, (ROOM_W / 2, ROOM_D / 2), dim=0.78, lift=1.0)
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in [pictures, *painted]:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = pictures
+    bpy.ops.object.join()
+    body = pictures
     nodes = [body]
     for i, (x, y, z) in enumerate(cards):
         nodes.append(empty("Card%d" % (i + 1), x, y, z))
@@ -815,6 +1042,8 @@ def point_at_pictures(glb: str, out_dir: str) -> None:
         name = image.get("name", "")
         path = next((p for p in PICTURES.values() if os.path.splitext(os.path.basename(p))[0] == name), None)
         if path is None:
+            if name.endswith(("-colour", "-light")):
+                continue  # The inside's own baked pictures stay in the GLB.
             raise SystemExit("build_shop: unknown picture %s in %s" % (name, glb))
         dropped.add(image.pop("bufferView"))
         image.pop("mimeType", None)
@@ -834,7 +1063,7 @@ def point_at_pictures(glb: str, out_dir: str) -> None:
         new_blob.append(0)
     doc["bufferViews"] = views
     doc["buffers"][0]["byteLength"] = len(new_blob)
-    for acc in doc.get("accessors", []):
+    for acc in doc.get("accessors", []) + doc.get("images", []):
         if "bufferView" in acc:
             acc["bufferView"] = remap[acc["bufferView"]]
     text = json.dumps(doc, separators=(",", ":")).encode()
@@ -849,7 +1078,7 @@ def point_at_pictures(glb: str, out_dir: str) -> None:
         f.write(new_blob)
 
 
-def export(obs: list, path: str, blend: str, out_dir: str) -> None:
+def export(obs: list, path: str, blend: str, out_dir: str, painted: bool = False) -> None:
     bpy.ops.object.select_all(action="DESELECT")
     for ob in obs:
         if ob.type == "MESH":
@@ -860,8 +1089,9 @@ def export(obs: list, path: str, blend: str, out_dir: str) -> None:
     for ob in obs:
         ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
-                              export_yup=True, export_materials="EXPORT", export_vertex_color="MATERIAL",
-                              export_texcoords=True, export_normals=True, export_image_format="AUTO")
+                              export_yup=True, export_materials="EXPORT", export_vertex_color="ACTIVE" if painted else "MATERIAL",
+                              export_texcoords=True, export_normals=True, export_image_format="JPEG" if painted else "AUTO",
+                              export_jpeg_quality=90)
     point_at_pictures(path, out_dir)
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     for ob in obs:
@@ -918,8 +1148,8 @@ def main() -> None:
 
     RNG.seed(1214)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    inside, blocks = inside_body()
-    export(inside, os.path.join(stage, "inside.glb"), os.path.join(a.blend_dir, "inside.blend"), a.out)
+    inside, blocks = inside_body(a.blend_dir)
+    export(inside, os.path.join(stage, "inside.glb"), os.path.join(a.blend_dir, "inside.blend"), a.out, painted=True)
 
     info = {
         "footprint": footprint,
@@ -932,6 +1162,7 @@ def main() -> None:
         f.write(json.dumps(info, indent=1) + "\n")
     for name in ("outside.glb", "inside.glb", "building.json"):
         shutil.copyfile(os.path.join(stage, name), os.path.join(a.out, name))
+    room_paint.take_out_textures(os.path.join(a.out, "inside.glb"), a.out)
     print("SHOP building.json %s" % json.dumps(info))
 
 

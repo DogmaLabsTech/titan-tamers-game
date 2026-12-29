@@ -43,6 +43,8 @@ var hat: Node3D
 ## Does not wave (a trainer who is about to spot the tamer, a person on the way somewhere).
 var quiet: bool = false
 var awake: bool = true
+## How near (m) the tamer comes before they wave (within WATCH).
+var greet: float = GREET
 var _hat_placed: Transform3D
 var _hat_rest: Transform3D
 var _hat_known: bool = false
@@ -203,7 +205,7 @@ func _watch(delta: float) -> void:
 		if flat.length() < WATCH and flat.length() > 0.2 and absf(angle) < WATCH_ANGLE:
 			turn = clampf(angle, -HEAD_TURN, HEAD_TURN)
 			tilt = clampf(rad_to_deg(atan2(to.y, flat.length())), -HEAD_TILT, HEAD_TILT)
-			if flat.length() < GREET and _greet_in <= 0.0 and not quiet and player != null and player.current_animation == IDLE:
+			if flat.length() < greet and _greet_in <= 0.0 and not quiet and player != null and player.current_animation == IDLE:
 				_greet_in = GREET_AGAIN
 				_do(WAVE)
 	var share: float = 1.0 - exp(-HEAD_SPEED * delta)

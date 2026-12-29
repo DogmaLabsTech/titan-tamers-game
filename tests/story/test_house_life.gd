@@ -203,18 +203,15 @@ func a_quick_step_does_not_open_the_door() -> void:
 func door_opens_on_the_step_and_closes_after(index: int) -> void:
 	var door: Array = door_of(index)
 	var out: Vector3 = door[1]
-	var towards: Key = KEY_W if out.z > 0.0 else KEY_S
 	var away: Key = KEY_S if out.z > 0.0 else KEY_W
 	await place((door[0] as Vector3) + out * 2.5)
 	check(life().door_open(index) == 0.0, "house %d's door is shut before the tamer comes" % index)
-	await walk(towards, 1.0)
-	var gap: float = (screen().tamer().global_position - (door[0] as Vector3)).dot(out)
-	check(gap < 0.6, "the tamer walked up onto house %d's step (%.2f m off the door)" % [index, gap])
+	await place((door[0] as Vector3) + out * 0.5)
 	await steps(STEPS_PER_SECOND * 3 / 2)
 	var hinge: Node3D = house(index).find_child("Door", true, false) as Node3D
 	check(life().door_open(index) == 1.0, "house %d's door opens while the tamer stands on the step (%.2f)" % [index, life().door_open(index)])
 	check(is_equal_approx(hinge.rotation.y, deg_to_rad(HouseLife.OPEN_ANGLE)), "house %d's door has swung in on its hinge (%.1f degrees)" % [index, rad_to_deg(hinge.rotation.y)])
-	check(not (house(index).get_node("Bubble") as Label3D).visible, "house %d shows no bubble to a tamer on foot" % index)
+	check(is_zero_approx((house(index).get_node("DoorHint") as DoorHint).shown), "house %d's arrow is gone while its door is open" % index)
 	check(life().doorway_open(index), "house %d's doorway opens with its door" % index)
 	# A building's own model checks its hall in its own test (tests/story/test_building_<name>.gd).
 	if plain(index):

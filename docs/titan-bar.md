@@ -11,7 +11,8 @@ pictures.
 
 The shared steps and parts are in `scripts/titans/blender/titan_kit.py`: four legs, two legs, floating, wings, fins,
 rock plates, leaves, flames, glow, cartoon eyes and mouths. Parts that belong to one family are in a module of their own
-next to it: `water_kit.py`, `nature_kit.py`, `storm_kit.py`, `titans6_kit.py` and `ladder_kit.py`. Four more give a titan
+next to it: `water_kit.py`, `nature_kit.py`, `storm_kit.py`, `titans6_kit.py` and `ladder_kit.py`. `part_kit.py` joins round solids into one skin, with
+`train_kit.py`, `deer_kit.py` and `shark_kit.py` for the families built that way. Four more give a titan
 what paint cannot fake: `relief_kit.py` (real relief), `limb_kit.py` (legs with joints), `fire_kit.py` (fire that burns) and
 `field_kit.py` (smooth fields: fur, lava, ice, stones). A builder has to ask for them: see "Relief, limbs, fire and sunk eyes" below. A new titan is one
 new builder and the files it makes. A change to a kit reaches a titan only when its builder is run again, and every
@@ -178,6 +179,8 @@ In `titan_kit.py`, section 7 onwards (`k`), and three modules next to it: `limb_
 - **Four legs:** `k.quadruped_bones(spine, front, hind, tail, extra)` (Blazehound's bone names) and
   `k.quad_walk(t, swing, fold, bob, sink, tail, tail_swing, roll)`.
 - **Two legs:** `k.biped_bones(spine, arm, leg, tail, extra)` (Drageen's names) and `k.biped_walk(...)`.
+  A hand goes back as its own foot goes forward. An arm or wing held out to the side does that by a turn about the upright (Drageen,
+  Skarn), and a broad chest that turns the other way undoes it (Diamondknite). `tests/titans/test_titan_whole.gd` (`SWINGING`) checks it.
 - **Limbs with joints:** `lk.fore_leg`, `lk.hind_leg`, `lk.arm`, `lk.leg` (blobs with shoulder, elbow, thigh, knee and hock from the skeleton's own
   points), `lk.pinch` (draws a neck or waist in), `lk.toe_clefts`.
 - **Relief:** `bake_body(..., relief=)` presses a height into a dense copy of the body and bakes the pictures from it, so it costs no
@@ -273,6 +276,22 @@ Painted detail, on the `Shader` (`sh`) inside a builder's `shade`:
 - **Wings of skin** (`Wing` in `build_drageen.py`): drawn flat like Skarn's, but as two parts: `spar`, round bones along drawn lines, and `web`, the skin inside a drawn hem, 2.5 cm
   thick and pushed out behind where it is furthest from a bone, so it catches the light like a sail. Spots strewn on the fields themselves (`strew`), not on the net's points, stay
   where they are when a shape knob or another computer makes a slightly different net. A saturated red on blue bleeds to lilac in the game's compressed pictures: give it a darker rim.
+- **A body along one path** (`WAY`, `mark_out`, `GIVE` in `build_hackeen.py`): a serpent is one smooth rope through drawn points. Its marks sit at shares of that path, front and back,
+  each laid flat on the skin there, so they follow when the path is redrawn. A tail that folds under itself reads as a bent leg from the usual three-quarter view: lead the fold
+  towards the viewer, bring the rest back behind it, leave daylight between the two, and let the joints in the fold give least.
+- **A serpent that knows its belly** (`Serpent`, `KNOTS`, `ovals` in `build_hackerlord.py`): each point of its path also says which way the belly faces, so however it winds, the
+  paint knows the way round it: ovals over the back, a pale belly with plates. Slide each skin point along the path until it lies square to it, or spots smear on the outside of a bend.
+  A coil on the ground bends least when its bones hang from the root and slide; the part that rises swings from the last of them.
+- **A jaw of its own** (`Snout`, `build_jaw`): a swept snout's lower jaw is a second closed piece on its own bone, its flat top in the upper one: it opens with nothing to stretch.
+- **Shaggy fur** (`Lock`, `shaggy`, `ring` in `build_darklord.py`): every tuft is a big blade with one smaller companion beside its root, set in rings that overlap like roof tiles,
+  and all of it melts into one skin. The paint picks the tuft a spot belongs to by the smallest distance *without its sign*, or a deep tuft wins over the one that shows. Hanging
+  sleeves and fringes want at least 1.2 cm of air to the body and legs, measured in the resting pose: nearer than that the net joins them and an arm that lifts pulls strings of
+  skin along. A flame in its hand is `fire_kit.py`'s, on bones of its own that sway; its light heart keeps its own colour in every kind of fire (`look_toon.gd`).
+- **A cut gem** (`cut` in `build_diamondhead.py`): a hull round a few corners, laid so the facets come out as the card draws them (keep the corners of a facet that holds a
+  face in one plane). Each facet has one tone by the way it looks, deeper towards its foot, a rim no wider than 3 mm that is bright only round the front facet, and a few get a
+  spark, a small bright copy of themselves in the corner nearest the sun. Bright rims of one width on every facet read as a wire cage.
+- **A ruff of fur** (`shoulder_fur`, `mat`): tufts laid with `f.onto` where a line from inside leaves the bare body, so they drape over it and none dives through; under
+  them a mat 1.3 cm thick, or each tuft stands alone like a leaf.
 - **Blocks over a glowing body** (`build_obsidraan.py`): one skin of three layers. A smooth body that glows and bends (`core`); a crust of flat-faced blocks round points
   strewn over it, with a crack between any two that opens or shuts from place to place (`Crust`, `gap`); and the bigger rocks and shards set by hand (`block`, `shard`).
   Each block rides one bone. What stretches in a big move is the crack, so where two blocks ride different bones it is always open, and lit evenly: a shut one smears its
@@ -328,9 +347,8 @@ Storm parts, in `storm_kit.py` (`st`):
 
 - **Lightning:** `st.bolt(...)` (a flat zigzag bolt of two nested layers, yellow outside, a pale core;
   `st.BOLT_PALETTE`), `st.arc(st.arc_points(a, b), ...)` (a thin crackling tube between two points, cyan).
-- **Wind:** `st.swirl(...)` (a flat ribbon winding into a spiral with a stripe), `st.helix_band(...)`
-  (a band winding round a funnel, Galeforce's streaks), `st.wind_blade(...)` (a thick wisp of wind peeling off a funnel
-  to a point), `st.cog(...)`.
+- **Wind:** `st.swirl(...)` (a flat ribbon winding into a spiral with a stripe), `st.cog(...)`; Galeforce's loops of wind are its
+  builder's own (`Loop` in `build_galeforce.py`).
 - **Fur:** `st.locks(...)` (curly locks round a spot, metaballs for the sculpt: a ruff, a tuft, a plume).
 - **Armour:** `st.shell_plate(...)` (a real plate cast onto the skin, standing off it, to ride one bone
   rigidly; for plates that are part of the skin see "Armour as fields"), `st.on_plate(...)` (bends a
@@ -356,6 +374,10 @@ fight as well as close up. The titan named is a working example.
 | A glowing body looks like caramel at night | Less paint and more light of its own (`k.bake_glow`), orange rather than yellow, and less of it in the darker flows, so they stay apart (Magmite) |
 | Ice looks like blue plastic | Broad cut planes of blue, aqua and lilac painted in the skin (a voronoi pattern, barely bent, no lines between its cells), roughness 0.17 (Frostnip) |
 | Black glass or armour looks pale | Rough (0.75 to 0.8): shiny flat faces mirror the pale sky (Obsidraan) |
+| A strong colour bleeds into the one beside it | The JPEG keeps colour in blocks of 16 pixels: pack the charts of two strong colours further apart (`part_charts`), and begin the second colour a little beyond the cut (`COLLAR`, Bubbo) |
+| A small raised form tears the edge of every shadow into flares | A low dome on a few corners has no smooth shade: paint it (a ring, a clear inside, a glint) with a soft dome in the normal map (Bubbo's bubbles) |
+| A pale dashed line where two closed skins cross | The nearest skin is a toss-up there: ask too which of them faces as the point does (`shell_at`, Rockcor) |
+| The edge of its own shadow runs down the body in streaks | Tall thin triangles round a wide body: give it more of them and its smooth parts fewer (`thin_out`, a weight for the thinning, Galeforce) |
 | A lighter chest or belly looks like a stuck-on patch | Soft-edged masks made of rounds (a belly oval, two chest blobs), never straight edges (Magmaw) |
 
 ### Faces
@@ -365,6 +387,7 @@ fight as well as close up. The titan named is a working example.
 | Eyes shut to a slanted smear | `f.light_flat` after moving a kit eye's points (Magmite, Frostnip) |
 | The face and hanging parts come apart when the head turns | Put `neck` and `head` low, with eyes, mouth, arms and drips all on them (Magmite) |
 | The face nearly touches the ground when the titan is worn out | `TitanGaze.ALL_HEAD` caps its droop, sniff and tilt (Magmite) |
+| No eyes for a frame as the drawn shut eyes take over | The line comes a frame before the eye goes and stays a frame longer; both hide just under the skin (12 mm), so a blend between two moves shows one of them (`act_face`, Bubbo) |
 | Eyes small or flat | Bigger `k.cartoon_eye` (half width 0.045 to 0.08 m on a titan 0.8 m tall); `slant=` and a brow ridge that juts out over them for an angry titan (Magmaw). A dark brow line looks angrier than a brow lump |
 | Eyes on a stone face look dead | Add an eye white, with the iris a little smaller inside it (Rockcor) |
 | A big eye's pupil flickers against the iris | `k.cartoon_eye` has fixed facets: past a half width of about 0.12 m push the pupil 4 mm proud of the iris (Abyssa) |
@@ -410,7 +433,7 @@ fight as well as close up. The titan named is a working example.
 | Problem | What works |
 |---|---|
 | Moss looks like a pattern of cells | `nk.moss`: soft clumps with noise between them, the light mix low (Pebblump) |
-| Moss on a stone looks like a mushroom cap | A round bush of clumps, or a cap with small lobes along its lower edge (Rockcor); for a blanket over a boulder a raised cap in the stone's own field (Rooktan, `Stone.mossy`) |
+| Moss on a stone looks like a mushroom cap | Leaves of moss in rows that hang over each other (`leaves`), of very different sizes, over a round bush of clumps on a small stone; leaves beside each other share their green, or they look like roof tiles. Feet of moss: rows of short leaves lying flat, each foot leaning in and reaching deep into the belly (Rockcor); for a blanket over a boulder a raised cap in the stone's own field (Rooktan, `Stone.mossy`) |
 | A leaf cap floats over the head | `nk.leaf_cap(..., bvh=...)`: every point laid onto the skin by a ray from the head's centre, lifted 1 cm (Mossling) |
 | A coil looks like a letter | A thick coil with few turns on a darker disc behind it (Vinelet) |
 | A plant body looks flat | A body twisted from separate vines, with light and dark lines winding along each (`strands` in `build_vinelet.py`), and clusters of broad veined leaves (Vinelet) |
@@ -425,12 +448,16 @@ fight as well as close up. The titan named is a working example.
 | A splash looks like cotton balls, paper petals or a bowl | One continuous wavy sheet with few, wide, rounded crests (pointed ones look like a crown), thick at its foot (`bulk`), foam only at the foot and the edge, a drop touching each tall crest: `w.splash_sheet` (Tsunamaw) |
 | Snowflakes stand off a round head like stickers | Paint them into the skin (Frostnip, see "Drawn marks on the skin"), or bend every point onto it with `w.snowflake` |
 | A cloud body looks like a dumpling | A few big puffs well apart round the outline: closer than about 1.6 radii they melt into one rim (Gustling) |
-| A whirlwind looks like a smooth cone or a block | Stacked rings, every other one fatter, a rolled lip of small lumps round the open top, tight wind bands, and thick `st.wind_blade` wisps peeling off in staggered rings, flaring out and curling up at the tip (Galeforce) |
+| A whirlwind looks like a smooth cone or a block | Two winds as fields running down one funnel side by side (`WINDS`), each rolled out at its lower lip; the open top tipped to the front, points of wind flying off its rim the way it turns (`flicks`, Galeforce) |
+| A whirlwind stands still in its own wind | Loops of wind on bones of their own, small enough to lie inside the funnel (`sunk` measures how small): a loop comes out, runs round it, sinks in and goes back unseen (`running`). A bone that only ever turns on jumps by half a turn where two moves blend (Galeforce) |
+| Loops of wind look like sawn-off pipes from behind | Thin ribbons that lean out as the funnel does and rise and fall on their way, both ends drawn out to points and sunk deep (Galeforce) |
+| Knobs grow into blunt stumps when the body puffs up | One bone in its middle carries all of them, a knob's middle the most and its flanks less (`set_weights`): grown, it draws them out to points (Bubbo) |
+| Little friends on its back look glued on | Closed skins of their own on bones of their own: they ride on top however flat the body is squashed (`together`), and hop, lean and look by themselves (Rockcor) |
 | Painted lightning looks like marble or a map | Thin tubes laid on the skin (`st.arc`, attached as "skin") |
 | Lightning looks like cracks on the ground or spider legs | A fan of bolts from one spot, each a few slanting blades stepped off one another; blue at the root, a deep yellow to its point, with little emission (Skarn) |
 | A raised fist goes into the ground as it strikes | Pose arms by where they point (`reaching` in `build_magmaw.py`), not by angles, and look for skin under the ground in every frame, not only at the feet |
 | Tentacles look like stubs | Long and thick: they dip low, then arch up round the body and curl over (Abyssa) |
-| Spots merge into a band, or are too small | `Shader.spots` with a size about a tenth of the body (Hacker Lord); on a tail, long ovals at half its radius, one per segment (Hackeen) |
+| Spots merge into a band, or are too small | Lay each mark at its share of the body's path, a long oval at half its radius, one per segment (`mark_out`, Hackeen; `ovals`, Hacker Lord) |
 
 ## Mesh problems, and the fix
 

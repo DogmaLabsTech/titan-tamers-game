@@ -40,6 +40,6 @@ void fragment() {
 	a = max(a, spot);
 	heat = max(heat, spot * 0.8);
 	a *= (1.0 - smoothstep(0.94, 1.0, r)) * fade;
-	ALBEDO = fx_ramp(clamp(heat, 0.0, 1.0)) * a;
+	ALBEDO = fx_ramp(clamp(heat, 0.0, 1.0)) * fx_beat(clock * FX_BEAT) * a;
 	ALPHA = a * (1.0 - additive);
 }

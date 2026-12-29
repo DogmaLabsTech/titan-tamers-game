@@ -80,8 +80,7 @@ static func toon_of(old: BaseMaterial3D) -> ShaderMaterial:
 		toon.shader = _shader_at(FLAME_SHADER)
 		toon.resource_name = "%s (toon)" % old.resource_name
 		toon.set_shader_parameter(&"albedo_colour", Color.WHITE)  # the paint is in the mesh; a night fight dims it by this
-		if old.emission_enabled:
-			toon.set_shader_parameter(&"heart_colour", old.emission)
+		toon.set_shader_parameter(&"heart_colour", old.emission if old.emission_enabled else old.albedo_color)  # (Godot drops the glow of a material that takes no light)
 		return toon
 	toon.shader = _shader_at(TITAN_SHADER if is_titans(old) else SHADER)
 	toon.resource_name = "%s (toon)" % old.resource_name

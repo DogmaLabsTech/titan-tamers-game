@@ -71,6 +71,13 @@ const GLOW_DEPTH: float = 1.7
 const GLOW_MOST_LIGHT: float = 0.4
 ## Marks a glow material whose colour is set (glow_materials_of colours each one once).
 const GLOW_COLOURED: StringName = &"glow_coloured"
+## Marks a wall's material whose glow is the lamplight baked on it (house_import.gd): it comes on with the lamps, in its
+## own colour, and is gone by day.
+const NIGHT_LIGHT: StringName = &"night_light"
+## What a glow material shines by day when it is not DAY_GLOW (a number; house_import.gd's painted panes and walls).
+const DAY_SHARE: StringName = &"day_share"
+## The same at night, in place of NIGHT_GLOW: leaves, a little bright by day in their shade, keep none of it.
+const NIGHT_SHARE: StringName = &"night_share"
 ## Light shafts and floodlight cones: surfaces named "Beam" (or "Beam" and a suffix, as glow) draw
 ## added to what is behind them, unlit, two-sided, writing no depth, in their vertex colour; they
 ## are not there by day and come up to BEAM_NIGHT strength (their alpha) at night: faint, because a shaft is
@@ -103,7 +110,8 @@ const SKY_STEPS: int = 720
 const SHADE_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
 	"res://assets/titans/look/look_toon_titan_dust.gdshader", "res://assets/titans/look/look_toon_flame.gdshader",
 	"res://assets/titans/look/look_toon_lod.gdshader", "res://assets/titans/look/look_leaves.gdshader",
-	"res://assets/titans/look/look_leaves_unshadowed.gdshader"]
+	"res://assets/titans/look/look_leaves_unshadowed.gdshader", "res://assets/titans/look/look_leaves_tinted.gdshader",
+	"res://assets/titans/look/look_leaves_far.gdshader"]
 ## The toon shaders, which also draw the back light (back_light: the look test's rim light, drawn by
 ## the shader, as the key's `rim` times LookLight.RIM_COLOUR).
 const BACK_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
@@ -309,7 +317,7 @@ func watch_place(rows: PropRows, place: Node = null) -> void:
 	_place_props = rows
 	# The old place's windows are shared materials (its models' own): leave them dim, as by day.
 	for material: BaseMaterial3D in _place_glows:
-		material.emission_energy_multiplier = DAY_GLOW
+		material.emission_energy_multiplier = glow_by_day(material)
 	for old: ModelRows in _place_rows:
 		if is_instance_valid(old):
 			old.set_glow(DAY_GLOW)
@@ -437,8 +445,9 @@ func find_shaded() -> void:
 		var found: Array[Material] = [geometry.material_override]
 		var mesh_node := geometry as MeshInstance3D
 		if mesh_node != null and mesh_node.mesh != null:
+			# Its override, or the mesh's own (Shellport's banks and forests carry their leaves in the mesh).
 			for i: int in mesh_node.mesh.get_surface_count():
-				found.append(mesh_node.get_surface_override_material(i))
+				found.append(mesh_node.get_active_material(i))
 		# The world kit's own-model rows carry their toon materials in their mesh (ModelRows).
 		var rows_node := geometry as MultiMeshInstance3D
 		if rows_node != null and rows_node.multimesh != null and rows_node.multimesh.mesh != null:
@@ -463,8 +472,9 @@ func find_shaded() -> void:
 
 
 ## Lights a toon-shaded model that came into World after find_shaded() (a wild titan, WildLife), as the hour lights
-## the others, and keeps it with them: without looking through the whole World again.
-func light_newcomer(newcomer: Node) -> void:
+## the others, and keeps it with them: without looking through the whole World again. `stays` false: here for a moment (an
+## item in the tamer's hand), lit once and not kept.
+func light_newcomer(newcomer: Node, stays: bool = true) -> void:
 	if _shade_now.x < 0.0:
 		return  # find_shaded() has not run yet: it finds this one too
 	var back_way: Vector3 = Basis.from_euler(LookLight.RIM_ROTATION * PI / 180.0).z
@@ -474,7 +484,7 @@ func light_newcomer(newcomer: Node) -> void:
 			var material := mesh_node.get_surface_override_material(i) as ShaderMaterial
 			if material == null or material.shader == null or not material.shader.resource_path in SHADE_SHADERS:
 				continue
-			if not _shaded.has(material):
+			if stays and not _shaded.has(material):
 				_shaded.append(material)
 			material.set_shader_parameter(&"shade_light", _shade_now)
 			if material.shader.resource_path in BACK_SHADERS:
@@ -590,7 +600,7 @@ func apply() -> void:
 	if night != _glow_night:
 		_glow_night = night
 		for material: BaseMaterial3D in _glows + _place_glows:
-			material.emission_energy_multiplier = lerpf(DAY_GLOW, NIGHT_GLOW, night)
+			material.emission_energy_multiplier = lerpf(glow_by_day(material), glow_by_night(material), night)
 		if _props != null:
 			_props.set_glow(LAMP_GLOW * night)
 		if is_instance_valid(_place_props):
@@ -646,6 +656,7 @@ func _paint_sky() -> void:
 	_sky.set_shader_parameter("sun_energy", then.energy)
 	_sky.set_shader_parameter("night", then.night)
 	_sky.set_shader_parameter("shade_color", shade_colour(then))
+	WaterSky.light(then, light_direction(at).rotated(Vector3.UP, _turn()))
 
 
 ## The shade light the sky's picture is made of, for the day's values `now`: the ambient colour with its strength in
@@ -678,6 +689,15 @@ func night() -> float:
 	return _now.night
 
 
+## What a glow material shines by day and at night, unless its model says otherwise (DAY_SHARE, NIGHT_SHARE).
+static func glow_by_day(material: BaseMaterial3D) -> float:
+	return float(material.get_meta(DAY_SHARE, DAY_GLOW))
+
+
+static func glow_by_night(material: BaseMaterial3D) -> float:
+	return float(material.get_meta(NIGHT_SHARE, NIGHT_GLOW))
+
+
 ## The houses' glowing materials under `houses` (the "Glow" surface of each house model).
 static func glow_materials(houses: Node) -> Array[BaseMaterial3D]:
 	var found: Array[BaseMaterial3D] = []
@@ -696,8 +716,8 @@ static func glow_materials_of(mesh: Mesh) -> Array[BaseMaterial3D]:
 		return found
 	for i: int in mesh.get_surface_count():
 		var material: BaseMaterial3D = mesh.surface_get_material(i) as BaseMaterial3D
-		if material != null and is_glow(material) and not found.has(material):
-			if not material.has_meta(GLOW_COLOURED):
+		if material != null and (is_glow(material) or material.has_meta(NIGHT_LIGHT)) and not found.has(material):
+			if not material.has_meta(GLOW_COLOURED) and not material.has_meta(NIGHT_LIGHT):
 				_colour_glow(material, mesh, i)
 			found.append(material)
 	return found

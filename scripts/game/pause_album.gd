@@ -27,7 +27,7 @@ const STICKERS: Array[Array] = [
 	["packs50", "Fifty packs", "Rip 50 packs", "crownadon"],
 	["legend", "Legend", "Get a Legendary", "obsidraan"],
 	["ending", "Champion", "See the ending", "diamondknite"],
-	["gate", "Star traveller", "Try the star gate", "rooktan"],
+	["gate", "Star traveller", "Use a star gate", "rooktan"],
 ]
 const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const NUMBERS: Array[String] = ["Fights won", "Titans caught", "Packs ripped", "Steps"]

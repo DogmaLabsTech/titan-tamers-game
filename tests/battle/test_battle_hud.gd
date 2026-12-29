@@ -70,7 +70,7 @@ func frames(count: int) -> void:
 
 
 func every_titan_has_a_face() -> void:
-	for t: GameTitans.Titan in titans.all():
+	for t: GameTitans.Titan in titans.all() + titans.fusions():
 		var face: Texture2D = HudArt.face(t)
 		check(face != null and face.get_width() == HudArt.FACE and face.get_height() == HudArt.FACE, "%s has a face for the team and the lists" % t.id)
 		check(HudArt.face(t, false) != null and Rect2i(4, 4, HudArt.FACE - 8, HudArt.FACE - 8).encloses(face.get_image().get_used_rect()), "%s: nothing of the whole picture is cut off" % t.id)
@@ -88,7 +88,7 @@ func words_fit(label: Label, inside: Control, what: String) -> void:
 func every_move_fits_its_tile() -> void:
 	await open(["cinderpup"])
 	var seen: Dictionary[String, bool] = {}
-	for t: GameTitans.Titan in titans.all():
+	for t: GameTitans.Titan in titans.all() + titans.fusions():
 		for move: GameTitans.Move in fight.battle.moves_of(Fighter.make(titans, t.id, 5)):
 			for foe: String in ["fire", "water", "nature", "storm", "cosmic"]:
 				var key: String = "%s %s" % [move.id, foe]
@@ -116,12 +116,12 @@ func every_move_fits_its_tile() -> void:
 func every_name_fits_its_plate() -> void:
 	for side: int in 2:
 		var plate: FightHud.Plate = fight.hud.plates[side]
-		for t: GameTitans.Titan in titans.all():
+		for t: GameTitans.Titan in titans.all() + titans.fusions():
 			plate.show_words(t.name, 100, 888, 888)
 			check(plate.title.position.x >= 0.0 and plate.title.position.x + HudArt.width_of(plate.title) < plate.level.position.x, "%s fits the plate next to its level" % t.name)
 			check(plate.health.position.x + HudArt.width_of(plate.health) <= plate.size.x and plate.level.position.x + HudArt.width_of(plate.level) <= plate.size.x, "%s: its numbers are on the plate" % t.name)
-		check(plate.title.text == titans.all()[-1].name and plate.level.text == "Lv 100" and plate.health.text == "888/888", "it shows the name, the level and the health")
-		check(plate.says() == "%s  Lv 100   888/888" % titans.all()[-1].name, "a plate can be read out (%s)" % plate.says())
+		check(plate.title.text == titans.fusions()[-1].name and plate.level.text == "Lv 100" and plate.health.text == "888/888", "it shows the name, the level and the health")
+		check(plate.says() == "%s  Lv 100   888/888" % titans.fusions()[-1].name, "a plate can be read out (%s)" % plate.says())
 
 
 func tiles_move_but_the_tap_stands_still() -> void:
@@ -418,7 +418,7 @@ func the_dizzy_question_waits() -> void:
 
 ## Each titan has its own close-up for the team strip, inside its picture and with something on it.
 func every_face_is_framed() -> void:
-	for t: GameTitans.Titan in titans.all():
+	for t: GameTitans.Titan in titans.all() + titans.fusions():
 		check(HudArt.FACES.has(t.id), "%s has a close-up" % t.id)
 		var close: Image = HudArt.face(t, false).get_image()
 		var seen: int = 0

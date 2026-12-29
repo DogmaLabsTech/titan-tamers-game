@@ -49,8 +49,12 @@ const GUARD_PLATES: int = 6
 ## How long a cosmic hit's ball of night stays whole against what it hit, before it breaks open (s).
 const COSMIC_TOUCH: float = 0.07
 ## The ball of night's own paint: deep violet with a light edge, on its way and as it touches.
-const NIGHT: Dictionary = {"body": 1.0, "soft": 0.30, "additive": 0.0, "gain": 0.30, "ball": true, "rim": 0.75, "net": 0.12,
-	"core": Color("efe0ff"), "mid": Color("7440e0"), "edge": Color("24106a")}
+const NIGHT: Dictionary = {"body": 1.0, "soft": 0.30, "additive": 0.0, "gain": 0.15, "ball": true, "rim": 0.60, "net": 0.12, "heart": 0.80, "pulse": 1.0,
+	"core": Color("d9bcff"), "mid": Color("7440e0"), "edge": Color("24106a")}
+## Embers: amber hearts in an orange halo, never white dots.
+const EMBER: Dictionary = {"additive": 0.5, "gain": 0.9, "cool": 0.45, "core": Color("ffc75a"), "mid": Color("ff8a22"), "edge": Color("f04a14")}
+## A dark titan's dust in the air (DustCloud's, blown along).
+const NIGHT_SMOKE: Dictionary = {"additive": 0.0, "gain": 0.0, "cool": 0.5, "melt": 1.0, "break_from": 0.2, "fade": 0.62}
 ## The ground the rings race over (just above the pads' tops).
 const PAD_GROUND: float = 0.08
 ## The most lights the effects may have burning at once (an iPad's budget).
@@ -90,6 +94,11 @@ var _ball_stage: String = ""
 var _ball_titan: WeakRef
 var _ball_landed: bool = false
 var _ball_trail: CPUParticles3D
+## The soft light the ball carries, and when (_clock) its stage began.
+var _ball_halo: MeshInstance3D
+var _ball_since: float = 0.0
+## The paints that ride along with the next move besides its own: a dark titan's night, a fused one's two halves (charge).
+var _riders: Array[String] = []
 static var _plate: ArrayMesh
 
 
@@ -115,7 +124,7 @@ func _ready() -> void:
 	lit.material_overlay = ShaderMaterial.new()
 	(lit.material_overlay as ShaderMaterial).shader = FxKit.shader("fx_shine")
 	_warm.add_child(lit)
-	for kind: Dictionary in [{"cell": "glint"}, {"shape": "leaf"}]:
+	for kind: Dictionary in [{"cell": "sparks"}, {"shape": "leaf"}]:
 		kind.merge({"size": 0.01, "amount": 1, "once": false, "speed": [0.0, 0.0]})
 		var bits: CPUParticles3D = FxKit.puffs("", kind)
 		_warm.add_child(bits)
@@ -353,6 +362,34 @@ func _tube(name_of: String, points: PackedVector3Array, radii: PackedFloat32Arra
 	return one
 
 
+## The soft light round a jet or a vine: the same way in a wider tube that has no edge. Its caller moves its head and
+## tail as it moves the rope's. Mixed as much as added: light alone hardly shows on a sunny meadow.
+func _tube_glow(points: PackedVector3Array, radii: PackedFloat32Array, kind: String, wide: float, fade: float) -> MeshInstance3D:
+	var fat := PackedFloat32Array()
+	for r: float in radii:
+		fat.append(r * wide)
+	var paint: Array = FxKit.paint(kind)
+	return _tube("Glow", points, fat, kind, {"body": 1.0, "strands_show": 0.0, "soft": 1.0, "haze": true, "additive": 0.6, "gain": 0.5, "fade": fade, "pulse": 1.0, "runs": 0.6,
+		"core": (paint[1] as Color).lerp(paint[0], 0.35), "mid": paint[1], "edge": paint[1]})
+
+
+## The soft light round a ball of `kind`, for `on` to carry: `wide` m across. Deep in its colour, so it reads by day.
+func _halo(on: Node3D, kind: String, wide: float, fade: float) -> MeshInstance3D:
+	var paint: Array = FxKit.paint(kind)
+	var halo: MeshInstance3D = FxKit.card(kind, "disc", 1.0, {"additive": 0.3, "gain": 0.3, "cool": 0.0, "break_from": 1.0, "fade": fade,
+		"ground_soft": 0.5, "core": (paint[1] as Color).lerp(paint[0], 0.3), "mid": paint[1], "edge": (paint[1] as Color).lerp(paint[2], 0.35)})
+	halo.name = "Halo"
+	halo.sorting_offset = -1.5  # drawn first: it never lies over what it shines round
+	halo.scale = Vector3.ONE * wide
+	on.add_child(halo)
+	return halo
+
+
+## The swell every light of a move shares (fx_ramp's fx_beat): 0.9 to 1.3, about two a second.
+func _beat() -> float:
+	return 1.1 + 0.2 * sin(_clock * 12.6)
+
+
 static func _tune(one: MeshInstance3D, key: StringName, value: Variant) -> void:
 	(one.material_override as ShaderMaterial).set_shader_parameter(key, value)
 
@@ -487,14 +524,14 @@ func flinch(figure: TitanFigure, away: Vector3) -> void:
 		var hop_up: float = sin(clampf((u - 0.36) / 0.4, 0.0, 1.0) * PI) * 0.10
 		var shake: float = sin(u * TAU * 6.0) * 0.035 * pow(1.0 - u, 2.0)
 		f.position = home + push * out + Vector3(shake, hop_up, 0.0)
-		var squash: float = 0.20 * sin(minf(u / 0.30, 1.0) * PI) if u < 0.30 else -0.07 * sin(clampf((u - 0.30) / 0.45, 0.0, 1.0) * PI)
-		grow(f, Vector3(1.0 + squash * 0.6, 1.0 - squash, 1.0 + squash * 0.6))
+		press(f, 1.1 * sin(u / 0.30 * PI) if u < 0.30 else -0.4 * sin(clampf((u - 0.30) / 0.45, 0.0, 1.0) * PI))
 		var player: AnimationPlayer = f.model.animation_player() if f.model != null else null
 		if player != null:
 			player.speed_scale = 0.15 if u < 0.08 else 1.0
 		if u >= 1.0:
 			f.position = home
-			grow(f, Vector3.ONE))
+			press(f, 0.0))
+	land(figure, 0.5, 0.62 * 0.76)
 	_shine(figure, FxKit.paint(kind)[1], 0.34, func(m: ShaderMaterial, u: float) -> void:
 		m.set_shader_parameter(&"level", (0.18 if kind in PALE else 0.36) * (1.0 - smoothstep(0.05, 0.5, u)))
 		m.set_shader_parameter(&"rim", 1.0 - u))
@@ -548,8 +585,8 @@ func sparkle(figure: TitanFigure, colour: Color = HEAL) -> void:
 	_mark(feet, "heal", tall * 0.95, 1.5, func(m: ShaderMaterial, u: float) -> void:
 		m.set_shader_parameter(&"radius", lerpf(0.3, 0.92, 1.0 - pow(1.0 - minf(u * 2.2, 1.0), 3.0)))
 		m.set_shader_parameter(&"fade", smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.65, 1.0, u)))
-	, {"petals": 6.0, "patch": 1.0, "ring": 0.5, "width": 0.25, "additive": 0.55})
-	_puff("heal", feet + Vector3(0.0, 0.05, 0.0), {"cell": "glint", "amount": 26, "life": 1.1, "size": 0.30, "dir": Vector3.UP, "spread": 12.0,
+	, {"petals": 6.0, "patch": 1.0, "ring": 0.5, "width": 0.25, "additive": 0.55, "pulse": 1.0})
+	_puff("heal", feet + Vector3(0.0, 0.05, 0.0), {"cell": "sparks", "amount": 26, "life": 1.1, "size": 0.30, "dir": Vector3.UP, "spread": 12.0,
 		"speed": [0.7, 1.7], "ring": tall * 0.42, "burst": 0.1, "look": {"additive": 0.75, "gain": 1.2}})
 	_puff("heal", feet + Vector3(0.0, 0.05, 0.0), {"shape": "leaf", "amount": 12, "life": 0.95, "size": 0.32, "dir": Vector3.UP, "spread": 20.0,
 		"speed": [0.9, 1.7], "ring": tall * 0.62, "burst": 0.2, "sizes": "hold"})
@@ -616,9 +653,12 @@ func shield(figure: TitanFigure) -> void:
 			var grown: float = maxf(up * (1.0 + 0.05 * flare + 0.18 * out), 0.001)
 			plates[k].scale = Vector3(wide * (1.0 + 0.06 * flare + 0.75 * out), tall * 1.12 * grown, wide * (1.0 + 0.06 * flare + 0.75 * out))
 			plates[k].position.y = 0.10 * tall * out
-		look.albedo_color = Color(1.0 + 0.8 * flare, 1.0 + 0.5 * flare, 1.0 + 0.2 * flare, (0.80 + 0.20 * flare) * (1.0 - smoothstep(0.45, 1.0, out)))
+		var lit: float = _beat() + 0.05  # its bright edges swell softly while it holds
+		look.albedo_color = Color(lit + 0.7 * flare, lit + 0.4 * flare, lit + 0.1 * flare, (0.80 + 0.20 * flare) * (1.0 - smoothstep(0.45, 1.0, out)))
 	, 0.0, func() -> void: round_it.queue_free())
 	_ring(feet, "guard", tall * 1.05, 0.35, 0.04)
+	_puff("guard", feet, {"cell": "mote", "amount": 16, "life": 0.8, "size": 0.20, "ring": wide, "dir": Vector3.UP, "spread": 8.0, "speed": [0.4, 1.2],
+		"look": {"additive": 0.6, "gain": 1.2}}, 0.05, GUARD_TIME * GUARD_BURST)
 	_kick_dust(feet, Vector3.ZERO, 9, 0.03)
 	# The burst: a flash behind it, a ring over the ground and bits of the shields flying.
 	var burst: float = GUARD_TIME * GUARD_BURST
@@ -714,6 +754,29 @@ static func grow(figure: TitanFigure, k: Vector3) -> void:
 		part.position = (part.get_meta(&"fx_at") as Vector3) * k
 
 
+## Crouches a titan by `k` (0 to 1; below 0: stretched in the air), as much as its body gives (TitanBounce). `long`: how much
+## longer it gets along its nose as it flies.
+static func press(figure: TitanFigure, k: float, long: float = 0.0) -> void:
+	var gives: float = minf(figure.bounce, 1.0)
+	var flying := Vector3(1.0 - long * 0.35 * gives, 1.0, 1.0 + long * gives)
+	if figure.lives():
+		figure.press = k
+		grow(figure, flying)
+	else:
+		grow(figure, TitanBounce.size(k * TitanBounce.PRESS * figure.bounce) * flying)
+
+
+## A titan touches the ground `wait` s from now, `hard` (1: from a leap): it is pressed down, springs up a little too tall and
+## stands still. Only a look: it holds nothing up (acting()).
+func land(figure: TitanFigure, hard: float, wait: float = 0.0) -> void:
+	var held: WeakRef = weakref(figure)
+	_job(TitanBounce.LAND_TIME, func(u: float) -> void:
+		var f: TitanFigure = held.get_ref() as TitanFigure
+		if f != null:
+			f.landed = hard * TitanBounce.landing(u)
+	, wait)
+
+
 ## A titan steps in: a shape of light grows at its pad and takes on its colours from the feet up.
 func step_in(figure: TitanFigure, wait: float = 0.0) -> void:
 	grow(figure, Vector3.ONE * 0.001)
@@ -725,7 +788,7 @@ func step_in(figure: TitanFigure, wait: float = 0.0) -> void:
 		grow(f, Vector3.ONE * (1.0 if u >= 1.0 else maxf(k, 0.001)))
 	, wait)
 	_from_light(figure, Color(0.62, 0.86, 1.0), wait)
-	_puff("light", chest(figure), {"cell": "glint", "amount": 18, "life": 0.7, "size": 0.32, "reach": figure.height * 0.3, "speed": [0.8, 2.6],
+	_puff("light", chest(figure), {"cell": "sparks", "amount": 18, "life": 0.7, "size": 0.32, "reach": figure.height * 0.3, "speed": [0.8, 2.6],
 		"damp": 1.5, "look": {"additive": 0.8, "gain": 1.2}}, wait + 0.08)
 
 
@@ -756,7 +819,7 @@ func call_back(figure: TitanFigure, into: Callable = Callable()) -> void:
 	_shine(figure, Color(0.62, 0.86, 1.0), BACK_TIME, func(m: ShaderMaterial, u: float) -> void:
 		m.set_shader_parameter(&"level", 1.0)
 		m.set_shader_parameter(&"climb", lerpf(-0.1, 1.4, minf(u / 0.45, 1.0))))
-	_puff("light", chest(figure), {"cell": "glint", "amount": 16, "life": 0.6, "size": 0.28, "reach": tall * 0.35, "dir": Vector3.UP, "spread": 40.0,
+	_puff("light", chest(figure), {"cell": "sparks", "amount": 16, "life": 0.6, "size": 0.28, "reach": tall * 0.35, "dir": Vector3.UP, "spread": 40.0,
 		"speed": [0.8, 2.2], "look": {"additive": 0.8, "gain": 1.2}}, BACK_TIME * 0.4)
 
 
@@ -801,7 +864,7 @@ func faint(figure: TitanFigure) -> void:
 	_light(home + Vector3(0.0, tall * 0.6, 0.5), "gold", 2.6, 4.0, 1.0, FAINT_TIME * 0.45)
 	_puff("gold", home + Vector3(0.0, tall * 0.35, 0.0), {"shape": "star", "amount": 5, "life": 1.0, "size": 0.36, "ring": tall * 0.42, "dir": Vector3.UP, "spread": 38.0,
 		"speed": [0.8, 1.9], "burst": 0.7, "sizes": "hold"}, FAINT_TIME * 0.62)
-	_puff("gold", home + Vector3(0.0, tall * 0.4, 0.0), {"cell": "glint", "amount": 14, "life": 1.0, "size": 0.30, "reach": tall * 0.55, "dir": Vector3.UP,
+	_puff("gold", home + Vector3(0.0, tall * 0.4, 0.0), {"cell": "sparks", "amount": 14, "life": 1.0, "size": 0.30, "reach": tall * 0.55, "dir": Vector3.UP,
 		"spread": 35.0, "speed": [0.5, 1.6], "burst": 0.6, "look": {"additive": 0.8, "gain": 1.2}}, FAINT_TIME * 0.66)
 
 
@@ -902,9 +965,25 @@ func move(move_type: String, from: Vector3, to: Vector3, time: float = MOVE_TIME
 			_star_way(start, end, gather, time)
 		_:
 			_orb(start, end, gather, time, kind, 0.24)
+	# They fly with it and burst off the target with it.
+	var riders: Array[String] = _riders.duplicate()
+	var pace: float = start.distance_to(end) / (time - gather)
+	for rider: String in riders:
+		_puff(rider, start, {"name": "Rider", "cell": "mote", "amount": 24, "life": 0.55, "size": 0.32, "reach": 0.30, "dir": way, "spread": 9.0,
+			"speed": [pace * 0.55, pace], "look": _rider_look(rider)}, gather, time - gather)
+		if rider == "nightglow":
+			_puff("nightdust", start, {"name": "Rider", "cell": "disc", "amount": 16, "life": 0.5, "size": 1.0, "reach": 0.25, "dir": way, "spread": 7.0, "sizes": "grow",
+				"speed": [pace * 0.5, pace * 0.95], "look": NIGHT_SMOKE}, gather, time - gather)
+	_riders.clear()
 	_flying += 1
 	_act(time, func(_u: float) -> void: pass, 0.0, func() -> void:
 		_flying -= 1
+		for rider: String in riders:
+			_puff(rider, end, {"name": "Rider", "cell": "mote", "amount": 22, "life": 1.0, "size": 0.30, "reach": 0.4, "dir": Vector3.UP, "spread": 100.0, "speed": [1.0, 3.4], "damp": 2.2,
+				"look": _rider_look(rider)})
+			if rider == "nightglow":
+				_puff("nightdust", _behind(end, 0.6), {"name": "Rider", "cell": "disc", "amount": 9, "life": 0.9, "size": 1.3, "reach": 0.4, "spread": 180.0, "speed": [0.5, 1.6], "damp": 1.5, "sizes": "grow",
+					"look": NIGHT_SMOKE})
 		_lands(kind, from, then))
 
 
@@ -929,11 +1008,13 @@ func dash(figure: TitanFigure, to: Vector3, then: Callable = Callable()) -> void
 		if u < CROUCH:
 			var c: float = sin(u / CROUCH * PI * 0.5)
 			f.position = home.lerp(back, c)
-			grow(f, Vector3(1.0 + 0.08 * c, 1.0 - 0.16 * c, 1.0 + 0.08 * c))
+			press(f, c)
 		else:
 			var g: float = (u - CROUCH) / (1.0 - CROUCH)
 			f.position = back.lerp(reach, g * g) + Vector3(0.0, sin(g * PI) * 0.22, 0.0)
-			grow(f, Vector3(0.93, 1.02, 1.0 + 0.20 * sin(g * PI))))
+			# Out of the crouch, long and with its legs drawn up, and whole again as it hits.
+			press(f, 1.0 - smoothstep(0.0, 0.45, g) - 0.55 * sin(smoothstep(0.1, 1.0, g) * PI), 0.20 * sin(g * PI)))
+	land(figure, 0.45, DASH_TIME)
 	var from: Vector3 = chest(figure)
 	_job(DASH_TIME, func(_u: float) -> void: pass, 0.0, func() -> void:
 		_flying -= 1
@@ -941,11 +1022,11 @@ func dash(figure: TitanFigure, to: Vector3, then: Callable = Callable()) -> void
 	_act_away(figure, DASH_BACK, func(f: TitanFigure, u: float) -> void:
 		var g: float = 1.0 - pow(1.0 - u, 2.0)
 		f.position = reach.lerp(home, g) + Vector3(0.0, sin(minf(u / 0.8, 1.0) * PI) * 0.34, 0.0)
-		var land: float = 0.10 * sin(clampf((u - 0.78) / 0.22, 0.0, 1.0) * PI)
-		grow(f, Vector3(1.0 + land * 0.5, 1.0 - land, 1.0 + land * 0.5))
-		if u >= 1.0:
-			grow(f, Vector3.ONE)
+		press(f, -0.5 * sin(smoothstep(0.0, 0.8, u) * PI))
 	, DASH_TIME + HIT_HOLD + 0.03)
+	var down: float = DASH_TIME + HIT_HOLD + 0.03 + DASH_BACK * 0.8
+	land(figure, 1.0, down)
+	_kick_dust(home, Vector3.ZERO, 7, down)
 	var camera: FightCamera = get_viewport().get_camera_3d() as FightCamera if is_inside_tree() else null
 	if camera != null and camera.shot_name == "wide":
 		camera.lean(to + Vector3(0.0, 0.6, 0.0), 10.0, 1.0, DASH_TIME)
@@ -963,11 +1044,15 @@ func _fire_way(from: Vector3, to: Vector3, gather: float, time: float) -> void:
 	var fly: float = time - gather
 	var life: float = fly * 1.15
 	var speed: float = way.length() / fly
-	_puff("fire", from, {"name": "Stream", "cell": "flame", "amount": 54, "life": life, "size": 0.66, "long": 1.35, "along": true, "dir": way.normalized(),
+	# A warm glowing body under the licks: they are drawn on light, not on the meadow.
+	_puff("fire", from, {"name": "Heat", "cell": "disc", "amount": 9, "life": life, "size": 1.15, "dir": way.normalized(), "spread": 4.0,
+		"speed": [speed * 0.75, speed * 1.0], "sizes": "grow", "look": {"additive": 0.6, "gain": 0.5, "cool": 0.35, "melt": 1.0, "break_from": 0.3, "fade": 0.34, "pulse": 1.0,
+		"core": Color("ffd070"), "mid": Color("ff8a1e"), "edge": Color("f0501a")}}, gather * 0.7, fly * 0.95)
+	_puff("fire", from, {"name": "Stream", "cell": "flame", "amount": 46, "life": life, "size": 0.66, "long": 1.35, "along": true, "dir": way.normalized(),
 		"spread": 7.0, "speed": [speed * 0.75, speed * 1.02], "reach": 0.08, "sizes": "grow",
-		"look": {"additive": 0.25, "gain": 0.9, "cool": 0.75, "break_from": 0.35}}, gather * 0.7, fly * 0.95)
-	_puff("fire", from + way * 0.4, {"cell": "glint", "amount": 20, "life": 0.9, "size": 0.13, "reach": 0.7, "dir": way.normalized() + Vector3.UP, "spread": 50.0,
-		"speed": [0.8, 2.4], "gravity": 0.8, "burst": 0.4, "look": {"additive": 0.8, "gain": 1.5}}, gather + fly * 0.3)
+		"look": {"additive": 0.25, "gain": 1.3, "cool": 0.55, "break_from": 0.35, "pulse": 1.0}}, gather * 0.7, fly * 0.95)
+	_puff("fire", from + way * 0.4, {"cell": "mote", "amount": 20, "life": 0.9, "size": 0.17, "reach": 0.7, "dir": way.normalized() + Vector3.UP, "spread": 50.0,
+		"speed": [0.8, 2.4], "gravity": 0.8, "burst": 0.4, "look": EMBER}, gather + fly * 0.3)
 	_orb(from, to, gather, time, "fire", 0.20)
 	_mark(from.lerp(to, 0.5), "fire", way.length() * 0.62, time + 0.35, func(m: ShaderMaterial, u: float) -> void:
 		m.set_shader_parameter(&"fade", 0.40 * sin(u * PI))
@@ -994,10 +1079,11 @@ func _water_way(from: Vector3, to: Vector3, gather: float, time: float) -> void:
 			var a: float = v * TAU * 1.25 + PI * k
 			strands[k].append(p + (across * cos(a) + up * sin(a)) * lerpf(0.14, 0.34, v))
 		thin.append(0.045 + 0.03 * v)
-	var ropes: Array[MeshInstance3D] = [_tube("Beam", points, radii, "water", {"net": 0.45, "body": 0.94, "soft": 0.25, "additive": 0.12, "gain": 0.45,
-		"tile": Vector2(2.0, 3.0), "flow": Vector2(0.3, 5.0), "wobble": 0.018, "rim": 0.7})]
+	var ropes: Array[MeshInstance3D] = [_tube("Beam", points, radii, "water", {"net": 0.45, "body": 0.94, "soft": 0.25, "additive": 0.12, "gain": 0.9,
+		"tile": Vector2(2.0, 3.0), "flow": Vector2(0.3, 5.0), "wobble": 0.018, "rim": 0.55, "runs": 0.8, "pulse": 1.0, "mid": Color("3fb0ff"), "edge": Color("1450d0")}),
+		_tube_glow(points, radii, "water", 2.3, 0.6)]
 	for k: int in 2:
-		ropes.append(_tube("Strand", strands[k], thin, "water", {"body": 1.0, "soft": 0.2, "additive": 0.2, "gain": 0.6, "tile": Vector2(1.0, 4.0), "flow": Vector2(0.0, 5.0)}))
+		ropes.append(_tube("Strand", strands[k], thin, "water", {"body": 1.0, "soft": 0.2, "additive": 0.2, "gain": 0.9, "tile": Vector2(1.0, 4.0), "flow": Vector2(0.0, 5.0), "runs": 0.8}))
 	_job(time + 0.32, func(u: float) -> void:
 		var t: float = u * (time + 0.32) - gather
 		for rope: MeshInstance3D in ropes:
@@ -1034,7 +1120,7 @@ func _vine_way(from: Vector3, to: Vector3, gather: float, time: float) -> void:
 			p += across * (sin(t * PI) * (v - 1) * 0.55 + sin(t * 9.0 + v * 2.0) * 0.17 * (0.3 + t) * (1.0 - t * t))
 			points.append(p)
 			radii.append(lerpf(0.090, 0.006, pow(t, 1.35)) * (1.0 + 0.10 * sin(t * 40.0)))
-		var m: ShaderMaterial = FxKit.material("fx_vine", "nature", {"bark": 0.30, "head": 0.0, "gain": 0.0, "core": Color("c4e858"), "mid": Color("6db52e"), "edge": Color("1f5c22")})
+		var m: ShaderMaterial = FxKit.material("fx_vine", "nature", {"bark": 0.30, "head": 0.0, "gain": 0.0, "runs": 0.95, "core": Color("c4e858"), "mid": Color("6db52e"), "edge": Color("1f5c22")})
 		var vine: MeshInstance3D = FxKit.piece(FxKit.tube(points, radii), m)
 		vine.name = "Vine"
 		add_child(vine)
@@ -1087,7 +1173,7 @@ func _storm_way(from: Vector3, to: Vector3, gather: float, time: float) -> void:
 ## `thick` m wide at its root and drawn to a point, with `forks` off it. A new shape every few frames,
 ## thinning as it dies: it never blinks.
 func _bolt(from: Vector3, to: Vector3, wait: float, last: float, arrive: float, thick: float, forks: int) -> void:
-	var look: ShaderMaterial = _flows(FxKit.material("fx_bolt", "storm", {"gain": 0.9}))
+	var look: ShaderMaterial = _flows(FxKit.material("fx_bolt", "storm", {"gain": 0.9, "pulse": 1.0}))
 	var bolt: MeshInstance3D = FxKit.piece(null, look)
 	bolt.name = "Bolt"
 	bolt.visible = false
@@ -1300,22 +1386,20 @@ func _star_way(from: Vector3, to: Vector3, gather: float, time: float) -> void:
 		for k: int in count:
 			stars[k].queue_free()
 			ribbons[k].queue_free())
-	_puff("cosmic", from.lerp(to, 0.5), {"cell": "glint", "amount": 22, "life": 0.8, "size": 0.20, "reach": 1.2, "dir": dir, "spread": 40.0, "speed": [0.3, 1.2],
+	_puff("cosmic", from.lerp(to, 0.5), {"cell": "sparks", "amount": 22, "life": 0.8, "size": 0.20, "reach": 1.2, "dir": dir, "spread": 40.0, "speed": [0.3, 1.2],
 		"burst": 0.3, "look": {"additive": 0.8, "gain": 1.4}}, gather)
 
 
 ## A rolling ball of `kind`'s paint flying the path in a low arc, swelling, with sparks behind it.
 func _orb(from: Vector3, to: Vector3, gather: float, time: float, kind: String, radius: float) -> void:
-	var m: ShaderMaterial = _flows(FxKit.material("fx_flow", kind, NIGHT if kind == "cosmic" else {"body": 1.0, "soft": 0.55, "additive": 0.15, "gain": 0.9, "ball": true, "rim": 0.35}))
+	var m: ShaderMaterial = _flows(FxKit.material("fx_flow", kind, NIGHT if kind == "cosmic" else {"body": 1.0, "soft": 0.55, "additive": 0.15, "gain": 0.9, "ball": true, "rim": 0.35, "heart": 0.7, "pulse": 1.0}))
 	var orb: MeshInstance3D = FxKit.piece(_sphere(radius, 20, 12), m)
 	orb.name = "Shot"
-	var halo: MeshInstance3D = FxKit.card(kind, "disc", 1.0, {"additive": 1.0, "gain": 0.0 if kind == "cosmic" else 0.4, "cool": 0.0, "fade": 0.3 if kind == "cosmic" else 0.7})
-	orb.add_child(halo)
-	halo.scale = Vector3.ONE * radius * 5.0
+	var halo: MeshInstance3D = _halo(orb, kind, radius * 6.4, 0.95)
 	orb.visible = false
 	add_child(orb)
 	var way: Vector3 = (to - from).normalized()
-	var trail: CPUParticles3D = FxKit.puffs(kind, {"cell": "glint", "amount": 22, "life": 0.45, "size": 0.20, "reach": radius * 0.7, "speed": [0.2, 1.0], "once": false,
+	var trail: CPUParticles3D = FxKit.puffs(kind, {"cell": "sparks", "amount": 22, "life": 0.45, "size": 0.20, "reach": radius * 0.7, "speed": [0.2, 1.0], "once": false,
 		"look": {"additive": 0.8, "gain": 1.2}})
 	add_child(trail)
 	var wrap: CPUParticles3D = null
@@ -1331,6 +1415,7 @@ func _orb(from: Vector3, to: Vector3, gather: float, time: float, kind: String, 
 		# Stretched along its way; its v (top to bottom) runs from its front to its back.
 		orb.basis = Basis.looking_at(way, Vector3.UP) * Basis(Vector3.RIGHT, -PI / 2.0)
 		orb.scale = Vector3(1.0, 1.18, 1.0) * lerpf(0.55, 1.15, u)
+		halo.scale = Vector3.ONE * radius * 5.8 * _beat()
 		trail.position = orb.position
 		trail.emitting = u < 0.95
 		if wrap != null:
@@ -1412,10 +1497,15 @@ func _night_touches(at: Vector3, way: Vector3, size: float) -> void:
 	orb.name = "Night"
 	orb.position = at
 	add_child(orb)
+	# Behind the one it hit, too: its face stays clear.
+	var halo: MeshInstance3D = _halo(self, "cosmic", 2.2, 0.95)
+	halo.position = _behind(at, 1.1)
 	var length: float = COSMIC_TOUCH + 0.30
 	_job(length, func(u: float) -> void:
 		var t: float = u * length
 		orb.visible = u < 1.0
+		halo.visible = orb.visible
+		halo.scale = Vector3.ONE * 2.5 * _beat() * (1.0 if t < COSMIC_TOUCH else maxf(1.0 - pow((t - COSMIC_TOUCH) / 0.30, 2.2), 0.001))
 		if t < COSMIC_TOUCH:
 			# Pressed flat against what it hit.
 			var press: float = sin(t / COSMIC_TOUCH * PI * 0.5)
@@ -1428,7 +1518,9 @@ func _night_touches(at: Vector3, way: Vector3, size: float) -> void:
 		m.set_shader_parameter(&"mid", Color("4a1fb0"))
 		m.set_shader_parameter(&"edge", Color("1c0a55"))
 		orb.scale = Vector3.ONE * maxf(lerpf(0.95, 0.0, pow(k, 2.2)), 0.001)
-	, 0.0, func() -> void: orb.queue_free())
+	, 0.0, func() -> void:
+		orb.queue_free()
+		halo.queue_free())
 	_card(at + (_behind(at, -0.45) - at), "cosmic", "glint", 0.5 * size, 1.1 * size, 0.22, {"melt": 1.0, "fade": 0.9, "additive": 0.6, "gain": 0.8, "cool": 0.0, "break_from": 0.6}, 0.2, COSMIC_TOUCH)
 
 
@@ -1461,7 +1553,7 @@ func _leaf_fan(at: Vector3, size: float) -> void:
 			leaves[k].position = leaves[k].basis.y.normalized() * lerpf(0.10, 0.85 if k % 2 == 0 else 0.62, go) * size
 			leaves[k].scale = Vector3.ONE * maxf(wide * minf(u * 7.0, 1.0) * (1.0 - smoothstep(0.55, 1.0, u)), 0.001)
 	, 0.0, func() -> void: fan.queue_free())
-	_card(at, "nature", "disc", 0.8 * size, 2.2 * size, 0.26, {"additive": 0.9, "gain": 1.2, "cool": 0.4, "break_from": 0.0, "melt": 1.0})
+	_card(at, "nature", "disc", 0.8 * size, 2.4 * size, 0.30, {"additive": 0.7, "gain": 0.5, "cool": 0.4, "break_from": 0.0, "melt": 1.0, "core": Color("e6ff9a"), "mid": Color("9be83c"), "edge": Color("4fb52a")})
 
 
 func _stones(feet: Vector3, amount: int, size: float) -> void:
@@ -1484,11 +1576,11 @@ func _fire_lands(at: Vector3, feet: Vector3, size: float) -> void:
 		"look": {"additive": 0.2, "gain": 0.9, "cool": 0.7, "break_from": 0.3}})
 	_puff("smoke", at + Vector3(0.0, 0.35, -0.7), {"cell": "puff", "amount": 6, "life": 1.2, "size": 0.95 * size, "reach": 0.45, "dir": Vector3.UP, "spread": 25.0, "speed": [0.5, 1.2], "damp": 0.6,
 		"sizes": "grow", "spin": 25.0, "look": {"melt": 1.0, "fade": 0.62, "shade": 0.8, "additive": 0.0, "gain": 0.0, "break_from": 0.08}}, 0.12)
-	_puff("fire", at, {"cell": "glint", "amount": int(26 * size), "life": 1.2, "size": 0.14, "reach": 0.5, "dir": Vector3.UP, "spread": 60.0, "speed": [0.8, 3.0], "damp": 1.0, "gravity": 0.9,
-		"burst": 0.8, "look": {"additive": 0.85, "gain": 1.6}})
+	_puff("fire", at, {"cell": "mote", "amount": int(26 * size), "life": 1.2, "size": 0.17, "reach": 0.5, "dir": Vector3.UP, "spread": 60.0, "speed": [0.8, 3.0], "damp": 1.0, "gravity": 0.9,
+		"burst": 0.8, "look": EMBER})
 	_mark(feet, "fire", 1.25 * size, 1.5, func(m: ShaderMaterial, u: float) -> void:
 		m.set_shader_parameter(&"fade", minf(u * 12.0, 1.0) * pow(1.0 - u, 1.4))
-	, {"ring": 0.0, "patch": 1.0, "radius": 0.95, "additive": 0.6, "gain": 0.4})
+	, {"ring": 0.0, "patch": 1.0, "radius": 0.95, "additive": 0.6, "gain": 0.4, "pulse": 1.0})
 
 
 ## Water breaks on it: a crown of it leaps up off the ground, beads rain down, ripples run out.
@@ -1534,7 +1626,7 @@ func _vine_lands(at: Vector3, feet: Vector3, size: float) -> void:
 	_mark(feet, "nature", 1.6 * size, 1.0, func(m: ShaderMaterial, u: float) -> void:
 		m.set_shader_parameter(&"radius", lerpf(0.4, 0.95, 1.0 - pow(1.0 - u, 3.0)))
 		m.set_shader_parameter(&"fade", minf(u * 12.0, 1.0) * (1.0 - smoothstep(0.4, 1.0, u)))
-	, {"petals": 7.0, "patch": 1.0, "ring": 0.0, "additive": 0.5, "gain": 0.6})
+	, {"petals": 7.0, "patch": 1.0, "ring": 0.0, "additive": 0.5, "gain": 0.6, "pulse": 1.0})
 
 
 ## Lightning grounds itself: arcs crawl over it, sparks skitter, the ground glows where it struck.
@@ -1542,11 +1634,11 @@ func _storm_lands(at: Vector3, feet: Vector3, size: float) -> void:
 	_crackle(at, 0.56 * size, 0.42, 4)
 	_puff("storm", feet + Vector3(0.0, 0.15, 0.0), {"cell": "streak", "amount": int(22 * size), "life": 0.55, "size": 0.09, "long": 4.0, "along": true, "dir": Vector3.UP, "spread": 75.0,
 		"speed": [2.4, 5.0], "gravity": -9.0, "ring": 0.3, "sizes": "shrink", "look": {"additive": 0.6, "gain": 2.0}})
-	_puff("storm", at, {"cell": "glint", "amount": 14, "life": 0.7, "size": 0.32, "reach": 0.6, "speed": [0.2, 1.0], "burst": 0.4, "look": {"additive": 0.8, "gain": 1.6}})
+	_puff("storm", at, {"cell": "sparks", "amount": 14, "life": 0.7, "size": 0.32, "reach": 0.6, "speed": [0.2, 1.0], "burst": 0.4, "look": {"additive": 0.8, "gain": 1.6}})
 	_kick_dust(feet, Vector3.ZERO, 8, 0.04)
 	_mark(feet, "storm", 1.5 * size, 0.9, func(m: ShaderMaterial, u: float) -> void:
 		m.set_shader_parameter(&"fade", minf(u * 14.0, 1.0) * pow(1.0 - u, 1.5))
-	, {"ring": 0.0, "patch": 1.0, "radius": 0.95, "additive": 0.6, "gain": 0.6})
+	, {"ring": 0.0, "patch": 1.0, "radius": 0.95, "additive": 0.6, "gain": 0.6, "pulse": 1.0})
 
 
 ## Stars burst out of it and hang, twinkling, over a mark of light like a flower.
@@ -1555,7 +1647,7 @@ func _star_lands(at: Vector3, feet: Vector3, size: float) -> void:
 	var back: Vector3 = _behind(at, 1.1)
 	var off: Vector3 = (back - at).normalized() if back != at else Vector3.UP
 	_puff("gold", back, {"shape": "star", "amount": int(11 * size), "life": 1.1, "size": 0.29, "dir": off + Vector3.UP * 0.7, "spread": 88.0, "speed": [3.0, 5.2], "damp": 3.4, "gravity": -0.8, "spin": 300.0, "sizes": "hold", "look": {"gain": 0.6}})
-	_puff("cosmic", back, {"cell": "glint", "amount": int(18 * size), "life": 1.1, "size": 0.30, "reach": 0.5, "speed": [1.4, 3.8], "damp": 2.6, "burst": 0.8, "look": {"additive": 0.8, "gain": 1.0}})
+	_puff("cosmic", back, {"cell": "sparks", "amount": int(18 * size), "life": 1.1, "size": 0.30, "reach": 0.5, "speed": [1.4, 3.8], "damp": 2.6, "burst": 0.8, "look": {"additive": 0.8, "gain": 1.0}})
 	# A round, soft violet glow of night behind it, wider than it is: the pale stars and ring read against it.
 	_card(back, "cosmic", "disc", 2.4 * size, 4.4 * size, 0.55, {"additive": 0.0, "gain": 0.0, "cool": 0.0, "break_from": 0.0, "melt": 1.0, "fade": 0.62, "ground_soft": 1.0,
 		"core": Color("8d63ee"), "mid": Color("8d63ee"), "edge": Color("7a52e0")})
@@ -1563,13 +1655,15 @@ func _star_lands(at: Vector3, feet: Vector3, size: float) -> void:
 	_mark(feet, "cosmic", 1.8 * size, 1.2, func(m: ShaderMaterial, u: float) -> void:
 		m.set_shader_parameter(&"radius", lerpf(0.35, 0.95, 1.0 - pow(1.0 - u, 3.0)))
 		m.set_shader_parameter(&"fade", minf(u * 10.0, 1.0) * (1.0 - smoothstep(0.45, 1.0, u)))
-	, {"petals": 0.0, "patch": 0.7, "ring": 1.0, "ripples": 1.0, "width": 0.12, "additive": 0.6, "gain": 0.8})
+	, {"petals": 0.0, "patch": 0.7, "ring": 1.0, "ripples": 1.0, "width": 0.12, "additive": 0.6, "gain": 0.8, "pulse": 1.0})
 
 
 ## A plain strike: one bold painted sweep, a few stars knocked loose, dust and chips of earth.
 func _strike_lands(at: Vector3, feet: Vector3, way: Vector3, size: float) -> void:
 	# Beside the body, on the side it was hit from, never across its face.
-	_cut(at - way * 0.62, "", 2.5 * size, -0.35 if way.x >= 0.0 else PI + 0.35, 0.0)
+	_cut(at - way * 0.62, "", 2.5 * size, -0.35 if way.x >= 0.0 else PI + 0.35, 0.0, {"mid": Color("ffcf4a"), "edge": Color("ff9a2c")})
+	_puff("gold", at - way * 0.3, {"cell": "mote", "amount": 14, "life": 0.7, "size": 0.24, "dir": way + Vector3.UP * 0.5, "spread": 70.0, "speed": [1.4, 3.6], "damp": 2.5, "gravity": -1.5,
+		"look": {"additive": 0.6, "gain": 1.3}})
 	_puff("gold", _behind(at, 0.8), {"shape": "star", "amount": 8, "life": 0.9, "size": 0.30, "dir": way + Vector3.UP, "spread": 55.0, "speed": [1.8, 3.6], "gravity": -5.0, "sizes": "hold"})
 	_puff("dust", at + Vector3(0.0, -0.3, -0.3), {"cell": "puff", "amount": 5, "life": 0.6, "size": 0.7 * size, "speed": [1.0, 2.6], "damp": 3.0, "sizes": "grow", "spin": 70.0,
 		"look": {"melt": 1.0, "fade": 0.6, "shade": 0.7, "additive": 0.0, "gain": 0.0, "cool": 0.1, "break_from": 0.05}})
@@ -1577,8 +1671,10 @@ func _strike_lands(at: Vector3, feet: Vector3, way: Vector3, size: float) -> voi
 
 
 ## A crescent swept through `at`, turned by `turn`.
-func _cut(at: Vector3, kind: String, size: float, turn: float, wait: float) -> void:
-	_card(at, kind, "slash", size * 0.8, size * 1.1, 0.30, {"additive": 0.15, "gain": 1.6, "cool": 0.2, "break_from": 0.25}, turn, wait)
+func _cut(at: Vector3, kind: String, size: float, turn: float, wait: float, more: Dictionary = {}) -> void:
+	var look: Dictionary = {"additive": 0.15, "gain": 1.6, "cool": 0.2, "break_from": 0.25}
+	look.merge(more, true)
+	_card(at, kind, "slash", size * 0.8, size * 1.1, 0.30, look, turn, wait)
 
 
 ## A flat ring that races out over the ground from `at` to `reach` m.
@@ -1612,19 +1708,26 @@ func spray(at: Vector3, colour: Color, amount: int = 40, speed: float = 5.0) -> 
 			_puff("gold", at, {"shape": "star", "amount": some, "life": 1.0, "size": 0.22, "speed": [speed * 0.3, speed * 0.7], "damp": 2.5, "gravity": -1.0, "sizes": "hold"})
 		"storm":
 			_crackle(at, 0.6, 0.45, 5)
-	var sparks: CPUParticles3D = _puff(kind, at, {"cell": "glint", "amount": some * 2, "life": 0.8, "size": 0.24, "speed": [speed * 0.3, speed * 0.8], "damp": 2.0, "gravity": -2.0,
+	var sparks: CPUParticles3D = _puff(kind, at, {"cell": "sparks", "amount": some * 2, "life": 0.8, "size": 0.24, "speed": [speed * 0.3, speed * 0.8], "damp": 2.0, "gravity": -2.0,
 		"look": {"additive": 0.75, "gain": 1.4}})
 	sparks.name = "Spray"
 
 
 ## A power move's charge: its own paint streams in to `at` for `time` s while a mark of light turns on
-## the ground, the titan's outline takes on the colour, and its light grows on the grass.
-func charge(at: Vector3, colour: Color, time: float) -> void:
+## the ground, the titan's outline takes on the colour, and its light grows on the grass. `who` it is, if told, adds
+## its own: a dark titan's purple dust, the colours of both titans a fused one is made of (they ride along with its move).
+func charge(at: Vector3, colour: Color, time: float, who: GameTitans.Titan = null) -> void:
 	var kind: String = FxKit.kind_of(colour)
 	var feet := Vector3(at.x, PAD_GROUND, at.z)
+	_riders = _riders_of(who, kind)
+	var body: TitanFigure = _figure_near(at)
+	var wide: float = maxf(1.0, body.height * 0.75) if body != null else 1.0  # clear of a big one's sides
+	for rider: String in _riders:
+		_puff(rider, feet, {"name": "Rider", "cell": "mote", "amount": 26, "life": 1.0, "size": 0.32, "ring": wide, "dir": Vector3.UP, "spread": 12.0, "speed": [0.8, 2.6],
+			"look": _rider_look(rider)}, 0.0, time * 0.9)
 	_puff(kind, at, {"name": "Charge", "cell": "streak", "amount": 34, "life": 0.45, "size": 0.09, "long": 5.0, "along": true, "speed": [0.0, 0.0], "reach": 1.7, "sizes": "shrink",
 		"look": {"additive": 0.6, "gain": 1.3}}, 0.0, time * 0.85).radial_accel_min = -26.0
-	_puff(kind, feet, {"cell": "glint", "amount": 24, "life": 0.8, "size": 0.24, "ring": 0.95, "dir": Vector3.UP, "spread": 10.0, "speed": [0.8, 2.4], "look": {"additive": 0.8, "gain": 1.4}}, 0.0, time * 0.9)
+	_puff(kind, feet, {"cell": "sparks", "amount": 24, "life": 0.8, "size": 0.24, "ring": 0.95, "dir": Vector3.UP, "spread": 10.0, "speed": [0.8, 2.4], "look": {"additive": 0.8, "gain": 1.4}}, 0.0, time * 0.9)
 	match kind:
 		"fire":
 			_puff(kind, feet, {"cell": "flame", "amount": 14, "life": 0.5, "size": 0.42, "long": 1.4, "upright": true, "ring": 0.95, "dir": Vector3.UP, "spread": 8.0, "speed": [0.4, 1.2],
@@ -1640,16 +1743,35 @@ func charge(at: Vector3, colour: Color, time: float) -> void:
 	_mark(feet, kind, 1.5, time + 0.25, func(m: ShaderMaterial, u: float) -> void:
 		m.set_shader_parameter(&"radius", lerpf(0.98, 0.72, u))
 		m.set_shader_parameter(&"fade", smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.85, 1.0, u)))
-	, {"petals": 6.0, "patch": 1.0, "ring": 0.8, "width": 0.12, "additive": 0.55, "gain": 1.0})
-	var figure: TitanFigure = _figure_near(at)
-	if figure != null:
-		_shine(figure, FxKit.paint(kind)[1], time + 0.2, func(m: ShaderMaterial, u: float) -> void:
+	, {"petals": 6.0, "patch": 1.0, "ring": 0.8, "width": 0.12, "additive": 0.55, "gain": 1.0, "pulse": 1.0})
+	if body != null:
+		_shine(body, FxKit.paint(kind)[1], time + 0.2, func(m: ShaderMaterial, u: float) -> void:
 			m.set_shader_parameter(&"rim", 0.62 * (0.75 + 0.25 * sin(u * time * 16.0)) * smoothstep(0.0, 0.5, u) * (1.0 - smoothstep(0.85, 1.0, u))))
 	var light: WeakRef = weakref(_light(at + Vector3(0.0, 0.2, 0.8), kind, 0.0, 4.0, time + 0.1))
 	_job(time, func(u: float) -> void:
 		var lit: OmniLight3D = light.get_ref() as OmniLight3D
 		if lit != null:
 			lit.light_energy = 1.7 * u * u * (0.9 + 0.1 * sin(u * 50.0)))
+
+
+## A rider's motes keep their own colour to the heart: beside the move's own light, white ones would say nothing.
+static func _rider_look(rider: String) -> Dictionary:
+	var paint: Array = FxKit.paint(rider)
+	return {"additive": 0.4, "gain": 0.5, "cool": 0.3, "core": (paint[1] as Color).lerp(paint[0], 0.35)}
+
+
+## The paints besides `kind` that `who` puts into its moves.
+func _riders_of(who: GameTitans.Titan, kind: String) -> Array[String]:
+	var out: Array[String] = []
+	if who == null:
+		return out
+	if who.dark:
+		out.append("nightglow")
+	for id: String in who.fused_from:
+		var half: GameTitans.Titan = GameTitans.of(self).get_titan(id)
+		if half != null and half.type != kind and not half.type.is_empty() and not half.type in out:
+			out.append(half.type)
+	return out
 
 
 ## The light a titan comes out of its ball in: a column of it with ribbons winding up, a ring over
@@ -1683,7 +1805,7 @@ func arrival(at: Vector3, colour: Color) -> void:
 	shock_ring(at + Vector3(0.0, PAD_GROUND, 0.0), colour, 2.6, 0.5)
 	_card(at + Vector3(0.0, 0.8, 0.0), "light", "disc", 1.0, 3.4, 0.4, {"additive": 1.0, "gain": 0.6, "cool": 0.2, "break_from": 0.0})
 	_light(at + Vector3(0.0, 1.2, 0.6), kind, 7.0, 5.5, 0.8)
-	_puff(kind, at + Vector3(0.0, 0.5, 0.0), {"cell": "glint", "amount": 34, "life": 1.0, "size": 0.28, "reach": 0.4, "dir": Vector3.UP, "spread": 70.0, "speed": [1.2, 3.8], "damp": 1.6,
+	_puff(kind, at + Vector3(0.0, 0.5, 0.0), {"cell": "sparks", "amount": 34, "life": 1.0, "size": 0.28, "reach": 0.4, "dir": Vector3.UP, "spread": 70.0, "speed": [1.2, 3.8], "damp": 1.6,
 		"look": {"additive": 0.8, "gain": 1.4}})
 	_kick_dust(at, Vector3.ZERO, 10)
 
@@ -1697,6 +1819,7 @@ func _follow_ball() -> void:
 	if throw == null:
 		return
 	var now: String = throw.stage
+	_light_ball(throw, now)
 	if now == "flying" and is_instance_valid(_ball_trail):
 		_ball_trail.position = throw.ball.position
 	if now == "dropping" and not _ball_landed and throw.ball.position.y < throw.land_at.y + throw._half * 1.05:
@@ -1706,6 +1829,7 @@ func _follow_ball() -> void:
 	if now == _ball_stage:
 		return
 	_ball_stage = now
+	_ball_since = _clock
 	var plain_flash: VisualInstance3D = throw.get_node_or_null("Flash") as VisualInstance3D
 	if plain_flash != null:
 		plain_flash.layers = 0
@@ -1715,7 +1839,7 @@ func _follow_ball() -> void:
 			_ball_landed = false
 			# A perfect catch game sends it off in gold. Not while the kid still winds up with it in its hand.
 			var held: float = BallThrow.FLY * BallThrow.WIND_UP if throw.in_hand else 0.0
-			_ball_trail = _puff("gold" if throw.golden else "water", throw.ball.position, {"cell": "glint", "amount": 52 if throw.golden else 34, "life": 0.55, "size": 0.24, "reach": 0.16, "speed": [0.1, 0.6], "gravity": -0.6,
+			_ball_trail = _puff("gold" if throw.golden else "water", throw.ball.position, {"cell": "sparks", "amount": 52 if throw.golden else 34, "life": 0.55, "size": 0.24, "reach": 0.16, "speed": [0.1, 0.6], "gravity": -0.6,
 				"look": {"additive": 0.75, "gain": 1.3}}, held, BallThrow.FLY - held)
 			# The camera closes in once the ball is on its way: the kid's hand is near the picture's edge.
 			_job(held, func(_u: float) -> void: pass, 0.0, func() -> void:
@@ -1745,6 +1869,41 @@ func _follow_ball() -> void:
 					_ball_opens(throw.land_at, throw._half))  # the open ball tumbles aside by itself (BallThrow)
 
 
+## The light round the ball, behind it: it swells softly as it flies and falls, beats brighter and more golden with each
+## rock (as its clasp does), and stands gold round a caught one.
+func _light_ball(throw: BallThrow, now: String) -> void:
+	var on: bool = now != "" and now != "waiting" and throw.ball.visible
+	if not is_instance_valid(_ball_halo):
+		if not on:
+			return
+		_ball_halo = _halo(self, "guard", 1.0, 0.0)
+		_ball_halo.name = "BallHalo"
+	_ball_halo.visible = on
+	if not on:
+		return
+	var t: float = _clock - _ball_since if now == _ball_stage else 0.0
+	var power: float = 0.5
+	var gold: float = 1.0 if throw.golden or now == "caught" else 0.0
+	match now:
+		"rocking":
+			var k: int = clampi(int(t / BallThrow.ROCK_EVERY), 0, BallThrow.ROCKS - 1)
+			power = 0.34 + (0.28 + 0.08 * k) * exp(-4.0 * (t - k * BallThrow.ROCK_EVERY))
+			gold = maxf(gold, 0.35 * k)
+		"caught":
+			power = 0.75 - 0.25 * minf(t / BallThrow.OUTCOME_TIME, 1.0)
+		"breaking out":
+			power = 0.35 + 0.35 * minf(t / (BallThrow.OUTCOME_TIME * BallThrow.STRAIN), 1.0)
+	var blue: Array = FxKit.paint("water")
+	var yellow: Array = FxKit.paint("gold")
+	var mid: Color = (blue[1] as Color).lerp(yellow[1], gold)
+	_tune(_ball_halo, &"mid", mid)
+	_tune(_ball_halo, &"edge", mid.lerp((blue[2] as Color).lerp(yellow[2], gold), 0.6))
+	_tune(_ball_halo, &"core", mid.lerp((blue[0] as Color).lerp(yellow[0], gold), 0.35))
+	_tune(_ball_halo, &"fade", minf(power, 1.0))
+	_ball_halo.position = _behind(throw.ball.position, 0.3)
+	_ball_halo.scale = Vector3.ONE * BallThrow.SIZE * throw.ball.scale.y * (1.6 + 0.8 * power) * _beat()
+
+
 ## Turns the camera to `at` and closer (`how`: THROW_LEAN, TAKE_IN_LEAN) over `quick` s. It holds until the ball's next
 ## stage leans on from there.
 func _look_at_throw(at: Vector3, how: Array[float], quick: float) -> void:
@@ -1764,7 +1923,7 @@ func _ball_takes_in(throw: BallThrow, titan: TitanFigure) -> void:
 	if titan != null:
 		# Glints fly off it to the ball for as long as it is drawn in.
 		var way: Vector3 = over - chest(titan)
-		_puff("guard", chest(titan), {"cell": "glint", "amount": 40, "life": 0.34, "size": 0.24, "reach": titan.height * 0.32, "dir": way.normalized(), "spread": 10.0,
+		_puff("guard", chest(titan), {"cell": "sparks", "amount": 40, "life": 0.34, "size": 0.24, "reach": titan.height * 0.32, "dir": way.normalized(), "spread": 10.0,
 			"speed": [way.length() * 2.2, way.length() * 3.2], "look": {"additive": 0.8, "gain": 1.4}}, BallThrow.TAKE_IN * BallThrow.OPENS, BallThrow.TAKE_IN * (BallThrow.SHUTS - BallThrow.OPENS))
 	for k: int in 2:
 		_spiral(throw.land_at, 1.5, "guard", 0.5, PI * k, 0.5)
@@ -1780,13 +1939,13 @@ func _ball_caught(throw: BallThrow) -> void:
 	_card(at, "gold", "flash", 0.5, 2.6, 0.32, {"additive": 0.5, "gain": 2.0}, 0.2)
 	_card(at, "gold", "disc", 1.0, 3.2, 0.5, {"additive": 1.0, "gain": 0.8, "cool": 0.2, "break_from": 0.0, "fade": 0.8})
 	_puff("gold", at, {"shape": "star", "amount": 14, "life": 1.3, "size": 0.26, "dir": Vector3.UP, "spread": 48.0, "speed": [2.4, 4.4], "damp": 0.8, "gravity": -4.6, "sizes": "hold", "look": {"gain": 0.6}})
-	_puff("gold", at, {"cell": "glint", "amount": 34, "life": 1.3, "size": 0.30, "reach": 0.3, "dir": Vector3.UP, "spread": 70.0, "speed": [0.8, 3.0], "damp": 1.6, "burst": 0.8, "look": {"additive": 0.8, "gain": 1.5}})
+	_puff("gold", at, {"cell": "sparks", "amount": 34, "life": 1.3, "size": 0.30, "reach": 0.3, "dir": Vector3.UP, "spread": 70.0, "speed": [0.8, 3.0], "damp": 1.6, "burst": 0.8, "look": {"additive": 0.8, "gain": 1.5}})
 	_light(at + Vector3(0.0, 0.6, 0.3), "gold", 6.0, 5.0, 0.9)
 	_ring(throw.land_at, "gold", 2.2, 0.5)
 	_mark(throw.land_at, "gold", 1.4, 1.5, func(m: ShaderMaterial, u: float) -> void:
 		m.set_shader_parameter(&"radius", lerpf(0.4, 0.95, 1.0 - pow(1.0 - minf(u * 2.5, 1.0), 3.0)))
 		m.set_shader_parameter(&"fade", minf(u * 10.0, 1.0) * (1.0 - smoothstep(0.55, 1.0, u)))
-	, {"petals": 0.0, "patch": 1.0, "ring": 1.0, "ripples": 1.0, "width": 0.16, "additive": 0.6, "gain": 1.0})
+	, {"petals": 0.0, "patch": 1.0, "ring": 1.0, "ripples": 1.0, "width": 0.16, "additive": 0.6, "gain": 1.0, "pulse": 1.0})
 
 
 func _ball_opens(land_at: Vector3, half: float) -> void:
@@ -1805,7 +1964,7 @@ func _ball_opens(land_at: Vector3, half: float) -> void:
 		"look": {"gain": 0.6}}, 0.13)
 	_card(at + Vector3(0.0, 0.3, 0.3), "guard", "disc", 0.9, 2.0, 0.28, {"additive": 0.8, "gain": 0.6, "cool": 0.3, "break_from": 0.0, "melt": 1.0, "fade": 0.7}, 0.0, 0.10)
 	_puff("guard", at, {"shape": "shard", "amount": 10, "life": 0.7, "size": 0.20, "dir": Vector3.UP, "spread": 70.0, "speed": [2.2, 4.4], "gravity": -7.0, "sizes": "hold"})
-	_puff("guard", at, {"cell": "glint", "amount": 22, "life": 0.8, "size": 0.28, "speed": [0.8, 3.2], "damp": 2.0, "look": {"additive": 0.8, "gain": 1.4}})
+	_puff("guard", at, {"cell": "sparks", "amount": 22, "life": 0.8, "size": 0.28, "speed": [0.8, 3.2], "damp": 2.0, "look": {"additive": 0.8, "gain": 1.4}})
 	if titan != null:
 		_from_light(titan, Color(0.62, 0.86, 1.0), 0.0, 0.6)
 		# Out it springs: drawn up tall, down with a squash and a ring of dust.
@@ -1816,28 +1975,44 @@ func _ball_opens(land_at: Vector3, half: float) -> void:
 	_ring(land_at, "dust", 1.4, 0.4, 0.28)
 
 
-## A titan pops in at its own size with a little overshoot (an entrance: no flash of its own).
+## A titan springs out at its own size with a little overshoot, and lands on its feet (an entrance: no flash of its own).
 func pop_in(figure: TitanFigure, time: float = 0.3, wait: float = 0.0) -> void:
 	grow(figure, Vector3.ONE * 0.001)
 	figure.visible = wait <= 0.0
 	_act_on(figure, time, func(f: TitanFigure, u: float) -> void:
 		f.visible = true
 		var k: float = FightScreenFx._back_out(u)
+		# Up in the air as it grows, tall and thin, and down again as it is whole.
+		var air: float = sin(clampf((u - 0.2) / 0.8, 0.0, 1.0) * PI)
+		f.sprung = air * TitanBounce.SPRING * lerpf(0.35, 1.0, minf(f.bounce, 1.0)) * f.height / 1.75
+		f.press = -0.8 * air
 		grow(f, Vector3.ONE * (1.0 if u >= 1.0 else maxf(k, 0.001)))
 	, wait)
+	land(figure, 1.0, wait + time)
 	# (A dark titan comes out of the night, not out of a warm light.)
 	_from_light(figure, NightDust.LIGHT if figure.has_node(^"Dust") else Color(1.0, 0.94, 0.72), wait, time + 0.35)
 
 
 ## A titan falls from `high` m above its spot onto it (a villain's drop-in).
 func drop_in(figure: TitanFigure, high: float, time: float = 0.45, wait: float = 0.0) -> void:
-	var land: Vector3 = figure.position
+	var spot: Vector3 = figure.position
 	figure.visible = wait <= 0.0
-	figure.position = land + Vector3(0.0, high, 0.0)
+	figure.position = spot + Vector3(0.0, high, 0.0)
 	_act_on(figure, time, func(f: TitanFigure, u: float) -> void:
 		f.visible = true
-		f.position = land + Vector3(0.0, high * (1.0 - u * u), 0.0)
+		f.position = spot + Vector3(0.0, high * (1.0 - u * u), 0.0)
 	, wait)
+	# Its legs are drawn up as it falls and reach for the ground before it is there; its body is drawn out until it lands.
+	var held: WeakRef = weakref(figure)
+	var whole: float = time + TitanBounce.LAND_TIME * TitanBounce.DOWN_AT
+	_job(whole, func(u: float) -> void:
+		var f: TitanFigure = held.get_ref() as TitanFigure
+		if f != null:
+			var t: float = u * whole
+			press(f, -0.6 * smoothstep(0.0, time * 0.4, t) * (1.0 - smoothstep(time * 0.55, time * 0.95, t)))
+			grow(f, TitanBounce.size(-0.10 * f.bounce * smoothstep(time * 0.3, time * 0.8, t) * (1.0 - smoothstep(time, whole, t))))
+	, wait)
+	land(figure, 1.1, wait + time)
 
 
 ## Something shaking where it hides (the grass round a wild titan): leaves and dust, `count` times.

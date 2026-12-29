@@ -20,7 +20,8 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ASSETS = os.path.join(REPO, "assets", "titans")
 PICTURES = ("colour", "normal", "glow", "splash", "surface")
 # A fused titan (scripts/titans/blender/fuse_kit.py) also has the ones of the part that came from its other parent.
-FUSED = ("splashcolour", "splashsurface", "hindcolour", "hindnormal", "hindglow")
+FUSED = ("splashcolour", "splashsurface", "hindcolour", "hindnormal", "hindglow",
+         "armscolour", "armsnormal", "armsglow")
 EXACT = '_subresources={\n"nodes": {\n"PATH:AnimationPlayer": {\n"optimizer/enabled": false\n}\n}\n}'
 
 

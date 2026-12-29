@@ -14,6 +14,8 @@ func run() -> void:
 	fights()
 	a_trade_and_a_mix()
 	the_island()
+	the_star_gates()
+	more_kinds()
 	two_copies()
 	bad_fields()
 	await the_packs()
@@ -64,6 +66,12 @@ func fights() -> void:
 	book = again()
 	check(book.counts["wins"] == 10 and book.stickers.has("wins10") and not book.stickers.has("wins50"), "the gym is one win")
 	check(book.stickers.has("grow") and book.stickers.has("first"), "the evolution and the badge")
+	var coins: int = p.coins
+	b = Battle.start(p, [Fighter.make(titans, "vinelet", 1)], true)
+	b.foe().take(b.foe().max_hp() - 1)
+	b.play(0)
+	check(b.had_badge and p.coins == coins + BattleRules.REMATCH_COINS, "the rematch pays its smaller prize")
+	check(p.persist() == OK and again().counts["wins"] == 11, "one more win for the rematch")
 	p.album.counts["wins"] = 49
 	p.balls = 0
 	b = wild(p)
@@ -107,6 +115,37 @@ func the_island() -> void:
 	p.set_flag("hollow_found")
 	p.persist()
 	check(again().stickers.has("gate"), "the hollow was found")
+
+
+func the_star_gates() -> void:
+	for flag: String in ["hollow_found", "cove_found", "deep_found", "shelf_found", "garden_found"]:
+		var p: Party = fresh()
+		p.set_flag(flag)
+		check(p.persist() == OK and again().stickers.get("gate") == Time.get_date_string_from_system(),
+				"Star traveller on the first visit: " + flag)
+		fresh()
+		save.set_field("flags", ["game_complete", flag])
+		check(Party.open(save, titans).album.stickers.get("gate") == TamerAlbum.EARLIER,
+				"back home on a save from before the Album: " + flag)
+
+
+func more_kinds() -> void:
+	var p: Party = fresh()
+	p.badges.append("first")
+	for id: String in ["chugbug", "skarn", "obsidraan"]:
+		p.fighters.append(Fighter.make(titans, id, 5))
+	check(p.persist() == OK and not again().stickers.has("kinds5"), "four kinds with the starter")
+	check(FusionRules.make(p, titans.get_titan("voidgryph")) != null, "make Voidgryph")
+	var book: TamerAlbum = again()
+	check(book.stickers.has("fusion") and book.stickers.has("legend") and book.stickers.has("kinds5"),
+			"the fifth kind is a mix with a legendary card")
+	check(book.counts["catches"] == 0 and book.counts["packs"] == 0, "no extra catch or pack")
+	fresh()
+	for mix: GameTitans.Titan in titans.fusions():
+		save.add_titan(mix.id)
+	book = Party.open(save, titans).album
+	check(book.stickers.get("fusion") == TamerAlbum.EARLIER and book.counts["packs"] == 0,
+			"an old binder full of mixes proves a fusion even without the fighters")
 
 
 func two_copies() -> void:
