@@ -213,9 +213,8 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   what still stands between it and the tamer is drawn with a soft hole (`scripts/story/clear_view.gd`).
   While people talk it looks down enough to keep the tamer's feet over the talk box. How fast it turns,
   and up and down flipped, are in the pause menu's Settings. `scripts/story/hearth_edges.gd` hides where
-  Hearthfield ends from it. `scripts/story/low_view_cost.gd` keeps this view cheap and does the same for
-  the high camera when a titan walks with you. The high camera looks steeply down and never turns.
-  Choose it with `--camera=high` after `--`, or F9 in a debug build
+  Hearthfield ends from it; `scripts/story/low_view_cost.gd` keeps its views cheap. There is a high
+  camera too, steep over the tamer, that never turns: `--camera=high` after `--`, or F9 in a debug build
   (`FollowCamera.START_STYLE` is what the game opens with). It follows like a soft spring with no
   bounce, looks a little ahead the way the tamer goes, pulls back a bit at a run and more on the bike,
   and never shows past the edge of the world. Pictures and numbers of both: `tests/story/camera_look.gd`
