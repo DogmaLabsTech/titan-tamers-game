@@ -156,6 +156,12 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   and the game's own models, `paint_map.py` paints it with brush strokes into `assets/game/map/` (usage at the top of
   each). After moving a place's `map` spot in `GamePlaces`, change `island.py` too and make the art again. Test:
   `tests/game/test_map.gd`; stills: `tests/game/capture_map.gd`.
+- Most hours are clear. Each place has its own chance of a three-hour shower (`scripts/story/weather.gd`).
+  Starfall Summit and the Summit Trail get snow instead. The day and the place decide when it falls, so going
+  indoors and back out keeps the same weather. Rooms stay dry. Rain softens the sunlight and brings the mist
+  a little nearer. One row draws the drops that hit the ground and the rings on water. The patter is made with
+  the other Story Mode sounds. Tests and stills stay clear unless they ask for `Weather.force("rain")`,
+  `Weather.force("snow")` on the summit or `Weather.force("auto")` for the day's weather. `Weather.force("")` resets it.
 - Travel: besides Hearthfield there are Shellport, Cinder Hollow, Galecrest and Starfall Summit, each a town (home,
   shop, Medical Center, gym; their doors lead into the same rooms as Hearthfield's) with a wild area of its own north
   of it (its own tall grass, titans and levels). A signpost by each town's start (Hearthfield's is the sign at the

@@ -436,8 +436,20 @@ def peepers() -> Signal:
     return out
 
 
+def rain() -> Signal:
+    """A soft wash of distant rain with nearer drops pattering on leaves."""
+    n = seconds(10.0)
+    out = 0.16 * tilt(band(jnoise(n), 280, 7200), -3.0)
+    for _ in range(1500):
+        m = seconds(0.065)
+        freq = jrng.uniform(850, 3800)
+        tap = band(jnoise(m), freq * 0.6, freq * 1.6) * envelope(m, 0.0008, jrng.uniform(0.004, 0.012))
+        place(out, jrng.uniform(0.12, 0.55) * tap, jrng.integers(n))
+    return out
+
+
 HEARTH_ONE_SHOTS = {"train-horn": train_horn, "crossing-bell": crossing_bell, "tower-chime": tower_chime}
-HEARTH_LOOPS = {"market": market, "porch": porch, "peepers": peepers}
+HEARTH_LOOPS = {"market": market, "porch": porch, "peepers": peepers, "rain": rain}
 
 
 def write_ogg(signal: Signal, path: pathlib.Path) -> None:

@@ -192,6 +192,9 @@ const KEYS: Array[Array] = [
 ## Where the day stood when Story Mode last closed (for the Titan-dex, a pack, the menu): it opens again at that hour
 ## while the game runs.
 static var _left_at: float = START_TIME
+## Days gone by in this run, kept over other screens like the hour.
+static var days: int = 0
+var weather: Weather
 ## Where the day stands now (0 to 1, 0 midnight).
 var time: float = _left_at
 ## True holds the day still at `time` (screenshots and profiles of one time of day); the world is
@@ -545,6 +548,7 @@ func _process(delta: float) -> void:
 
 ## Moves the day on by `seconds` of play and lights the world for the new time.
 func advance(seconds: float) -> void:
+	days += floori(time + seconds / maxf(day_length, 0.001))
 	time = fposmod(time + seconds / maxf(day_length, 0.001), 1.0)
 	apply()
 
@@ -613,6 +617,8 @@ func apply() -> void:
 		# The sounds follow the real hour, indoors too.
 		_sound.daylight = 1.0 - (float(values_at(time).night) if indoors else night)
 	_place_night_light(night)
+	if weather != null:
+		weather.apply(self, _sun, _environment)
 
 
 ## Draws the grade's curve for `lift` and `tint`, when either moved enough to see (CURVE_STEP).
