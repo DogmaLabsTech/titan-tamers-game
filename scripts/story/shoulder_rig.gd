@@ -201,6 +201,11 @@ func is_steered() -> bool:
 	return _rest == 0.0
 
 
+## Which way it is turning to look (yaw).
+func goes_to() -> float:
+	return _yaw_to
+
+
 ## Turns it by a drag of `by` screen units.
 func turn_by(by: Vector2) -> void:
 	if by.is_zero_approx():
@@ -223,10 +228,19 @@ func look(towards: float, down: float = pitch) -> void:
 	pitch = _pitch_to
 
 
+## Turns, at its own pace, to look `towards` (yaw), and `down` degrees down if given: something comes up there that the
+## player should see.
+func turn_to(towards: float, down: float = _pitch_to) -> void:
+	_rest = 0.0
+	_yaw_to = towards
+	_pitch_to = down
+	_keep_in_limits()
+
+
 ## Straight to its resting place behind the tamer, looking where the tamer faces (in a room at its back wall). Where
 ## the tamer stands with its back to a wall (coming out of a door), it looks from the front instead: the tamer comes
-## towards it, and the way the stick was held goes on meaning the same.
-func snap() -> void:
+## towards it, and the way the stick was held goes on meaning the same. With `behind` it stays behind, however close.
+func snap(behind: bool = false) -> void:
 	_small.clear()
 	talk_with = null
 	_rest = STEER_REST
@@ -244,11 +258,34 @@ func snap() -> void:
 	_pull_speed = Vector3.ZERO
 	_open = 1.0
 	yaw = 0.0 if room != null else tamer.drawn_yaw(1.0)
-	if room == null and _free(_pivot, _way_back(yaw), _ball) < 0.5 and _free(_pivot, _way_back(yaw + PI), _ball) > 0.8:
+	if room == null and not behind and _free(_pivot, _way_back(yaw), _ball) < 0.5 and _free(_pivot, _way_back(yaw + PI), _ball) > 0.8:
 		yaw = wrapf(yaw + PI, -PI, PI)
 	_yaw_to = yaw
 	_side_open = minf(_free(_middle(), _way_aside(yaw), _wide), _free(_middle(), _way_aside(yaw), _ball))
 	_open = _free(_shoulder(), _way_back(yaw), _ball)
+
+
+## Goes along with a tamer that was drawn at `was` and has been moved, turned by `turn` round the up axis: the same place
+## round it and the same look; from there it eases to where it belongs now. In a room it looks at the back wall: from much
+## further round it starts there.
+func carry(was: Vector3, turn: float) -> void:
+	var feet: Vector3 = tamer.drawn_position()
+	_small.clear()
+	talk_with = null
+	_before_talk = null
+	_swing = 0.0
+	_slide = 0.0
+	_pivot = feet + (_pivot - was).rotated(Vector3.UP, turn)
+	_clear_pivot = feet + (_clear_pivot - was).rotated(Vector3.UP, turn)
+	_pivot_speed = _pivot_speed.rotated(Vector3.UP, turn)
+	yaw = wrapf(yaw + turn, -PI, PI)
+	if room != null and absf(yaw) > ROOM_YAW:
+		snap(true)  # It would have to swing half round in a small room.
+		return
+	_yaw_to = 0.0 if room != null else wrapf(_yaw_to + turn, -PI, PI)
+	_pitch_to = _own_pitch()
+	_rest = STEER_REST
+	_coming_back = true
 
 
 ## One drawn frame.
@@ -517,9 +554,11 @@ static func is_small(body: CollisionObject3D) -> bool:
 
 
 ## Whether the body `name` under `holder` is an unseen wall round water (a river's edges with its bridge's thin rails, a
-## pond's; WildLayout, PlaceArea, PlaceTerrain) or Hearthfield's knee-high creek, pool and rail bank.
+## pond's; WildLayout, PlaceArea, PlaceTerrain) or an island in the air (PlaceIsles), the sea of Moonwater Cove (TideShells)
+## or Hearthfield's knee-high creek, pool and rail bank.
 static func _is_water(name: String, holder: String) -> bool:
-	return name.begins_with("Pond") or (holder.begins_with("River") and name.begins_with("Edge")) or holder == "HearthScenery"
+	return name.begins_with("Pond") or (holder.begins_with("River") and name.begins_with("Edge")) or holder == "HearthScenery" \
+		or (holder == "Shells" and name == "Sea")
 
 
 static func _flat(v: Vector3) -> Vector3:

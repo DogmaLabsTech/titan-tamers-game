@@ -30,7 +30,7 @@ import field_kit as f  # noqa: E402  (found next to this script)
 import titan_kit as k  # noqa: E402
 
 TITAN_ID = "drageen"
-## Shape knobs (titan_kit, "Shape knobs"), for the asset tool's sliders.
+## Shape knobs (titan_kit, "Shape knobs"), the sizes that --overrides can change.
 KNOBS = [
     k.knob("wing_span", "Wing span", "Wings", 1.0, 0.8, 1.2, "x"),
     k.knob("tail_length", "Tail length", "Tail", 1.0, 0.8, 1.25, "x"),
@@ -763,11 +763,12 @@ WALK_FRAMES = 34
 def walk_pose(t: float) -> tuple:
     """A loose, long-legged stride, its wings, tail and crest swinging after."""
     w = 2 * math.pi * t
-    rot, loc, _ = k.biped_walk(t, swing=23, fold=50, bob=0.030, sink=0.034, arm_swing=26, sway=0.032)
+    rot, loc, _ = k.biped_walk(t, swing=23, fold=50, bob=0.030, sink=0.034, arm_swing=14, sway=0.032)
     c, s = math.cos(w), math.sin(w)
-    for side_, lag in (("L", 0.0), ("R", math.pi)):
-        rot[f"forearm.{side_}"] = (12.0 * math.sin(w + lag - 0.6), 0, 0)
-        rot[f"hand.{side_}"] = (14.0 * math.sin(w + lag - 1.2), 0, 0)
+    for side_ in ("L", "R"):  # its arms are held out to the sides: turned about the upright, each goes back as its own foot goes forward
+        rot[f"upperarm.{side_}"] = (rot[f"upperarm.{side_}"][0], 0, 18.0 * s)
+        rot[f"forearm.{side_}"] = (0, 0, 9.0 * math.sin(w - 0.4))
+        rot[f"hand.{side_}"] = (0, 0, 9.0 * math.sin(w - 0.8))
     rot["neck"] = (3.0 * math.cos(2 * w - 0.8), 1.5 * c, -3 * s)
     rot["crest"] = (8.0 * math.cos(2 * w - 1.6), 4.0 * math.sin(w - 1.0), 0)
     rot.update(jaw(1.0 + 1.0 * math.cos(2 * w - 1.4)))

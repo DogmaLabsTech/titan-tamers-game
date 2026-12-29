@@ -75,16 +75,17 @@ def slab(x0, y0, x1, y1, low, high, round_, bevel, mat, name, turn=0.0):
     s = c.splines.new("POLY")
     pts = []
     w, h, r = (x1 - x0) / 100, (y1 - y0) / 100, round_ / 100
+    steps = 8 if round_ <= 16 else 12
     for k, (cx, cy) in enumerate(((w / 2 - r, h / 2 - r), (-w / 2 + r, h / 2 - r), (-w / 2 + r, -h / 2 + r), (w / 2 - r, -h / 2 + r))):
-        for i in range(13):
-            a = math.pi / 2 * (k + i / 12)
+        for i in range(steps + 1):
+            a = math.pi / 2 * (k + i / steps)
             pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
     s.points.add(len(pts) - 1)
     for p, (x, y) in zip(s.points, pts):
         p.co = (x, y, 0, 1)
     s.use_cyclic_u = True
     c.offset = -bevel
-    c.bevel_depth, c.bevel_resolution = bevel, 6
+    c.bevel_depth, c.bevel_resolution = bevel, 3 if round_ <= 16 else 6
     c.extrude = max((high - low) / 2 - bevel, 0.0)
     o = bpy.data.objects.new(name, c)
     o.location = (((x0 + x1) / 2 - size[0] / 2) / 100, (size[1] / 2 - (y0 + y1) / 2) / 100, (low + high) / 2)
@@ -120,6 +121,15 @@ def plate(points, low, high, bevel, mat, name):
     c.materials.append(mat)
 
 
+def star(x, y, r, z, mat):
+    points = []
+    for i in range(8):
+        a = i * math.pi / 4
+        d = r if i % 2 == 0 else r * 0.42
+        points.append((x + d * math.cos(a), y + d * math.sin(a)))
+    plate(points, z - 0.01, z + 0.014, 0.006, mat, "Stamp")
+
+
 def corner(sx, sy, mat, dark):
     """Folded metal over the cover's corner: a triangle with a soft inner side, its raised lip and one rivet."""
     def put(points):
@@ -138,19 +148,25 @@ def corner(sx, sy, mat, dark):
         return pts
 
     plate(put(outline(98, 0)), 0.02, 0.33, 0.07, mat, "Corner")
-    plate(put(outline(66, 9)), 0.30, 0.355, 0.02, mat, "CornerLip")
+    plate(put(outline(72, 7)), 0.30, 0.347, 0.015, dark, "CornerInset")
+    plate(put(outline(62, 10)), 0.32, 0.36, 0.018, mat, "CornerLip")
     x, y = put([(EDGE + 25, EDGE + 25)])[0]
-    bead(x, y, 0.35, 0.075, 0.075, 0, dark)
+    bead(x, y, 0.35, 0.11, 0.11, 0, dark)
+    star(x, y, 9, 0.46, mat)
 
 
 def cover():
-    leather = stuff("Leather", "93392f", 0.46, bump=0.30, grain=24.0, worn="d98a62")
-    gold = stuff("Gold", "f3bd55", 0.30, 1.0)
-    dark = stuff("Rivet", "a86a1c", 0.3, 1.0)
+    leather = stuff("Leather", "922039", 0.54, bump=0.15, grain=18.0, worn="e96f39")
+    gold = stuff("Gold", "ffc250", 0.30, 0.81)
+    dark = stuff("Rivet", "802837", 0.38, 0.45)
     thread = stuff("Thread", "ffe2b0", 0.8)
     slab(EDGE, EDGE, SIDE - EDGE, SIDE - EDGE, -0.1, 0.18, 36, 0.12, leather, "Cover")
     # The spine: a round ridge with a groove beside it and gold bands near its ends.
     slab(EDGE - 3, EDGE - 4, EDGE + SPINE - 8, SIDE - EDGE + 4, -0.1, 0.42, 20, 0.2, leather, "Spine")
+    for x in (21, 46):
+        slab(x - 1.5, 34, x + 1.5, SIDE - 34, 0.36, 0.401, 1.5, 0.009, gold, "Piping")
+    for y in (34, 96, SIDE - 96, SIDE - 34):
+        star(33.5, y, 10, 0.422, gold)
     for y in (EDGE + 40, EDGE + 58, SIDE - EDGE - 40, SIDE - EDGE - 58):
         slab(EDGE - 5, y - 4, EDGE + SPINE - 6, y + 4, 0.0, 0.445, 4, 0.03, gold, "Band")
     # The pages: the ones underneath show as thin edges at the right and the bottom.
@@ -160,10 +176,13 @@ def cover():
     for i, code in enumerate(codes):
         out = STACK * (1 - i / len(codes))
         slab(left + 2, top + 4, right - STACK + out, low - STACK + out, 0.15 + i * 0.03, 0.20 + i * 0.03, 12, 0.012, stuff("Sheet", code, 0.6), "Sheet")
-    slab(left, top, right - STACK, low - STACK, 0.24, 0.335, 14, 0.022, stuff("Page", "27336d", 0.9, bump=0.12, grain=30.0, drift=0.06), "Page")
+    slab(left, top, right - STACK, low - STACK, 0.24, 0.335, 14, 0.022, stuff("Page", "101c55", 0.9, bump=0.08, grain=30.0, drift=0.18), "Page")
     # The page's welded hem.
     x0, y0, x1, y1 = left + 6, top + 6, right - STACK - 6, low - STACK - 6
-    hem = stuff("Hem", "3a4889", 0.6)
+    hem = stuff("Hem", "5687c5", 0.6)
+    rule = stuff("PageRule", "4567a2", 0.65)
+    for y in (y0 + 6, y1 - 6):
+        slab(x0 + 16, y - 1, x1 - 16, y + 1, 0.33, 0.341, 1, 0.004, rule, "Rule")
     for a0, b0, a1, b1 in ((x0, y0, x1, y0 + 2.4), (x0, y1 - 2.4, x1, y1), (x0, y0, x0 + 2.4, y1), (x1 - 2.4, y0, x1, y1)):
         slab(a0, b0, a1, b1, 0.32, 0.352, 1.2, 0.006, hem, "Hem")
     # Stitches along the leather, a whole number of them between the corners.
@@ -180,15 +199,28 @@ def cover():
 
 def ring():
     steel = stuff("Steel", "dfe6f5", 0.22, 1.0)
+    # The underside reflects the night-blue sheet while the upper arc catches the light.
+    n, links = steel.node_tree.nodes, steel.node_tree.links
+    normal = n.new("ShaderNodeSeparateXYZ")
+    ramp = n.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = rgb("4e6298")
+    ramp.color_ramp.elements[1].color = rgb("ffffff")
+    ramp.color_ramp.elements[1].position = 0.68
+    links.new(n.new("ShaderNodeNewGeometry").outputs["Normal"], normal.inputs["Vector"])
+    links.new(normal.outputs["Y"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], next(x for x in n if x.type == "BSDF_PRINCIPLED").inputs["Base Color"])
     dark = stuff("Hole", "12183a", 0.9)
-    slab(112, 24, 136, 48, 0.0, 0.02, 12, 0.005, dark, "Hole")
+    brass = stuff("Eyelet", "ffbf4a", 0.28, 0.72)
+    for x in (26, 124):
+        slab(x - 15, 21, x + 15, 51, -0.08, 0.0, 15, 0.032, brass, "Socket")
+    slab(114, 26, 134, 46, -0.01, 0.02, 10, 0.009, dark, "Hole")
     c = bpy.data.curves.new("Ring", "CURVE")
-    c.dimensions, c.bevel_depth, c.bevel_resolution, c.use_fill_caps = "3D", 0.062, 8, True
+    c.dimensions, c.bevel_depth, c.bevel_resolution, c.use_fill_caps = "3D", 0.085, 6, True
     s = c.splines.new("POLY")
     s.points.add(32)
     for i, p in enumerate(s.points):
         a = math.pi * i / 32
-        p.co = (-math.cos(a) * 0.49, 0.02, math.sin(a) * 0.36 - 0.03, 1)
+        p.co = (-math.cos(a) * 0.49, math.sin(a) * 0.16, math.sin(a) * 0.36 - 0.03, 1)
     o = bpy.data.objects.new("Ring", c)
     bpy.context.collection.objects.link(o)
     c.materials.append(steel)

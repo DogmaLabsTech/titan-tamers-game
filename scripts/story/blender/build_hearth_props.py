@@ -48,7 +48,6 @@ WHITE = lin("f7f3ea")
 RED = lin("c8322b")
 VERDIGRIS = lin("5fa39a")
 GRAVEL = lin("c9ae84")
-BLOSSOM_PINK = lin("d9579b")
 BLOSSOM_WHITE = lin("fff4f6")
 CREEK = lin("3e8fa8")
 NAVY = lin("24458f")
@@ -261,24 +260,6 @@ def trash_bin(name: str) -> list:
     return parts
 
 
-def redbud(at: tuple, height: float, rng: random.Random, colour: tuple = BLOSSOM_PINK) -> list:
-    """A small blossom tree: a forked dark trunk and a crown of pink blossom clumps."""
-    x, y, z = at
-    parts = [tube(0.07, 0.05, height * 0.5, (x, y, z), lin("4a3428"), sides=6)]
-    for k in range(3):
-        a = k * 2.0 * math.pi / 3.0 + 0.4
-        parts.append(tube(0.04, 0.025, height * 0.35, (x, y, z + height * 0.45), lin("4a3428"), sides=5,
-                          axis=Matrix.Rotation(0.55, 3, "Y") @ Matrix.Rotation(a, 3, "Z")))
-    for k in range(9):
-        a = k * 2.0 * math.pi / 9.0
-        r = 0.45 + 0.25 * (k % 3) / 2.0
-        c = shade(rng, colour if k % 4 else LEAF_LIGHT, 0.08)
-        parts.append(ball(0.3 + 0.06 * (k % 2), (x + r * math.cos(a), y + r * math.sin(a), z + height * (0.78 + 0.08 * (k % 3))),
-                          c, squash=0.75, detail=1))
-    parts.append(ball(0.42, (x, y, z + height * 0.95), shade(rng, colour, 0.05), squash=0.7, detail=1))
-    return parts
-
-
 def brick_course(width: float, depth: float, height: float, centre_z: float, rng: random.Random) -> list:
     """A low brick box wall: courses of bricks round a rectangle, with a limestone cap."""
     parts = []
@@ -307,8 +288,7 @@ def brick_course(width: float, depth: float, height: float, centre_z: float, rng
 
 
 def brick_planter(name: str) -> list:
-    """A square brick planter 1.3 m across with a limestone cap, soil, daffodils and a redbud tree."""
-    rng = random.Random(14)
+    """A square brick planter 1.3 m across with a limestone cap, soil and daffodils (its redbud is build_trees.py's: PropRows.TREES)."""
     parts = [block((1.3, 1.3, 0.48), (0.0, 0.0, 0.24), BRICK, 0.02)]
     for side in (-1.0, 1.0):
         parts.append(block((1.4, 0.14, 0.06), (0.0, side * 0.63, 0.51), LIMESTONE, 0.01))
@@ -320,7 +300,6 @@ def brick_planter(name: str) -> list:
     for k in range(6):
         a = k * math.pi / 3.0 + 0.3
         parts.append(star((0.4 * math.cos(a), 0.4 * math.sin(a), 0.53), 0.09, 0.04, 6, lin("ffd23f"), k * 0.2, 0.03))
-    parts += redbud((0.0, 0.0, 0.5), 2.4, rng)
     return parts
 
 

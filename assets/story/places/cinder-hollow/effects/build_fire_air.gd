@@ -11,7 +11,7 @@ const AIR: GDScript = preload("res://assets/story/places/cinder-hollow/effects/f
 ## Where a brazier's flame starts, and the camp's fire ring from its scene's spot (blender/build_scenes.py).
 const BRAZIER_TOP: float = 1.2
 const CAMP_FIRE := Vector3(0.0, 0.3, 0.6)
-## The tops in the models' own space (build_landmarks.py's mill, build_buildings.py's gym).
+## The tops in the models' own space (build_landmarks.py's mill, build_houses.py's gym).
 const MILL_TOPS: Array[Vector3] = [Vector3(-3.5, 14.2, -4.5), Vector3(3.5, 14.2, -4.5)]
 const GYM_TOP := Vector3(-3.199, 11.2, -3.1245)
 

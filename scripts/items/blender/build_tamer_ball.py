@@ -221,7 +221,8 @@ def shapes(ball: Ball) -> None:
         if abs(math.cos(a)) > 0.93 or abs(math.cos(a)) < 0.30:
             continue
         at = V((math.cos(a) * (R + 0.0052), math.sin(a) * (R + 0.0052), MID - 0.0042))
-        ball.add("Bottom", "gold", kit.sphere(at, (0.0030, 0.0030, 0.0030), (6, 4)), gold("bead", 0.12))
+        ball.add("Bottom", "enamel", kit.sphere(at, (0.0032, 0.0032, 0.0032), (8, 4)),
+                 Paint("bead", "10399f", "091952", "2781e8", mottle=0.01, sun=0.08))
     # The setting: a foot to stand on and four leaves.
     foot = [(0.0, 0.0), (0.0285, 0.0), (0.0318, 0.0024), (0.0308, 0.0058), (0.0250, 0.0078), (0.0215, 0.0120)]
     low_gold = Paint("foot", "dd9c34", "c98a2c", GOLD, mottle=0.07, sun=0.05, ao=0.6, grain=0.6)
@@ -245,11 +246,11 @@ def shapes(ball: Ball) -> None:
     # The clasp: a shield in two steps over the seam, and the horned T on it.
     front = -(R + 0.0058)
     lift = Matrix.Translation(V((0, 0, MID + 0.003)))
-    ball.add("Top", "gold", kit.place(kit.prism(shield_outline(0.0400, 0.0440), front - 0.0030, front + 0.0060, bevel=0.0018, segments=2), lift), gold("clasp"))
-    ball.add("Top", "enamel", kit.place(kit.prism(shield_outline(0.0318, 0.0352), front - 0.0044, front, bevel=0.0010, segments=1), lift),
-             Paint("enamel", "1d3f9e", "132a72", "2c5cc4", mottle=0.04, sun=0.0, ao=0.4, grain=0.3))
+    ball.add("Top", "gold", kit.place(kit.prism(shield_outline(0.050, 0.053), front - 0.0030, front + 0.0060, bevel=0.0018, segments=2), lift), gold("clasp"))
+    ball.add("Top", "enamel", kit.place(kit.prism(shield_outline(0.041, 0.044), front - 0.0044, front, bevel=0.0010, segments=1), lift),
+             Paint("enamel", "102265", "090f36", "1452ab", mottle=0.012, sun=0.0, ao=0.4, grain=0.3))
     mark = kit.Item("mark")
-    kit.horned_t(mark, Paint("mark", WHITE, "ffe2a0", "ffffff", mottle=0.02, sun=0.0, ao=0.2), 0.0225, front - 0.0044, 0.0018, MID + 0.0030)
+    kit.horned_t(mark, Paint("mark", WHITE, "ffe2a0", "ffffff", mottle=0.02, sun=0.0, ao=0.2), 0.027, front - 0.0044, 0.0018, MID - 0.001)
     for ob, paint in mark.parts:
         bm = bmesh.new()
         bm.from_mesh(ob.data)
@@ -274,7 +275,7 @@ def second_uv(body) -> None:
     for p in me.polygons:
         # A cut between two facets (long and thin, or the speck where some meet) has the brightest tone of all.
         round_it = sum((me.vertices[a].co - me.vertices[b].co).length for a, b in p.edge_keys)
-        tone = rng.uniform(0.10, 0.84) if p.area > 2.0e-6 and p.area / round_it ** 2 > 0.02 else 1.0
+        tone = rng.uniform(0.02, 0.65) if p.area > 2.0e-6 and p.area / round_it ** 2 > 0.02 else 1.0
         for li in p.loop_indices:
             # glTF turns v over (1 - v). The lid's is 2 more: the shader finds the ball's middle by it.
             layer.data[li].uv = (kinds[p.index] / 10.0, 1.0 - (tone if kinds[p.index] == 7 else 0.5) - (2.0 if nodes[p.index] == 1 else 0.0))

@@ -1,7 +1,8 @@
 extends GameTest
 ## Galecrest's own models (assets/story/places/galecrest/models/, built by the place's Blender builders)
-## load and keep their budgets: each under its triangle budget, at most two
-## materials ("Palette", "Glow" and "Glow-<colour>"), vertex-coloured, standing on the ground (nothing floats, nothing
+## load and keep their budgets: each under its triangle budget, few
+## materials ("Palette", "Glow" and "Glow-<colour>"; the painted buildings of build_houses.py "Palette", "Glow" and
+## "Leaves"), vertex-coloured, standing on the ground (nothing floats, nothing
 ## sinks more than a few centimetres). The four buildings' outsides keep their building's contract
 ## (assets/story/buildings/<b>/building.json): inside the footprint, a "Door" mesh as wide as a doorway
 ## whose outer face sits on the door plane at the door's x, its origin on the hinge (its west edge), an
@@ -13,8 +14,13 @@ const BUILDINGS: String = "res://assets/story/buildings/"
 
 ## Triangle budgets (with a little room for words where they read from the camera).
 const BUDGETS: Dictionary[String, int] = {
-	"shop-outside": 4500, "gym-outside": 6000, "home-outside": 4800, "medical-outside": 4200,
-	"gale-sign": 3400, "theatre": 4500, "depot": 3000, "guitar-statue": 1000, "windpump": 1400,
+	# The four buildings are made of house_kit's painted parts (at most 14,000
+	# each, one draw per material, thinned by Godot with distance): framed windows, neon tubes, records in the window.
+	# Measured: shop 11,972, gym 12,376, home 12,400, medical 8,480.
+	"shop-outside": 12400, "gym-outside": 12800, "home-outside": 12800, "medical-outside": 9000,
+	# So are the theatre and the depot (build_street.py; measured 10,841 and 6,983).
+	"theatre": 11200, "depot": 7400,
+	"gale-sign": 3600, "guitar-statue": 1000, "windpump": 1400,
 	"cave-knoll": 3500, "town-shadows": 900, "grandstand": 8000, "track-bank": 2200, "rail-yard": 6000,
 	# The suburb: six kinds of house with porches, fences, cars and trees;
 	# west of the wall, it shows in the overview only, not from the game cameras.
@@ -26,6 +32,8 @@ const BUDGETS: Dictionary[String, int] = {
 	"set-street-north": 2500, "set-street-gate": 1900,
 	"set-edge-south": 4200, "set-edge-mid": 1900, "set-edge-north": 3100, "set-small-south": 3200,
 	"set-small-mid": 4300, "set-small-north": 2500, "set-small-gate": 2500, "set-park": 6000,
+	# It holds its whole side's shrubs and flowers, one draw call (build_sets.py, LEAVES_IN).
+	"set-wild-east-4": 4200,
 }
 ## Each of the wild's areas (its "set-wild-..." and "set-edge-west/east-..." sets): the wild's views also hold
 ## three wild titans and the tall grass, so these are the tightest.
@@ -59,6 +67,8 @@ const NIGHT: Array[String] = ["gale-sign", "theatre", "gym-outside", "track-bank
 ## Materials per model: Palette, Glow and the glow colour families (bkit.glow_family: neon glows its
 ## own colour, one surface per colour).
 const MAX_MATERIALS: int = 7
+## The towns' painted leaves (plant_import.gd) draw their vertex colours in a shader of their own.
+const LEAF_SHADER: String = "res://assets/titans/look/look_leaves_tinted.gdshader"
 ## The lamps' set keeps one glow surface per lamp (each a draw call), so the pools of lamplight find them.
 const MAX_LAMP_GLOWS: int = 14
 ## The lamp pieces that cast a pool of light at night (LampPools), in the lamps' set.
@@ -71,6 +81,10 @@ const ROOF_BRIGHT: float = 0.7
 const DEEP: float = 0.6
 const NEON: Dictionary[String, float] = {"gale-sign": 0.75, "theatre": 0.05, "gym-outside": 0.35, "medical-outside": 0.05,
 		"shop-outside": 0.35, "home-outside": 0.05, "storm-glass-big": 0.0, "trail-lantern": 0.0}
+## The buildings made of house_kit's painted parts (build_houses.py, build_street.py): their panes glow through the painted window sheet,
+## their neon is a flat colour in the top strip of their own night picture (house_kit.NEON_STRIP, on the second UV).
+const PAINTED: Array[String] = ["shop-outside", "gym-outside", "home-outside", "medical-outside", "theatre", "depot"]
+const NEON_STRIP: float = 24.0 / 1024.0
 ## The ridge's land and trees stay under this height (m); above it stand only the turbines.
 const TURBINE_FOOT: float = 15.0
 ## Moving parts: [model, mesh name].
@@ -95,7 +109,7 @@ func run() -> void:
 		model_keeps_its_budget(model, BUDGETS[model])
 	for model: String in GaleLayout.set_models():
 		if not BUDGETS.has(model):
-			model_keeps_its_budget(model, WILD_AREA_BUDGET)
+			model_keeps_its_budget(model, BUDGETS.get(model, WILD_AREA_BUDGET))
 	for model: String in PROPS:
 		model_keeps_its_budget(model, PROP_BUDGET)
 	model_keeps_its_budget("gateway", GATEWAY_BUDGET)
@@ -171,6 +185,10 @@ func model_keeps_its_budget(model: String, budget: int) -> void:
 	for mi: MeshInstance3D in meshes_of(node):
 		for s: int in mi.mesh.get_surface_count():
 			var mat: BaseMaterial3D = mi.mesh.surface_get_material(s) as BaseMaterial3D
+			var leaves: ShaderMaterial = mi.mesh.surface_get_material(s) as ShaderMaterial
+			if leaves != null and leaves.shader.resource_path == LEAF_SHADER:
+				names["Plants"] = true
+				continue
 			var name: String = mat.resource_name if mat != null else ""
 			# A lamp's own glow in the lamps' set ("Glow.03", for LampPools) counts as its kind.
 			if model.begins_with("set-") and name.contains("."):
@@ -178,8 +196,9 @@ func model_keeps_its_budget(model: String, budget: int) -> void:
 				name = name.get_slice(".", 0)
 			names[name] = true
 			coloured = coloured and mat != null and mat.vertex_color_use_as_albedo
-	check(names.keys().all(func(n: String) -> bool: return n == "Palette" or n == "Glow" or n.begins_with("Glow-")),
-			"%s uses only Palette, Glow and Glow-<colour> (has %s)" % [model, names.keys()])
+	var painted: bool = model in PAINTED
+	check(names.keys().all(func(n: String) -> bool: return n in ["Palette", "Glow"] or (n == "Leaves" if painted else n == "Plants" or n.begins_with("Glow-"))),
+			"%s uses only Palette, Glow and %s (has %s)" % [model, "Leaves" if painted else "Plants, Glow-<colour>", names.keys()])
 	var most: int = MAX_MATERIALS + (MAX_LAMP_GLOWS if model.begins_with("set-lamps") else 0)
 	check(names.size() + lamp_glows <= most, "%s has at most %d materials (%d: each is a draw call)" % [model, most, names.size() + lamp_glows])
 	check(coloured, "%s is vertex-coloured (imported with piece_import.gd)" % model)
@@ -364,6 +383,10 @@ func neon_is_deep() -> void:
 		var node: Node3D = load_model(model)
 		if node == null:
 			return
+		if model in PAINTED:
+			painted_neon_is_deep(model, node)
+			node.free()
+			continue
 		var area: float = 0.0
 		var pale: float = 0.0
 		for mi: MeshInstance3D in meshes_of(node):
@@ -382,6 +405,49 @@ func neon_is_deep() -> void:
 						pale += face
 		check(area > 0.0 and pale <= area * NEON[model], "%s: %.0f%% of its glow is pale (at most %.0f%%)" % [model, 100.0 * pale / maxf(area, 0.001), 100.0 * NEON[model]])
 		node.free()
+
+
+## The same for a painted building, whose glow is in its pictures: what each lit pane and each neon tube shines at night
+## (the material's light times its picture there) is deep in colour, apart from the same share; and it has neon at all,
+## bright enough to read, and none of it by day.
+func painted_neon_is_deep(model: String, node: Node3D) -> void:
+	var area: float = 0.0
+	var pale: float = 0.0
+	var neon: float = 0.0
+	var dim: float = 0.0
+	for mi: MeshInstance3D in meshes_of(node):
+		DayCycle.glow_materials_of(mi.mesh)
+		for s: int in mi.mesh.get_surface_count():
+			var mat: BaseMaterial3D = mi.mesh.surface_get_material(s) as BaseMaterial3D
+			var walls: bool = mat.resource_name == "Palette"
+			if not walls and not DayCycle.is_glow(mat):
+				continue
+			if walls:
+				check(DayCycle.glow_by_day(mat) == 0.0, "%s's neon is off by day (%.2f)" % [model, DayCycle.glow_by_day(mat)])
+			var picture: Image = mat.emission_texture.get_image()
+			if picture.is_compressed():
+				picture.decompress()
+			var arrays: Array = mi.mesh.surface_get_arrays(s)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var spots: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2 if walls else Mesh.ARRAY_TEX_UV]
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var light: Color = mat.emission.srgb_to_linear() * DayCycle.glow_by_night(mat)
+			for i: int in range(0, index.size(), 3):
+				var spot: Vector2 = (spots[index[i]] + spots[index[i + 1]] + spots[index[i + 2]]) / 3.0
+				if walls and spot.y > NEON_STRIP:
+					continue
+				var a: Vector3 = points[index[i]]
+				var face: float = (points[index[i + 1]] - a).cross(points[index[i + 2]] - a).length() / 2.0
+				var shone: Color = (picture.get_pixelv(Vector2i((spot * Vector2(picture.get_size())).clamp(Vector2.ZERO, Vector2(picture.get_size()) - Vector2.ONE))).srgb_to_linear() * light).linear_to_srgb()
+				area += face
+				if shone.s < DEEP:
+					pale += face
+				if walls:
+					neon += face
+					if shone.v < 0.45:
+						dim += face
+	check(area > 0.0 and pale <= area * NEON[model], "%s: %.0f%% of its glow is pale (at most %.0f%%)" % [model, 100.0 * pale / maxf(area, 0.001), 100.0 * NEON[model]])
+	check(neon > 0.1 and dim <= neon * 0.02, "%s has neon that shines at night (%.1f m2, %.0f%% of it dim)" % [model, neon, 100.0 * dim / maxf(neon, 0.001)])
 
 
 ## Windy Pass's skyline: a broken crest, not a level one, and

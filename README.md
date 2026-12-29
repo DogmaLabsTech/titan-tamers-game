@@ -13,7 +13,7 @@
 
 **Explore an island. Catch titans. Battle for five gym badges.**
 
-A 3D monster-catching adventure for the whole family, with 39 titans, five towns and a story. No account and no ads.
+A 3D monster-catching adventure for the whole family, with 49 titans, five towns and a story. No account and no ads.
 
 ## Play in three steps
 

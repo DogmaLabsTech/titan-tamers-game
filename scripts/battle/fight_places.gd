@@ -33,6 +33,10 @@ const VILLAINS: Array[String] = ["hackerlord", "hackeen", "darklord"]
 ##   tree_spots: where the wild field's trees stand (Vector4: x, z, turn, size), each place its own, none in
 ##     the gap before the landmark (LookProps.TREES when absent); trees: only the first so many of them (all
 ##     when absent).
+##   groves: the place's own plants: [res:// model, [Vector4 x, z, turned, size, ...]], each model one row.
+##   woods: the wood along the field's far side: {"kinds": [res:// models], "under": [bushes at its foot], "back": [far trees of a
+##     second wood behind it], "count", "near"
+##     (m back), "size"}. leaf_tint: what the leaves of both are multiplied by.
 ##   path: the way through the wild field, LookLand.PATH's keys (turn in degrees, shift, slope, bend, wave,
 ##     half width in m, through: both ways), its "kind" (LookLand.PATH_KINDS: earth, asphalt, slabs, planks)
 ##     and, for a made one, "colours" [light, dark] and "line" (asphalt's dashes).
@@ -42,6 +46,7 @@ const VILLAINS: Array[String] = ["hackerlord", "hackeen", "darklord"]
 ##     the town's lawn), "water" (a creek there), "paving" (PAVING_KINDS), "colours" [stone, second stone, joint],
 ##     "shop" and "home" (where those buildings stand in a town fight: Vector3 x, z, turn), "lamps", "props",
 ##     "trees" (TOWN_SQUARE's shapes).
+##   bare: true for ground without a blade of grass (sand).
 ##   flowers: the share of the field's flowers kept (0 none).
 ##   wind: how hard the grass and leaves blow (LookProps' wind strength, 1 the style's).
 ##   backdrop: the place's own landmarks to choose from, {"wild": [res:// models], "town": [...]}, or one list
@@ -70,6 +75,10 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		"patches": [Color(0.3, 0.5, 0.2), 0.35, 2.4],
 		"tree_spots": [Vector4(-6.4, -9.5, 0.0, 1.0), Vector4(6.6, -13.0, 70.0, 1.15), Vector4(-13.0, -19.0, 140.0, 1.3),
 				Vector4(14.0, -20.0, 300.0, 1.25), Vector4(11.0, 7.5, 200.0, 1.1), Vector4(-9.5, 8.5, 30.0, 0.9)],
+		"groves": [["res://assets/story/places/shellport/plants/laurel.glb", [Vector4(-10.4, -12.4, 20.0, 1.2), Vector4(10.6, -13.4, 140.0, 1.2), Vector4(-4.4, -17.0, 260.0, 1.1)]],
+				["res://assets/story/places/galecrest/models/flowers-lace.glb", [Vector4(8.4, -10.4, 0.0, 1.2), Vector4(-11.4, -9.6, 90.0, 1.2)]]],
+		"woods": {"kinds": ["res://assets/story/places/galecrest/models/oak.glb", "res://assets/story/places/shellport/plants/sycamore.glb"], "under": ["res://assets/story/places/shellport/plants/laurel.glb", "res://assets/story/places/shellport/plants/rhododendron.glb", "res://assets/story/places/shellport/plants/fern-clump.glb"], "back": ["res://assets/story/plants/far-green.glb"],
+				"count": 18, "near": 26.0, "size": 1.2},
 		"backdrop": {"wild": ["res://assets/story/places/hearth/picnic-shelter.glb", "res://assets/story/places/hearth/deer-lookout.glb", "res://assets/story/places/hearth/fossil-dig.glb"],
 				"town": ["res://assets/story/places/hearth/caboose.glb", "res://assets/story/places/hearth/clock-tower.glb", "res://assets/story/places/hearth/depot.glb"]},
 		"town": {"paving": "brick", "colours": [Color(0.66, 0.36, 0.27), Color(0.55, 0.29, 0.23), Color(0.78, 0.7, 0.6)],
@@ -82,7 +91,7 @@ const LOOKS: Dictionary[String, Dictionary] = {
 	"shellport": {
 		# Shellport's own palette: river-cobble greens, river gravel, a misty haze and a
 		# teal ring. Its wild stage is the Tide Flats's bank: its own sycamores (one leaning over the field)
-		# and hemlocks behind, river stones and a mossy boulder, a trail marker and a lantern by the path,
+		# and firs behind, river stones and a mossy boulder, a trail marker and a lantern by the path,
 		# ferns and trilliums, reeds at the water's edge.
 		"sun": [Color(1.0, 0.95, 0.86), 2.0, Vector3(-34.0, -40.0, 0.0)],
 		"haze": Color(0.84, 0.92, 0.94),
@@ -93,8 +102,8 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		"wild_props": [["reeds", -6.8, -5.5, 0.0, 1.1], ["reeds", 7.5, -6.5, 120.0, 1.0], ["reeds", -8.5, 3.0, 240.0, 0.9],
 				["res://assets/story/places/shellport/plants/sycamore-lean.glb", -8.0, -12.5, 330.0, 1.1],
 				["res://assets/story/places/shellport/plants/sycamore.glb", 10.0, -15.2, 40.0, 1.15],
-				["res://assets/story/places/shellport/plants/hemlock.glb", -4.5, -17.0, 0.0, 1.2],
-				["res://assets/story/places/shellport/plants/hemlock-young.glb", 6.0, -16.0, 90.0, 1.0],
+				["res://assets/story/places/starfall-summit/fir-full.glb", -4.5, -17.0, 0.0, 1.2],
+				["res://assets/story/places/starfall-summit/fir-slim.glb", 6.0, -16.0, 90.0, 1.0],
 				["res://assets/story/places/shellport/plants/river-birch.glb", 13.0, -4.0, 200.0, 0.9],
 				["res://assets/story/places/shellport/props/river-rocks.glb", -3.0, -8.4, 20.0, 1.2],
 				["res://assets/story/places/shellport/props/mossy-boulder.glb", 6.8, -9.2, 140.0, 1.1],
@@ -113,6 +122,10 @@ const LOOKS: Dictionary[String, Dictionary] = {
 				"colours": [Color(0.36, 0.7, 0.72), Color(0.05, 0.3, 0.38)]},
 		"patches": [Color(0.22, 0.4, 0.26), 0.45, 2.8],
 		"tree_spots": [Vector4(-14.5, -14.0, 20.0, 1.1), Vector4(11.5, -20.0, 130.0, 1.3), Vector4(-15.0, 7.0, 240.0, 1.1)],
+		"groves": [["res://assets/story/places/shellport/plants/laurel.glb", [Vector4(-11.4, -12.6, 20.0, 1.2), Vector4(12.4, -12.4, 140.0, 1.2)]]],
+		"woods": {"kinds": ["res://assets/story/places/starfall-summit/fir-full.glb", "res://assets/story/places/starfall-summit/fir-slim.glb", "res://assets/story/places/shellport/plants/sycamore.glb"],
+				"under": ["res://assets/story/places/shellport/plants/laurel.glb", "res://assets/story/places/shellport/plants/rhododendron.glb", "res://assets/story/places/shellport/plants/fern-clump.glb"], "back": ["res://assets/story/plants/far-pine.glb", "res://assets/story/plants/far-pine.glb", "res://assets/story/plants/far-green.glb"],
+				"count": 18, "near": 26.0, "size": 1.2},
 		"backdrop": {"wild": ["res://assets/story/places/shellport/landmarks/covered-bridge.glb", "res://assets/story/places/shellport/landmarks/bandstand.glb", "res://assets/story/places/shellport/landmarks/blockhouse.glb"],
 				"town": ["res://assets/story/places/shellport/landmarks/bandstand.glb", "res://assets/story/places/shellport/landmarks/mill-wheel.glb", "res://assets/story/places/shellport/landmarks/blockhouse.glb"]},
 		"backdrop_parts": {"res://assets/story/places/shellport/landmarks/covered-bridge.glb": ["res://assets/story/places/shellport/landmarks/covered-bridge-roof.glb"]},
@@ -151,8 +164,15 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		# Ash Trail's red clay trail, winding past behind the foe; fallen leaves under the trees.
 		"path": {"turn": 112.0, "shift": 3.4, "slope": 0.0, "bend": 1.5, "wave": 0.24, "half": 0.8, "through": true},
 		"patches": [Color(0.55, 0.36, 0.16), 0.35, 2.2],
-		"tree_spots": [Vector4(-10.5, -11.5, 30.0, 1.2), Vector4(-6.2, -15.5, 200.0, 1.1), Vector4(10.5, -15.5, 80.0, 1.3),
-				Vector4(15.0, -6.0, 310.0, 1.1), Vector4(12.0, 8.5, 160.0, 1.0)],
+		"tree_spots": [],
+		"groves": [["res://assets/story/places/cinder-hollow/trees/maple.glb", [Vector4(-10.5, -11.5, 30.0, 1.1), Vector4(10.5, -15.5, 80.0, 1.2), Vector4(12.0, 8.5, 160.0, 0.9)]],
+				["res://assets/story/places/cinder-hollow/trees/oak.glb", [Vector4(-6.2, -15.5, 200.0, 1.0), Vector4(15.0, -6.0, 310.0, 1.0)]],
+				["res://assets/story/places/galecrest/models/sumac.glb", [Vector4(-12.4, -7.4, 0.0, 1.2), Vector4(6.6, -13.2, 120.0, 1.1)]],
+				["res://assets/story/places/galecrest/models/flowers-goldenrod.glb", [Vector4(-10.4, -9.2, 0.0, 1.2), Vector4(10.6, -10.6, 90.0, 1.2)]]],
+		"leaf_tint": Color(0.82, 0.76, 0.7),
+		"woods": {"kinds": ["res://assets/story/places/cinder-hollow/trees/maple.glb", "res://assets/story/places/cinder-hollow/trees/hickory.glb", "res://assets/story/places/cinder-hollow/trees/pine-dark.glb", "res://assets/story/places/cinder-hollow/trees/pine-dark.glb"],
+				"under": ["res://assets/story/places/galecrest/models/sumac.glb"], "back": ["res://assets/story/plants/far-pine.glb", "res://assets/story/plants/far-pine.glb", "res://assets/story/plants/far-orange.glb", "res://assets/story/plants/far-gold.glb"],
+				"count": 18, "near": 25.0, "size": 1.1},
 		"backdrop": {"wild": ["res://assets/story/places/cinder-hollow/landmarks/fire-tower.glb", "res://assets/story/places/cinder-hollow/landmarks/mill.glb", "res://assets/story/places/cinder-hollow/landmarks/star-dome.glb"],
 				"town": ["res://assets/story/places/cinder-hollow/landmarks/carousel.glb", "res://assets/story/places/cinder-hollow/landmarks/depot.glb", "res://assets/story/places/cinder-hollow/landmarks/clock-tower.glb"]},
 		"backdrop_parts": {"res://assets/story/places/cinder-hollow/landmarks/carousel.glb": ["res://assets/story/places/cinder-hollow/landmarks/carousel-ride.glb"]},
@@ -192,8 +212,13 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		"path": {"turn": 68.0, "shift": 4.9, "slope": 0.0, "bend": 0.9, "wave": 0.12, "half": 1.5, "through": true, "kind": "asphalt",
 				"colours": [Color(0.36, 0.38, 0.43), Color(0.25, 0.27, 0.32)], "line": Color(0.95, 0.76, 0.22)},
 		"patches": [Color(0.62, 0.62, 0.3), 0.4, 3.4],
-		"tree_spots": [Vector4(7.4, -15.0, 70.0, 1.0), Vector4(-15.0, -18.0, 140.0, 1.3), Vector4(17.0, -13.0, 300.0, 1.2),
-				Vector4(-13.5, 6.5, 30.0, 1.0)],
+		"tree_spots": [],
+		"groves": [["res://assets/story/places/galecrest/models/oak.glb", [Vector4(7.4, -15.0, 70.0, 1.0), Vector4(-15.0, -18.0, 140.0, 1.2), Vector4(17.0, -13.0, 300.0, 1.1), Vector4(-13.5, 6.5, 30.0, 0.9)]],
+				["res://assets/story/places/galecrest/models/flowers-chicory.glb", [Vector4(-6.6, -9.4, 0.0, 1.2), Vector4(10.6, -8.8, 90.0, 1.2)]],
+				["res://assets/story/places/galecrest/models/flowers-goldenrod.glb", [Vector4(5.4, -11.0, 0.0, 1.2), Vector4(-11.4, -11.0, 60.0, 1.2)]]],
+		"woods": {"kinds": ["res://assets/story/places/galecrest/models/oak.glb", "res://assets/story/places/galecrest/models/pine-bent.glb", "res://assets/story/places/starfall-summit/fir-full.glb"],
+				"under": ["res://assets/story/places/shellport/plants/laurel.glb", "res://assets/story/places/shellport/plants/rhododendron.glb", "res://assets/story/places/shellport/plants/fern-clump.glb"], "back": ["res://assets/story/plants/far-pine.glb", "res://assets/story/plants/far-green.glb"],
+				"count": 18, "near": 26.0, "size": 1.05},
 		# Named: Galecrest's merged sets and light cones stand at the place's origin as landmarks, and picked
 		# nearest-first they would beat the theatre.
 		"backdrop": {"wild": ["res://assets/story/places/galecrest/models/gateway.glb", "res://assets/story/places/galecrest/models/windpump.glb", "res://assets/story/places/galecrest/models/cave-knoll.glb"],
@@ -222,7 +247,7 @@ const LOOKS: Dictionary[String, Dictionary] = {
 				["res://assets/story/places/starfall-summit/rhodo-catawba.glb", -10.5, 7.5, 200.0, 0.9],
 				["res://assets/story/places/starfall-summit/rock-outcrop.glb", 12.0, -14.0, 300.0, 1.4],
 				["res://assets/story/places/starfall-summit/rhodo-thicket.glb", -7.0, -14.5, 10.0, 1.3],
-				["res://assets/story/places/starfall-summit/azalea-bush.glb", 4.5, -12.0, 0.0, 1.2],
+				["res://assets/story/places/starfall-summit/rhodo-dome.glb", 4.5, -12.0, 0.0, 1.2],
 				["res://assets/story/places/starfall-summit/cairn.glb", -4.0, -11.5, 40.0, 1.3],
 				["res://assets/story/places/starfall-summit/fir-flagged.glb", -15.0, -9.0, 0.0, 1.2],
 				["res://assets/story/places/starfall-summit/fir-flagged.glb", 16.0, -10.0, 15.0, 1.0],
@@ -236,7 +261,13 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		"path": {"turn": 3.0, "shift": 0.0, "slope": 0.0, "bend": 0.9, "wave": 0.34, "half": 0.7, "kind": "slabs",
 				"colours": [Color(0.62, 0.64, 0.7), Color(0.44, 0.46, 0.54)]},
 		"patches": [Color(0.58, 0.52, 0.28), 0.4, 2.0],
-		"tree_spots": [Vector4(-9.5, -18.5, 0.0, 1.2), Vector4(19.0, -18.0, 70.0, 1.2), Vector4(13.5, 3.0, 200.0, 0.9)],
+		"tree_spots": [],
+		"groves": [["res://assets/story/places/starfall-summit/fir-full.glb", [Vector4(-9.5, -18.5, 0.0, 1.1), Vector4(17.0, -17.0, 70.0, 1.1), Vector4(13.5, 3.0, 200.0, 0.9)]],
+				["res://assets/story/places/starfall-summit/fir-young.glb", [Vector4(-12.4, -13.0, 40.0, 1.2), Vector4(8.4, -16.0, 200.0, 1.2)]],
+				["res://assets/story/places/starfall-summit/rhodo-dome.glb", [Vector4(6.4, -11.6, 0.0, 1.2), Vector4(-9.6, -10.6, 120.0, 1.2)]]],
+		"woods": {"kinds": ["res://assets/story/places/starfall-summit/fir-full.glb", "res://assets/story/places/starfall-summit/fir-slim.glb", "res://assets/story/places/starfall-summit/fir-slim.glb"],
+				"under": ["res://assets/story/places/starfall-summit/fir-young.glb"], "back": ["res://assets/story/plants/far-pine.glb"],
+				"count": 18, "near": 24.0, "size": 1.0},
 		"backdrop": {"wild": ["res://assets/story/places/starfall-summit/cloudtop-ruins.glb", "res://assets/story/places/starfall-summit/trail-shelter.glb", "res://assets/story/places/starfall-summit/star-lookout.glb"],
 				"town": ["res://assets/story/places/starfall-summit/summit-arch.glb", "res://assets/story/places/starfall-summit/star-lookout.glb", "res://assets/story/places/starfall-summit/trail-shelter.glb"]},
 		"town": {"paving": "flags", "colours": [Color(0.52, 0.55, 0.64), Color(0.42, 0.45, 0.55), Color(0.32, 0.42, 0.33)],
@@ -277,6 +308,133 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		"trees": 0,
 		"backdrop": {"wild": ["res://assets/story/places/lantern-hollow/lantern-tree.glb"], "town": ["res://assets/story/places/lantern-hollow/lantern-tree.glb"]},
 	},
+	"moonwater-cove": {
+		# Behind the second star gate: the dry floor of a sea cave by moonlight, pale sand, rocks, corals and pearls, bubbles.
+		"evening": true,
+		"sun": [Color(0.72, 0.88, 1.0), 1.8, Vector3(-44.0, -64.0, 0.0)],
+		"haze": Color(0.16, 0.34, 0.62),
+		"ground": [Color(0.5, 0.47, 0.6), Color(0.74, 0.69, 0.78), Color(0.86, 0.8, 0.84)],
+		"earth": [Color(0.86, 0.8, 0.82), Color(0.6, 0.56, 0.68)],
+		"weather": ["bubbles", Color(0.7, 0.95, 1.0), Color(1.0, 0.8, 0.95)],
+		"ring": Color(0.35, 0.92, 0.95),
+		"wild_props": [["res://assets/story/places/moonwater-cove/tide-rock.glb", -7.8, -6.6, 20.0, 1.7],
+				["res://assets/story/places/moonwater-cove/tide-rock.glb", 9.0, -9.4, 200.0, 2.0],
+				["res://assets/story/places/moonwater-cove/tide-rock.glb", 9.8, 4.2, 110.0, 1.3],
+				["res://assets/story/places/moonwater-cove/fan-coral.glb", 5.6, -7.6, 10.0, 1.5],
+				["res://assets/story/places/moonwater-cove/fan-coral.glb", -10.6, -9.8, -20.0, 1.8],
+				["res://assets/story/places/moonwater-cove/tube-coral.glb", -5.4, -10.4, 0.0, 1.5],
+				["res://assets/story/places/moonwater-cove/tube-coral.glb", 12.0, -4.4, 90.0, 1.5],
+				["res://assets/story/places/moonwater-cove/pearl-clam.glb", 6.8, -13.0, -20.0, 1.6],
+				["res://assets/story/places/moonwater-cove/pearl-clam.glb", -9.6, 2.6, 60.0, 1.2],
+				["res://assets/story/places/moonwater-cove/sea-flowers.glb", -6.6, 5.0, 0.0, 1.5],
+				["res://assets/story/places/moonwater-cove/sea-flowers.glb", 7.6, -5.2, 80.0, 1.4],
+				["res://assets/story/places/moonwater-cove/kelp.glb", -8.8, -13.0, 40.0, 2.0],
+				["res://assets/story/places/moonwater-cove/kelp.glb", 11.0, -14.0, 160.0, 2.2],
+				["res://assets/story/places/moonwater-cove/cove-wall.glb", -13.0, -15.0, 20.0, 1.8],
+				["res://assets/story/places/moonwater-cove/cove-wall.glb", 14.0, -14.6, -20.0, 1.8],
+				["res://assets/story/places/moonwater-cove/cove-wall.glb", -6.8, -21.0, 6.0, 1.9],
+				["res://assets/story/places/moonwater-cove/cove-wall.glb", 7.4, -21.0, -6.0, 1.9]],
+		"bare": true, "flowers": 0.0, "wind": 0.3,
+		"path": {"turn": 12.0, "shift": 0.0, "slope": 0.0, "bend": 1.1, "wave": 0.3, "half": 0.8, "through": true},
+		"patches": [Color(0.44, 0.42, 0.6), 0.35, 2.8],
+		"trees": 0,
+		"backdrop": {"wild": ["res://assets/story/places/moonwater-cove/shell-throne.glb"], "town": ["res://assets/story/places/moonwater-cove/shell-throne.glb"]},
+	},
+	"thunder-shelf": {
+		# Behind the third star gate: the top of a floating rock late in a stormy afternoon, storm crystals, pillars of stone,
+		# trees the wind has combed, heaped clouds behind.
+		"sun": [Color(1.0, 0.82, 0.66), 1.5, Vector3(-30.0, -58.0, 0.0)],
+		"haze": Color(0.62, 0.52, 0.78),
+		"ground": [Color(0.12, 0.29, 0.31), Color(0.3, 0.52, 0.45), Color(0.56, 0.6, 0.5)],
+		"earth": [Color(0.5, 0.46, 0.58), Color(0.34, 0.31, 0.44)],
+		"weather": ["stars", Color(1.0, 0.9, 0.5), Color(0.55, 1.0, 0.95)],
+		"ring": Color(0.45, 1.0, 0.9),
+		"wild_props": [["res://assets/story/places/thunder-shelf/pillars.glb", -8.0, -6.8, 20.0, 1.4],
+				["res://assets/story/places/thunder-shelf/pillars.glb", 9.4, -9.0, 200.0, 1.7],
+				["res://assets/story/places/thunder-shelf/pillars.glb", 10.4, 4.4, 110.0, 1.2],
+				["res://assets/story/places/thunder-shelf/storm-crystal.glb", 5.8, -7.4, 10.0, 1.7],
+				["res://assets/story/places/thunder-shelf/storm-crystal.glb", -10.2, -10.2, 80.0, 2.2],
+				["res://assets/story/places/thunder-shelf/storm-crystal.glb", -9.8, 3.0, 160.0, 1.5],
+				["res://assets/story/places/thunder-shelf/wind-tree.glb", -6.0, -13.0, 0.0, 1.3],
+				["res://assets/story/places/thunder-shelf/wind-tree.glb", 13.4, -6.0, 8.0, 1.2],
+				["res://assets/story/places/thunder-shelf/wind-tree.glb", 8.0, -16.0, -6.0, 1.4],
+				["res://assets/story/places/thunder-shelf/wind-flags.glb", -5.4, -8.8, 0.0, 1.4],
+				["res://assets/story/places/thunder-shelf/wind-flags.glb", 7.8, -4.8, 10.0, 1.3],
+				["res://assets/story/places/thunder-shelf/cloud-flowers.glb", -6.8, 5.0, 0.0, 1.5],
+				["res://assets/story/places/thunder-shelf/cloud-flowers.glb", 7.0, -6.0, 80.0, 1.5],
+				["res://assets/story/places/starfall-summit/cloud-bank.glb", 10.5, -30.0, 0.0, 1.5],
+				["res://assets/story/places/starfall-summit/cloud-bank.glb", -21.0, -25.0, 200.0, 1.4],
+				["res://assets/story/places/starfall-summit/cloud-bank.glb", 18.0, -26.0, 165.0, 1.6],
+				["res://assets/story/places/starfall-summit/cloud-bank.glb", -8.0, -31.0, 90.0, 1.7]],
+		"flowers": 0.15, "wind": 2.0,
+		"path": {"turn": 10.0, "shift": 0.0, "slope": 0.0, "bend": 1.0, "wave": 0.32, "half": 0.7, "through": true},
+		"patches": [Color(0.4, 0.38, 0.52), 0.38, 2.4],
+		"trees": 0,
+		"backdrop": {"wild": ["res://assets/story/places/thunder-shelf/storm-spire.glb"], "town": ["res://assets/story/places/thunder-shelf/storm-spire.glb"]},
+	},
+	"ember-deep": {
+		# Behind the fourth star gate: deep in the mountain, always dark ("evening"), basalt columns, warm crystals, pots of lava.
+		"evening": true,
+		"sun": [Color(1.0, 0.74, 0.56), 2.3, Vector3(-46.0, -40.0, 0.0)],
+		"haze": Color(0.62, 0.24, 0.26),
+		"ground": [Color(0.38, 0.2, 0.24), Color(0.6, 0.34, 0.32), Color(0.78, 0.5, 0.38)],
+		"earth": [Color(0.72, 0.48, 0.42), Color(0.46, 0.28, 0.32)],
+		"weather": ["embers", Color(1.0, 0.55, 0.15), Color(1.0, 0.8, 0.35)],
+		"ring": Color(1.0, 0.55, 0.2),
+		"wild_props": [["res://assets/story/places/ember-deep/columns.glb", -8.0, -6.8, 20.0, 1.5],
+				["res://assets/story/places/ember-deep/columns.glb", 9.4, -9.0, 200.0, 1.8],
+				["res://assets/story/places/ember-deep/columns.glb", 10.4, 4.4, 110.0, 1.2],
+				["res://assets/story/places/ember-deep/ember-crystals.glb", 5.8, -7.4, 10.0, 1.7],
+				["res://assets/story/places/ember-deep/ember-crystals.glb", -10.2, -10.2, 80.0, 2.2],
+				["res://assets/story/places/ember-deep/violet-crystals.glb", -9.8, 3.0, 160.0, 1.6],
+				["res://assets/story/places/ember-deep/violet-crystals.glb", 12.6, -5.4, 30.0, 1.8],
+				["res://assets/story/places/ember-deep/columns.glb", -14.0, -15.0, 0.0, 2.2],
+				["res://assets/story/places/ember-deep/columns.glb", 14.0, -17.0, 40.0, 2.4],
+				["res://assets/story/places/ember-deep/columns.glb", 4.6, -22.0, 80.0, 2.4],
+				["res://assets/story/places/ember-deep/columns.glb", -5.6, -21.0, 130.0, 2.2],
+				["res://assets/story/places/ember-deep/lava-pot.glb", -5.2, -8.4, 0.0, 1.3],
+				["res://assets/story/places/ember-deep/lava-pot.glb", 8.4, -13.0, 60.0, 1.5],
+				["res://assets/story/places/ember-deep/fire-ferns.glb", -6.8, 5.0, 0.0, 1.6],
+				["res://assets/story/places/ember-deep/fire-ferns.glb", 7.0, -6.0, 80.0, 1.5],
+				["res://assets/story/places/ember-deep/fire-ferns.glb", -6.6, -6.0, 190.0, 1.5],
+				["res://assets/story/places/ember-deep/columns.glb", 20.0, -20.0, 200.0, 2.6],
+				["res://assets/story/places/ember-deep/columns.glb", -20.0, -19.0, 300.0, 2.6]],
+		"flowers": 0.0, "wind": 0.2,
+		"path": {"turn": -8.0, "shift": 0.0, "slope": 0.0, "bend": 1.0, "wave": 0.3, "half": 0.7, "through": true},
+		"patches": [Color(0.4, 0.22, 0.3), 0.4, 2.6],
+		"trees": 0,
+		"backdrop": {"wild": ["res://assets/story/places/ember-deep/heart-crystal.glb"], "town": ["res://assets/story/places/ember-deep/heart-crystal.glb"]},
+	},
+	"star-garden": {
+		# Behind the last star gate: a lawn under all the stars, white trees in blossom, marble urns, planets, the great moon.
+		"evening": true,
+		"sun": [Color(0.9, 0.88, 1.0), 1.7, Vector3(-44.0, -60.0, 0.0)],
+		"haze": Color(0.24, 0.2, 0.56),
+		"ground": [Color(0.08, 0.26, 0.27), Color(0.2, 0.48, 0.4), Color(0.56, 0.78, 0.6)],
+		"earth": [Color(0.66, 0.62, 0.82), Color(0.42, 0.4, 0.62)],
+		"weather": ["stars", Color(1.0, 0.88, 0.5), Color(0.6, 0.95, 1.0)],
+		"ring": Color(1.0, 0.82, 0.4),
+		"wild_props": [["res://assets/story/places/star-garden/moon-tree.glb", -8.6, -7.4, 20.0, 1.4],
+				["res://assets/story/places/star-garden/moon-tree.glb", 10.0, -9.6, 200.0, 1.6],
+				["res://assets/story/places/star-garden/marble-urn.glb", 10.2, 4.2, 110.0, 1.5],
+				["res://assets/story/places/star-garden/star-bush.glb", 5.8, -7.4, 10.0, 1.5],
+				["res://assets/story/places/star-garden/moon-tree.glb", -12.0, -13.0, 80.0, 1.6],
+				["res://assets/story/places/star-garden/marble-urn.glb", -9.4, 3.0, 160.0, 1.5],
+				["res://assets/story/places/star-garden/star-bush.glb", -5.4, -8.6, 30.0, 1.4],
+				["res://assets/story/places/star-garden/moon-tree.glb", 15.0, -16.0, 0.0, 1.8],
+				["res://assets/story/places/star-garden/star-bush.glb", 8.6, -12.4, 0.0, 1.6],
+				["res://assets/story/places/star-garden/star-lilies.glb", -6.6, 5.0, 0.0, 1.6],
+				["res://assets/story/places/star-garden/star-lilies.glb", 7.0, -5.8, 80.0, 1.5],
+				["res://assets/story/places/star-garden/star-lilies.glb", -6.8, -5.6, 190.0, 1.5],
+				["res://assets/story/places/star-garden/moon-tree.glb", -20.0, -20.0, 60.0, 2.0],
+				["res://assets/story/places/star-garden/planet-ring.glb", 22.0, -40.0, 10.0, 2.4],
+				["res://assets/story/places/star-garden/planet-blue.glb", -26.0, -38.0, 10.0, 1.7]],
+		"flowers": 0.35, "wind": 0.5,
+		"path": {"turn": 6.0, "shift": 0.0, "slope": 0.0, "bend": 1.0, "wave": 0.3, "half": 0.7, "through": true},
+		"patches": [Color(0.3, 0.3, 0.56), 0.36, 2.4],
+		"trees": 0,
+		"backdrop": {"wild": ["res://assets/story/places/star-garden/crescent.glb"], "town": ["res://assets/story/places/star-garden/crescent.glb"]},
+	},
 }
 
 ## Each gym's colour (its type): the ring, the spotlights' tint and the bunting in a gym fight.
@@ -314,7 +472,7 @@ const VILLAIN_RING: Color = Color(0.8, 0.3, 1.0)
 ## buildings are the place's own four. In a gym fight the gym stands behind the foe (GYM_AT), its door and
 ## sign in the gap between the HP bars; in a town fight a landmark does, the shop and the home at its sides.
 const SQUARE_RADIUS: float = 7.5
-const GYM_AT: Vector3 = Vector3(0.1, 0.0, -14.0)
+const GYM_AT: Vector3 = Vector3(0.1, 0.0, -14.5)
 const PAVING_KINDS: Array[String] = ["slabs", "brick", "cobble", "asphalt", "flags"]
 ## The square where a place says nothing: its paving, its buildings (x, z, turned degrees), lamps (x, z),
 ## benches and wells ([model, x, z, turned]) and trees (x, z, size).
@@ -330,9 +488,10 @@ const TOWN_SQUARE: Dictionary = {
 
 
 ## The backdrop (look's "backdrop"): at most this many landmarks, and this many triangles in all
-## (a fight stays under about 100,000 triangles with two titans).
+## (a fight stays under about 100,000 triangles with two titans). Counted at full detail: Hearthfield's painted depot and
+## clock tower come to 22,818; so far behind the fight they are drawn at their lower details.
 const BACKDROP_MOST: int = 3
-const BACKDROP_TRIANGLES: int = 16000
+const BACKDROP_TRIANGLES: int = 23000
 ## Where they stand (stage space: x, z, turned degrees). The first is the one the player sees while they
 ## choose: behind the foe, scaled down until no HP bar covers any of it on the narrowest screen (the iPad's 4:3):
 ## either it rises between the two bars (GAP_WIDTH across and up to GAP_HEIGHT), or it stays below them and may be
@@ -358,6 +517,14 @@ static func trees_of(of_look: Dictionary) -> Array[Vector4]:
 	var out: Array[Vector4] = []
 	out.assign(of_look.get("tree_spots", LookProps.TREES))
 	return out.slice(0, int(of_look.get("trees", out.size())))
+
+
+## Where the place's own plants stand beside its wild field: the style's trees and the look's "groves".
+static func plants_of(of_look: Dictionary) -> Array[Vector4]:
+	var out: Array[Vector4] = trees_of(of_look)
+	for grove: Array in of_look.get("groves", []):
+		out.append_array(grove[1])
+	return out
 
 
 ## Every model drawn for backdrop landmark `path` at place `place`: itself and its "backdrop_parts".

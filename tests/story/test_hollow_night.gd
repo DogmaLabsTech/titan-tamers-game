@@ -1,7 +1,8 @@
 extends PlacesKit
 ## Cinder Hollow by firelight, its valley and its drawing cost, on its data and models:
 ## - no window is a "Glow" block (a "Glow" surface glows one colour all over, so big panes are
-##   light shafts, "Beam", which keep their painted orange): no "Glow" surface is a sheet bigger than GLOW_AREA;
+##   light shafts, "Beam", which keep their painted orange): no "Glow" surface without a picture of its own is a sheet bigger
+##   than GLOW_AREA;
 ## - the fires' models carry "Beam" light: mill, gym, braziers, the campfire, the river's and the ground's light,
 ##   strong enough to see at night and no white block (place.gd's light "beams"), buildings' and props' alike;
 ## - the lights, clock hands, hills and flat ground cast no shadow (blender/no_shadows.py): a surface costs a
@@ -63,7 +64,8 @@ func windows_are_not_blocks() -> void:
 				var material: Material = item.mesh.surface_get_material(i)
 				if DayCycle.is_beam(material):
 					beams += 1
-				elif DayCycle.is_glow(material):
+				# A painted pane (house_import.gd) shines through its own picture of a lit room, so it is no block of one colour.
+				elif DayCycle.is_glow(material) and (material as BaseMaterial3D).emission_texture == null:
 					biggest = maxf(biggest, biggest_triangle(item.mesh, i))
 		check(beams > 0, "%s has firelight (a Beam surface)" % path)
 		check(biggest <= GLOW_AREA, "%s: no Glow pane (the biggest glowing triangle is %.3f m2, %.2f at most)" % [path, biggest, GLOW_AREA])

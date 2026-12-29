@@ -18,6 +18,9 @@ const EVOLVE_TIME: float = 6.4
 const GLOW_FROM: float = 0.7
 const FLASH_AT: float = 3.9
 const REVEAL_TO: float = 5.0
+## The light draws in for this long before the flash; the new titan stands still this long after it (s).
+const DRAW_IN: float = 0.40
+const SETTLED: float = 1.25
 ## The light has climbed all of it by here, and the shapes start to take turns.
 const SHAPE_FROM: float = 1.75
 ## How dark the place goes round an evolution.
@@ -334,10 +337,14 @@ func _evolve_pose(t: float) -> void:
 	old_figure.visible = not showing_new
 	new_figure.visible = showing_new
 	var tall_now: float = lerpf(h0, h1, grown) * (1.0 + swell)
+	# The light draws itself together just before it breaks open, and what comes out shoots up too tall, sinks back a
+	# little too low and stands: a soft titan more, one of stone hardly at all, but every one comes out a touch too big.
+	var drawn_in: float = smoothstep(FLASH_AT - DRAW_IN, FLASH_AT - 0.04, t) * (1.0 - smoothstep(FLASH_AT, FLASH_AT + 0.07, t))
+	var shot_up: float = TitanBounce.overshoot((t - FLASH_AT) / SETTLED)
+	stretch *= TitanBounce.size(0.18 * drawn_in - lerpf(0.06, 0.26, clampf(new_figure.bounce, 0.0, 1.0)) * shot_up)
+	var pop: float = 1.0 + 0.07 * (1.0 - after) * exp(-after * 4.0) * cos(after * 12.0) if not held else 1.0
 	FightFx.grow(old_figure, stretch * tall_now / h0)
-	# It comes out of the light a touch too big and settles.
-	var pop: float = 1.0 + 0.10 * (1.0 - after) * exp(-after * 4.0) * cos(after * 12.0) if not held else 1.0
-	FightFx.grow(new_figure, stretch * (tall_now / h1 if held else pop) if after < 1.0 else Vector3.ONE * pop)
+	FightFx.grow(new_figure, stretch * (tall_now / h1 if held else pop))
 	# Before all of the body, its nose too, wherever the camera is.
 	var heart_at: Vector3 = _feet + Vector3(0.0, tall_now * 0.5, 0.0)
 	_flare.position = heart_at + (_camera.position - heart_at).normalized() * maxf(h0, h1) * 1.15

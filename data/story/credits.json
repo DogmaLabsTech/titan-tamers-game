@@ -3,8 +3,9 @@
 	"parts": [
 		{"head": "Titan Tamers", "lines": ["The Five Crests"]},
 		{"head": "Made by", "lines": ["Benny"]},
-		{"head": "All 39 titans drawn by", "lines": ["Benson"]},
+		{"head": "39 of the titans drawn by", "lines": ["Benson"]},
 		{"head": "Their card art cleaned up with", "lines": ["Codex"]},
+		{"head": "Eight titans, the items and the card shop by", "lines": ["mAgNiFiCeNtTaCo"]},
 		{"head": "The people of Starfall Isle", "lines": ["Grandpa Rowan", "Juno", "Hazel of Hearthfield", "Marlo of Shellport",
 			"Bram of Cinder Hollow", "Wren of Galecrest", "Sol of Starfall Summit"]},
 		{"head": "Music and sounds", "lines": ["Every tune and sound made for this game", "Notes written by hand",

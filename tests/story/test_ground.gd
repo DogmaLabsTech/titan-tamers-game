@@ -30,7 +30,7 @@ func run() -> void:
 	await prints_are_few_and_fade()
 	await tyre_track_on_dirt_only()
 	await dust_on_dry_dirt_only()
-	marks_are_two_draws()
+	marks_are_three_draws()
 
 
 func ground_marks() -> GroundMarks:
@@ -429,12 +429,12 @@ func dust_on_dry_dirt_only() -> void:
 		check(most[0] == 0, "no step dust on %s (%d puffs)" % [walk_on[2], most[0]])
 
 
-func marks_are_two_draws() -> void:
+func marks_are_three_draws() -> void:
 	var drawn: Array[Node] = []
 	for child: Node in ground_marks().get_children():
 		if child is GeometryInstance3D:
 			drawn.append(child)
 			check((child as GeometryInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "%s casts no shadow" % child.name)
 			check(child is MultiMeshInstance3D, "%s draws all its marks at once (a MultiMesh)" % child.name)
-	check(drawn.size() == 2, "prints, tracks and dust are two draws (%d)" % drawn.size())
+	check(drawn.size() == 3, "prints and tracks, dust, and the soft patches under all that moves are three draws (%d)" % drawn.size())
 	check(ground_marks().marks().multimesh.instance_count == GroundMarks.PRINTS + GroundMarks.TRACKS, "one MultiMesh holds every print and piece of track")

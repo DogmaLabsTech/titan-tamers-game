@@ -63,19 +63,19 @@
  "landmarks": {
   "carousel": 4500,
   "carousel-ride": 1500,
-  "depot": 3500,
+  "depot": 7300,
   "platform": 1200,
   "engine": 3000,
   "rails": 200,
   "signal-post": 200,
-  "clock-tower": 1800,
+  "clock-tower": 6400,
   "mill": 6000,
   "fire-tower": 2500,
-  "star-dome": 3000,
+  "star-dome": 7200,
   "wolf-watch": 1200,
   "footbridge": 900,
   "cinderpup-statue": 1200,
-  "town-wall": 80,
+  "town-wall": 120,
   "flatboat": 900,
   "trail": 7000,
   "hill-long": 2400,
@@ -85,17 +85,17 @@
   "forge-lights": 700
  },
  "buildings": {
-  "shop": 4500,
-  "gym": 6000,
-  "home": 4500,
-  "medical": 5000
+  "shop": 13900,
+  "gym": 14000,
+  "home": 14000,
+  "medical": 13600
  },
  "hanging": [
   "bunting",
   "string-lights",
   "carousel-ride"
  ],
- "note": "Triangle budgets (per model). The Blender builders fail over them; tests/story/test_hollow_models.gd checks the GLBs. hanging: models placed off the ground on purpose (lamp to lamp, the carousel's ride on its deck). hats: worn on the head (origin at the tamer's head centre), never on the ground. signs: their words are letters in the model. trees: Cinder Hollow's own autumn trees. scenes: build_scenes.py's groups of props joined (each the sum of its props' budgets).",
+ "note": "Triangle budgets (per model). The Blender builders fail over them; tests/story/test_hollow_models.gd checks the GLBs. buildings: painted ones built out of house_kit (14,000 at most), each at what it measures; the clock tower, the depot and the Star Dome among the landmarks likewise. hanging: models placed off the ground on purpose (lamp to lamp, the carousel's ride on its deck). hats: worn on the head (origin at the tamer's head centre), never on the ground. signs: their words are letters in the model. trees: Cinder Hollow's own autumn trees. scenes: build_scenes.py's groups of props joined (each the sum of its props' budgets).",
  "hats": {
   "flat-cap": 300,
   "boater": 300,

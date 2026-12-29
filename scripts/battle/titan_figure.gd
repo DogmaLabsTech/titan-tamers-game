@@ -71,11 +71,21 @@ const MOST_RAISE: float = 0.03
 const SETTLES: Dictionary[String, float] = {"tsunamaw": 0.05}
 ## Titans whose arms or tail reach so far that, standing on our side, they would be cut off at the edge of an iPad's screen:
 ## [their share of the height their stage gives them, how far (m) the fight's own view moves aside for them there].
-const FAR_REACHING: Dictionary[String, Array] = {"abyssa": [0.9, 0.45], "thornbeast": [1.0, 0.15]}
+const FAR_REACHING: Dictionary[String, Array] = {"abyssa": [0.9, 0.45], "tsunamaw": [1.0, 0.45], "thornbeast": [1.0, 0.15],
+	"hailjaw": [0.95, 0.45], "snolder": [1.0, 0.15], "fossiblaze": [0.92, 0.45], "cometooth": [0.92, 0.45], "galaxodon": [0.94, 0.45], "gillagrin": [0.92, 0.45]}
 ## How fast a waiting fighter's feet tell how high they stand (a share a second).
 const REST_FOLLOW: float = 1.5
 
 var height: float = 1.5
+## How much its body gives (TitanBounce.of).
+var bounce: float = TitanBounce.PLAIN
+## How far it is crouched for a spring (0 to 1; below 0: stretched, its legs drawn up, in the air), how far a landing
+## presses it down (TitanBounce.landing), and how high it springs (m): FightFx's to set, all 0 as it stands.
+var press: float = 0.0
+var landed: float = 0.0
+var sprung: float = 0.0
+## How far its knees fold in a crouch (_knees; -1: not known yet).
+var _fold_most: float = -1.0
 var model: TitanModel
 var picture: Sprite3D
 ## True between walk(true) and walk(false).
@@ -149,6 +159,7 @@ static func make(species: GameTitans.Titan, tall: float, from_behind: bool = fal
 	var figure := TitanFigure.new()
 	figure.name = "Titan"
 	figure.height = tall
+	figure.bounce = TitanBounce.of(species.id, species.stage)
 	figure._most_open = TWO_SIDED.get(species.id, OPEN)
 	if TitanModel.has_model(species.id):
 		figure._add_model(species.id, species.dark)
@@ -225,6 +236,9 @@ func stand_on_ground(casts: bool) -> void:
 		quad.orientation = PlaneMesh.FACE_Y
 		var spread: Vector2 = _spread if _spread != Vector2.ZERO else Vector2.ONE * height * CONTACT_PICTURE
 		quad.size = (spread.max(Vector2.ONE * height * CONTACT_LEAST) * CONTACT_WIDER).min(Vector2.ONE * CONTACT_MOST)
+		# A middle of its own: the shader draws the rim over rises in the ground (look_contact.gdshader).
+		quad.subdivide_width = 1
+		quad.subdivide_depth = 1
 		contact.mesh = quad
 		var soft := ShaderMaterial.new()
 		soft.shader = load(FIGHTER_CONTACT_SHADER if casts else CONTACT_SHADER) as Shader
@@ -311,6 +325,23 @@ func rival() -> TitanFigure:
 	return null
 
 
+## Whether it lives while it waits (_liven): then `press`, `landed` and `sprung` move it.
+func lives() -> bool:
+	return _fighter
+
+
+## Presses the whole of a figure that does not (a wild one, one in a scene) flat round its feet by `k` (1: a crouch all the
+## way down, below 0: tall), as much as its body gives. The patch under it stays as it is.
+func squash(k: float) -> void:
+	var part: Node3D = model if model != null else picture
+	if part == null:
+		return
+	if not part.has_meta(&"stands"):
+		part.set_meta(&"stands", part.transform)
+	var stands: Transform3D = part.get_meta(&"stands")
+	part.transform = Transform3D(Basis.from_scale(TitanBounce.size(k * TitanBounce.PRESS * bounce)), Vector3.ZERO) * stands
+
+
 ## Ducks and slides back a little: the other one attacks.
 func brace() -> void:
 	if _fighter:
@@ -378,6 +409,8 @@ func _live(delta: float) -> void:
 		legs.tuck = maxf(now[TUCK], 0.0)
 		legs.tail_down = now[TAIL_DOWN]
 		legs.tail_side = now[TAIL_SIDE]
+		legs.sits = smoothstep(0.0, 0.35, maxf(press + landed, now[BACK] / BRACE_BACK)) if is_inside_tree() else 0.0
+		legs.floor_y = global_position.y - TitanBounce.IN_GRASS if legs.sits > 0.0 else 0.0
 	_look_about(waiting)
 	_feet_on_ground(_up / _metre, delta if waiting else 0.0)
 
@@ -388,7 +421,8 @@ func _bearing(waiting: bool) -> PackedFloat32Array:
 	var now := PackedFloat32Array()
 	now.resize(BEARING)
 	# With legs to fold it sinks between them; without, all of it squashes.
-	var squash: float = 0.65 if legs != null and legs.has_legs() else 1.0
+	var gives: float = 0.65 if legs != null and legs.has_legs() else 0.85
+	var squash: float = gives * clampf(bounce, 0.35, 1.15)
 	if waiting:
 		now[LOW] = SAG * weary * squash
 		now[LEAN] = SAG_LEAN * weary
@@ -401,8 +435,10 @@ func _bearing(waiting: bool) -> PackedFloat32Array:
 		now[LOW] = duck * BRACE_LOW * squash
 		now[BACK] = duck * BRACE_BACK
 		now[LEAN] = -duck * 0.06
-		now[FOLD] = maxf(now[FOLD], duck * 0.8)
-		now[TAIL_DOWN] = duck * 0.35
+		# No lower than its tail and jaw allow.
+		var may: float = _knees() / TitanBounce.KNEES
+		now[FOLD] = maxf(now[FOLD], duck * 0.8 * may)
+		now[TAIL_DOWN] = duck * 0.35 * may
 	var ease: float = _fidget_ease()
 	var u2: float = _fidget_t / FIDGETS[fidget] if not fidget.is_empty() else 0.0
 	match fidget:
@@ -433,7 +469,49 @@ func _bearing(waiting: bool) -> PackedFloat32Array:
 		now[LOW] += 0.03 * wild
 		now[FOLD] += 0.45 * wild
 		now[TAIL_SIDE] = -sin(s * TAU * 3.0) * 0.6 * wild
+	var down: float = press + landed
+	# Springing up again after a landing it stretches less than it was pressed.
+	now[LOW] += (press + (landed if landed > 0.0 else landed * 0.6)) * TitanBounce.PRESS * bounce * gives
+	now[FOLD] = maxf(now[FOLD], down * _knees())
+	now[TUCK] = maxf(now[TUCK], -press * 0.6)
+	# Its tail goes up as it goes down, and drags behind it in the air.
+	now[TAIL_DOWN] -= maxf(down, 0.0) * 0.35
+	now[UP] += sprung
 	return now
+
+
+## How far its knees may fold in a crouch: TitanBounce.KNEES, or less for one whose belly, jaw or tail would go into the ground first.
+func _knees() -> float:
+	if _fold_most >= 0.0:
+		return _fold_most
+	_fold_most = TitanBounce.KNEES
+	if legs == null or not legs.has_legs():
+		return _fold_most
+	var room: float = _hangs_over() + TitanBounce.IN_GRASS
+	while _fold_most > 0.0 and legs.sinks(_fold_most) * model.scale.y > room:
+		_fold_most -= 0.05
+	_fold_most = maxf(_fold_most, 0.0)
+	return _fold_most
+
+
+## How high (m) the lowest part of it that is no leg hangs over the ground as it stands.
+func _hangs_over() -> float:
+	var in_leg: Dictionary[int, bool] = {}
+	var in_shin: Dictionary[int, bool] = {}
+	var skin: Dictionary = TitanMoves._outline(model, _skeleton)
+	for bone: int in _skeleton.get_bone_count():  # a bone comes after the one it hangs on
+		var on: int = _skeleton.get_bone_parent(bone)
+		in_leg[bone] = in_leg.get(on, false) or legs.starts_leg(bone)
+		in_shin[bone] = in_shin.get(on, false) or legs.starts_leg(bone, true)
+		if skin.has(bone) and not in_shin[bone]:
+			legs.belly[bone] = skin[bone]
+	var to_model: Transform3D = model.global_transform.affine_inverse() * _skeleton.global_transform
+	var low: float = INF
+	for bone: int in skin:
+		if not in_leg[bone]:
+			for point: Vector3 in (to_model * _skeleton.get_bone_global_rest(bone)) * (skin[bone] as PackedVector3Array):
+				low = minf(low, point.y)
+	return low * model.scale.y if low < INF else 0.0
 
 
 ## How far into the little thing it does it is: 0 as it starts and ends, 1 in the middle.

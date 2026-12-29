@@ -5,8 +5,8 @@ extends RefCounted
 ## mural wall, the footbridge, the deer arch, and in Whisper Meadow the dock, the picnic shelter, the
 ## deer lookout, the cloud deer statue and the fossil dig). Hearthfield is the story scene itself: build_story.gd
 ## places these from here and the tests read the same numbers (metres, TownLayout's axes: x right,
-## -z north). The models are made by scripts/story/blender/build_hearth_buildings.py and
-## build_hearth_landmarks.py into MODELS.
+## -z north). The models are made by scripts/story/blender/build_hearth_houses.py,
+## build_hearth_station.py (the depot and the clock tower) and build_hearth_landmarks.py into MODELS.
 ##
 ## The other places keep the shared building models (BuildingList); only Hearthfield's houses use
 ## OUTSIDE. Each of these keeps its building's contract (footprint, door spot, doorway width), so the
@@ -105,11 +105,11 @@ const WILD: Array[Array] = [
 const LOW: Array[String] = ["footbridge", "culvert", "dock"]
 
 ## Triangle budget per model: a building 2,000-6,000 (a little room for
-## its door), a landmark its planned count with 25 % room.
+## its door), one built from house_kit.py's painted parts up to 14,000 (Godot thins it with distance), a landmark its planned count with 25 % room.
 const BUDGETS: Dictionary[String, Vector2i] = {
-	"depot-store": Vector2i(2000, 6500), "greenhouse": Vector2i(2000, 6500),
-	"porch-house": Vector2i(2000, 6500), "mountain-clinic": Vector2i(2000, 6500),
-	"depot": Vector2i(1500, 5600), "caboose": Vector2i(1000, 3800), "clock-tower": Vector2i(1200, 4400),
+	"depot-store": Vector2i(3000, 14000), "greenhouse": Vector2i(3000, 14000),
+	"porch-house": Vector2i(3000, 14000), "mountain-clinic": Vector2i(3000, 14000),
+	"depot": Vector2i(3000, 12000), "caboose": Vector2i(1000, 3800), "clock-tower": Vector2i(3000, 11000),
 	"mural-wall": Vector2i(300, 2000), "footbridge": Vector2i(200, 1600), "culvert": Vector2i(100, 900),
 	"deer-arch": Vector2i(800, 3200), "dock": Vector2i(300, 1500), "picnic-shelter": Vector2i(800, 3200),
 	"deer-lookout": Vector2i(200, 1200), "fossil-dig": Vector2i(1500, 5000), "cloud-deer": Vector2i(800, 2000),

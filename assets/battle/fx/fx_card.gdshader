@@ -28,6 +28,7 @@ varying flat float age;
 varying flat vec2 at_cell;
 varying flat float flip;
 varying float height;
+varying flat float beat;
 
 void vertex() {
 	bool own = own_age >= 0.0;
@@ -35,6 +36,8 @@ void vertex() {
 	float pick = own ? 0.0 : fract(INSTANCE_CUSTOM.z * 0.999);
 	int which = cell + int(floor(pick * float(cells)));
 	at_cell = vec2(float(which % 4), float(which / 4)) * 0.25;
+	// Each particle swells twice in its life, each at a time of its own.
+	beat = fx_beat(age * 12.566 + pick * 40.0);
 	flip = fract(pick * float(cells) * 7.0) > 0.5 ? -1.0 : 1.0;
 	vec3 at = MODEL_MATRIX[3].xyz;
 	float wide = length(MODEL_MATRIX[0].xyz);
@@ -66,7 +69,7 @@ void fragment() {
 	float a = t.a * mix(bits, (1.0 - gone) * (1.0 - gone) * smoothstep(gone - 0.25, gone + 0.15, t.a * (0.55 + 0.45 * t.r)), melt) * COLOR.a * fade;
 	a *= smoothstep(ground, ground + ground_soft, height);
 	float heat = clamp(t.r - age * cool, 0.0, 1.0);
-	vec3 c = fx_ramp(heat) * COLOR.rgb * mix(1.0, t.g * 1.35, shade);
+	vec3 c = fx_ramp(heat) * beat * COLOR.rgb * mix(1.0, t.g * 1.35, shade);
 	ALBEDO = c * a;
 	ALPHA = a * (1.0 - additive);
 }

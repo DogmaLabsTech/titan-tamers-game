@@ -96,7 +96,8 @@ func buildings_cast_one_shadow() -> void:
 				check(boxes.any(func(box: AABB) -> bool: return box.grow(0.5).has_point(foot)), "%s's shadow is in a town shadow mesh" % child.name)
 	for found: Node in world().get_node("Bushes").find_children("*", "MeshInstance3D", true, false):
 		check((found as MeshInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "bush %s casts its shadow from the town's mesh" % found.get_parent().get_parent().name)
-	check(triangles > 500 and triangles < 20000, "the merged shadow is the low-detail copies (%d triangles)" % triangles)
+	# 24,000 with the painted houses: at the lowest detail the greenhouse and the depot lose their roofs' shade (HOUSE_SHADOW_DETAIL).
+	check(triangles > 500 and triangles < 24000, "the merged shadow is the low-detail copies (%d triangles)" % triangles)
 
 
 func clock_hands_cast_no_shadow() -> void:

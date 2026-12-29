@@ -14,7 +14,12 @@ CARDS = pathlib.Path(__file__).resolve().parents[2] / "assets/cards"
 SIDE = 512
 INK = np.array([14, 16, 30], float)
 # The ground of each card, from its left upper corner to its right lower one: both parents' colours.
-GROUND = {"sizzlet": ("#4aa6ee", "#f0713c"), "hailjaw": ("#6fb4f2", "#5a35c4")}
+GROUND = {"chugbug": ("#ffc27a", "#d8492f"), "boilhorn": ("#f08a4c", "#7a2f5a"), "fossiblaze": ("#6f5bb8", "#e2603a"),
+          "fizzfawn": ("#ffd98a", "#8a7be0"), "thundeer": ("#8a7be0", "#2c2f7a"),
+          "nibula": ("#ff9ad8", "#4a3fc0"), "cometooth": ("#5ad0ff", "#2a2a90"), "galaxodon": ("#d04aa8", "#1c1450"),
+          "gillagrin": ("#8af0d8", "#1c7f9c"), "trisnap": ("#d8f08a", "#3c8a3c"),
+          "sizzlet": ("#4aa6ee", "#f0713c"), "hailjaw": ("#6fb4f2", "#5a35c4"), "snolder": ("#5b9be6", "#f08a4c"),
+          "briarjaw": ("#8fd06a", "#d8607a"), "krakashell": ("#4fc3d9", "#e87aa8"), "voidgryph": ("#8f7bf0", "#38b6d8")}
 
 
 def colour(text: str) -> np.ndarray:

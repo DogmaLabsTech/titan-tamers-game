@@ -14,6 +14,8 @@ blender -b --factory-startup --python-exit-code 1 -P scripts/menu/blender/build_
     --out assets/menu --work <scratch folder>
 ```
 
+`--layers city` (or `hill`, or `sky,heroes,leaves-top,leaves-bottom,cloud`) renders only those layers: three runs side by
+side take about four minutes with 16 samples (`--samples 16`) on a computer without a graphics chip.
 `--part scene` or `--part modes` renders only that half; `--part modes --only story` one mode picture;
 `--part scene --preview` lays the scene's layers together into `<work>/preview.webp` (without touching
 `assets/menu/`) to check the picture.
@@ -23,9 +25,11 @@ The script prints where each layer sits in the painting (`@@JSON@@`); put those 
 ## Files
 - `sky.webp`: the sunset sky (1280x720: soft, so smaller is enough).
 - `cloud.webp`: one cloud; three copies, sized and turned differently, drift across the sky.
-- `city.webp`: the far town (the game's houses, repeated and varied, with lit windows; town gates; trees) and the
-  hills behind it. Its windows twinkle (`scenes/menu/twinkle.gdshader`).
-- `hill.webp`: the near hill: grass, flowers, rocks, the path and a fence, with the tamer's and titan's shadows.
+- `city.webp`: the far town (the game's houses, repeated and varied, with lit windows; town gates; trees) in the evening
+  haze, and three mountain ridges behind it, each paler than the one before. Its windows twinkle (`scenes/menu/twinkle.gdshader`).
+- `hill.webp`: the near hill: grass, drifts of flowers, rocks, the path with its stones, trees and bushes at both ends and a
+  fence, with the tamer's and titan's shadows. The plants are the towns' own, drawn as the game's leaf shader draws them
+  (`painted_plants`).
 - `heroes.webp`: the tamer (idle_look move) and Diamondknite (idle move), seen from behind, looking at the town.
 - `leaves-top.webp`, `leaves-bottom.webp`: a tree's crown in the top-right corner and a bush in the bottom-left.
 - `mode-story.webp`, `mode-dex.webp`, `mode-pack.webp`, `mode-multiplayer.webp`, `mode-upload.webp`: the mode cards'
