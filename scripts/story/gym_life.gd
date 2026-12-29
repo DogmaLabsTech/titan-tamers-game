@@ -16,10 +16,13 @@ extends Node
 ## The room in the scene.
 const ROOM: String = "World/Rooms/Gym"
 const BUILDING: String = "gym"
-## A member notices the tamer this close (m); after a fight that was not won, again once the tamer has
-## been this much further away.
+## A member notices a tamer who walks on this close to them (m); after a fight that was not won, again once the
+## tamer has been this much further away.
 const SPOT: float = 1.8
 const SPOT_AGAIN: float = 0.7
+## Walking on: a push of at least this much (0 to 1), and not one back to the door (its share that way).
+const WALKS_ON: float = 0.1
+const WALKS_BACK: float = 0.5
 const EXCLAIM_TIME: float = 0.6
 ## While people talk here the camera leans this far south (m): the tamer stands over the talk box.
 const TALK_LEAN: float = 2.2
@@ -505,7 +508,9 @@ func _watch_the_tamer(delta: float) -> void:
 			figure.face(story.tamer.global_position)
 
 
-## The member whose turn it is sees the tamer walk up: "!", then their lines and the fight.
+## The member whose turn it is sees the tamer walk up: "!", then their lines and the fight. Only a tamer who walks:
+## one who woke up beside them (a saved spot), or rolled up to them through the door while the view still melted,
+## is left alone until the next push, however near.
 func _spot_tamer() -> void:
 	var id: String = next_member()
 	var figure: StoryFigure = story.figures.get(id)
@@ -513,14 +518,18 @@ func _spot_tamer() -> void:
 		return
 	var feet: Vector3 = story.tamer.global_position
 	var gap: float = Vector2(feet.x - figure.global_position.x, feet.z - figure.global_position.z).length()
-	if not _resting.has(id):
-		_resting[id] = gap <= SPOT  # Woken up right before them (a saved spot): no fight at once.
 	if gap > SPOT + SPOT_AGAIN:
 		_resting[id] = false
-	if gap > SPOT or _resting[id]:
+	if gap > SPOT or _resting.get(id, false) or not _walks_on():
 		return
 	_resting[id] = true
 	story.queue_job(_meet.bind(id, figure))
+
+
+## True while the player pushes the tamer anywhere but back to the door (the room's +z).
+func _walks_on() -> bool:
+	var way: Vector2 = story.tamer.asked
+	return way.length() >= WALKS_ON and way.normalized().y < WALKS_BACK
 
 
 func _meet(id: String, figure: StoryFigure) -> void:

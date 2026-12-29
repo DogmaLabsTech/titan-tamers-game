@@ -271,17 +271,22 @@ func every_room_is_built() -> void:
 		check(made.size() == BuildingList.blocks(name).size(), "the %s room blocks each of its furniture boxes" % name)
 
 
-## With the door shut the doorway blocks: pushing at it from the step goes nowhere until the door
-## opens.
+## The door is shut and its doorway blocked until the tamer means to go in: one that only stands before it a moment, or
+## walks past, finds it shut.
 func doorway_is_shut_until_the_door_opens() -> void:
-	var door: Array[Vector3] = TownLayout.door_of(0)
 	await place(BuildingDoors.doorstep(0)[0])
-	check(not life().doorway_open(0), "house 0's doorway is blocked while its door is shut")
-	await push("keys", -door[1])
 	await steps(int(STEPS_PER_SECOND * HouseLife.WAIT * 0.5))
-	var local: Vector3 = (life().get_child(0) as Node3D).to_local(walker().global_position)
-	check(local.z > TownLayout.door_offset(0).z, "the shut doorway stops the tamer at the house's front (%.2f m from its middle)" % local.z)
+	check(not life().doorway_open(0) and life().door_open(0) == 0.0, "house 0's doorway is blocked while its door is shut")
+	var door: Array[Vector3] = TownLayout.door_of(0)
+	var aside: Vector3 = door[1].rotated(Vector3.UP, PI / 2.0)
+	await place((BuildingDoors.doorstep(0)[0] as Vector3) + door[1] * 1.4 - aside * 3.0)
+	await push("keys", aside)
+	var most: float = 0.0
+	for i: int in STEPS_PER_SECOND:
+		await physics_frame
+		most = maxf(most, life().door_open(0))
 	await let_go("keys")
+	check(most == 0.0, "running past does not open it (%.2f)" % most)
 	await place(TownLayout.START)
 	await steps(STEPS_PER_SECOND)
 
@@ -308,11 +313,11 @@ func walk_in(index: int, input: String) -> void:
 	check(screen().camera().room != null, "the camera frames the room")
 	var aim: Vector3 = screen().camera().global_position - walker().global_position
 	check(aim.length() < (FollowCamera.OFFSET - FollowCamera.LOOK_AT).length() * 0.85, "the camera comes in closer inside (%.1f m)" % aim.length())
-	check(is_zero_approx(doors().darkness()), "the fade has cleared")
+	check(not doors().is_changing(), "nothing of the street shows any more")
 	check(not walker().held, "the player has the tamer back")
 
 
-## Walks back out of the room and checks the tamer stands on house `index`'s step facing away.
+## Walks back out of the room and checks the tamer stands before house `index`'s door facing away.
 func walk_out(index: int, input: String) -> void:
 	var door: Array[Vector3] = TownLayout.door_of(index)
 	await push(input, Vector3.BACK)
@@ -320,7 +325,8 @@ func walk_out(index: int, input: String) -> void:
 	check(went, "by %s, walking down through the room's door gap leads out" % input)
 	var step: Array = BuildingDoors.doorstep(index)
 	var at: Vector3 = walker().global_position
-	check(Vector2(at.x - step[0].x, at.z - step[0].z).length() < 0.2, "house %d: the tamer comes out onto the step (%.2f m off)" % [index, Vector2(at.x - step[0].x, at.z - step[0].z).length()])
+	var out: Vector3 = (step[0] as Vector3) + door[1] * (BuildingDoors.COME_OUT[0] - BuildingDoors.STEP_OUT)
+	check(Vector2(at.x - out.x, at.z - out.z).length() < 0.2, "house %d: the tamer comes out before the door (%.2f m off)" % [index, Vector2(at.x - out.x, at.z - out.z).length()])
 	check(absf(angle_difference(walker().rotation.y, float(step[1]))) < 0.05, "house %d: the tamer faces away from the door (%.2f, wants %.2f)" % [index, walker().rotation.y, step[1]])
 	var forward := Vector3(-sin(walker().rotation.y), 0.0, -cos(walker().rotation.y))
 	check(forward.dot(door[1]) > 0.99, "house %d: facing away means facing out of the door" % index)
@@ -428,53 +434,44 @@ func blocked(name: String, spot: Vector2, except: Rect2) -> bool:
 	return false
 
 
-## A second push, tap or bike press while the screen fades into a room starts nothing more: one trip
-## in, the tamer in the room once, and the fade runs to its end.
+## Letting go and pushing again, a tap on the stick or a bike press while the view goes over into a room starts nothing
+## more: one trip in, the tamer in the room once, its player's all along.
 func a_second_push_does_not_enter_twice() -> void:
 	var door: Array[Vector3] = TownLayout.door_of(0)
 	var trips: int = doors().trips_in
 	await place(door[0] + door[1] * 3.0, atan2(door[1].x, door[1].z))
 	await push("keys", -door[1])
-	var started: bool = await until(func() -> bool: return doors().trip == BuildingDoors.Trip.GOING_IN, WALK_IN_LIMIT)
+	var started: bool = await until(func() -> bool: return doors().trip == BuildingDoors.Trip.COMING_IN, WALK_IN_LIMIT)
 	check(started, "the trip in starts")
-	# Mid fade: let go and push again, tap the stick, press the bike button.
+	check(doors().is_changing() and not walker().held, "the street melts away and the player still has the tamer")
 	await let_go("keys")
 	await push("keys", -door[1])
 	screen().stick().vector = Vector2(0.0, -1.0)
 	await send(key(KEY_B, true))
 	await send(key(KEY_B, false))
-	check(walker().held, "while it fades the player's input waits")
 	await until(func() -> bool: return doors().trip == BuildingDoors.Trip.INSIDE, 2.0)
 	screen().stick().vector = Vector2.ZERO
 	await let_go("keys")
 	await steps(STEPS_PER_SECOND)
-	check(doors().trips_in == trips + 1, "a second push during the fade does not enter twice (%d trips)" % (doors().trips_in - trips))
-	check(not walker().is_riding(), "the bike press during the fade did nothing")
+	check(doors().trips_in == trips + 1, "a second push does not enter twice (%d trips)" % (doors().trips_in - trips))
+	check(not walker().is_riding(), "the bike press did nothing")
 	check(doors().trip == BuildingDoors.Trip.INSIDE and doors().building == "home", "the tamer is in the home room, once")
 	await place(BuildingDoors.room_arrival("home"))
 	await walk_out(0, "keys")
 
 
-## On the bike the open doorway stays blocked and says so; inside, getting on is refused.
+## A rider goes in on foot with no press, the bike stays outside; inside, getting on is refused.
 func the_bike_stays_outside() -> void:
 	var door: Array[Vector3] = TownLayout.door_of(0)
-	await place(door[0] + door[1] * 4.0)
+	await place(door[0] + door[1] * 5.0)
 	await send(key(KEY_B, true))
 	await send(key(KEY_B, false))
 	await steps(STEPS_PER_SECOND)
 	check(walker().is_riding(), "the tamer gets on the bike in front of house 0")
 	await push("keys", -door[1])
-	await steps(STEPS_PER_SECOND * 3)
-	check(life().door_open(0) > 0.9, "the door opens for a rider on the step")
-	check(not life().doorway_open(0), "but the doorway stays blocked to the bike")
-	check((life().get_child(0).get_node("Bubble") as Label3D).visible, "and a bubble says the bike stays outside")
-	check(doors().trip == BuildingDoors.Trip.OUTSIDE, "the tamer on the bike does not go in")
+	var went: bool = await until(func() -> bool: return doors().trip == BuildingDoors.Trip.INSIDE, WALK_IN_LIMIT)
 	await let_go("keys")
-	await send(key(KEY_B, true))
-	await send(key(KEY_B, false))
-	await steps(STEPS_PER_SECOND * 2)
-	check(not walker().is_riding(), "the tamer gets off")
-	await walk_in(0, "keys")
+	check(went and not walker().is_riding() and doors().building == "home", "riding up to the door the tamer goes in, on foot")
 	await send(key(KEY_B, true))
 	await send(key(KEY_B, false))
 	await steps(STEPS_PER_SECOND)

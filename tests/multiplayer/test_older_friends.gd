@@ -22,6 +22,9 @@ func run() -> void:
 	dir = "user://tests/%s/older" % ProjectSettings.globalize_path("res://").md5_text().substr(0, 12)
 	DirAccess.make_dir_recursive_absolute(dir)
 	await lobby([false, true, false])
+	for id: String in ["chugbug", "sizzlet", "bubbo"]:
+		check(sessions[0].knows_titan(sessions[1].my_id, id) == (id == "bubbo"), "an older game knows data/titans.json's titans, not the ones that came later (%s)" % id)
+		check(sessions[0].knows_titan(sessions[2].my_id, id), "one that is as new knows %s" % id)
 	await older_friend()
 	await older_friend_and_only_fused()
 	await a_change_after_their_confirm()

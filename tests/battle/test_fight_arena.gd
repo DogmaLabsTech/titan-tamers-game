@@ -281,7 +281,7 @@ func loose_drops_stay_in_the_splash() -> void:
 
 ## Folded legs keep their feet on the ground, drawn up ones leave it.
 func legs_fold_under_a_fighter() -> void:
-	for id: String in ["blazehound", "cinderpup", "driplet", "frostnip", "thornbeast", "coalcub", "pebblump", "rockcor", "vinelet"]:
+	for id: String in ["blazehound", "cinderpup", "driplet", "frostnip", "thornbeast", "coalcub", "pebblump", "vinelet"]:
 		var mine: TitanFigure = fighter(id, Vector3.ZERO)
 		await process_frame
 		check(mine.legs != null and mine.legs.has_legs(), "%s has legs to fold" % id)

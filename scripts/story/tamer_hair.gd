@@ -108,6 +108,14 @@ func reset() -> void:
 	_known = false
 
 
+## The tamer went from `was` to `now` at one go, turned by `turn` round the up axis, and moves on (a door): so does the hair.
+func carry(was: Vector3, now: Vector3, turn: float) -> void:
+	for i: int in _bones.size():
+		_rested[i] = now + (_rested[i] - was).rotated(Vector3.UP, turn)
+		_at[i] = now + (_at[i] - was).rotated(Vector3.UP, turn)
+		_speed[i] = _speed[i].rotated(Vector3.UP, turn)
+
+
 ## Swings the hair by `delta` seconds; with none (a fight holds the picture as a hit lands) it is only put back where it was.
 func step(delta: float) -> void:
 	if _bones.is_empty():

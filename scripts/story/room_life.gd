@@ -170,6 +170,7 @@ func place_keeper(room_name: String, model_path: String, picture_path: String = 
 	if keeper == null:
 		return null
 	keeper.name = KEEPER_NODE
+	SoftPatches.put_under(keeper, SoftPatches.PERSON)
 	spot.add_child(keeper)
 	return keeper
 
@@ -263,9 +264,10 @@ func _titan(id: String) -> Node3D:
 
 
 ## Scales a titan on its bed (in the tree, so every mesh's own transform counts) to TITAN_HEIGHT,
-## never wider than BED_WIDTH.
+## never wider than BED_WIDTH. One that floats when it is awake (Bubbo) lies down on it.
 func _fit_to_bed(model: Node3D) -> void:
 	model.scale = Vector3.ONE
+	model.position.y = 0.0
 	var box := AABB()
 	var first: bool = true
 	for found: Node in model.find_children("*", "MeshInstance3D", true, false):
@@ -275,6 +277,7 @@ func _fit_to_bed(model: Node3D) -> void:
 		first = false
 	if not first and box.size.y > 0.0:
 		model.scale = Vector3.ONE * minf(TITAN_HEIGHT / box.size.y, BED_WIDTH / maxf(box.size.x, box.size.z))
+		model.position.y = -maxf(box.position.y, 0.0) * model.scale.y
 
 
 ## The tamer stands at the shop's counter (inside, not mid-fade).

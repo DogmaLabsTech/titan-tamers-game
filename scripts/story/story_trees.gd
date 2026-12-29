@@ -41,10 +41,10 @@ const GREEN_KINDS: Array[String] = ["oak", "poplar"]
 ## A town tree's kind may make it at most this squat (its crown then still starts above the tamer's
 ## head, at the smallest of the per-tree size wobbles: test_hearth checks every tree).
 const MIN_UP: float = 1.12
+## Each coloured kind's own crown (scripts/story/blender/build_trees.py, kind_crown), as big and as high as the style's.
+const KIND_CROWNS: String = "res://assets/story/plants/crown-%s.glb"
 ## How much bigger a tinted crown is than the green one it is drawn in place of.
 const KIND_CROWN_GROW: float = 1.04
-## The shade tone's strength on a tinted crown (look_leaves.gdshaderinc, shade_level; the green crowns have 0.7).
-const KIND_SHADE: float = 1.0
 ## The green crown under a coloured one leaves out every pixel (over 1: past the last step of the fade's pattern).
 const HIDDEN: float = 2.0
 
@@ -96,8 +96,8 @@ static func _shaped(foot: Vector3, turn: float, size: Vector3) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(size), foot - Vector3(0.0, LookProps.SINK * size.y, 0.0))
 
 
-## The tinted crowns over the coloured town trees (one row per kind, the crowns' material with the
-## kind's leaf tints; they fade with their tree, set_faded()).
+## The crowns of the coloured town trees (one row per kind: KIND_CROWNS, its leaves' colours in the model; they fade
+## with their tree, set_faded()).
 func _add_kind_crowns(spots: Array[Transform3D]) -> void:
 	var crowns: MultiMeshInstance3D = _rows.get_node_or_null("FarCrowns0") as MultiMeshInstance3D
 	if crowns == null:
@@ -121,7 +121,7 @@ func _add_kind_crowns(spots: Array[Transform3D]) -> void:
 		# White instance colours: the Compatibility renderer (opengl3) reads the leaves' vertex COLOR
 		# as black in a MultiMesh with custom data and no colours (as in TallGrass).
 		multi.use_colors = true
-		multi.mesh = crowns.multimesh.mesh
+		multi.mesh = ModelRows.parts_of(KIND_CROWNS % kind)[0][0]
 		multi.instance_count = trees.size()
 		for k: int in trees.size():
 			var at: Transform3D = spots[trees[k]]
@@ -131,12 +131,8 @@ func _add_kind_crowns(spots: Array[Transform3D]) -> void:
 		var row := MultiMeshInstance3D.new()
 		row.name = "Crowns" + kind.capitalize()
 		row.multimesh = multi
-		var look: ShaderMaterial = crowns.material_override.duplicate() as ShaderMaterial
-		var tints: Array = TownLayout.TREE_LOOKS[kind]
-		look.set_shader_parameter(&"inner_tint", tints[1])
-		look.set_shader_parameter(&"outer_tint", tints[2])
-		# The tints take most of the green out, so their shade needs more light than the green leaves' to look as soft.
-		look.set_shader_parameter(&"shade_level", KIND_SHADE)
+		var look: ShaderMaterial = multi.mesh.surface_get_material(0).duplicate() as ShaderMaterial
+		look.set_shader_parameter(&"fade_by_instance", true)
 		row.material_override = look
 		row.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		row.extra_cull_margin = 0.5

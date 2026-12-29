@@ -956,13 +956,14 @@ SWAY = 0.055  # how far it leans over the leg that carries it (m)
 def walk_pose(t: float) -> tuple:
     """A heavy, swaggering stomp: it rolls over each leg in turn, its boulder rocking a beat behind, its fists swinging before it."""
     wv = 2 * math.pi * t
-    s, c = math.sin(wv), math.cos(wv)
+    arm = wv + math.pi  # half a step on: its left foot is out in front when a step begins, and its left arm is back then
+    s, c = math.sin(wv), math.cos(arm)
     rot = {
         "hips": (3 + 1.8 * math.cos(2 * wv), 6.5 * s, 7 * c), "spine": (2 + 1.5 * math.cos(2 * wv - 0.5), -4.5 * s, -5 * c), "chest": (1.8 * math.cos(2 * wv - 0.9), -6.0 * s, -9 * c),
         "shell": (3.0 * math.cos(2 * wv - 1.8), 4.5 * math.sin(wv - 0.9), 0), "neck": (-3 - 1.5 * math.cos(2 * wv - 1.0), 0, 2 * c), "head": (-2 - 2.6 * math.cos(2 * wv - 1.4), 4.0 * math.sin(wv - 0.3), 5 * c),
-        "arm.L": (-0.16 + 0.10 * max(0.0, c), -0.14 - 0.34 * math.cos(wv + 0.2), -0.06 - 0.12 * math.cos(wv + 0.2)), "fore.L": (0.0, -0.34 - 0.34 * math.cos(wv - 0.2), -0.10), "hand.L": (8 * math.cos(wv - 0.8), 0, 0),
-        "arm.R": (-0.10, 0.08 + 0.40 * c, 0.05), "fore.R": (-0.25 - 0.25 * math.cos(wv - 0.4), 0.10 + 0.20 * math.cos(wv - 0.4), 0.06 - 0.22 * math.cos(wv - 0.4)), "hand.R": (-6 * math.cos(wv - 0.9), 0, 0),
-        "tail.1": (3 * math.cos(2 * wv - 1.0), 0, -11 * math.cos(wv - 0.5)), "tail.2": (4 * math.cos(2 * wv - 1.6), 0, -12 * math.cos(wv - 1.1)), "tail.3": (0, 0, -13 * math.cos(wv - 1.7)),
+        "arm.L": (-0.16 + 0.10 * max(0.0, c), -0.14 - 0.34 * math.cos(arm + 0.2), -0.06 - 0.12 * math.cos(arm + 0.2)), "fore.L": (0.0, -0.34 - 0.34 * math.cos(arm - 0.2), -0.10), "hand.L": (8 * math.cos(arm - 0.8), 0, 0),
+        "arm.R": (-0.10, 0.08 + 0.40 * c, 0.05), "fore.R": (-0.25 - 0.25 * math.cos(arm - 0.4), 0.10 + 0.20 * math.cos(arm - 0.4), 0.06 - 0.22 * math.cos(arm - 0.4)), "hand.R": (-6 * math.cos(arm - 0.9), 0, 0),
+        "tail.1": (3 * math.cos(2 * wv - 1.0), 0, -11 * math.cos(arm - 0.5)), "tail.2": (4 * math.cos(2 * wv - 1.6), 0, -12 * math.cos(arm - 1.1)), "tail.3": (0, 0, -13 * math.cos(arm - 1.7)),
     }
     for side_ in "LR":  # where its feet go is worked out from the ground (`step_out`)
         rot.update({f"thigh.{side_}": (-30, 0, 0), f"shin.{side_}": (60, 0, 0)})

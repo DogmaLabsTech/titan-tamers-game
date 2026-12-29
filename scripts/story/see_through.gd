@@ -8,8 +8,7 @@ extends Node
 ## Houses, landmarks and the gate fade as a cutaway (see_through.gdshaderinc): what stands higher than
 ## CUT_HEIGHT over the tamer's feet goes altogether, the walls below stay solid but for a soft hole
 ## round the tamer, pixels left out in a fine pattern, never drawn as a see-through sheet. Each
-## surface is drawn by a faded twin of its own material (_see_through_copies) while it fades; a
-## swaying bush's wind material by its own twin, piece_wind_faded, which sways the same.
+## surface is drawn by a faded twin of its own material (_see_through_copies) while it fades.
 ## Trees (StoryTrees, World/TreeRows) fade one copy at a time through StoryTrees.set_faded, leaving
 ## out that share of their pixels.
 ## Props drawn many to a MultiMesh (the well, lamps, big rocks, logs) fade one copy at a time
@@ -39,7 +38,6 @@ const TREE_ROWS: String = "TreeRows"
 const BLOCKING_TREES: Array[Array] = [["Trees", "town"], ["WildTrees", "wild"]]
 ## The props it watches (PropRows nodes under the world node).
 const PROP_GROUPS: Array[String] = ["Props", "WildProps"]
-const WIND_FADED_SHADER: String = "res://assets/story/shaders/piece_wind_faded.gdshader"
 const FADED_SHADER: String = "res://assets/story/shaders/see_through.gdshader"
 const TWO_SIDED_SHADER: String = "res://assets/story/shaders/see_through_two_sided.gdshader"
 const GLASS_SHADER: String = "res://assets/story/shaders/see_through_glass.gdshader"
@@ -425,16 +423,14 @@ func _own_overrides(shape: MeshInstance3D) -> Array[Material]:
 	return out
 
 
-## One faded twin per surface; null for a surface whose material is neither a BaseMaterial3D nor the
-## wind material (another shader, or none): that surface stays solid rather than turn a plain white.
+## One faded twin per surface; null for a surface whose material is no BaseMaterial3D
+## (a shader, or none): that surface stays solid rather than turn a plain white.
 func _see_through_copies(shape: MeshInstance3D) -> Array[Material]:
 	var out: Array[Material] = []
 	for i: int in shape.mesh.get_surface_count():
 		var own: Material = shape.get_active_material(i)
 		if own is BaseMaterial3D:
 			out.append(_faded_twin(own as BaseMaterial3D))
-		elif own is ShaderMaterial and (own as ShaderMaterial).shader != null and (own as ShaderMaterial).shader.resource_path == TownPieces.WIND_SHADER:
-			out.append(_faded_wind(own as ShaderMaterial))
 		else:
 			out.append(null)
 	return out
@@ -456,23 +452,14 @@ static func _faded_twin(own: BaseMaterial3D) -> Material:
 	var same: Dictionary[StringName, Variant] = {&"albedo_colour": own.albedo_color, &"albedo_texture": own.albedo_texture,
 			&"uv_scale": own.uv1_scale, &"uv_offset": own.uv1_offset, &"use_vertex_colour": own.vertex_color_use_as_albedo,
 			&"vertex_colour_srgb": own.vertex_color_is_srgb, &"roughness": own.roughness, &"metallic": own.metallic,
-			&"specular": own.metallic_specular, &"emission_colour": own.emission, &"cut_height": CUT_HEIGHT}
+			&"specular": own.metallic_specular, &"emission_colour": own.emission, &"cut_height": CUT_HEIGHT,
+			&"emission_texture": own.emission_texture, &"emission_on_uv2": own.emission_on_uv2,
+			&"soft_shade": own.detail_albedo if own.detail_enabled else null}
 	for key: StringName in same:
 		copy.set_shader_parameter(key, same[key])
 	if own.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 		copy.set_shader_parameter(&"alpha_cut", own.alpha_scissor_threshold)
 	copy.set_meta(OWN_MATERIAL, own)
-	return copy
-
-
-## The see-through twin of a wind material, with the same sway settings.
-func _faded_wind(own: ShaderMaterial) -> ShaderMaterial:
-	var copy := ShaderMaterial.new()
-	copy.shader = load(WIND_FADED_SHADER) as Shader
-	for uniform: Dictionary in own.shader.get_shader_uniform_list():
-		var key: StringName = uniform["name"]
-		copy.set_shader_parameter(key, own.get_shader_parameter(key))
-	copy.set_shader_parameter(&"cut_height", CUT_HEIGHT)
 	return copy
 
 

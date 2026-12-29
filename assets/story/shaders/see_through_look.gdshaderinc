@@ -16,6 +16,10 @@ uniform float metallic = 0.0;
 uniform float specular = 0.5;
 uniform vec3 emission_colour : source_color = vec3(0.0);
 uniform float emission_energy = 0.0;
+uniform sampler2D emission_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform bool emission_on_uv2 = false;
+// A building's baked soft shade, on its second UV (house_import.gd).
+uniform sampler2D soft_shade : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 // An alpha-cut picture (leaf cards): pixels under this are never drawn.
 uniform float alpha_cut = 0.0;
 
@@ -39,11 +43,11 @@ void fragment() {
 	if (paint.a < alpha_cut || see_out(FRAGCOORD.xy, see_at, CAMERA_POSITION_WORLD, PROJECTION_MATRIX)) {
 		discard;
 	}
-	ALBEDO = paint.rgb;
+	ALBEDO = paint.rgb * texture(soft_shade, UV2).rgb;
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
 	SPECULAR = specular;
-	EMISSION = emission_colour * emission_energy;
+	EMISSION = emission_colour * emission_energy * texture(emission_texture, emission_on_uv2 ? UV2 : UV).rgb;
 #ifdef SEE_GLASS
 	ALPHA = paint.a;
 #endif

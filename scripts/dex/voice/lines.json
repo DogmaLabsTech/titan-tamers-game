@@ -1070,6 +1070,267 @@
         {"say": "It does not need to change!"},
         {"say": "But it gets stronger when it wins fights."}
       ]
+    },
+    "chugbug": {
+      "loves": "Walking in a line, like a train",
+      "fun": "It puffs steam when it is happy",
+      "about": [
+        {"say": "This is Chugbug, a little beetle that runs like a steam train!"},
+        {"say": "It keeps a tiny fire in its tummy."},
+        {"say": "Puff, puff! That means it is happy."},
+        {"say": "A whole row of them walks in a line, like a train."}
+      ],
+      "power": [
+        {"say": "Chugbug is a fire titan."},
+        {"say": "Fire is strong against nature, but watch out for water!"},
+        {"say": "Steam Charge and Flame Breath are its strongest moves."},
+        {"say": "Boiler Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Chugbugs live on the Ash Trail, near Cinder Hollow.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:cinder-hollow"]},
+        {"say": "The road there is not open yet.", "when": ["!open:cinder-hollow"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "At level seven, Chugbug can grow into a new titan!", "when": ["!caught:boilhorn"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:boilhorn"]},
+        {"say": "At level seven, Chugbug can grow into Boilhorn!", "when": ["caught:boilhorn"]}
+      ]
+    },
+    "boilhorn": {
+      "loves": "Pulling heavy things, like a whole train",
+      "fun": "Its red shell opens to let the heat out",
+      "about": [
+        {"say": "This is Boilhorn, a big steam engine on six legs!"},
+        {"say": "It can pull a whole broken train back to the station, all by itself."},
+        {"say": "When it gets too hot, it opens its red shell. Then you can see the fire inside!"}
+      ],
+      "power": [
+        {"say": "Boilhorn is a fire titan."},
+        {"say": "Fire is strong against nature, but watch out for water!"},
+        {"say": "Steam Charge and Flame Breath are its strongest moves."},
+        {"say": "Boiler Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Boilhorns live on the Ash Trail, near Cinder Hollow.", "sound": {"live on": "liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:cinder-hollow"]},
+        {"say": "The road there is not open yet.", "when": ["!open:cinder-hollow"]}
+      ],
+      "grows": [
+        {"say": "Boilhorn grew from Chugbug!", "when": ["caught:chugbug"]},
+        {"say": "Boilhorn grew from a smaller titan. Can you find it?", "when": ["!caught:chugbug"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "fossiblaze": {
+      "loves": "Being dug out, and looking for more bones",
+      "fun": "A little volcano burns behind its ribs",
+      "about": [
+        {"say": "This is Fossiblaze, a dinosaur made of stone and bones!"},
+        {"say": "It slept under the ground for a very, very long time."},
+        {"say": "Look between its ribs. A little volcano burns in there!"}
+      ],
+      "power": [
+        {"say": "Fossiblaze is a fire titan."},
+        {"say": "Fire is strong against nature, but watch out for water!"},
+        {"say": "Its giant hit is Volcano Heart!"},
+        {"say": "Mend helps it feel better."}
+      ],
+      "home": [
+        {"say": "Fossiblaze hides in Whisper Meadow, near Hearthfield.", "when": ["flag:game_complete"]},
+        {"say": "It woke up where people dig for old bones.", "when": ["flag:game_complete"]},
+        {"say": "Nobody has seen Fossiblaze in the wild.", "when": ["!flag:game_complete"]}
+      ],
+      "grows": [
+        {"say": "Fossiblaze will not turn into another titan."},
+        {"say": "It likes being itself!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "fizzfawn": {
+      "loves": "Hopping, and looking at everything",
+      "fun": "Its cloud collar rains a little when it sneezes",
+      "about": [
+        {"say": "This is Fizzfawn, a little fawn with a tiny storm inside!"},
+        {"say": "It tries to fly every morning. So far it hops very, very high."},
+        {"say": "When it is curious, its antlers crackle."}
+      ],
+      "power": [
+        {"say": "Fizzfawn is a storm titan."},
+        {"say": "Storm is strong against water, but watch out for nature!"},
+        {"say": "Antler Zap is its strongest move."},
+        {"say": "Cloud Puff makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Fizzfawns live in Whisper Meadow, near Hearthfield.", "sound": {"live in": "liv in"}},
+        {"say": "Look in the tall grass!"},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "At level six, Fizzfawn can grow into a new titan!", "when": ["!caught:thundeer"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:thundeer"]},
+        {"say": "At level six, Fizzfawn can grow into Thundeer!", "sound": {"Thundeer": "thun-deer"}, "when": ["caught:thundeer"]}
+      ]
+    },
+    "thundeer": {
+      "loves": "Flying ahead of a storm",
+      "fun": "Its antlers are real lightning, but they only tickle its friends",
+      "about": [
+        {"say": "This is Thundeer, the cloud deer of the storm!", "sound": {"Thundeer": "thun-deer"}},
+        {"say": "It flies ahead of the rain to lead everyone home."},
+        {"say": "Its antlers are real lightning, but they only tickle its friends."}
+      ],
+      "power": [
+        {"say": "Thundeer is a storm titan.", "sound": {"Thundeer": "thun-deer"}},
+        {"say": "Storm is strong against water, but watch out for nature!"},
+        {"say": "Antler Zap is its strongest move."},
+        {"say": "Cloud Puff makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Thundeers live on Windy Pass, near Galecrest.", "sound": {"Thundeers live on": "thun-deers liv on"}},
+        {"say": "Look in the tall grass!", "when": ["open:galecrest"]},
+        {"say": "The road there is not open yet.", "when": ["!open:galecrest"]}
+      ],
+      "grows": [
+        {"say": "Thundeer grew from Fizzfawn!", "sound": {"Thundeer": "thun-deer"}, "when": ["caught:fizzfawn"]},
+        {"say": "Thundeer grew from a smaller titan. Can you find it?", "sound": {"Thundeer": "thun-deer"}, "when": ["!caught:fizzfawn"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "nibula": {
+      "loves": "Chasing shooting stars",
+      "fun": "It hides the stars it finds under its fin",
+      "about": [
+        {"say": "This is Nibula, a shark pup from the stars!", "sound": {"Nibula": "nib-yula"}},
+        {"say": "It swims through the air as if the sky were a pond."},
+        {"say": "When it finds a shooting star, it brings it home."}
+      ],
+      "power": [
+        {"say": "Nibula is a cosmic titan.", "sound": {"Nibula": "nib-yula"}},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "Comet Bite is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Nibulas live on the Summit Trail, near Starfall Summit.", "sound": {"Nibulas live": "nib-yulas liv"}, "when": ["flag:game_complete"]},
+        {"say": "They are rare, so look again and again!", "when": ["flag:game_complete"]},
+        {"say": "Nobody has seen Nibula in the wild.", "sound": {"Nibula": "nib-yula"}, "when": ["!flag:game_complete"]}
+      ],
+      "grows": [
+        {"say": "At level forty four, Nibula can grow into a new titan!", "sound": {"Nibula": "nib-yula"}, "when": ["!caught:cometooth"]},
+        {"say": "What will it be? Win fights and find out!", "when": ["!caught:cometooth"]},
+        {"say": "At level forty four, Nibula can grow into Cometooth!", "sound": {"Cometooth": "comet-tooth", "Nibula": "nib-yula"}, "when": ["caught:cometooth"]},
+        {"say": "And Cometooth can grow, too!", "sound": {"Cometooth": "comet-tooth"}, "when": ["caught:cometooth", "!caught:galaxodon"]},
+        {"say": "At level forty eight, Cometooth can grow into Galaxodon!", "sound": {"Cometooth": "comet-tooth", "Galaxodon": "galaxo-don"}, "when": ["caught:cometooth", "caught:galaxodon"]}
+      ]
+    },
+    "cometooth": {
+      "loves": "Racing comets",
+      "fun": "The stars on its sides are a map of where it has been",
+      "about": [
+        {"say": "This is Cometooth, the shark with a tail of light!", "sound": {"Cometooth": "comet-tooth"}},
+        {"say": "It races comets over the mountain, and it always wins."},
+        {"say": "The stars on its sides are a map of every place it has been."}
+      ],
+      "power": [
+        {"say": "Cometooth is a cosmic titan.", "sound": {"Cometooth": "comet-tooth"}},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "Comet Bite is its strongest move."},
+        {"say": "Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "You will not find Cometooth in the wild.", "sound": {"Cometooth": "comet-tooth"}},
+        {"say": "It grows from Nibula!", "sound": {"Nibula": "nib-yula"}, "when": ["caught:nibula"]},
+        {"say": "It grows from another titan. Which one could it be?", "when": ["!caught:nibula"]}
+      ],
+      "grows": [
+        {"say": "Cometooth grew from Nibula!", "sound": {"Cometooth": "comet-tooth", "Nibula": "nib-yula"}, "when": ["caught:nibula"]},
+        {"say": "Cometooth grew from a smaller titan. Can you find it?", "sound": {"Cometooth": "comet-tooth"}, "when": ["!caught:nibula"]},
+        {"say": "At level forty eight, Cometooth can grow into a new titan!", "sound": {"Cometooth": "comet-tooth"}, "when": ["!caught:galaxodon"]},
+        {"say": "At level forty eight, Cometooth can grow into Galaxodon!", "sound": {"Cometooth": "comet-tooth", "Galaxodon": "galaxo-don"}, "when": ["caught:galaxodon"]}
+      ]
+    },
+    "galaxodon": {
+      "loves": "Floating slowly past the moon",
+      "fun": "Rocks and light go round it, the way they go round Saturn",
+      "about": [
+        {"say": "This is Galaxodon, the giant shark of the stars!", "sound": {"Galaxodon": "galaxo-don"}},
+        {"say": "It wears a ring, just like the planet Saturn."},
+        {"say": "Rocks and light go round and round it."},
+        {"say": "It is never in a hurry. Nobody tells it to go faster!"}
+      ],
+      "power": [
+        {"say": "Galaxodon is a cosmic titan.", "sound": {"Galaxodon": "galaxo-don"}},
+        {"say": "Cosmic is a fair match for every other kind."},
+        {"say": "Its giant hit is Black Hole!"},
+        {"say": "Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "You will not find Galaxodon in the wild.", "sound": {"Galaxodon": "galaxo-don"}},
+        {"say": "It grows from Cometooth!", "sound": {"Cometooth": "comet-tooth"}, "when": ["caught:cometooth"]},
+        {"say": "It grows from another titan. Which one could it be?", "when": ["!caught:cometooth"]}
+      ],
+      "grows": [
+        {"say": "Galaxodon grew from Cometooth!", "sound": {"Cometooth": "comet-tooth", "Galaxodon": "galaxo-don"}, "when": ["caught:cometooth"]},
+        {"say": "Galaxodon grew from a smaller titan. Can you find it?", "sound": {"Galaxodon": "galaxo-don"}, "when": ["!caught:cometooth"]},
+        {"say": "Now it is all grown up!"}
+      ]
+    },
+    "gillagrin": {
+      "loves": "A good joke",
+      "fun": "Its mane fans out when it is happy",
+      "about": [
+        {"say": "This is Gillagrin, the river dragon with a goofy grin!", "sound": {"Gillagrin": "gilla-grin"}},
+        {"say": "Its red mane is made of gills. It breathes with them under water."},
+        {"say": "When it is happy, its mane fans out."},
+        {"say": "It comes up from the river when it hears someone laugh."}
+      ],
+      "power": [
+        {"say": "Gillagrin is a water titan.", "sound": {"Gillagrin": "gilla-grin"}},
+        {"say": "Water is strong against fire, but watch out for storm!"},
+        {"say": "Gill Splash is its strongest move."},
+        {"say": "Goofy Grin helps it feel better."},
+        {"say": "Guard makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Gillagrins live by the Tide Flats, near Shellport.", "sound": {"Gillagrins live by": "gilla-grins liv by"}},
+        {"say": "Look in the tall grass!", "when": ["open:shellport"]},
+        {"say": "The road there is not open yet.", "when": ["!open:shellport"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "Gillagrin will not turn into another titan.", "sound": {"Gillagrin": "gilla-grin"}},
+        {"say": "It likes being itself!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
+    },
+    "trisnap": {
+      "loves": "Lunch, three times",
+      "fun": "Its three heads can never agree on lunch",
+      "about": [
+        {"say": "This is Trisnap, the plant with three heads!", "sound": {"Trisnap": "try-snap"}},
+        {"say": "One head is silly, one is fierce, and one is always hungry."},
+        {"say": "They can never agree on lunch."},
+        {"say": "But they all agree that you are a good friend."}
+      ],
+      "power": [
+        {"say": "Trisnap is a nature titan.", "sound": {"Trisnap": "try-snap"}},
+        {"say": "Nature is strong against storm, but watch out for fire!"},
+        {"say": "Triple Snap is its strongest move."},
+        {"say": "Leaf Skirt makes the next hit hurt less."}
+      ],
+      "home": [
+        {"say": "Wild Trisnaps live on the Summit Trail, near Starfall Summit.", "sound": {"Trisnaps live": "try-snaps liv"}},
+        {"say": "Look in the tall grass!", "when": ["open:starfall-summit"]},
+        {"say": "The road there is not open yet.", "when": ["!open:starfall-summit"]},
+        {"say": "You may find one in a card pack, too."}
+      ],
+      "grows": [
+        {"say": "Trisnap will not turn into another titan.", "sound": {"Trisnap": "try-snap"}},
+        {"say": "It likes being itself. All three of it!"},
+        {"say": "But it gets stronger when it wins fights."}
+      ]
     }
   }
 }

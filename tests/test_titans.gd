@@ -1,8 +1,11 @@
 extends GameTest
 ## data/titans.json holds every titan with the names, types and stats it should have; a few are pinned below.
 
-## 39 titans, 9 of them marked `from_drawing`; each has card art in assets/cards/.
+## The 39 titans of data/titans.json, 9 of them marked `from_drawing`; each has card art in assets/cards/.
 const TITAN_COUNT: int = 39
+## Those of data/new_titans.json, in their order.
+const NEW: Array[String] = ["chugbug", "boilhorn", "fossiblaze", "fizzfawn", "thundeer",
+	"nibula", "cometooth", "galaxodon", "gillagrin", "trisnap"]
 ## [id, name, type, stage, rarity, hp, atk, def, spd, evolves_to, from_drawing]
 const SPOT_CHECKS: Array[Array] = [
 	["cinderpup", "Cinderpup", "fire", 1, "rare", 40, 14, 10, 12, "blazehound", false],
@@ -13,7 +16,12 @@ const SPOT_CHECKS: Array[Array] = [
 
 func run() -> void:
 	var titans: GameTitans = GameTitans.of(root)
-	check(titans.count() == TITAN_COUNT, "%d titans (got %d)" % [TITAN_COUNT, titans.count()])
+	check(titans.count() == TITAN_COUNT + NEW.size(), "%d titans (got %d)" % [TITAN_COUNT + NEW.size(), titans.count()])
+	var after: Array[String] = []
+	for t: GameTitans.Titan in titans.all().slice(TITAN_COUNT):
+		after.append(t.id)
+		check(not t.from_drawing, "%s is not marked from_drawing" % t.id)
+	check(after == NEW, "the new ones come last, so no card changes its number (%s)" % [after])
 	for spot: Array in SPOT_CHECKS:
 		check_titan(titans.get_titan(str(spot[0])), spot)
 	check(titans.get_move("atomic-roar") != null and titans.get_move("atomic-roar").power == 9, "Atomic Roar has power 9")
@@ -61,5 +69,7 @@ func odd_files_do_not_crash() -> void:
 		f.close()
 		check(reader.load_from(file) == bool(case[1]), "odd titan file %s loads: %s" % [case[0], case[1]])
 	check(reader.get_titan("zorblax") == null, "a later file without titans dropped the earlier ones")
+	check(not reader.load_new("res://data/fusions.json.missing") and not reader.load_new("res://project.godot"), "a missing or odd file of new titans adds none")
+	check(reader.load_new(GameTitans.NEW_PATH) and not reader.load_new(GameTitans.NEW_PATH) and reader.count() == NEW.size(), "read twice they are there once")
 	reader.free()
 	DirAccess.remove_absolute(file)

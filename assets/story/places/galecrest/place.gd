@@ -98,6 +98,10 @@ const PLACE: Dictionary = {
 }
 },
 "edge": "none",
+"gate": {
+"at": Vector2(2, -54.6),
+"to": "thunder-shelf"
+},
 "ground": {
 "colours": [Color(0.22745098, 0.24705882, 0.29411766, 1), Color(0.27058825, 0.29411766, 0.34509805, 1), Color(0.18039216, 0.19607843, 0.23529412, 1)],
 "kerb": 0.25,
@@ -106,16 +110,19 @@ const PLACE: Dictionary = {
 "marks": [{
 "at": Vector2(0, 0),
 "colour": Color(1, 1, 1, 1),
+"paint": "res://assets/story/places/galecrest/textures/ground-town-kinds.png",
 "size": Vector2(32, 32),
 "texture": "res://assets/story/places/galecrest/textures/ground-town.png"
 }, {
 "at": Vector2(0, -36),
 "colour": Color(1, 1, 1, 1),
+"paint": "res://assets/story/places/galecrest/textures/ground-ridge-kinds.png",
 "size": Vector2(40, 40),
 "texture": "res://assets/story/places/galecrest/textures/ground-ridge.png"
 }, {
 "at": Vector2(0, 20.85),
 "colour": Color(1, 1, 1, 1),
+"paint": "res://assets/story/places/galecrest/textures/ground-south-kinds.png",
 "size": Vector2(40, 9.3),
 "texture": "res://assets/story/places/galecrest/textures/ground-south.png"
 }],

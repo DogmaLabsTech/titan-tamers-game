@@ -4,6 +4,7 @@ Needs Blender 4.2 or newer (made with 5.3). Run from the repo root:
   blender -b --factory-startup --python-exit-code 1 -P scripts/pack/blender/build_shop_set.py -- \
       --out <folder> [--only back|counter|sign] [--scale 50] [--samples 64]
 then `scripts/pack/blender/pack_pictures.sh <folder>` makes the game's files from them.
+Refresh assets/pack/gem-*.png with build_gems.py and pack_pictures.sh first if the type seals have changed.
 
 It is Benny's shop as Story Mode has it (scripts/story/blender/build_shop.py): plum walls, honey wood, a teal
 counter, a red sign with a gold rim. Three pictures, all seen straight on by a long lens:
@@ -26,16 +27,17 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "assets"))
-PLUM = "5b3f63"
+PLUM = "50345c"
 HONEY = "d89a55"
 HONEY_LIGHT = "ecc083"
 WALNUT = "8a5230"
 TEAL = "3f8583"
-RED = "9a2f33"
+RED = "b32737"
 GOLD = "e8b84a"
 CORAL = "d9604c"
 CREAM = "f6e8cc"
 BOX_COLOURS = ["3f8f93", "d9604c", "7d5a9c", "e0a443", "5f9a62", "4c72b0", "c8587a"]
+BOX_TYPES = ["water", "fire", "cosmic", "storm", "nature", "water", "cosmic"]
 
 size = (2048, 1152)
 
@@ -272,22 +274,52 @@ def foil_pack(x, y, depth, wide, lean=0.0, turn=0.0):
     return keep(o, printed("pack/silver-crest.png", 0.35, 0.34), "Pack")
 
 
+def sparkle(x, y, depth, wide, tall, mat):
+    """Four-pointed gold foil stamp shared by the board, woodwork and till."""
+    verts = [px(x, y, depth - 0.025)]
+    for i in range(8):
+        a = i * math.pi / 4
+        r = 1.0 if i % 2 == 0 else 0.42
+        verts.append(px(x + wide * r * math.cos(a), y - tall * r * math.sin(a), depth))
+    mesh = bpy.data.meshes.new("Stamp")
+    mesh.from_pydata(verts, [], [(0, i + 1, (i + 1) % 8 + 1) for i in range(8)])
+    o = bpy.data.objects.new("Stamp", mesh)
+    bpy.context.collection.objects.link(o)
+    keep(o, mat, "Stamp", False)
+
+
+def seal(x, y, depth, radius, code):
+    # The same type symbols as on the cards. Use the packed pictures from build_gems.py.
+    kind = BOX_TYPES[BOX_COLOURS.index(code)]
+    bpy.ops.mesh.primitive_plane_add(size=radius * 2 / 100, location=px(x, y, depth), rotation=(math.pi / 2, 0, 0))
+    keep(bpy.context.object, printed("pack/gem-%s.png" % kind), "Disc")
+
+
 def booster_box(x0, y1, wide, tall, depth, code, open_=False, disc=True):
-    """A box of packs: rounded card with a lighter band and a gold disc; open ones show the packs."""
+    """A box of packs with a ribbon and a printed type seal. Open ones show the packs."""
+    gold = paint("ffcd65", 0.36, 0.45)
+    middle = x0 + wide / 2
     if open_:
         for i in range(3):
             foil_pack(x0 + wide * (0.24 + 0.26 * i), y1 - tall * 0.18, depth + 0.12 + 0.05 * i, wide * 0.0034, -0.08, 0.05 * (i - 1))
         box(x0, y1 - tall * 0.52, x0 + wide, y1, depth, 0.7, paint(code, 0.5, coat=0.2), 0.05, "OpenBox")
-        ball(x0 + wide / 2, y1 - tall * 0.26, depth, tall * 0.0014, paint(GOLD, 0.35, 0.8), (1.0, 0.25, 1.0), "Disc")
+        box(x0, y1 - tall * 0.49, x0 + wide, y1 - tall * 0.45, depth - 0.02, 0.06, gold, 0.01, "Binding")
+        seal(middle, y1 - tall * 0.25, depth - 0.032, tall * 0.18, code)
         return
     box(x0, y1 - tall, x0 + wide, y1, depth, 0.8, paint(code, 0.5, coat=0.2), 0.05, "Box")
     box(x0 - 0.5, y1 - tall * 0.34, x0 + wide + 0.5, y1 - tall * 0.16, depth - 0.012, 0.6, paint(CREAM, 0.6), 0.012, "Band")
     if disc:
-        ball(x0 + wide / 2, y1 - tall * 0.63, depth, min(wide, tall) * 0.0024, paint(GOLD, 0.35, 0.8), (1.0, 0.2, 1.0), "Disc")
+        for share in (0.12, 0.88):
+            at = x0 + share * wide
+            box(at - 2, y1 - tall + 2, at + 2, y1 - 2, depth - 0.02, 0.05, gold, 0.01, "Binding")
+        seal(middle, y1 - tall * 0.62, depth - 0.035, min(wide * 0.30, tall * 0.32), code)
+        if tall > 60:
+            sparkle(middle, y1 - tall * 0.25, depth - 0.02, 7, 8, paint(code))
 
 
 def shelf(x0, x1, y, front=-0.3, deep=1.3):
     box(x0, y, x1, y + 24, front, deep, wood(HONEY), 0.09, "Shelf")
+    box(x0 + 6, y + 11, x1 - 6, y + 15, front - 0.01, 0.05, paint("ffca62", 0.35, 0.45), 0.012, "Fillet")
     box(x0 + 8, y + 24, x1 - 8, y + 34, front + 0.25, deep - 0.25, wood(WALNUT), 0.03, "ShelfUnder")
     for x in (x0 + 46, x1 - 46):
         box(x - 9, y + 24, x + 9, y + 76, front + 0.4, 0.8, wood(HONEY, "Z"), 0.06, "Bracket")
@@ -296,7 +328,7 @@ def shelf(x0, x1, y, front=-0.3, deep=1.3):
 def plant(x, y, depth, rng, trail):
     lathe(x, y, depth, [(0.0, 0.0), (0.27, 0.0), (0.33, 0.06), (0.41, 0.46), (0.46, 0.48), (0.46, 0.6), (0.4, 0.62), (0.38, 0.55), (0.0, 0.52)],
           paint(CORAL, 0.7), "Pot")
-    greens = [paint(c, 0.6, grain=0.2) for c in ("5f9c4f", "7db65c", "4a8650")]
+    greens = [paint(c, 0.6, grain=0.2) for c in ("50ae56", "a4cf4d", "248764")]
     for i in range(46):
         a = rng.uniform(0.0, math.tau)
         out = rng.uniform(0.1, 0.62)
@@ -339,7 +371,10 @@ def toy(x, y, depth):
     for side in (-1, 1):
         ball(x + side * 26, y - 8, depth - 0.18, 0.12, body, name="Foot")
         ball(x + side * 14, y - 48, depth - 0.34, 0.042, paint("2a2036", 0.3), (1.0, 0.6, 1.25), "Eye")
+        ball(x + side * 14 - 1, y - 50, depth - 0.366, 0.016, glow(CREAM, 0.6), name="Catchlight")
         ball(x + side * 25, y - 37, depth - 0.31, 0.05, paint("f2a0a0", 0.9), (1.2, 0.4, 0.7), "Cheek")
+    tube([px(x - 5, y - 38, depth - 0.36), px(x, y - 35, depth - 0.36), px(x + 5, y - 38, depth - 0.36)],
+         0.013, paint("482539"), "Smile")
     rng = random.Random(4)
     leaf(px(x, y - 92, depth), 0.16, 0.4, rng, paint("63a855", 0.6))
 
@@ -350,6 +385,9 @@ def binders(x, y, depth, codes):
         tall = 128 - (i * 7) % 15
         box(x0, y - tall, x0 + 28, y, depth, 0.9, paint(code, 0.55, coat=0.15), 0.07, "Binder")
         box(x0 + 5, y - tall + 20, x0 + 23, y - tall + 46, depth - 0.012, 0.1, paint(CREAM, 0.7), 0.01, "Spine")
+        for dy in (10, tall - 12):
+            box(x0 + 2, y - dy, x0 + 26, y - dy + 4, depth - 0.014, 0.05, paint(GOLD, 0.3, 0.55), 0.01, "SpineBand")
+        sparkle(x0 + 14, y - tall + 33, depth - 0.024, 7, 10, paint(code))
         ball(x0 + 14, y - 22, depth, 0.05, paint(GOLD, 0.3, 0.9), (1.0, 0.4, 1.0), "Ring")
 
 
@@ -375,6 +413,11 @@ def back(rng):
     # The wall, a rail to hang things from and a darker panel below.
     box(-300, -200, 2348, 1400, 0.95, 0.3, paint(PLUM, 0.85, grain=0.16, scale=0.55), 0.02, "Wall")
     box(-300, 168, 2348, 190, 0.78, 0.3, wood(HONEY), 0.07, "Rail")
+    brass = paint("ffc350", 0.35, 0.44)
+    for x in range(24, 2080, 80):
+        for y in (24, 104):
+            sparkle(x, y, 0.945, 9, 14, paint("694661"))
+            sparkle(x + 40, y + 40, 0.945, 4, 6, paint("83556e"))
     for i in range(24):
         x0 = -300 + i * 112
         box(x0, 860, x0 + 108, 1400, 0.84, 0.2, wood(WALNUT, "Z"), 0.035, "Panel")
@@ -389,7 +432,16 @@ def back(rng):
     for x0, y0, x1, y1, along in ((left - 34, top - 34, right + 34, top + 4, "X"), (left - 34, top - 34, left + 4, bottom, "Z"), (right - 4, top - 34, right + 34, bottom, "Z")):
         box(x0, y0, x1, y1, 0.02, 0.9, wood(WALNUT, along, 0.42, 0.4), 0.12, "Niche")
         inset = 11
-        box(x0 + inset, y0 + inset, x1 - inset, y1 - (inset if along == "X" else 0), -0.04, 0.3, wood(HONEY, along, 0.4, 0.4), 0.05, "NicheTrim")
+        box(x0 + inset, y0 + inset, x1 - inset, y1 - (inset if along == "X" else 0), -0.04, 0.3, paint("187477", 0.48), 0.05, "NicheTrim")
+    for side in (-1, 1):
+        x = 1024 + side * 349
+        for y in range(222, 1070, 128):
+            sparkle(x, y, -0.06, 9, 23, brass)
+        box(x - 2 - side * 16, top, x + 2 - side * 16, bottom, 0.015, 0.12, brass, 0.01, "Gilt")
+        # Short diagonal braces outside the foil pack's silhouette.
+        box(x - side * 58 - 9, top - 42, x - side * 58 + 9, top + 126, 0.13, 0.18,
+            wood(WALNUT), 0.04, "Brace", -side * math.pi / 4)
+        sparkle(x - side * 45, top + 27, 0.49, 13, 18, brass)
 
     # Left: three shelves. Benny stands before the lower two, so they hold big calm shapes.
     shelf(20, 640, 352)
@@ -446,7 +498,7 @@ def back(rng):
     light("AREA", px(1900, 300, -14), px(1200, 700, 0.8), 1000, "c4c8ff", 9.0)
     light("AREA", px(1024, 90, -2.6), px(1024, 560, 0.5), 260, "ffd9a0", 2.6)
     world("7a6a90", 0.6)
-    camera(0.0045)
+    camera(0.0026)
 
 
 def counter(rng):
@@ -455,20 +507,31 @@ def counter(rng):
     till(340, top - 2)
     box(-300, top, 2348, top + 34, -0.5, 2.6, wood(HONEY, rough=0.36, coat=0.5), 0.15, "Top")
     box(-300, top + 32, 2348, top + 48, -0.34, 2.0, wood(WALNUT), 0.05, "Lip")
+    brass = paint("ffcc5a", 0.3, 0.55)
+    box(-300, top + 24, 2348, top + 30, -0.51, 0.12, brass, 0.02, "Edge")
     box(-300, 346, 2348, 460, -0.42, 1.0, wood(HONEY), 0.1, "Foot")
     box(-300, top + 40, 2348, 460, 1.5, 0.2, paint(TEAL, 0.85, grain=0.1, scale=0.6), 0.02, "CaseBack")
     box(-300, 332, 2348, 350, -0.1, 1.6, paint("2f6467", 0.9), 0.02, "Felt")
     for x in (-40, 470, 1578, 2088):
         box(x - 17, top + 44, x + 17, 352, -0.36, 0.5, wood(HONEY, "Z"), 0.08, "Post")
+        for y in (236, 334):
+            box(x - 20, y, x + 20, y + 12, -0.38, 0.48, brass, 0.035, "Cap")
+        sparkle(x, 287, -0.37, 11, 23, brass)
     # Seen through the glass: packs and gems at the sides, only calm felt in the middle, where the words stand.
     for x in list(range(26, 440, 78)) + list(range(1630, 2060, 78)):
         foil_pack(x, 336, 0.7, 0.44, -0.12, 0.03 * ((x // 78) % 3 - 1))
     for i, x in enumerate((606, 1376, 1456, 1536)):
-        ball(x, 330, 0.7, 0.34, paint("7d4a63", 0.9), (1.0, 0.8, 0.4), "Cushion")
+        ball(x, 330, 0.7, 0.37, paint("9d2056", 0.8), (1.0, 0.8, 0.4), "Cushion")
+        lathe(x, 335, 0.7, [(0.36, 0), (0.36, 0.06), (0.32, 0.09)], brass, "Stand")
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.27, location=px(x, 294, 0.6), rotation=(0.4, i, 0.2))
         keep(bpy.context.object, paint(("4aa8ff", "ffc93c", "a26bff", "63c76a")[i], 0.12, coat=1.0, grain=0.05), "Gem", False)
-        light("AREA", px(x - 14, 262, 0.2), px(x, 296, 0.6), 9, "fff2dc", 0.3)
-    box(-300, top + 46, 2348, 350, -0.22, 0.02, glass("bfe6ea", 0.1), 0.0, "Glass")
+        light("AREA", px(x - 14, 262, 0.2), px(x, 296, 0.6), 5, "fff2dc", 0.3)
+    box(-300, top + 46, 2348, 350, -0.22, 0.02, glass("bfe6ea", 0.045), 0.0, "Glass")
+    for x in (246, 1810):
+        light("AREA", px(x, 275, 0.02), px(x, 312, 0.85), 11, "d5ffff", 0.32, 4.0)
+        for offset, width in ((0, 32), (40, 9)):
+            box(x + offset, 216, x + offset + width, 368, -0.245, 0.01, glass("e4ffff", 0.09),
+                0, "Reflection", math.pi / 7)
     light("AREA", px(300, -900, -9), px(900, 260, 0.0), 1500, "ffe0b0", 6.0)
     light("AREA", px(1900, -300, -12), px(1200, 260, 0.0), 420, "a9c4ff", 8.0)
     light("AREA", px(1024, top + 70, 0.3), px(1024, 420, 0.9), 70, "ffcf90", 1.0, 24.0)
@@ -482,10 +545,18 @@ def till(x, y):
     ball(x, y - 12, -0.12, 0.05, gold, name="Knob")
     box(x - 64, y - 74, x + 64, y - 22, 0.05, 0.9, red, 0.17, "Body")
     box(x - 40, y - 118, x + 40, y - 68, 0.35, 0.5, red, 0.16, "Head")
-    box(x - 30, y - 110, x + 30, y - 82, 0.33, 0.2, glow("8dffc0", 0.5), 0.05, "Window")
+    box(x - 35, y - 113, x + 35, y - 77, 0.33, 0.2, gold, 0.05, "Bezel")
+    box(x - 30, y - 110, x + 30, y - 82, 0.30, 0.2, paint("16354a"), 0.05, "Window")
+    mint = glow("75ffcb", 1.3)
+    for i in (-1, 0, 1):
+        at = x + i * 17
+        box(at - 6, y - 105, at + 6, y - 87, 0.28, 0.05, mint, 0.02, "Digit")
+        box(at - 3, y - 102, at + 3, y - 90, 0.27, 0.03, paint("113a41"), 0.012, "DigitInset")
+    box(x - 67, y - 28, x + 67, y - 22, 0.0, 0.96, gold, 0.025, "TillTrim")
     for row in range(3):
         for k in range(4):
-            ball(x - 42 + k * 28, y - 62 + row * 14, 0.05, 0.075, paint(CREAM, 0.5), (1.25, 0.6, 0.8), "Key")
+            colour = ("ffc448" if row < 2 else "46cdb2") if k == 3 else CREAM
+            ball(x - 42 + k * 28, y - 62 + row * 14, 0.05, 0.075, paint(colour, 0.5), (1.25, 0.6, 0.8), "Key")
     tube([px(x + 64, y - 48, 0.3), px(x + 80, y - 50, 0.3), px(x + 84, y - 78, 0.2)], 0.035, gold, "Crank")
     ball(x + 84, y - 84, 0.2, 0.08, paint("3a2408", 0.4), name="Grip")
 
@@ -496,12 +567,17 @@ def sign(rng):
         tube([px(x, -20, 0.3), px(x, 14, 0.3), px(x, 46, 0.3)], 0.055, rope, "Rope")
         ball(x, 44, 0.02, 0.1, paint(GOLD, 0.3, 0.9), name="Stud")
     box(36, 34, size[0] - 36, 194, 0.1, 0.5, wood(WALNUT, rough=0.4), 0.26, "Back")
-    box(44, 40, size[0] - 44, 186, -0.05, 0.4, paint(GOLD, 0.42, 0.3, grain=0.12, coat=0.4), 0.18, "Rim")
-    box(58, 54, size[0] - 58, 172, -0.14, 0.4, paint(RED, 0.62, grain=0.14, scale=0.8), 0.09, "Face")
-    for x in (84, size[0] - 84):
+    gold = paint("ffca56", 0.33, 0.35, grain=0.08, coat=0.4)
+    box(44, 40, size[0] - 44, 186, -0.05, 0.4, gold, 0.18, "Rim")
+    box(56, 52, size[0] - 56, 174, -0.12, 0.4, paint("6a182f"), 0.12, "Inset")
+    box(61, 57, size[0] - 61, 169, -0.16, 0.4, wood(RED, rough=0.6), 0.10, "Face")
+    for y in (63, 160):
+        box(100, y, 920, y + 3, -0.161, 0.05, gold, 0.01, "Pinstripe")
+    for x in (94, size[0] - 94):
         for y in (78, 148):
-            ball(x, y, -0.15, 0.06, paint(GOLD, 0.26, 0.9), (1.0, 0.6, 1.0), "Stud")
-    light("AREA", px(100, -700, -9), px(510, 110, 0.0), 700, "ffe6bf", 4.0)
+            ball(x, y, -0.17, 0.06, gold, (1.0, 0.6, 1.0), "Stud")
+        sparkle(x, 113, -0.17, 23, 27, gold)
+    light("AREA", px(100, -700, -9), px(510, 110, 0.0), 1020, "ffe6bf", 4.0)
     light("AREA", px(1000, 300, -10), px(510, 110, 0.0), 160, "a9c4ff", 6.0)
     world("8a7a90", 0.5)
     camera(0.0)

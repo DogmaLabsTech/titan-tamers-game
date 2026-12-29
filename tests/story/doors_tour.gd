@@ -147,7 +147,7 @@ func _frames(count: int, part: String) -> void:
 		# Only frames that show the part named: the town's while outside, a room's while inside (never
 		# the fades, nor the first frame after a trip, which shows the other part).
 		var showing: BuildingDoors.Trip = BuildingDoors.Trip.INSIDE if part.begins_with("room") else BuildingDoors.Trip.OUTSIDE
-		if _profiling and not part.is_empty() and _doors.trip == showing and is_zero_approx(_doors.darkness()):
+		if _profiling and not part.is_empty() and _doors.trip == showing and not _doors.is_changing():
 			_measure(started, part)
 
 

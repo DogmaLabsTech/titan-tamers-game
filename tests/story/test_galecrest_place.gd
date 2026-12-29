@@ -7,7 +7,7 @@ extends GameTest
 ## disc lies on a crosswalk, a puddle or the plaque; the painted grounds fit the place and draw under the lamps' light; the car park is out
 ## of reach; the wild is full; the fences block and the log stays; no model is placed twice on one spot; the
 ## landmarks stand inside the place and the backdrops where the layout puts them (the rail yard south
-## of the street camera); every person of Galecrest wears their hat. A planted block on the street is
+## of the street camera); every person of Galecrest wears their hat, except those who go bareheaded (PeopleLooks). A planted block on the street is
 ## caught. The sets (GaleLayout.SETS: small pieces joined into one model each) hold only pieces that
 ## neither block nor move, blender/sets.json is what the layout says, each set is placed once at the
 ## origin, and only the SHADOWED sets cast shadows (their .import says so).
@@ -243,6 +243,9 @@ func landmarks_stand_right(data: Dictionary) -> void:
 func people_wear_hats() -> void:
 	for who: String in GaleLayout.HATS:
 		var look: Dictionary = StoryLife.people_look(ID, who, "tamer")
+		if who in PeopleLooks.BAREHEADED:
+			check(not look.has("hat"), "%s goes bareheaded (%s)" % [who, look])
+			continue
 		check(str(look.get("hat", "")).ends_with(GaleLayout.HATS[who][0] + ".glb"), "%s wears the %s (%s)" % [who, GaleLayout.HATS[who][0], look])
 	var spots: Array[Array] = people_spots()
 	for person: Array in spots:

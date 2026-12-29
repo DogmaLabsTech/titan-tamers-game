@@ -281,7 +281,7 @@ static func power_move(screen: BattleScreen, side: int, move: GameTitans.Move, f
 		if full:
 			screen.fx.show_backdrop(screen.camera.position, screen.chest_of(side), colour, screen.camera.fov, 0.62 if FightPlaces.is_night(str(screen.where.get("setting", ""))) else 1.0)
 		screen.screen_fx.flash(colour.lightened(0.6), 0.25, 0.6)
-		screen.fx.charge(screen.chest_of(side), colour, fly_at)
+		screen.fx.charge(screen.chest_of(side), colour, fly_at, (screen.battle.mine() if side == 0 else screen.battle.foe()).species)
 		if figure != null:
 			figure.act("attack")
 		screen.cry(side)
@@ -346,7 +346,7 @@ static func windup(screen: BattleScreen, move: GameTitans.Move) -> FightShow:
 		screen.camera.drift(0.2)
 		if screen.foe_figure != null:
 			screen.foe_figure.act("attack")
-		screen.fx.charge(screen.chest_of(1), colour, WINDUP)
+		screen.fx.charge(screen.chest_of(1), colour, WINDUP, screen.battle.foe().species)
 		if move != null:
 			screen.screen_fx.slam(move.name.to_upper(), colour, Vector2(s.x * 0.32, s.y * 0.22), 80, 0.45, 6.0))
 	show.at(WINDUP, func() -> void: screen.camera.cut("mine_hit"), true)

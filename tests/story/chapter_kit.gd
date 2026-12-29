@@ -284,7 +284,7 @@ func called_fight(id: String, prize: int, music: String = "") -> String:
 
 
 ## A trainer standing in place `id`'s wild area spots the tamer coming near, walks up and fights.
-func trainer_spots(trainer: String, place: String) -> String:
+func trainer_spots(trainer: String, place: String, from: float = 8.0) -> String:
 	var figure: StoryFigure = story().figures.get(trainer)
 	check(figure != null, "%s stands in %s" % [trainer, place])
 	if figure == null:
@@ -292,7 +292,7 @@ func trainer_spots(trainer: String, place: String) -> String:
 	var data: Dictionary = story().book.trainers[trainer]
 	var toward: Vector3 = PlaceMaps.world(place, Vector2(0.0, float(data["at"][1]))) - figure.global_position
 	var near: Vector3 = figure.global_position + toward.normalized() * (float(data["spot"]) - 0.6)
-	await stand(near + toward.normalized() * 8.0)
+	await stand(near + toward.normalized() * from)
 	await stand(near)
 	await until(func() -> bool: return figure.mark.visible or story().box.is_open(), trainer + " to spot the tamer")
 	var said: String = await talk_through(trainer + " talks")

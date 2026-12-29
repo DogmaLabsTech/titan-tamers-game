@@ -6,7 +6,10 @@ extends RefCounted
 const TEAM_SIZE: int = 6
 const START_COINS: int = 50
 const START_BALLS: int = 5
-const WIN_COINS: int = 15
+## What a win in the wild pays: about three wins buy a Tamer Ball (GameItems). A catch pays nothing.
+const WIN_COINS: int = 35
+## What a gym leader's rematch pays, once their badge is won.
+const REMATCH_COINS: int = 15
 ## Balls the healer hands a player with none left and too few coins to buy one.
 const HEALER_GIFT: int = 3
 const WIN_XP: int = 45
@@ -125,7 +128,7 @@ const STARTER: Array = ["cinderpup", 4, 60]
 ## Titans met in the wild: none marked `from_drawing`, first and second stage.
 const WILD_POOL: Array[String] = [
 	"bubbo", "driplet", "vinelet", "zaplet", "magmite", "coalcub", "pebblump", "gustling", "frostnip",
-	"mossling", "sparkit",
+	"mossling", "sparkit", "fizzfawn",
 ]
 ## The gyms' teams, badges and prizes are data: GameGyms (scripts/game/game_gyms.gd). Prices: GameItems.
 
