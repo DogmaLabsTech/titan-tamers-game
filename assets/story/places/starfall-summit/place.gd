@@ -206,7 +206,7 @@ const PLACE: Dictionary = {
 		{"model": DIR + "trail-blaze-post.glb", "at": Vector2(2.6, -30.0), "block": Vector3(0.2, 1.3, 0.2)},
 		{"model": DIR + "trail-blaze-post.glb", "at": Vector2(5.6, -40.5), "block": Vector3(0.2, 1.3, 0.2)},
 		{"model": DIR + "trail-blaze-post.glb", "at": Vector2(4.4, -46.0), "block": Vector3(0.2, 1.3, 0.2)},
-		{"model": DIR + "trail-blaze-post.glb", "at": Vector2(-2.2, -55.0), "block": Vector3(0.2, 1.3, 0.2)},
+		{"model": DIR + "trail-blaze-post.glb", "at": Vector2(-3.6, -54.2), "block": Vector3(0.2, 1.3, 0.2)},
 		[DIR + "log-step.glb", Vector2(0.0, -19.0), 0.0],
 		[DIR + "log-step.glb", Vector2(0.0, -21.0), 0.0],
 		[DIR + "log-step.glb", Vector2(0.0, -23.0), 0.0],
@@ -360,6 +360,8 @@ const PLACE: Dictionary = {
 	],
 	# Blue-grey mountain slate with moss in its joints; the second colour is golden sedge in broad soft sweeps
 	# (the heather and blueberry are plants of their own: meadow-town, meadow-wild).
+	# The last star gate, at the trail's end (StarGate; docs/after-the-ending.md).
+	"gate": {"at": Vector2(0.4, -54.6), "to": "star-garden"},
 	"ground": {"path": "flagstone", "piece": Vector2(0.62, 0.5),
 			"colours": [Color(0.52, 0.53, 0.56), Color(0.35, 0.39, 0.47), Color(0.17, 0.27, 0.12)],
 			"kerb": 0.2, "kerb_colour": Color(0.27, 0.3, 0.36),

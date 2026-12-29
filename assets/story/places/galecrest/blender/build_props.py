@@ -18,6 +18,8 @@ import mathutils as mu  # noqa: E402
 import props_more  # noqa: E402
 from bkit import COSTS, ROOT, C, Part, at, export, hip_roof, reset  # noqa: E402
 
+import build_trees as leaves  # noqa: E402  (scripts/story/blender: bkit puts it on the path)
+
 OUT = os.path.join(ROOT, "assets", "story", "places", "galecrest", "models")
 
 INK = C("1d1d22")
@@ -169,25 +171,12 @@ def bench(trim: tuple) -> list:
     return one(m)
 
 
-def flower_tree(petal: tuple, petal_light: tuple, seed: int) -> list:
-    """A small flowering street tree (dogwood white, redbud pink) in a granite planter ring, crown 2.4 m."""
-    rng = random.Random(seed)
+def flower_tree(name: str, petals: list, under: list, seed: int) -> list:
+    """A small flowering street tree (dogwood white, redbud pink) in a granite planter ring, crown 2.2 m."""
     m = Part()
     m.cyl((0, 0.2, 0), 0.6, 0.4, GRANITE, seg=10)
     m.cyl((0, 0.41, 0), 0.52, 0.02, C("5a3a28"), seg=10)
-    m.cyl((0, 1.1, 0), 0.08, 1.4, BARK, r2=0.06, seg=6)
-    for k in range(3):
-        a = k * 2.1
-        m.rod((0, 1.6, 0), (math.cos(a) * 0.5, 2.1, math.sin(a) * 0.5), 0.04, BARK)
-    for k in range(8):
-        a = k * 2.4
-        r = 0.2 + 0.1 * k
-        m.ball((math.cos(a) * r, 2.45 - 0.07 * k + rng.uniform(-0.1, 0.1), math.sin(a) * r), rng.uniform(0.46, 0.6),
-               petal if k % 3 else petal_light, seg=6, lumpy=0.15)
-    for k in range(5):
-        a = rng.uniform(0, 6.28)
-        m.nub((math.cos(a) * 0.9, 1.95, math.sin(a) * 0.9), 0.25, LEAF_LIGHT)
-    return one(m)
+    return one(m) + leaves.flower_crown(name, seed, petals, under)
 
 
 def iris_planter() -> list:
@@ -638,41 +627,6 @@ def outcrop(scale: float, seed: int) -> list:
     return one(m)
 
 
-def sumac() -> list:
-    """A staghorn sumac: a low red crown of lumps on leaning stems, three dark cones (about 220 triangles:
-    many stand in the wild)."""
-    rng = random.Random(17)
-    m = Part()
-    for k in range(3):
-        a = k * 2.1
-        m.rod((0, 0, 0), (math.cos(a) * 0.3 + 0.2, 0.9, math.sin(a) * 0.3), 0.04, C("6a4030"))
-    reds = [C("a83426"), C("bc5426"), C("8c2a24"), C("c46c30")]
-    for k in range(5):
-        a = k * 1.257 + rng.uniform(-0.3, 0.3)
-        m.ball((math.cos(a) * 0.42 + 0.2, 0.85 + rng.uniform(-0.2, 0.25), math.sin(a) * 0.4), rng.uniform(0.34, 0.46),
-               reds[k % 4], seg=5, lumpy=0.2)
-    for k in range(3):
-        m.cyl((0.1 + k * 0.2, 1.35, rng.uniform(-0.2, 0.2)), 0.07, 0.28, C("6a1a1c"), r2=0.01, seg=4)
-    return one(m)
-
-
-def flowers(petal: tuple, seed: int, tall: float) -> list:
-    rng = random.Random(seed)
-    m = Part()
-    # A clump of leaves at the foot, then stems with flower heads (each a few petals' worth).
-    for k in range(4):
-        a = k * 1.571 + rng.uniform(-0.4, 0.4)
-        m.nub((math.cos(a) * 0.33, 0.12, math.sin(a) * 0.33), 0.28, C("4a7a32"), sq=(1.0, 0.5, 1.0))
-    for k in range(9):
-        a = rng.uniform(0, 6.28)
-        r = rng.uniform(0, 0.6)
-        x, z = math.cos(a) * r, math.sin(a) * r
-        h = tall * rng.uniform(0.7, 1.15)
-        m.rod((x, 0, z), (x + 0.12, h, z), 0.015, C("4a7a32"))
-        m.nub((x + 0.12, h, z), 0.14, petal, sq=(1.0, 0.6, 1.0))
-    return one(m)
-
-
 def picnic_table() -> list:
     m = Part()
     for k in range(4):
@@ -685,30 +639,17 @@ def picnic_table() -> list:
 
 
 def lightning_tree() -> list:
-    """A split, scorched oak: a stout trunk torn in two at 1.6 m, each half reaching out with its own
-    branches and a few hardy leaf clumps, a yellow scar down the split."""
+    """A split, scorched oak: a stout trunk torn in two at 1.6 m, each half reaching out with its own branches and a few hardy
+    sprays of leaves (build_trees.py), splinters at the tear, a yellow scar down the split."""
     m = Part()
-    scorch = C("2a2420")
-    bark = C("4a3a30")
-    m.cyl((0, 0.2, 0), 0.75, 0.4, scorch, r2=0.5, seg=8)
-    m.cyl((0, 1.0, 0), 0.5, 1.6, bark, r2=0.42, seg=8)
     rng = random.Random(4)
     for side in (-1, 1):
-        base = (side * 0.18, 1.7, 0.0)
-        top = (side * 1.7, 4.4, side * 0.3)
-        m.bar(base, top, 0.3, bark if side > 0 else scorch, sides=7)
-        for k, (t, reach, rise) in enumerate(((0.45, 1.3, 0.9), (0.75, 1.0, 1.1), (1.0, 0.8, 0.9))):
-            p = tuple(base[i] + (top[i] - base[i]) * t for i in range(3))
-            q = (p[0] + side * reach * (0.6 if k == 1 else 1.0), p[1] + rise, p[2] + (0.7 if k % 2 else -0.6))
-            m.bar(p, q, 0.11, scorch, sides=5)
-            m.ball(q, 0.5, C("4a6a3a") if k % 2 else C("5a7a3e"), seg=6, lumpy=0.2)
-        # Splinters at the tear.
         for k in range(3):
             m.cyl((side * 0.12 + rng.uniform(-0.1, 0.1), 1.75, rng.uniform(-0.2, 0.2)), 0.06, 0.5, C("c8b080"), r2=0.0, seg=4)
-    pts = [(0.0, 0.4, 0.45), (0.1, 0.9, 0.44), (-0.04, 1.3, 0.42), (0.05, 1.75, 0.3)]
+    pts = [(0.0, 0.4, 0.5), (0.1, 0.9, 0.47), (-0.04, 1.3, 0.45), (0.05, 1.75, 0.33)]
     for a, b in zip(pts, pts[1:]):
         m.bar(a, b, 0.06, C("ffe24a"), sides=4, glow=True)
-    return one(m)
+    return one(m) + leaves.split_oak()
 
 
 def kite() -> list:
@@ -765,35 +706,6 @@ def trail_sign() -> list:
 
 
 # ------------------------------------------------------------------ trees
-def oak() -> list:
-    """A round town oak: crown 3.4 m across."""
-    rng = random.Random(31)
-    m = Part()
-    m.cyl((0, 1.2, 0), 0.22, 2.4, BARK, r2=0.16, seg=8)
-    for k in range(3):
-        a = k * 2.1
-        m.bar((0, 2.0, 0), (math.cos(a) * 0.8, 2.9, math.sin(a) * 0.8), 0.09, BARK, sides=5)
-    for k in range(9):
-        a = rng.uniform(0, 6.28)
-        r = rng.uniform(0.3, 1.2)
-        m.ball((math.cos(a) * r, 3.3 + rng.uniform(-0.5, 0.6), math.sin(a) * r), rng.uniform(0.8, 1.1),
-               LEAF if k % 2 else LEAF_LIGHT, seg=8, lumpy=0.12)
-    return one(m)
-
-
-def pine_bent() -> list:
-    """A wind-bent pine leaning east (+x): stacked cones on a curved trunk."""
-    m = Part()
-    pts = [(0.0, 0.0, 0.0), (0.15, 1.5, 0.0), (0.5, 3.0, 0.0), (1.0, 4.4, 0.0), (1.5, 5.5, 0.0)]
-    for a, b in zip(pts, pts[1:]):
-        m.bar(a, b, 0.16, BARK, sides=6)
-    for k, (y, r, h) in enumerate(((1.6, 1.5, 1.6), (2.7, 1.25, 1.5), (3.7, 1.0, 1.4), (4.6, 0.7, 1.2), (5.3, 0.4, 1.0))):
-        x = 0.1 + (y / 5.5) ** 1.6 * 1.5
-        m.cyl((x + 0.25, y + h / 2, 0), r, h, PINE if k % 2 == 0 else PINE_LIGHT, r2=0.05, seg=7,
-              scale=(1.25, 1.0))
-    return one(m)
-
-
 def drain_grate() -> list:
     m = Part()
     m.box((0, 0.008, 0), (0.36, 0.016, 0.6), C("3a3a40"))
@@ -808,33 +720,6 @@ WALNUT_LEAF = C("3f6a2e")
 WALNUT_LEAF_LIGHT = C("6a8f3a")
 WALNUT_HULL = C("8aa83a")
 WALNUT_SHELL = C("6a4a2a")
-
-
-def walnut() -> list:
-    """A black walnut: a tall straight grey-brown trunk, branches fanning high, a broad open crown of
-    small leaf clumps (lighter on top), a few green nuts hanging under it. Crown about 5 m across."""
-    rng = random.Random(41)
-    m = Part()
-    m.cyl((0, 1.5, 0), 0.26, 3.0, WALNUT_BARK, r2=0.19, seg=8)
-    for k in range(5):
-        a = k * 1.26 + 0.3
-        m.bar((0, 2.6, 0), (math.cos(a) * 1.5, 3.9 + (k % 2) * 0.4, math.sin(a) * 1.5), 0.08, WALNUT_BARK, sides=5)
-    # Bark ridges: a few dark strips up the trunk.
-    for k in range(4):
-        a = k * math.pi / 2 + 0.4
-        m.box((math.cos(a) * 0.23, 1.4, math.sin(a) * 0.23), (0.05, 2.6, 0.05), C("3a2c24"), turn=a)
-    for k in range(11):
-        a = k * 2.4
-        r = 0.35 + 0.16 * k
-        y = 4.1 + rng.uniform(-0.4, 0.7) - r * 0.15
-        light = y > 4.3
-        m.ball((math.cos(a) * r, y, math.sin(a) * r), rng.uniform(0.8, 1.05), WALNUT_LEAF_LIGHT if light else WALNUT_LEAF,
-               sq=(1.15, 0.7, 1.15), seg=5, lumpy=0.14)
-    for k in range(6):
-        a = rng.uniform(0, 6.28)
-        r = rng.uniform(0.8, 1.8)
-        m.nub((math.cos(a) * r, 3.35, math.sin(a) * r), 0.09, WALNUT_HULL)
-    return one(m)
 
 
 def walnut_basket() -> list:
@@ -1037,7 +922,7 @@ BUILDERS = {
     "hydrant-west": lambda: hydrant(WEST_BLUE, WEST_DARK), "hydrant-east": lambda: hydrant(EAST_RED, EAST_DARK),
     "parking-meter": parking_meter, "traffic-signal": traffic_signal,
     "photo-sign": photo_sign, "bench-west": lambda: bench(WEST_BLUE), "bench-east": lambda: bench(EAST_RED),
-    "dogwood": lambda: flower_tree(C("f6f3ea"), C("ffffff"), 1), "redbud": lambda: flower_tree(C("e8a0c8"), C("f0b8d8"), 2),
+    "dogwood": lambda: flower_tree("Dogwood", leaves.DOGWOOD, leaves.DOGWOOD_LOW, 1), "redbud": lambda: flower_tree("Redbud", leaves.REDBUD, leaves.REDBUD_LOW, 2),
     "iris-planter": iris_planter, "cafe-table": cafe_table, "cafe-chair": cafe_chair, "bike-rack": bike_rack,
     "mailbox": mailbox, "record-crate": record_crate,
     "chalkboard-songs": lambda: chalkboard(("New songs", "today!")), "chalkboard-sing": lambda: chalkboard(("Sing", "along!")),
@@ -1047,18 +932,18 @@ BUILDERS = {
     "guitar-case": guitar_case, "hay-bale": hay_bale, "light-pole": light_pole, "station-clock": station_clock,
     "luggage-cart": luggage_cart, "timetable-board": timetable_board, "wall-pier": wall_pier, "wall-piece": wall_piece,
     "railing-piece": railing_piece, "gateway": gateway, "split-rail-fence": split_rail_fence, "edging-stone": edging_stone,
-    "outcrop-big": lambda: outcrop(1.3, 11), "outcrop-small": lambda: outcrop(0.75, 12), "sumac": sumac,
-    "flowers-goldenrod": lambda: flowers(C("f2c82e"), 21, 0.6), "flowers-chicory": lambda: flowers(C("6f8fe8"), 22, 0.5),
-    "flowers-lace": lambda: flowers(C("f6f3e6"), 23, 0.7), "picnic-table": picnic_table,
+    "outcrop-big": lambda: outcrop(1.3, 11), "outcrop-small": lambda: outcrop(0.75, 12), "sumac": leaves.sumac,
+    "flowers-goldenrod": lambda: leaves.flowers("Goldenrod", 21, leaves.YELLOW, 0.6), "flowers-chicory": lambda: leaves.flowers("Chicory", 22, leaves.tints("4468ee", "6a8cff"), 0.5),
+    "flowers-lace": lambda: leaves.flowers("Lace", 23, leaves.DOGWOOD, 0.7), "picnic-table": picnic_table,
     "lightning-tree": lightning_tree, "kite": kite, "drinking-fountain": drinking_fountain, "feed-sack": feed_sack,
-    "signpost": signpost, "trail-sign": trail_sign, "oak": oak, "pine-bent": pine_bent, "drain-grate": drain_grate,
+    "signpost": signpost, "trail-sign": trail_sign, "oak": leaves.oak_green, "pine-bent": leaves.pine_bent, "drain-grate": drain_grate,
     "ledge-low": lambda: ledge(1.5, 31),
     "ledge-high": lambda: ledge(1.9, 32), "string-lights-street": lambda: string_lights(4.6, 3.6, 0.4, 0.6, 13),
     # The busker string hangs from the light poles' crossbars (light_pole: 3.1 m bar, 3.25 m bulb).
     "string-lights-busker": lambda: string_lights(8.6, 3.2, 0.0, 0.8, 13),
     "hat-checker-cap": checker_cap, "hat-straw": lambda: cowboy_hat(C("e8cf8a"), C("8a5a36")),
     "line-disc": line_disc, "music-star": music_star, "line-strip": line_strip,
-    "walnut": walnut, "walnut-basket": walnut_basket, "walnut-drop": walnut_drop,
+    "walnut": leaves.walnut, "walnut-basket": walnut_basket, "walnut-drop": walnut_drop,
     "whirligig-red": lambda: whirligig((EAST_RED, BRASS), 61), "whirligig-blue": lambda: whirligig((WEST_BLUE, CYAN), 62),
     "limestone-shelf": limestone_shelf, "hat-beret": beret, "hat-back-cap": back_cap, "hat-hood": rain_hood, "hat-scarf": scarf,
     **props_more.BUILDERS,

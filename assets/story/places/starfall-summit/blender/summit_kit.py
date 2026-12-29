@@ -1,10 +1,10 @@
-"""Shared helpers for Starfall Summit's own models (summit_buildings.py, summit_landmarks.py, summit_props.py).
+"""Shared helpers for Starfall Summit's own models (summit_landmarks.py, summit_props.py, summit_meadow.py).
 
 Run only inside headless Blender (5.x). Builds on Hearthfield's model kit (scripts/story/blender/hearth_kit.py):
 the same Godot-axes shapes, the same three materials ("Palette" vertex colours,
 "Glow" lit from dusk to dawn by DayCycle, "Glass"), the same export. This file adds Starfall Summit's palette
-and the shapes its models share: logs, fieldstone, a star, a metal roof's ribs,
-the door contract of the four buildings.
+and the shapes its models share: logs, a star, a lantern.
+The four buildings, the lookout tower, the ruins and the trail shelter are made of the painted parts of scripts/story/blender/house_kit.py (build_houses.py, build_marks.py).
 """
 
 import math
@@ -13,7 +13,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
@@ -59,59 +59,8 @@ WINDOW = "3b5870"
 HALL = "1a1412"
 ROPE = "cdb874"
 
-# Each building's contract, from its building.json (unchanged; TownLayout.house_shape reads it): footprint
-# (x, height, z), the door's middle x, the door wall's z, the doorway's half width, the hall's depth.
-CONTRACT = {
-    "gap-shop": {"building": "shop", "footprint": (6.5, 5.0, 4.5), "door_x": 1.5, "wall": 1.687, "half": 0.53, "hall": 1.11},
-    "star-dome": {"building": "gym", "footprint": (8.198, 4.94, 7.949), "door_x": 0.0, "wall": 3.575, "half": 0.66, "hall": 1.37},
-    "cloud-inn": {"building": "home", "footprint": (5.93, 5.52, 4.46), "door_x": 0.7, "wall": 1.0, "half": 0.48, "hall": 1.01},
-    "ranger-post": {"building": "medical", "footprint": (5.4, 5.12, 5.99), "door_x": 0.0, "wall": 2.95, "half": 0.538, "hall": 1.126},
-}
-DOOR_THICK = 0.07
-DOOR_TALL = 2.08
 
 
-def hall(m: Model, c: dict, top: float = 2.25) -> None:
-    """The dark hall behind the doorway: a box whose faces look inwards, from the door wall back, open at
-    the doorway (as Hearthfield's buildings)."""
-    x0, x1 = c["door_x"] - c["half"] - 0.02, c["door_x"] + c["half"] + 0.02
-    z0, z1 = c["wall"] - c["hall"] - 0.02, c["wall"] - DOOR_THICK - 0.005
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((x1 - x0, z1 - z0, top, 1.0)))
-    bmesh.ops.translate(bm, vec=at((x0 + x1) / 2, top / 2 + 0.001, (z0 + z1) / 2), verts=bm.verts)
-    bmesh.ops.reverse_faces(bm, faces=bm.faces)
-    for f in list(bm.faces):
-        f.normal_update()
-        if f.normal.y > 0.9:
-            bm.faces.remove(f)
-    m.add(bm, HALL)
-    m.span((x0, x1), (0.0, 0.003), (z1 - 0.01, c["wall"]), HALL)
-
-
-def door_model(c: dict, build) -> bpy.types.Object:
-    """The "Door" mesh: `build(m, w)` draws it in hinge space (x 0..w, up from the sill, z 0..DOOR_THICK
-    forward); its origin is the hinge (the doorway's west side, on the shut door's inside face)."""
-    m = Model("Door")
-    w = 2 * c["half"]
-    build(m, w)
-    ob = m.finish()
-    ob.location = at(c["door_x"] - c["half"], 0.0, c["wall"] - DOOR_THICK)
-    return ob
-
-
-def plank_door(d: Model, w: float, body: str, dark: str, knob: str, window: bool = True) -> None:
-    """A board door: vertical planks, a Z brace, a small lit window up top."""
-    d.span((0.0, w), (0.0, DOOR_TALL), (0.0, DOOR_THICK), body)
-    for k in range(1, 5):
-        x = w * k / 5
-        d.span((x - 0.008, x + 0.008), (0.05, DOOR_TALL - 0.05), (DOOR_THICK, DOOR_THICK + 0.006), dark)
-    for y in (0.35, 1.55 if not window else 1.2):
-        d.span((0.06, w - 0.06), (y - 0.06, y + 0.06), (DOOR_THICK, DOOR_THICK + 0.025), dark)
-    d.rod((0.1, 0.4, DOOR_THICK + 0.02), (w - 0.1, 1.15, DOOR_THICK + 0.02), 0.035, dark, sides=4)
-    if window:
-        d.span((0.18, w - 0.18), (1.42, 1.9), (DOOR_THICK, DOOR_THICK + 0.01), WINDOW, GLOW)
-        d.span((w / 2 - 0.012, w / 2 + 0.012), (1.42, 1.9), (DOOR_THICK + 0.01, DOOR_THICK + 0.02), dark)
-    d.ball((w - 0.1, 1.0, DOOR_THICK + 0.04), 0.04, knob, detail=8)
 
 
 def star_outline(cx: float, cy: float, r: float, points: int = 5, inner: float = 0.45, turn: float = 0.0) -> list:
@@ -189,24 +138,6 @@ def fieldstones(m: Model, x: tuple, y: tuple, face: float, facing: str, colours:
             a += w
 
 
-def roof_ribs(m: Model, x: tuple, z: tuple, eave: float, ridge: float, thick: float, hex_code: str,
-              step: float = 0.45, along: str = "x") -> None:
-    """Standing seams on a metal roof (Model.roof's shape): thin ribs down each slope."""
-    if along == "x":
-        mid = (z[0] + z[1]) / 2
-        n = int((x[1] - x[0]) / step)
-        for k in range(1, n):
-            xx = x[0] + (x[1] - x[0]) * k / n
-            for e in (z[0], z[1]):
-                m.rod((xx, eave + thick + 0.015, e), (xx, ridge + thick + 0.015, mid), 0.018, hex_code, sides=4)
-    else:
-        mid = (x[0] + x[1]) / 2
-        n = int((z[1] - z[0]) / step)
-        for k in range(1, n):
-            zz = z[0] + (z[1] - z[0]) * k / n
-            for e in (x[0], x[1]):
-                m.rod((e, eave + thick + 0.015, zz), (mid, ridge + thick + 0.015, zz), 0.018, hex_code, sides=4)
-
 
 def lantern(m: Model, centre: tuple, size: float = 1.0) -> None:
     """A small iron lantern with amber glass (Glow), hanging from `centre` (its top)."""
@@ -236,12 +167,6 @@ def window(m: Model, x: tuple, y: tuple, z: float, trim: str, bars: int = 1, sil
     m.span(x, (my - 0.018, my + 0.018), (z, z + 0.025), trim)
     m.span((x[0] - frame - 0.04, x[1] + frame + 0.04), (y[0] - 0.06, y[0]), (z, z + 0.09), sill or trim)
 
-
-def side_window(m: Model, zs: tuple, y: tuple, x: float, trim: str, face: int) -> None:
-    """A lit window on a side wall whose face is at x: face +1 looks east, -1 west; zs its run along z."""
-    mid, half = (zs[0] + zs[1]) / 2, (zs[1] - zs[0]) / 2
-    m.moved((x, 0.0, mid), lambda: m.turned(90.0 * face, (0.0, 0.0, 0.0),
-                                             lambda: window(m, (-half, half), y, 0.0, trim)))
 
 
 def run(builders: dict, tag: str, budget: dict, check=None) -> None:

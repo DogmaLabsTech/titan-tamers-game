@@ -15,8 +15,8 @@ void fragment() {
 	float heart = 1.0 - smoothstep(thick * 0.55, thick, off * (0.80 + 0.45 * n));
 	float skin = 1.0 - smoothstep(thick * 1.0, thick * 1.9, off * (0.80 + 0.45 * n));
 	// The glow is gone before the point is, and starts softly.
-	float glow = pow(max(1.0 - off, 0.0), 2.6) * 0.50 * (1.0 - smoothstep(0.45, 0.95, UV.y)) * smoothstep(0.0, 0.08, UV.y);
+	float glow = pow(max(1.0 - off, 0.0), 2.6) * 0.70 * (1.0 - smoothstep(0.45, 0.95, UV.y)) * smoothstep(0.0, 0.08, UV.y);
 	vec3 paint = mix(mid * 1.15, core * (1.0 + gain), heart);
-	ALBEDO = (paint * skin + mid * glow * (1.0 - skin)) * fade;
+	ALBEDO = (paint * skin + mid * glow * (1.0 - skin)) * fx_beat(clock * FX_BEAT) * fade;
 	ALPHA = (skin * 0.92 + glow * 0.12 * (1.0 - skin)) * fade;
 }

@@ -48,13 +48,19 @@ const MILES_WORDS: String = "%s, about %d miles"
 
 ## The small places behind the star gates (StarGate): what is left to explore once the story is done. They are at no
 ## signpost and have no town, no gym and no spot of their own on the map. home: the place whose wild area the gate
-## stands in (the map shows the tamer there); opens: the story flag that opens the gate for good. What stands in one
+## stands in (the map shows the tamer there); opens: the story flags that open the gate for good, all of them (the last
+## gate's: the other four places' guardians are awake). What stands in one
 ## is its own file (PlaceMaps.BEYOND). docs/after-the-ending.md tells how they work.
 const BEYOND: Dictionary[String, Dictionary] = {
-	"lantern-hollow": {"name": "Lantern Hollow", "home": HEARTHFIELD, "opens": "game_complete"},
+	"lantern-hollow": {"name": "Lantern Hollow", "home": HEARTHFIELD, "opens": ["game_complete"]},
+	"moonwater-cove": {"name": "Moonwater Cove", "home": "shellport", "opens": ["game_complete"]},
+	"thunder-shelf": {"name": "Thunder Shelf", "home": "galecrest", "opens": ["game_complete"]},
+	"ember-deep": {"name": "Ember Deep", "home": "cinder-hollow", "opens": ["game_complete"]},
+	"star-garden": {"name": "The Star Garden", "home": "starfall-summit", "opens": ["hollow_lit", "cove_dry", "deep_calm", "shelf_awake"]},
 }
 ## Why a star gate is still shut.
 const GATE_SHUT: String = "The star gate opens for the Island Champion."
+const LAST_GATE_SHUT: String = "The last star gate opens once the four guardians are awake."
 
 ## What a closed signpost says; %s is the badge's name (GameGyms).
 const CLOSED: String = "The road is closed. Win the %s first."
@@ -106,7 +112,7 @@ static func on_map(id: String) -> String:
 ## another place with its road flag, or the badge before it.
 static func is_open(id: String, badges: Array[String] = [], flags: Array[String] = []) -> bool:
 	if BEYOND.has(id):
-		return flags.has(str(BEYOND[id]["opens"]))
+		return (BEYOND[id]["opens"] as Array).all(func(flag: String) -> bool: return flags.has(flag))
 	if not PLACES.has(id):
 		return false
 	var road: String = PLACES[id]["road"]
@@ -150,7 +156,7 @@ static func why_closed(id: String, badges: Array[String] = [], flags: Array[Stri
 	if not has(id) or is_open(id, badges, flags):
 		return ""
 	if BEYOND.has(id):
-		return GATE_SHUT
+		return GATE_SHUT if (BEYOND[id]["opens"] as Array).size() == 1 else LAST_GATE_SHUT
 	var gym: Dictionary = GameGyms.of(str(PLACES[id]["opens_with"]))
 	return CLOSED % str(gym.get("badge_name", "badge"))
 

@@ -3,7 +3,8 @@
 // moss in the gaps. Each path's stones reach past its edge by a wandering amount, and a whole stone is
 // laid or not, so the edge is broken stone by stone where grass creeps in; near the edge the stones
 // sink, the gaps widen and moss takes them. scripts/story/path_edge.gd gives the paths and mirrors
-// the edge (path_wobble, the reach) for the tests: keep the two the same. Needs town_noise.gdshaderinc.
+// the edge (path_wobble, the reach) for the tests: keep the two the same. `dx`, `dy`: how `p` moves from pixel to pixel.
+// Needs town_noise.gdshaderinc and paving_paint.gdshaderinc.
 
 // The paths: middle (x, z) and half size (x, z); PathEdge.apply() fills them from TownLayout.
 uniform vec4 paths[8];
@@ -60,7 +61,7 @@ float path_inside(vec2 p) {
 
 // The cobbles at `p`: colour and how much of it covers the grass (1 on a laid stone, so the grass
 // need not be worked out there; 0 off the paths). `height` gets the stone's top (0 to 1) for the shading.
-vec4 cobble_paint(vec2 p, out float height) {
+vec4 cobble_paint(vec2 p, vec2 dx, vec2 dy, out float height) {
 	height = 0.0;
 	if (path_stone_margin(p) > 1.0) {
 		return vec4(0.0);
@@ -105,7 +106,10 @@ vec4 cobble_paint(vec2 p, out float height) {
 	vec3 stone = mix(stone_a, stone_b, which);
 	// The middle of a path is walked smooth and pale, in patches.
 	stone = mix(stone, stone_worn, (1.0 - wear) * 0.45 * town_noise(p * 0.8 + 5.0));
-	stone *= 0.92 + 0.14 * town_noise(p * 6.0);
+	// Its face, painted: each stone turned its own way on the one picture, lit from the top left, its near side in shade.
+	vec2 off = f - near_mid;
+	vec4 face = paving_at(p + 1.7 * vec2(which, town_hash(near_cell + 8.8)), vec2(PAVING_STONE_TILE), PAVING_STONE, dx, dy);
+	stone *= (0.5 + face.r) * (1.02 - 0.42 * dot(off, vec2(0.6, 0.8)));
 	// Stones vary in size (some sit in wider gaps) and near the edge they are smaller and chipped.
 	float gap = 0.04 + 0.05 * town_hash(near_cell + 9.1) + 0.09 * wear;
 	float top = smoothstep(gap, gap + 0.1, edge);

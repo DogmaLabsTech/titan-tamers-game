@@ -1,4 +1,4 @@
-"""Shared helpers for Hearthfield's own models (build_hearth_buildings.py, build_hearth_landmarks.py).
+"""Shared helpers for Hearthfield's own models (build_hearth_landmarks.py; the buildings use house_kit.py).
 
 Run only inside headless Blender (5.x). Positions and sizes are Godot's (x, up, south); the helpers turn
 them into Blender's axes (x, -south, up). A model is collected from coloured parts and joined into one
@@ -6,8 +6,7 @@ mesh with at most three materials:
 - "Palette": base colour from the vertex colours (scripts/story/piece_import.gd turns that on in Godot),
 - "Glow": the same, shining a little; scripts/story/day_cycle.gd raises it from dusk to dawn (windows,
   lanterns, clock faces),
-- "Glass": the same, see-through (piece_import.gd makes it alpha-blended at GLASS_ALPHA): only the
-  Greenhouse's panes use it, so the town has one transparent material.
+- "Glass": the same, see-through (piece_import.gd makes it alpha-blended at GLASS_ALPHA).
 Vertex colours hold sRGB values, as every town piece's do. Faces are flat unless a part asks to be
 smooth. Every random choice comes from a fixed seed, so a rebuild makes the same shapes.
 """

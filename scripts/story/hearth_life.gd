@@ -38,9 +38,9 @@ const BUTTERFLY_COLOURS: Array[Color] = [Color(1.0, 0.62, 0.16), Color(0.45, 0.6
 ## it (under World)], on the depot's, the shop's and the clinic's roofs, each hidden while its building is
 ## see-through (HearthScenery.follow_fade); and the bunting's strings over the trail, as [from, to].
 const FLAGS: Array[Array] = [
-	[Vector3(-11.4, 4.0, 14.4), 1.9, 1.25, 0.72, Color("#2f5fa8"), Color("#f2c83a"), "Landmarks/Depot"],
+	[Vector3(-10.95, 4.2, 14.4), 1.9, 1.25, 0.72, Color("#2f5fa8"), Color("#f2c83a"), "Landmarks/Depot"],
 	[Vector3(-8.8, 5.4, -6.05), 1.7, 1.2, 0.7, Color("#b8322c"), Color("#f4ecd4"), "Houses/House1"],
-	[Vector3(8.6, 5.25, 4.9), 1.95, 1.1, 0.64, Color("#2f7a4f"), Color("#f4ecd4"), "Houses/House2"],
+	[Vector3(8.6, 5.6, 4.55), 1.95, 1.1, 0.64, Color("#2f7a4f"), Color("#f4ecd4"), "Houses/House2"],
 ]
 const BUNTING: Array[Array] = [[Vector3(-2.2, 2.95, -4.5), Vector3(2.2, 2.95, -10.5)]]
 const BUNTING_STEP: float = 0.42
@@ -78,6 +78,10 @@ const DEER_BACK: float = 10.0
 const DEER_BERTH: float = 1.5
 const DEER_TROT: float = 4.2
 const DEER_WALK: float = 0.9
+## Each kind's soft patch (SoftPatches; m across and along its front), a deer's at size 1.
+const PIGEON_PATCH := Vector2(0.24, 0.36)
+const BUTTERFLY_PATCH := Vector2(0.3, 0.3)
+const DEER_PATCH := Vector2(0.85, 1.7)
 
 var tamer: Tamer
 var _scenery: HearthScenery
@@ -95,6 +99,8 @@ var _wings: MultiMeshInstance3D
 ## Each pigeon's place in the flock (x, z from its middle), the way it faces and its own beat.
 var _places: Array[Vector2] = []
 var _turns: Array[float] = []
+## Where each is this frame (pigeon_pose).
+var _birds: Array[Transform3D] = []
 ## Which spot the flock is on (or flies to), where it came from, and how long it has flown (below 0: landed).
 var _flock: int = 0
 var _flock_from: int = 0
@@ -112,6 +118,11 @@ var _deer_at: Array[Vector2] = []
 var _deer_turn: Array[float] = []
 var _deer_down: Array[float] = []
 var _deer_away: Array[bool] = []
+## How high each is off the ground in its trot (m).
+var _deer_hop: Array[float] = []
+## The ground under each and its up, looked up again only when it has moved.
+var _deer_ground: Array[Vector3] = []
+var _deer_lean: Array[Vector3] = []
 
 
 func _ready() -> void:
@@ -132,6 +143,31 @@ func _ready() -> void:
 	if sounds != null:
 		sounds.train_came.connect(send_train)
 	_move(0.0)
+	add_to_group(SoftPatches.ROWS)
+
+
+## The soft patches under the animals (SoftPatches calls this every frame). Not the ducks, which swim, nor the train: its
+## bed lies behind the hedge.
+func lay_patches(on: SoftPatches) -> void:
+	for i: int in PIGEONS:
+		var bird: Transform3D = _birds[i]
+		var at := Vector3(bird.origin.x, 0.0, bird.origin.z)
+		on.lay(at, bird.origin.y - 0.02, PIGEON_PATCH, _front_of(bird.basis), false)
+	if _butterflies.visible:
+		for i: int in BUTTERFLIES.size():
+			var at: Vector3 = _butterfly_at(i)
+			on.lay(Vector3(at.x, 0.0, at.z), at.y, BUTTERFLY_PATCH, 0.0, false)
+	for i: int in DEER.size():
+		var at: Vector2 = _deer_at[i]
+		if not at.is_equal_approx(Vector2(_deer_ground[i].x, _deer_ground[i].z)):
+			_deer_ground[i] = Vector3(at.x, WildLayout.height(at.x, at.y), at.y)
+			_deer_lean[i] = WildGround.normal_at(at.x, at.y)
+		on.lay(_deer_ground[i], _deer_hop[i], DEER_PATCH * float(DEER[i][2]), _deer_turn[i] + PI / 2.0, true, _deer_lean[i])
+
+
+## The way an animal's model looks along the ground (its front is +x), as a yaw.
+static func _front_of(turned: Basis) -> float:
+	return atan2(turned.x.x, turned.x.z)
 
 
 ## One MultiMesh of `count` copies of `mesh` in the props' toon shading, casting no shadow.
@@ -267,6 +303,7 @@ func _make_pigeons() -> void:
 		var a: float = i * 2.4
 		_places.append(Vector2(cos(a), sin(a)) * FLOCK_REACH * sqrt((i + 0.6) / PIGEONS))
 		_turns.append(_rng.randf() * TAU)
+		_birds.append(Transform3D.IDENTITY)
 
 
 ## True while the flock is in the air; its spot's middle (tests read both).
@@ -321,6 +358,7 @@ func _pigeon_on_ground(i: int, spot: int) -> Transform3D:
 func _place_pigeon(i: int) -> void:
 	var place: Transform3D = pigeon_pose(i)
 	_pigeons.multimesh.set_instance_transform(i, place)
+	_birds[i] = place
 	if _flown < 0.0:
 		return
 	# The wings' mesh is a shallow V: stretched up and flat again it beats. Folded away on the ground.
@@ -441,14 +479,20 @@ static func add_strings(tool: SurfaceTool) -> void:
 					-atan2(along.z, along.x), atan2(along.y, Vector2(along.x, along.z).length()))
 
 
+## Where butterfly `i` flutters now.
+func _butterfly_at(i: int) -> Vector3:
+	var t: float = _time * 0.7 + i * 5.0
+	return Vector3(BUTTERFLIES[i].x + 0.9 * sin(t) + 0.2 * sin(t * 3.1), 0.75 + 0.25 * sin(t * 1.7) + 0.06 * sin(t * 9.0),
+			BUTTERFLIES[i].y + 0.5 * sin(t * 1.3 + 1.0))
+
+
 func _move_butterflies() -> void:
 	_butterflies.visible = _night() < 0.3
 	if not _butterflies.visible:
 		return
 	for i: int in BUTTERFLIES.size():
 		var t: float = _time * 0.7 + i * 5.0
-		var at := Vector3(BUTTERFLIES[i].x + 0.9 * sin(t) + 0.2 * sin(t * 3.1), 0.75 + 0.25 * sin(t * 1.7) + 0.06 * sin(t * 9.0),
-				BUTTERFLIES[i].y + 0.5 * sin(t * 1.3 + 1.0))
+		var at: Vector3 = _butterfly_at(i)
 		# The wings beat by folding in towards the body.
 		var fold: float = 0.35 + 0.65 * absf(sin(_time * 9.0 + i))
 		_butterflies.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, t * 0.8) * Basis(Vector3.RIGHT, 0.3) * Basis.from_scale(Vector3(fold, 1.0, 1.0)), at))
@@ -473,6 +517,9 @@ func _make_deer() -> void:
 		_deer_turn.append(deg_to_rad(float(deer[4])))
 		_deer_down.append(1.0)
 		_deer_away.append(false)
+		_deer_hop.append(0.0)
+		_deer_ground.append(Vector3.INF)
+		_deer_lean.append(Vector3.UP)
 	_bodies = _row("Deer", PropRows.prop_mesh("deer-body"), DEER.size())
 	_heads = _row("DeerHeads", PropRows.prop_mesh("deer-head"), DEER.size() - stags)
 	_stag_head = _row("StagHeads", PropRows.prop_mesh("deer-stag-head"), stags)
@@ -529,6 +576,7 @@ func _move_deer(delta: float) -> void:
 			_deer_at[i] = _deer_at[i].move_toward(goal, (DEER_TROT if hurry else DEER_WALK) * delta)
 			_deer_turn[i] = lerp_angle(_deer_turn[i], atan2(-left.y, left.x), minf(1.0, 7.0 * delta))
 			hop = absf(sin(_time * (9.0 if hurry else 4.0) + i)) * (0.16 if hurry else 0.03)
+		_deer_hop[i] = hop
 		# The head: down to graze with a slow nibble, up every so often, and up whenever the tamer is near.
 		var look_up: bool = going or hurry or sin(_time * 0.35 + i * 1.9) > 0.72
 		_deer_down[i] = move_toward(_deer_down[i], 0.0 if look_up else 1.0, delta * 1.8)

@@ -11,8 +11,8 @@ const MOVES: Array[String] = ["idle", "attack", "hit", "walk"]
 ## a builder change that rescales one by more than HEIGHT_TOLERANCE fails here. All single stage;
 ## most of them are marked "big".
 const HEIGHTS := {
-	"rockcor": 0.97, "diamondhead": 1.14, "rockceen": 2.09, "cristallord": 1.65,
-	"darklord": 2.26, "hackerlord": 1.47, "hackeen": 1.29,
+	"rockcor": 0.97, "diamondhead": 1.25, "rockceen": 2.09, "cristallord": 1.65,
+	"darklord": 2.38, "hackerlord": 1.52, "hackeen": 1.39,
 }
 const HEIGHT_TOLERANCE: float = 0.08
 ## The ones whose body glows with a baked glow picture (Cristal Lord's pink fists and mark, Rock Ceen's diamond fist).

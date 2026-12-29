@@ -61,7 +61,7 @@ func model_keeps_its_budget(group: String, name: String, budget: int) -> void:
 	var model: Node3D = scene.instantiate() as Node3D
 	var stats: Dictionary = mesh_stats(model)
 	check(stats.triangles > 0 and stats.triangles <= budget, "%s: %d triangles, budget %d" % [name, stats.triangles, budget])
-	check(stats.materials.has("Palette"), "%s: drawn with the vertex-coloured Palette material" % name)
+	check(stats.materials.has("Plants" if group == "trees" else "Palette"), "%s: drawn with the vertex-coloured Palette material, a tree with the painted leaves" % name)
 	if group != "hats" and not (budgets["hanging"] as Array).has(name):
 		var low: float = (stats.bounds as AABB).position.y
 		check(low <= FLOAT_LIMIT, "%s: stands on the ground (lowest point %.3f m)" % [name, low])

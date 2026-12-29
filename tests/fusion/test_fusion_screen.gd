@@ -18,6 +18,7 @@ func run() -> void:
 	await by_mouse_with_a_full_team()
 	await not_enough()
 	await it_fits()
+	await more_than_fit()
 	await seen_in_the_book()
 	await router.go(GameRouter.MENU)
 	await settle()
@@ -80,15 +81,17 @@ func by_controller() -> void:
 	check(s.chosen.id == "sizzlet" and focused() == s.tiles[0], "it opens on the one that can be made (%s)" % focused())
 	check(s.lab.figures[0].name == "LeftTitan" and not s.lab.unknown[0] and not s.lab.unknown[1] and s.lab.unknown[2], "the two are in the pods, the mix is a shape of light")
 	await press_button(JOY_BUTTON_DPAD_RIGHT)
-	check(s.chosen.id == "hailjaw" and focused() == s.tiles[1] and s.lab.unknown[1] and not s.lab.unknown[0], "the d-pad looks at the other mix: Voltjaw is a shape")
+	check(s.chosen == s.tiles[1].mix and focused() == s.tiles[1], "the d-pad looks at the next one")
+	await press_button(JOY_BUTTON_DPAD_RIGHT)
+	check(s.chosen.id == "hailjaw" and focused() == s._tile("hailjaw") and s.lab.unknown[1] and not s.lab.unknown[0], "and the one after: Voltjaw is a shape")
 	check(said(s) == "You need Voltjaw for this one.", "and says who is missing (%s)" % said(s))
 	await press_button(JOY_BUTTON_A)
 	check(focused() == s.fuse, "A goes on to the button")
 	await press_button(JOY_BUTTON_A)
 	check(s.show == null and s.party.coins == 400, "which does nothing here")
-	await press_button(JOY_BUTTON_DPAD_LEFT)
-	await press_button(JOY_BUTTON_DPAD_LEFT)
-	check(s.chosen.id == "sizzlet", "back to the first")
+	for i: int in s.tiles.size():
+		await press_button(JOY_BUTTON_DPAD_LEFT)
+	check(s.chosen.id == "sizzlet" and focused() == s.tiles[0], "back to the first")
 	await press_button(JOY_BUTTON_A)
 	await press_button(JOY_BUTTON_A)
 	check(s.show != null and on_disk()["fighters"].size() == 4, "A fuses them, and it is on the disk before the show")
@@ -130,7 +133,7 @@ func by_keyboard() -> void:
 func by_finger() -> void:
 	var s: FusionScreen = await open(["driplet", "magmite"])
 	await tap(s.tiles[1])
-	check(s.chosen.id == "hailjaw" and said(s).contains("Frostfang and Voltjaw"), "a tap chooses (%s)" % said(s))
+	check(s.chosen.id == "snolder" and said(s).contains("Coalcub and Frostnip"), "a tap chooses (%s)" % said(s))
 	await tap(s.fuse)
 	check(s.show == null, "nothing to fuse")
 	await tap(s.tiles[0])
@@ -189,7 +192,8 @@ func it_fits() -> void:
 		await wait_frames(4)
 		var all: Rect2 = s.get_rect()
 		var shown: Array[Control] = [s.fuse, s.status, s.purse, s.get_node("BackButton")]
-		shown.append_array(s.tiles)
+		shown.append_array(s.tiles.filter(func(t: FusionTile) -> bool: return s._scroll.get_global_rect().encloses(t.get_global_rect())))
+		check(shown.has(s.tiles[0]) and shown.has(s.tiles[1]), "%s: two mixes fit at least" % size)
 		for i: int in shown.size():
 			check(all.encloses(shown[i].get_global_rect()), "%s: %s is on the screen (%s)" % [size, shown[i].name, shown[i].get_global_rect()])
 			for k: int in i:
@@ -198,6 +202,35 @@ func it_fits() -> void:
 			var at: Vector2 = s.lab.camera.unproject_position(FusionLab.SPOTS[spot]) * s.size / Vector2(s._viewport.size)
 			check(at.x > 60.0 and at.x < s.size.x - 60.0 and at.y < s.status.get_global_rect().position.y, "%s: place %d is over the cards (%s)" % [size, spot, at])
 	root.size = BASE_SIZE
+
+
+func in_the_row(s: FusionScreen, tile: FusionTile) -> bool:
+	return s._scroll.get_global_rect().grow(1.0).encloses(tile.get_global_rect())
+
+
+## More mixes than the row has room for: it opens with the chosen one in sight, and every way of playing reaches the last.
+func more_than_fit() -> void:
+	var last: GameTitans.Titan = GameTitans.of(root).fusions()[-1]
+	var s: FusionScreen = await open(Array(last.fused_from))
+	await wait_frames(4)
+	check(s.chosen == last and in_the_row(s, s.tiles[-1]) and not in_the_row(s, s.tiles[0]), "it opens on the last one, in sight (%s)" % s.chosen.id)
+	for i: int in 60:
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = i % 2 == 0
+		wheel.position = centre_of(s._scroll)
+		await send(wheel)
+	await wait_frames(3)
+	check(in_the_row(s, s.tiles[0]), "the wheel rolls the row back to the first")
+	await click(s.tiles[0])
+	check(s.chosen == s.tiles[0].mix, "and a click chooses it")
+	await press_key(KEY_LEFT)
+	for i: int in s.tiles.size():
+		await press_key(KEY_RIGHT)
+	await wait_frames(3)
+	check(s.chosen == last and in_the_row(s, s.tiles[-1]), "the arrows go to the last (%s)" % s.chosen.id)
+	await press_key(KEY_RIGHT)
+	check(focused() == s.fuse, "and on to the button (%s)" % focused())
 
 
 ## The book shows a fusion only to who has it, and never counts it.

@@ -20,9 +20,11 @@ const BLENDS: Dictionary[String, float] = {"attack": 0.12, "hit": 0.12}
 ## test_titan_motion.gd's limits (tests/titans/measure_blends.gd). Take a line out when its model does not need it.
 const SLOWER: Dictionary[String, Dictionary] = {
 	"abyssa": {"attack": 0.25, "hit": 0.18}, "blazehound": {"hit": 0.15}, "bubbo": {"attack": 0.25, "hit": 0.15},
-	"cinderpup": {"attack": 0.3}, "coalcub": {"attack": 0.25}, "frostnip": {"attack": 0.2}, "magmite": {"attack": 0.3, "hit": 0.21},
-	"sizzlet": {"attack": 0.15, "hit": 0.21},
-	"pebblump": {"attack": 0.18}, "rooktan": {"attack": 0.15}, "voltjaw": {"hit": 0.15},
+	"cinderpup": {"attack": 0.3}, "coalcub": {"attack": 0.25}, "frostnip": {"attack": 0.2}, "galeforce": {"attack": 0.25, "hit": 0.18}, "magmite": {"attack": 0.3, "hit": 0.21},
+	"chugbug": {"attack": 0.18, "hit": 0.15}, "boilhorn": {"attack": 0.18, "hit": 0.21}, "fossiblaze": {"hit": 0.15}, "nibula": {"hit": 0.15}, "cometooth": {"hit": 0.15},
+	"galaxodon": {"attack": 0.18, "hit": 0.18},
+	"sizzlet": {"attack": 0.15, "hit": 0.21}, "snolder": {"attack": 0.25}, "krakashell": {"hit": 0.18},
+	"pebblump": {"attack": 0.18}, "rockcor": {"attack": 0.25, "hit": 0.18}, "rooktan": {"attack": 0.15}, "voltjaw": {"hit": 0.15},
 }
 ## Seconds a move takes to come in when it cuts another one short (a hit in the middle of an attack): from the pose the titan has
 ## at that moment, held still. The engine's own blend lets the cut move run on and turns some titans the wrong way round (Galeforce

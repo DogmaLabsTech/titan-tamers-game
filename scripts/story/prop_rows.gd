@@ -53,6 +53,8 @@ const BY_SIDE: Dictionary[String, Array] = {
 	WILD: ["undergrowth", "treeline"],
 	FOREST: [],
 }
+## The tree that stands in every copy of a model, in the painted leaves (build_trees.py), as a row of its own.
+const TREES: Dictionary[String, String] = {"brick-planter": "res://assets/story/plants/planter-redbud.glb"}
 ## Models drawn with the style's own model instead of their GLB (docs/art-style.md, "Trees, rocks and
 ## flowers"): the look test's rocks, one subdivision lighter (LookProps.meshes()), per layout: {model: mesh name}. Their
 ## blocking boxes stay WildLayout's (the style's rocks fit inside them).
@@ -61,6 +63,8 @@ const STYLE_MODELS: Dictionary[String, Dictionary] = {
 	WILD: {"rock-big": "Rock_BigLow", "rock-small": "Rock_SmallLow"},
 	FOREST: {},
 }
+const DRESS: GDScript = preload("res://scripts/story/trim_dress.gd")
+const TRIM_SHEET: String = "res://assets/story/paint/props.png"
 const GLOW_SHADER: String = "res://assets/story/shaders/prop_glow.gdshader"
 const GLOW_FADED_SHADER: String = "res://assets/story/shaders/prop_glow_faded.gdshader"
 ## A toon-shaded prop's see-through copy, and the settings DayCycle changes through the day that it
@@ -85,6 +89,7 @@ const TOON_LIGHT: Array[StringName] = [&"shade_light", &"back_light", &"back_way
 ## style's toon shading (_toon); see-through copies use it as it is, made see-through.
 static var _material: StandardMaterial3D
 static var _toon: ShaderMaterial
+static var _style_meshes: Dictionary[String, Mesh] = {}
 static var _meshes: Dictionary[String, Mesh] = {}
 
 ## Where each copy stands, per model (read back from a MultiMesh, a hidden test screen gives
@@ -117,6 +122,35 @@ func _ready() -> void:
 		var row: MultiMeshInstance3D = _row(model, _spots[model])
 		if row != null:
 			add_child(row)
+		if TREES.has(model):
+			add_child(_tree_row(model))
+
+
+## The trees in `model`'s copies (TREES): each fades with its copy (set_faded), pixel by pixel as the town's trees do.
+func _tree_row(model: String) -> MultiMeshInstance3D:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_custom_data = true
+	# White instance colours: the Compatibility renderer needs them (StoryTrees._add_kind_crowns).
+	multi.use_colors = true
+	multi.mesh = tree_mesh(model)
+	multi.instance_count = _spots[model].size()
+	for i: int in multi.instance_count:
+		multi.set_instance_transform(i, _spots[model][i])
+		multi.set_instance_color(i, Color.WHITE)
+		multi.set_instance_custom_data(i, Color(0.0, 0.0, 0.0, 0.0))
+	var row := MultiMeshInstance3D.new()
+	row.name = row_name(model) + "Tree"
+	row.multimesh = multi
+	var look: ShaderMaterial = multi.mesh.surface_get_material(0).duplicate() as ShaderMaterial
+	look.set_shader_parameter(&"fade_by_instance", true)
+	row.material_override = look
+	return row
+
+
+## The mesh of the tree in `model` (TREES).
+static func tree_mesh(model: String) -> Mesh:
+	return ModelRows.parts_of(TREES[model])[0][0]
 
 
 ## True when `model`'s copies are drawn in the merged squares (cell_size), not a row of their own.
@@ -221,6 +255,8 @@ func shadow_copies() -> Array[Array]:
 			continue
 		for at: Transform3D in _spots[model]:
 			out.append([mesh, global_transform * at])
+			if TREES.has(model):
+				out.append([tree_mesh(model), global_transform * at])
 	return out
 
 
@@ -243,8 +279,10 @@ func transform_of(model: String, index: int) -> Transform3D:
 
 ## The box copy `index` of `model` takes up, in this node's space (its whole model).
 func box_of(model: String, index: int) -> AABB:
-	var mesh: Mesh = model_mesh(model)
-	return transform_of(model, index) * mesh.get_aabb()
+	var box: AABB = model_mesh(model).get_aabb()
+	if TREES.has(model):
+		box = box.merge(tree_mesh(model).get_aabb())
+	return transform_of(model, index) * box
 
 
 ## The place, turn and size of one spot.
@@ -258,6 +296,8 @@ func set_faded(model: String, index: int, amount: float) -> void:
 	var row: MultiMeshInstance3D = get_node_or_null(row_name(model)) as MultiMeshInstance3D
 	if row == null:
 		return
+	if TREES.has(model):
+		(get_node(row_name(model) + "Tree") as MultiMeshInstance3D).multimesh.set_instance_custom_data(index, Color(amount, 0.0, 0.0, 0.0))
 	var at: Transform3D = transform_of(model, index)
 	var ghost: MeshInstance3D = _ghost(model, index, amount > 0.0)
 	if amount <= 0.0:
@@ -343,6 +383,13 @@ func _ghost(model: String, index: int, make: bool) -> MeshInstance3D:
 	return ghost
 
 
+## The style's mesh `name` (LookProps.meshes()) in the props' painted stone.
+static func style_mesh(name: String) -> Mesh:
+	if not _style_meshes.has(name):
+		_style_meshes[name] = DRESS.dressed(LookProps.meshes()[name], "", true, true)
+	return _style_meshes[name]
+
+
 ## The name of the row node that draws `model` ("lamp-post" is drawn by "RowLampPost").
 static func row_name(model: String) -> String:
 	return "Row" + model.to_pascal_case()
@@ -352,7 +399,7 @@ static func row_name(model: String) -> String:
 func model_mesh(model: String) -> Mesh:
 	var style: Dictionary = STYLE_MODELS[layout]
 	if style.has(model):
-		return LookProps.meshes()[style[model]]
+		return style_mesh(style[model])
 	return prop_mesh(model, layout)
 
 
@@ -368,6 +415,8 @@ static func prop_material() -> StandardMaterial3D:
 		_material = StandardMaterial3D.new()
 		_material.vertex_color_use_as_albedo = true
 		_material.roughness = 0.85
+		# The props' painted sheet (trim_dress.gd laid them on it; a mesh with no place on it draws its plain colours).
+		_material.albedo_texture = load(TRIM_SHEET) as Texture2D
 	return _material
 
 

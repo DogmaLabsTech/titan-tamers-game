@@ -349,6 +349,26 @@ def noise(p: np.ndarray, size: float, seed: int = 0) -> np.ndarray:
     return out.reshape(p.shape[:-1])
 
 
+def cells(p: np.ndarray, on: np.ndarray, size: float, seed: int = 0) -> tuple:
+    """Space broken into lumps about `size` metres wide, like cooled lava: how far each pixel is from the crack between two of them
+    (metres), and a number of its own (0 to 1) for every lump. Only where `on`."""
+    q = p[on] / size
+    table = np.random.default_rng(seed).random((4096, 4))
+    at = np.floor(q).astype(int)
+    first, second, mine = np.full(len(q), 9.0), np.full(len(q), 9.0), np.zeros(len(q))
+    for corner in np.ndindex(3, 3, 3):
+        c = at + np.array(corner) - 1
+        r = table[(c[:, 0] * 73856093 ^ c[:, 1] * 19349663 ^ c[:, 2] * 83492791) & 4095]
+        far = np.linalg.norm(q - c - r[:, :3], axis=1)
+        nearer = far < first
+        second = np.where(nearer, first, np.minimum(second, far))
+        mine = np.where(nearer, r[:, 3], mine)
+        first = np.minimum(first, far)
+    edge, own = np.full(on.shape, 9.0), np.zeros(on.shape)
+    edge[on], own[on] = (second - first) * size * 0.5, mine
+    return edge, own
+
+
 class Paint:
     """The pictures of one material, and where on the body each pixel lies: `at` and `out` (the normal), both (size, size, 3),
     `on` where there is skin. `colour` and `glow` are changed in place; save() puts them back."""
@@ -383,6 +403,16 @@ class Paint:
         px = np.empty(self.size * self.size * 4, np.float32)
         img.pixels.foreach_get(px)
         return px.reshape(self.size, self.size, 4)[:, :, :3].astype(float)
+
+    def light_up(self) -> None:
+        """Gives a material that has none a picture of what glows (`glow`), black to begin with."""
+        self.glow = np.zeros_like(self.colour)
+        tree = self.mat.node_tree
+        node = tree.nodes.new("ShaderNodeTexImage")
+        shade = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+        tree.links.new(node.outputs["Color"], shade.inputs["Emission Color"])
+        shade.inputs["Emission Strength"].default_value = 1.0
+        self.images["glow"] = node
 
     def shrink(self, kind: str, size: int) -> None:
         """A picture that is only read (the normal map, the surface) at a smaller size."""
@@ -504,6 +534,96 @@ def slim(ob: bpy.types.Object, target: int, faces: np.ndarray) -> None:
     normals = _get(ob.data.attributes["fuse_normal"].data, "vector", 3)
     ob.data.attributes.remove(ob.data.attributes["fuse_normal"])
     set_normals(ob, normals)
+
+
+def pieces(ob: bpy.types.Object, faces: np.ndarray, near: float = 0.0) -> list:
+    """The loose pieces among these faces, each as the numbers of its faces; ones closer than `near` metres (box to box) count as one."""
+    tri = _get(ob.data.polygons, "vertices", 3, np.int32)
+    top = np.arange(len(ob.data.vertices))
+    # Points at the same place are one (a hard edge has two there).
+    _, same = np.unique(np.round(points(ob), 5), axis=0, return_inverse=True)
+    tri = same.reshape(-1)[tri]
+
+    def root(i):
+        while top[i] != i:
+            top[i] = top[top[i]]
+            i = top[i]
+        return i
+    mine = np.flatnonzero(faces)
+    for i in mine:
+        r = root(tri[i, 0])
+        top[root(tri[i, 1])] = r
+        top[root(tri[i, 2])] = r
+    whose = np.array([root(i) for i in tri[mine, 0]])
+    found = [mine[whose == r] for r in np.unique(whose)]
+    co, corners = points(ob), _get(ob.data.polygons, "vertices", 3, np.int32)
+    boxes = [(co[corners[i]].min(axis=(0, 1)), co[corners[i]].max(axis=(0, 1))) for i in found]
+    joined = True
+    while near > 0 and joined:
+        joined = False
+        for i, j in itertools.combinations(range(len(found)), 2):
+            (lo, hi), (low, high) = boxes[i], boxes[j]
+            if np.all(low - hi < near) and np.all(lo - high < near):
+                found[i] = np.concatenate([found[i], found.pop(j)])
+                boxes[i] = (np.minimum(lo, low), np.maximum(hi, high))
+                boxes.pop(j)
+                joined = True
+                break
+    return found
+
+
+class Garden:
+    """Plants pieces of one titan (thorns, flowers, crystals) on another's skin: each stands where a line from `start` towards `way`
+    meets the skin, along the skin's normal there (or `up`, or between them: lean 0 to 1), and moves as that spot does."""
+
+    def __init__(self, frame: Titan):
+        from mathutils.bvhtree import BVHTree
+        self.frame = frame
+        self.co = points(frame.ob)
+        self.tri = _get(frame.ob.data.polygons, "vertices", 3, np.int32)
+        self.tree = BVHTree.FromPolygons([tuple(c) for c in self.co], [tuple(t) for t in self.tri.tolist()])
+        self.names = [g.name for g in frame.ob.vertex_groups]
+        self.made: list = []
+
+    def spot(self, start, way) -> tuple:
+        """Where that line meets the skin, and the skin's normal there."""
+        at, out, _, _ = self.tree.ray_cast(Vector(start), Vector(way).normalized())
+        if at is None:
+            raise ValueError(f"Garden: nothing at {tuple(start)} towards {tuple(way)}")
+        return at, (out if out.dot(Vector(way)) < 0 else -out)
+
+    def plant(self, part: Titan, piece: np.ndarray, foot, tip, start, way, size: float, up=None, lean: float = 0.0, sink: float = 0.0,
+              turn: float = 0.0) -> bpy.types.Object:
+        at, out = self.spot(start, way)
+        out = out.lerp(Vector(up).normalized(), lean).normalized() if up else out
+        ob = part.ob.copy()
+        ob.data = part.ob.data.copy()
+        bpy.context.collection.objects.link(ob)
+        only = np.zeros(len(ob.data.polygons), bool)
+        only[piece] = True
+        keep(ob, only)
+        was = (Vector(tip) - Vector(foot)).normalized()
+        move(ob, Matrix.Translation(at - out * sink) @ Matrix.Rotation(turn, 4, out) @ was.rotation_difference(out).to_matrix().to_4x4()
+             @ Matrix.Scale(size, 4) @ Matrix.Translation(-Vector(foot)))
+        nearest = int(np.argmin(np.linalg.norm(self.co - np.array(at), axis=1)))
+        hold = {self.names[g.group]: g.weight for g in self.frame.ob.data.vertices[nearest].groups}
+        total = sum(hold.values())
+        set_weights(ob, {n: np.full(len(ob.data.vertices), w / total) for n, w in hold.items()})
+        self.made.append(ob)
+        return ob
+
+
+def ends(ob: bpy.types.Object, piece: np.ndarray) -> tuple:
+    """The foot and the tip of a pointed piece (a thorn, a crystal): the middle of its wide end, and the far point of its thin one."""
+    at = np.unique(_get(ob.data.polygons, "vertices", 3, np.int32)[piece])
+    co = points(ob)[at]
+    mid = co.mean(axis=0)
+    axis = np.linalg.svd(co - mid, full_matrices=False)[2][0]
+    along = (co - mid) @ axis
+    wide = [np.linalg.norm(np.cross(co[m] - mid, axis), axis=1).max() for m in (along > along.max() * 0.6, along < along.min() * 0.6)]
+    if wide[0] > wide[1]:
+        axis, along = -axis, -along
+    return mid + axis * along.min(), mid + axis * along.max()
 
 
 def join(frame: Titan, *parts) -> bpy.types.Object:

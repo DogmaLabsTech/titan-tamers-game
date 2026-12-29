@@ -436,9 +436,15 @@ func rooms_and_doors() -> void:
 		if doors.trip == BuildingDoors.Trip.OUTSIDE:
 			break
 	await steps(30)
-	check(doors.trip == BuildingDoors.Trip.OUTSIDE and absf(cam().rig.yaw) < 0.2, "coming out it still looks north: the stick held down goes on walking away (%.2f)" % cam().rig.yaw)
-	check(tamer().global_position.z > (step[0] as Vector3).z + 0.5, "and the tamer walks off the step")
+	check(doors.trip == BuildingDoors.Trip.OUTSIDE and absf(angle_difference(cam().rig.yaw, PI)) < 0.2, "coming out it stands behind the tamer, looking away from the door (%.2f)" % cam().rig.yaw)
+	check(tamer().global_position.z > (step[0] as Vector3).z + 1.5, "and the stick held down goes on walking away")
+	cam().rig.turn_by(Vector2(60.0, 0.0))
+	var gone: float = tamer().global_position.z
+	await steps(20)
+	check(tamer().global_position.z > gone + 0.5, "also while the player turns the view (%.2f m)" % (tamer().global_position.z - gone))
 	Input.action_release(StoryControls.DOWN)
+	await steps(3)
+	check(is_equal_approx(tamer().view_yaw, cam().rig.yaw), "let go, the stick means the view's way again out there too")
 	# Walking north towards the camera when a door takes the tamer in: the stick held on goes on walking north.
 	await place(Vector3(0.0, 0.0, 8.0))
 	cam().rig.look(PI)

@@ -16,7 +16,7 @@ func run() -> void:
 	camera = FightCamera.new()
 	stage.add_child(camera)
 	camera.current = true
-	for t: GameTitans.Titan in GameTitans.of(root).all():
+	for t: GameTitans.Titan in GameTitans.of(root).all() + GameTitans.of(root).fusions():
 		var seen: Rect2 = await stands(t)
 		check(seen.position.x > 0.0, "%s is whole on the iPad: its left end is %.0f px in" % [t.id, seen.position.x])
 	room_only_where_needed()

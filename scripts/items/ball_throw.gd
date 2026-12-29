@@ -512,7 +512,8 @@ func _rock(t: float) -> void:
 	ball.scale = Vector3(1.0 + 0.5 * press, 1.0 - press, 1.0 + 0.5 * press)
 	_puff(2 + k)
 	_set_ring(since / 0.5, 0.55 + 0.15 * k, 0.9 + 0.1 * k, BLUE.lerp(GOLD, 0.35 * k + 0.1))
-	_shine(0.12 + (0.45 + 0.2 * k) * beat, BLUE.lerp(GOLD, 0.25 * k), 1.8 * BEAT_GLOW[k] * beat)
+	# (Between the beats it breathes: somebody is in there.)
+	_shine(0.12 + 0.13 * (1.0 - cos(t * TAU * 1.35)) + (0.45 + 0.2 * k) * beat, BLUE.lerp(GOLD, 0.25 * k), 1.8 * BEAT_GLOW[k] * beat)
 	_set_flash(minf(0.45 + 0.2 * k, 1.0) * beat, 1.0 + 0.25 * k, null, BLUE.lerp(GOLD, 0.35 * k), BALL_ROUND)
 
 

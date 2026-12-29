@@ -11,6 +11,8 @@ shader_type spatial;
 // The mesh is LookGround's disc of rings, finer near the middle, already lifted into the land.
 
 #include "res://assets/titans/look/look_land.gdshaderinc"
+#include "res://assets/titans/look/look_space.gdshaderinc"
+#include "res://assets/titans/look/look_mirror.gdshaderinc"
 
 uniform vec3 grass_deep : source_color = vec3(0.2, 0.42, 0.08);
 uniform vec3 grass_light : source_color = vec3(0.6, 0.76, 0.18);
@@ -26,6 +28,13 @@ uniform vec3 path_dark : source_color = vec3(0.44, 0.31, 0.22);
 uniform vec3 line_colour : source_color = vec3(0.95, 0.8, 0.3);
 uniform vec3 water_deep : source_color = vec3(0.04, 0.26, 0.36);
 uniform vec3 water_light : source_color = vec3(0.3, 0.68, 0.74);
+// The sky over the fight, which lies on the creek (look_mirror.gdshaderinc), in linear light: its colours, the way to the
+// sun and the sun's light (FightStage).
+uniform vec3 mirror_top = vec3(0.0086, 0.107, 0.479);
+uniform vec3 mirror_horizon = vec3(0.342, 0.674, 0.787);
+uniform vec3 mirror_clouds = vec3(1.4, 1.35, 1.25);
+uniform vec3 mirror_sun_way = vec3(0.4, 0.64, 0.65);
+uniform vec3 mirror_sun = vec3(1.0, 0.83, 0.55);
 // Patches of a second ground colour over the grass: how much of it they take (0 none), their size (m).
 uniform vec3 patch_colour : source_color = vec3(0.4, 0.34, 0.26);
 uniform float patch_share : hint_range(0.0, 1.0) = 0.0;
@@ -141,6 +150,7 @@ void fragment() {
 		painted = mix(painted, path.rgb, on_path * path.a);
 	}
 	float wet = 0.0;
+	vec4 sky = vec4(0.0);
 	float shore = water_reach(ground);
 	if (shore < 1.5) {
 		// The creek: a wet stony rim, then water that gets deeper to the middle, with a light line at its
@@ -155,10 +165,21 @@ void fragment() {
 		float glint = land_noise(vec2(run.x * 4.0 + ripple * 2.0, run.y * 1.5 + TIME * WATER_RUN * 2.0));
 		vec3 water = mix(water_light, water_deep, smoothstep(0.0, 0.8, -edge));
 		water = mix(water, water_light, smoothstep(0.55, 0.8, ripple) * 0.5);
-		water = mix(water, vec3(0.92, 0.98, 1.0), max(smoothstep(0.78, 0.86, glint) * 0.7, (1.0 - smoothstep(0.0, 0.14, abs(edge + 0.06))) * 0.55));
+		float foam = max(smoothstep(0.78, 0.86, glint) * 0.4, (1.0 - smoothstep(0.0, 0.14, abs(edge + 0.06))) * 0.55);
+		water = mix(water, vec3(0.92, 0.98, 1.0), foam);
 		painted = mix(painted, water, wet);
+		// The sky on it, bent a little by its ripples, and the sun's sparkle on the sun's side only.
+		vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
+		vec3 way = reflect(-view, normalize(vec3((ripple - 0.5) * 0.16, 1.0, (glint - 0.5) * 0.08)));
+		way.y = abs(way.y);
+		sky.a = look_mirror_share(view.y, MIRROR_LEAST) * 0.7 * wet * (1.0 - foam);
+		float puff = land_soft(ground * 0.3 - view.xz / (abs(view.y) + 0.3) * 2.4 + ripple * 0.3);
+		sky.rgb = look_mirror_sky(way, puff, mirror_top, mirror_horizon, mirror_clouds) * sky.a;
+		vec2 sun = look_mirror_sun(way, mirror_sun_way);
+		sky.rgb += mirror_sun * wet * (smoothstep(0.76, 0.86, glint) * sun.x * 0.9 + sun.y * ripple * 0.6);
 	}
-	ALBEDO = painted;
-	ROUGHNESS = mix(0.95, 0.3, wet);
-	SPECULAR = mix(0.15, 0.4, wet);
+	ALBEDO = LOOK_OUT(LOOK_IN(painted) * (1.0 - sky.a));
+	EMISSION = LOOK_OUT(sky.rgb);
+	ROUGHNESS = 0.95;
+	SPECULAR = mix(0.15, 0.0, wet);
 }

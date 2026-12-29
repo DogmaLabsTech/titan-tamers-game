@@ -1,9 +1,9 @@
 extends GameTest
-## Starfall Summit's meadow: its ground is deep green and gold, never purple; the trail's own surface covers the
-## kit's plain strip all the way; the meadow's plants keep off the paths, the trail and the tall grass; the
-## rhododendrons past the fence come in six shapes, in clumps of many sizes; and what lies on the ground costs
-## no shadow pass. The models' budgets, colours and shadows (summit_import.gd's SHADOWLESS) are
-## test_summit_town.gd's.
+## Starfall Summit's meadow: its ground is deep green and gold,
+## never purple; the trail's slate and roots leave the painted earth in sight; the meadow's plants keep off the
+## paths, the trail and the tall grass; the rhododendrons past the fence come in six shapes, in clumps of many
+## sizes; and what lies on the ground costs no shadow pass. The models' budgets, colours and shadows
+## (summit_import.gd's SHADOWLESS) are test_summit_town.gd's.
 
 const ID: String = "starfall-summit"
 const DIR: String = "res://assets/story/places/starfall-summit/"
@@ -18,7 +18,7 @@ var data: Dictionary
 func run() -> void:
 	data = PlaceMaps.of(ID)
 	ground_is_green_and_gold()
-	trail_covers_the_strip()
+	trail_leaves_the_earth_in_sight()
 	plants_keep_clear()
 	rhododendrons_stand_in_drifts()
 	low_things_cast_no_shadow()
@@ -38,13 +38,15 @@ func ground_is_green_and_gold() -> void:
 		check(gold.r > gold.b * 1.5 and gold.g > gold.b * 1.3, "its dry grass and sedge are gold, never purple (%s)" % gold)
 
 
-## Every spot of the kit's strip (to its edge, its round end too) lies under the trail's surface.
-func trail_covers_the_strip() -> void:
+## The earth is the game's own painted path (earth_path.gdshader): the trail model holds only the slate, roots and grass
+## that lie on it, so most of the walked path stays in sight.
+func trail_leaves_the_earth_in_sight() -> void:
 	var faces: PackedVector3Array = faces_of("trail")
 	check(not faces.is_empty(), "Starfall Summit's trail is made")
 	var corners: Array = data["wild_path"]
 	var half: float = PlaceMaps.WILD_PATH_WIDTH / 2.0
-	var bare: Array[Vector2] = []
+	var spots: int = 0
+	var hidden: int = 0
 	for i: int in corners.size() - 1:
 		var a: Vector2 = corners[i]
 		var b: Vector2 = corners[i + 1]
@@ -52,20 +54,10 @@ func trail_covers_the_strip() -> void:
 		var steps: int = ceili(a.distance_to(b) / 0.5)
 		for k: int in steps + 1:
 			for off: float in [-0.98, -0.5, 0.0, 0.5, 0.98]:
-				var spot: Vector2 = a.lerp(b, float(k) / steps) + side * half * off
-				if height_at(faces, spot) < STRIP_TOP:
-					bare.append(spot)
-	var end: Vector2 = corners[-1]
-	for k: int in 9:
-		var spot: Vector2 = end + Vector2.from_angle(PI + PI * k / 8.0) * half * 0.95
-		if height_at(faces, spot) < STRIP_TOP:
-			bare.append(spot)
-	for i: int in range(1, corners.size() - 1):     # the round discs the kit lays where the strip bends
-		for k: int in 24:
-			var spot: Vector2 = (corners[i] as Vector2) + Vector2.from_angle(TAU * k / 24.0) * half * 0.97
-			if height_at(faces, spot) < STRIP_TOP:
-				bare.append(spot)
-	check(bare.is_empty(), "the trail covers the plain strip everywhere (bare at %s)" % [bare])
+				spots += 1
+				if height_at(faces, a.lerp(b, float(k) / steps) + side * half * off) > STRIP_TOP:
+					hidden += 1
+	check(hidden < spots * 0.35, "the painted earth is in sight along the trail (%d of %d spots hidden)" % [hidden, spots])
 
 
 ## How high the highest of `faces` is over `spot` (-1 for none).

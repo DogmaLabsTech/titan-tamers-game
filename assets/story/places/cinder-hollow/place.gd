@@ -27,20 +27,20 @@ const PLACE: Dictionary = {
 	"look": {
 		"grass": [Color(0.33, 0.31, 0.14), Color(0.49, 0.47, 0.22), Color(0.66, 0.62, 0.33)],
 		"leaves": [Color(0.42, 0.17, 0.06), Color(0.78, 0.39, 0.12), Color(0.95, 0.64, 0.24)],
-		"dirt": Color(0.4, 0.26, 0.17),
+		"dirt": Color(0.56, 0.38, 0.27),
 		"tall_grass": Color(1.1, 0.92, 0.6),
 	},
 	# The four outsides: same footprints and doors as the shared buildings, their own heights.
 	# Their names are painted on the models (SHOP, Forge Gym, Stage Inn, Medical Center), so no
 	# floating words.
 	"buildings": {
-		"shop": {"model": OWN + "shop/outside.glb", "footprint": [6.5, 6.3, 4.5], "door": [1.5, 1.687],
+		"shop": {"model": OWN + "shop/outside.glb", "footprint": [6.5, 6.9, 4.5], "door": [1.5, 1.687],
 				"door_width": 1.06, "sign": ""},
 		"gym": {"model": OWN + "gym/outside.glb", "footprint": [8.198, 7.5, 7.949], "door": [0.0, 3.575],
 				"door_width": 1.32, "sign": ""},
-		"home": {"model": OWN + "home/outside.glb", "footprint": [5.93, 7.0, 4.46], "door": [0.7, 1.0],
+		"home": {"model": OWN + "home/outside.glb", "footprint": [5.93, 7.4, 4.46], "door": [0.7, 1.0],
 				"door_width": 0.96, "sign": ""},
-		"medical": {"model": OWN + "medical/outside.glb", "footprint": [5.4, 6.7, 5.99], "door": [0.0, 2.95],
+		"medical": {"model": OWN + "medical/outside.glb", "footprint": [5.4, 7.4, 5.99], "door": [0.0, 2.95],
 				"door_width": 1.08, "sign": ""},
 	},
 	# The edge is a low limestone wall with iron railings: one 2 m piece every 2 m
@@ -83,6 +83,10 @@ const PLACE: Dictionary = {
 		{"model": MARKS + "hill-long.glb", "at": Vector2(41.0, -33.0), "turn": 183.0, "scale": 1.15, "backdrop": false},
 		{"model": MARKS + "hill-round.glb", "at": Vector2(41.0, -10.0), "turn": 180.0, "scale": 1.35, "backdrop": false},
 		{"model": MARKS + "hill-ridge.glb", "at": Vector2(41.0, 11.0), "turn": 183.0, "scale": 1.3, "backdrop": false},
+		# south, past the railway: the ridge closes the view where the plain would end in a ruled line
+		{"model": MARKS + "hill-ridge.glb", "at": Vector2(-29.0, 49.0), "turn": 86.0, "scale": 1.25, "backdrop": false},
+		{"model": MARKS + "hill-long.glb", "at": Vector2(3.0, 55.0), "turn": 93.0, "scale": 1.35, "backdrop": false},
+		{"model": MARKS + "hill-round.glb", "at": Vector2(33.0, 49.0), "turn": 95.0, "scale": 1.3, "backdrop": false},
 		# the Ember River's shores, its mooring lanterns and the fires' light on its water (from the place's middle)
 		{"model": MARKS + "river-lights.glb", "at": Vector2(0.0, 0.0), "backdrop": false},
 		# the fires' light on the ground at night, and the smoke, sparks and drifting embers they send up
@@ -293,8 +297,9 @@ const PLACE: Dictionary = {
 		{"at": Vector2(5.0, -55.0), "kind": TREES + "pine-dark.glb", "size": 0.9, "radius": 0.5},
 		{"at": Vector2(18.0, -48.5), "kind": TREES + "pine-dark.glb", "radius": 0.5},
 		{"at": Vector2(18.5, -54.5), "kind": TREES + "pine-dark.glb", "size": 1.1, "radius": 0.5},
-		{"at": Vector2(-1.8, -55.0), "kind": TREES + "pine-dark.glb", "size": 0.8, "radius": 0.5},
 	],
+	# The star gate on the crest, at the end of the trail (StarGate; docs/after-the-ending.md).
+	"gate": {"at": Vector2(1.4, -54.6), "to": "ember-deep"},
 	# The wild area's rocks and logs (limestone grey: the shared rocks), in twos and threes.
 	"rocks": [["log", Vector2(-10.5, -20.6), 80.0, 1.0], ["rock-small", Vector2(-7.5, -20.0), 0.0, 1.1],
 			["rock-small", Vector2(-6.2, -21.9), 110.0, 1.0], ["rock-small", Vector2(4.5, -24.8), 40.0, 1.2],
@@ -304,13 +309,13 @@ const PLACE: Dictionary = {
 	"grass": [[Vector2(-10.5, -25.0), Vector2(7.0, 5.0)], [Vector2(7.0, -36.0), Vector2(6.0, 6.0)],
 			[Vector2(-7.5, -50.5), Vector2(7.0, 5.0)], [Vector2(6.5, -50.5), Vector2(5.0, 4.0)]],
 	"homes": [Vector2(-5.5, -27.0), Vector2(4.0, -28.0), Vector2(3.0, -38.0), Vector2(8.5, -40.0),
-			Vector2(-5.0, -46.0), Vector2(2.5, -50.0)],
+			Vector2(-5.0, -46.0), Vector2(6.8, -51.4)],
 	# Brick paths with limestone kerbs; fallen-leaf patches on the grass; the Circle, drains and
 	# puddles painted on.
 	"ground": {
 		"path": "brick",
-		"colours": [Color(0.61, 0.23, 0.16), Color(0.5, 0.19, 0.13), Color(0.79, 0.66, 0.54)],
-		"piece": Vector2(0.2, 0.1),
+		"colours": [Color(0.56, 0.29, 0.22), Color(0.44, 0.27, 0.22), Color(0.6, 0.5, 0.41)],
+		"piece": Vector2(0.25, 0.125),
 		"kerb": 0.25,
 		"kerb_colour": Color(0.8, 0.73, 0.61),
 		"second": Color(0.42, 0.34, 0.18),
@@ -319,7 +324,7 @@ const PLACE: Dictionary = {
 		"step": "cobble",
 		"marks": [
 			{"at": Vector2(0.0, -1.0), "size": Vector2(10.0, 10.0), "colour": Color(1.0, 1.0, 1.0, 1.0),
-					"texture": HERE + "textures/circle.png"},
+					"texture": HERE + "textures/circle.png", "paint": "stone"},
 			{"at": Vector2(1.3, 14.0), "size": Vector2(0.6, 0.35), "turn": 90.0, "colour": Color(1.0, 1.0, 1.0, 1.0),
 					"texture": HERE + "textures/drain.png"},
 			{"at": Vector2(-1.3, 6.5), "size": Vector2(0.6, 0.35), "turn": 90.0, "colour": Color(1.0, 1.0, 1.0, 1.0),
@@ -329,11 +334,11 @@ const PLACE: Dictionary = {
 			{"at": Vector2(-1.3, -13.0), "size": Vector2(0.6, 0.35), "turn": 90.0, "colour": Color(1.0, 1.0, 1.0, 1.0),
 					"texture": HERE + "textures/drain.png"},
 			{"at": Vector2(0.9, 13.2), "size": Vector2(1.1, 0.7), "colour": Color(1.0, 1.0, 1.0, 0.9),
-					"texture": HERE + "textures/puddle.png"},
+					"texture": HERE + "textures/puddle.png", "water": true},
 			{"at": Vector2(-0.6, 7.7), "size": Vector2(1.3, 0.8), "turn": 20.0, "colour": Color(1.0, 1.0, 1.0, 0.9),
-					"texture": HERE + "textures/puddle.png"},
+					"texture": HERE + "textures/puddle.png", "water": true},
 			{"at": Vector2(0.6, -8.7), "size": Vector2(1.0, 0.7), "turn": 160.0, "colour": Color(1.0, 1.0, 1.0, 0.9),
-					"texture": HERE + "textures/puddle.png"},
+					"texture": HERE + "textures/puddle.png", "water": true},
 		],
 	},
 	# the Ember River (outside, east), the lake and the creek tumbling down from the crest into it (in two

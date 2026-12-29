@@ -113,7 +113,8 @@ WOODS = {
 def reset(samples=48):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
-    sc.render.engine = "BLENDER_EEVEE"
+    sc.render.engine = "CYCLES" if "--no-card" in sys.argv else "BLENDER_EEVEE"
+    sc.cycles.samples = samples
     sc.eevee.taa_render_samples = samples
     sc.eevee.use_shadows = True
     sc.view_settings.view_transform = "Standard"
@@ -647,6 +648,8 @@ def main():
     ap.add_argument("--work", required=True)
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--only", default="island,cards,badges,titans,bits")
+    ap.add_argument("--no-card", action="store_true", help="draw without a graphics card")
+    ap.add_argument("--ids", default="", help="only these titans (a new one, or one whose model changed)")
     ap.add_argument("--badges", default=os.path.join(ROOT, "assets", "game", "menu"))
     args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     os.makedirs(args.work, exist_ok=True)
@@ -672,7 +675,7 @@ def main():
     if "titans" in what:
         folder = os.path.join(ROOT, "assets", "titans")
         for file in sorted(os.listdir(folder)):
-            if file.endswith(".glb"):
+            if file.endswith(".glb") and (not args.ids or file[:-4] in args.ids.split(",")):
                 portrait(os.path.join(folder, file), args.work, "titan-" + file[:-4], 24, lines=False)
     if "bits" in what:
         boat(args.work)

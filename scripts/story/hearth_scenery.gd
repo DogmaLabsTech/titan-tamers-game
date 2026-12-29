@@ -146,6 +146,8 @@ const SHADOW_AREA: float = 18.0
 ## The least share of a prop's triangles its shadow keeps: at the lowest detail a lamp post's loses its globes
 ## and basket, and a planter's tree its crown. (Half would cost the street 36,000 triangles.)
 const PROP_SHADOW_DETAIL: float = 0.2
+## The same for a building and a landmark: at the lowest detail the painted Greenhouse and the depot lose their roofs.
+const HOUSE_SHADOW_DETAIL: float = 0.1
 const POOL_COLOUR: Color = Color(1.0, 0.72, 0.38)
 ## How strong the pools are when every lamp is lit (their colour is added to the ground's).
 const POOL_STRENGTH: float = 0.95
@@ -726,7 +728,7 @@ func _lily_pads() -> Node3D:
 
 ## The town's still shadows in shadow-only meshes, one per SHADOW_AREA square ("TownShadows<x>_<z>", under this
 ## node so they hide with the town): the buildings' and landmarks' shadow copies (BuildingList.cheap_shadows)
-## and the bushes at their lowest detail, the town's props (PropRows) at PROP_SHADOW_DETAIL
+## at HOUSE_SHADOW_DETAIL, the bushes at their lowest detail, the town's props (PropRows) at PROP_SHADOW_DETAIL
 ## (HearthTown.shadow_mesh). Each copy would cost a draw per shadow split; a square's cost one.
 ## The doors and the clock's hands cast none.
 func _merge_shadows() -> void:
@@ -746,7 +748,7 @@ func _merge_shadows() -> void:
 				shadow.get_parent().remove_child(shadow)
 				shadow.queue_free()
 				continue
-			casters.append([shadow.mesh, shadow.global_transform, 0.0])
+			casters.append([shadow.mesh, shadow.global_transform, HOUSE_SHADOW_DETAIL])
 			shadow.get_parent().remove_child(shadow)
 			shadow.queue_free()
 	var bushes: Node = world.get_node_or_null("Bushes")

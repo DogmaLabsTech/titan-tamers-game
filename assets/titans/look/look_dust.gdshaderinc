@@ -7,6 +7,10 @@ uniform vec3 dust_black = vec3(0.004, 0.003, 0.008);
 uniform vec3 dust_purple = vec3(0.110, 0.008, 0.210);
 uniform vec3 dust_glitter = vec3(0.560, 0.060, 1.000);
 uniform vec3 dust_eyes = vec3(0.270, 0.0, 0.008);
+// How light an eye's paint must be to start burning and to burn in full, and 1 for eyes that are black all over (or dark
+// glasses): those burn all over (NightDust.EYES_FROM, BLACK_EYES).
+uniform vec2 dust_eyes_from = vec2(0.02, 0.32);
+uniform float dust_eyes_all = 0.0;
 
 float dust_grain(vec2 cell) {
 	vec3 p = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
@@ -80,8 +84,13 @@ vec3 dust_glow(vec2 uv, float drift, float outline, float up, float time) {
 
 // Red eyes: the paint's light parts burn, its dark ones (the pupil, the line round it) stay black.
 vec3 dust_eye(vec3 paint) {
-	float own = smoothstep(0.02, 0.32, max(paint.r, max(paint.g, paint.b)));
-	return dust_eyes * own;
+	float own = smoothstep(dust_eyes_from.x, dust_eyes_from.y, max(paint.r, max(paint.g, paint.b)));
+	return mix(dust_eyes * own, dust_eyes + vec3(0.45, 0.10, 0.10) * own, dust_eyes_all);
+}
+
+// How brightly they burn: they smoulder, swelling slowly (once in two seconds) and never blinking.
+float dust_eye_light(float time) {
+	return 0.62 + 0.27 * sin(time * 3.1);
 }
 
 // A glow that was the titan's own (lava, sparks, a cold mouth) burns purple.

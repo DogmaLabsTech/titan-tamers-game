@@ -41,20 +41,23 @@ func run() -> void:
 func grass_has_no_strokes() -> void:
 	var paint: String = FileAccess.get_file_as_string(GRASS_PAINT)
 	check(paint.contains("uniform sampler2D grass_paint : repeat_enable, filter_linear_mipmap;"), "the grass picture is read through its smaller copies, so it cannot shimmer far off")
-	var grass: String = paint.substr(paint.find("vec3 town_grass("))
+	var grass: String = paint.substr(paint.find("vec3 town_grass_at("))
 	grass = grass.substr(0, grass.find("\n}\n"))
-	check(not grass.is_empty(), "town_grass() is in the grass paint include")
+	check(not grass.is_empty(), "town_grass_at() is in the grass paint include")
+	check(paint.count("texture(grass_paint") == 0, "every read of the grass picture is told how much ground a pixel covers (grass_read())")
 	check(not grass.contains("comb"), "the grass paint has no combed strokes (one way, stretched 4:1: a smear)")
 	var wild: String = FileAccess.get_file_as_string(WILD_GROUND)
 	check(not wild.contains("stroke"), "the wild path's ragged edge has no strokes in it")
-	# Every caller runs town_grass() for every pixel, before any branch or discard (the picture's smaller copies are picked by pixel size, which needs it).
+	# town_grass() asks the neighbouring pixels how much ground one covers, so it must run before any branch or discard.
+	# town_grass_at() is handed that size: it may run in a branch, as long as the size (`px`) was worked out before one.
 	for path: String in ["res://assets/story/shaders/grass_ground.gdshader", "res://assets/story/shaders/place_ground.gdshader", "res://assets/story/shaders/earth_path.gdshader", WILD_GROUND]:
-		var body: String = FileAccess.get_file_as_string(path)
-		body = body.substr(body.find("void fragment()"))
-		var call: int = body.find("town_grass(")
+		var code: String = FileAccess.get_file_as_string(path)
+		var body: String = code.substr(code.find("void fragment()"))
+		var handed: bool = code.contains("town_grass_at(")
+		var call: int = body.find("float px = max(length(") if handed else body.find("town_grass(")
 		check(call > 0, "%s paints town grass" % path.get_file())
 		var before: String = body.substr(0, call)
-		check(not before.contains("if (") and not before.contains("discard;"), "%s runs it before any branch or discard" % path.get_file())
+		check(not before.contains("if (") and not before.contains("discard;"), "%s %s before any branch or discard" % [path.get_file(), "measures a pixel" if handed else "runs it"])
 
 
 func grass_keeps_its_colour() -> void:

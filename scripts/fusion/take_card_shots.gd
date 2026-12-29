@@ -9,6 +9,8 @@ const SIDE: int = 1024
 ## How far round it stands on its card, front and back (degrees).
 const TURNS: Dictionary[String, Vector2] = {"front": Vector2(-24.0, 0.0), "back": Vector2(-156.0, 0.0)}
 const LONG_TURNS: Dictionary[String, Vector2] = {"front": Vector2(-44.0, 0.0), "back": Vector2(-142.0, 0.0)}
+## One whose face tells more from the side.
+const OWN_TURNS: Dictionary[String, Dictionary] = {"voidgryph": {"front": Vector2(-46.0, 0.0), "back": Vector2(-156.0, 0.0)}}
 const WAYS: String = "shader_type spatial; render_mode unshaded, fog_disabled; void fragment() { ALBEDO = normalize(NORMAL) * 0.5 + 0.5; }"
 
 
@@ -52,9 +54,9 @@ func _run() -> void:
 		stage.add_child(camera)
 		camera.position = Vector3(0.0, 1.9, 9.4)
 		camera.look_at(Vector3(0.0, 0.92, 0.0))
-		var turns: Dictionary[String, Vector2] = LONG_TURNS if figure.is_long() else TURNS
+		var turns: Dictionary = OWN_TURNS.get(id, LONG_TURNS if figure.is_long() else TURNS)
 		for side: String in turns:
-			figure.rotation_degrees.y = turns[side].x
+			figure.rotation_degrees.y = (turns[side] as Vector2).x
 			for i: int in 6:
 				await process_frame
 			await _save(view, "%s/%s-%s.png" % [out, id, side])

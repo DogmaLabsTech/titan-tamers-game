@@ -50,7 +50,6 @@ func _ready() -> void:
 		if title != null:
 			title.visible = false
 	StoryMusic.attach(self)
-	TownPieces.apply_wind(get_node("World"))
 	dress_tamer(walker)
 	var fader: SeeThrough = see_through()
 	fader.camera = camera()

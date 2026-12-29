@@ -9,6 +9,8 @@ import random
 import mathutils as mu
 from bkit import C, Part, at
 
+import build_trees as leaves  # scripts/story/blender (bkit puts it on the path)
+
 INK = C("1d1d22")
 CHALK = C("f4f1ea")
 BRASS = C("e8b03a")
@@ -49,33 +51,6 @@ def tuft(colours: tuple, seed: int, n: int = 9, h: float = 0.5) -> list:
         a = k * 6.283 / n + rng.uniform(-0.3, 0.3)
         blade(m, math.cos(a) * 0.12, math.sin(a) * 0.12, rng.uniform(0.2, 0.75), rng.uniform(0, 6.28), h * rng.uniform(0.7, 1.25), 0.05,
               colours[k % len(colours)])
-    return body(m)
-
-
-def fern() -> list:
-    m = Part()
-    for k in range(7):
-        a = k * 0.897
-        out = (math.cos(a) * 0.55, 0.3, math.sin(a) * 0.55)
-        mid = (math.cos(a) * 0.28, 0.38, math.sin(a) * 0.28)
-        if k % 2:  # every other frond is one straight leaf, to keep the triangles down
-            m.beam((0, 0.05, 0), (math.cos(a) * 0.42, 0.42, math.sin(a) * 0.42), 0.13, 0.02, C("3f7a34"))
-            continue
-        m.beam((0, 0.05, 0), mid, 0.16, 0.02, C("2f6630"))
-        m.beam(mid, out, 0.1, 0.02, C("5a9440"))
-    return body(m)
-
-
-def shrub(colours: tuple, seed: int) -> list:
-    """A low bush of two lumps, with berries or blooms of the last colour."""
-    rng = random.Random(seed)
-    m = Part()
-    for k in range(2):
-        a = k * 2.8 + rng.uniform(-0.4, 0.4)
-        m.ball((math.cos(a) * 0.32, 0.51 + 0.06 * k, math.sin(a) * 0.28), rng.uniform(0.5, 0.58), colours[k % 2], sq=(1.1, 0.85, 1.1), seg=5, lumpy=0.16)
-    for k in range(5):
-        a = rng.uniform(0, 6.28)
-        m.nub((math.cos(a) * 0.6, rng.uniform(0.45, 0.85), math.sin(a) * 0.56), 0.09, colours[2])
     return body(m)
 
 
@@ -358,8 +333,7 @@ def park_sign() -> list:
 GREENS = (C("3f7030"), C("5a8c3a"), C("78a044"))
 BUILDERS = {
     "storm-hut": storm_hut, "tuft-green": lambda: tuft(GREENS, 81), "tuft-gold": lambda: tuft((C("b8963a"), C("d0b050"), C("8a8a3a")), 82, 9, 0.62),
-    "fern": fern, "shrub-berry": lambda: shrub((C("2a5228"), C("3a692e"), C("a82a26")), 83),
-    "shrub-azalea": lambda: shrub((C("35602c"), C("467434"), C("d8682c")), 84), "reeds": reeds,
+    "fern": leaves.fern, "shrub-berry": leaves.shrub_berry, "shrub-azalea": leaves.shrub_azalea, "reeds": reeds,
     "storm-glass-big": lambda: storm_glass(85, 1.25), "storm-glass-small": lambda: storm_glass(86, 0.75),
     "trail-lantern": trail_lantern, "lightning-rod": lightning_rod, "foot-bridge": foot_bridge, "map-board": map_board,
     "log-bench": log_bench, "mushroom-stump": mushroom_stump,

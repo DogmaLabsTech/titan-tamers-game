@@ -2,22 +2,30 @@ class_name HouseLife
 extends Node3D
 ## Makes the town's houses (this node's children, built by scenes/story/build_story.gd) feel lived
 ## in: a few soft puffs of smoke rise from each chimney and drift with the wind (TownWind), and the
-## front door swings open, onto a dark hall, when the tamer stands on the porch step for a moment,
-## and closes again once it walks away. While it is open a tamer on foot can step into the doorway
-## (the house's "Doorway" block is off) and BuildingDoors takes it inside; on the bike the doorway
-## stays blocked and a small "Bike stays outside" shows. The door is the "Door" mesh in each house
+## front door swings open, onto a dark hall, as the tamer comes up to it (or stands on the porch step for a
+## moment), in time for it to walk or run right through, and closes again once it is gone. While it is open the tamer
+## can step into the doorway (the house's "Doorway" block is off) and BuildingDoors takes it inside. A small
+## arrow before the door (DoorHint) shows where to go in. The door is the "Door" mesh in each house
 ## model, its origin on the hinge
 ## (scripts/story/blender/build_town_pieces.py). The windows' glow is set at import
 ## (scripts/story/piece_import.gd).
 
-## How long the tamer stands on the step before the door opens, and how long it is away before it
-## closes (seconds), so walking past does not flap the door.
+## A tamer on its way to the door that would be there within this many seconds has it opened; so does one that stands on
+## the step this long. It closes once the tamer is away this long, so walking past does not flap the door.
+const COMING_TIME: float = 0.6
 const WAIT: float = 0.4
 const CLOSE_DELAY: float = 0.5
-## How far the door swings in (degrees, about its hinge, into the hall) and how long a full swing takes.
+## Slower than this (m/s) the tamer is not on its way anywhere, but for the way it pushes at a shut door.
+const COMING_FROM: float = 0.5
+## How far past the doorway's edges the tamer's way may lead and still be a way in (m).
+const COMING_ASIDE: float = 0.15
+## Along the house's front, before the turn to the door: the tamer's way points at the door itself this closely (radians).
+const COMING_AT: float = 0.5
+## How far the door swings in (degrees, about its hinge, into the hall) and how long a full swing open and shut takes.
 ## Past 90 its free edge would cut into the hall's side wall (tests/story/test_house_life.gd checks it).
 const OPEN_ANGLE: float = 88.0
-const SWING_TIME: float = 0.7
+const SWING_TIME: float = 0.35
+const SHUT_TIME: float = 0.6
 ## Where the smoke starts: just above the plain house's chimney cap, from its middle (the buildings'
 ## own models have no chimney that smokes).
 const CHIMNEY_TOP: Vector3 = Vector3(1.4, 4.75, -1.0)
@@ -26,15 +34,9 @@ const SMOKE_LIFT: float = 0.1
 const WIND_CALM: float = 0.12
 const WIND_GUST: float = 0.5
 ## The doorway opens for walking in from this much open (0 shut, 1 wide open).
-const PASSABLE: float = 0.9
+const PASSABLE: float = 0.45
 ## How far past the doorway's edges a tamer still counts as in it (its body's half width, less a hair).
 const DOORWAY_REACH: float = 0.3
-## What the bubble says when a rider stands at an open door.
-const BIKE_TEXT: String = "Bike stays outside"
-## Where the bubble floats: this high, a little out from the door's step.
-const BUBBLE_HEIGHT: float = 2.75
-const BUBBLE_OUT: float = 0.3
-
 ## A door starts to open, or has shut (StorySound plays the creak and the thud).
 signal door_moved(house: Node3D, opening: bool)
 
@@ -48,7 +50,7 @@ var tamer: Node3D
 var shapes: Array[Dictionary] = []
 var buildings: Array[String] = []
 ## Per house: [house, its door, how open (0 to 1), opening or closing (target), seconds on the step,
-## seconds away, its smoke (null without a chimney), its bubble, its Doorway block, its index].
+## seconds away, its smoke (null without a chimney), its DoorHint, its Doorway block, its index].
 var _houses: Array[Array] = []
 
 
@@ -71,11 +73,12 @@ func _ready() -> void:
 		if bool(shapes[index]["plain"]):
 			smoke = _smoke()
 			house.add_child(smoke)
-		var bubble: Label3D = _bubble()
-		bubble.position = door_offset(index) + Vector3(0.0, BUBBLE_HEIGHT, BUBBLE_OUT)
-		house.add_child(bubble)
+		var hint := DoorHint.new()
+		hint.name = "DoorHint"
+		hint.position = door_offset(index)
+		house.add_child(hint)
 		var doorway: CollisionShape3D = house.get_node_or_null("Doorway") as CollisionShape3D
-		_houses.append([house, door, 0.0, 0.0, 0.0, 0.0, smoke, bubble, doorway, index])
+		_houses.append([house, door, 0.0, 0.0, 0.0, 0.0, smoke, hint, doorway, index])
 
 
 ## House `index`'s door, from its unturned middle, on the footprint's front edge.
@@ -132,14 +135,15 @@ func _update_door(entry: Array, delta: float) -> void:
 	var index: int = entry[9]
 	var shape: Dictionary = shapes[index]
 	var on_step: bool = TownLayout.step_and_hall_of(shape).has_point(local)
+	var coming: bool = _is_coming(house, shape, local, on_step)
 	entry[4] = float(entry[4]) + delta if on_step else 0.0
-	entry[5] = 0.0 if on_step else float(entry[5]) + delta
-	if float(entry[4]) >= WAIT:
+	entry[5] = 0.0 if on_step or coming else float(entry[5]) + delta
+	if coming or float(entry[4]) >= WAIT:
 		entry[3] = 1.0
 	elif float(entry[5]) >= CLOSE_DELAY:
 		entry[3] = 0.0
 	var was: float = float(entry[2])
-	var open: float = move_toward(was, float(entry[3]), delta / SWING_TIME)
+	var open: float = move_toward(was, float(entry[3]), delta / (SWING_TIME if float(entry[3]) > was else SHUT_TIME))
 	entry[2] = open
 	var door: Node3D = entry[1]
 	if door != null and (was == 0.0) != (open == 0.0):
@@ -148,17 +152,35 @@ func _update_door(entry: Array, delta: float) -> void:
 			(tamer as Tamer).act(Tamer.REACH)
 	if door != null:
 		door.rotation.y = deg_to_rad(OPEN_ANGLE) * ease(open, -2.0)
-	var riding: bool = tamer is Tamer and (tamer as Tamer).is_riding()
 	# A tamer already in the open doorway keeps it open while the door swings (blocking it would push
 	# the tamer out through the wall); a shut doorway only opens with the door.
 	var doorway: CollisionShape3D = entry[8]
 	var in_doorway: bool = absf(local.x - float(shape["door_x"])) < float(shape["half"]) + DOORWAY_REACH \
 			and local.z < float(shape["front"]) + DOORWAY_REACH and local.z > float(shape["wall"]) - float(shape["hall"]) - DOORWAY_REACH
-	var passable: bool = door != null and not riding and (open >= PASSABLE or (doorway != null and doorway.disabled and in_doorway))
+	var passable: bool = door != null and (open >= PASSABLE or (doorway != null and doorway.disabled and in_doorway))
 	if doorway != null and doorway.disabled != passable:
 		doorway.set_deferred(&"disabled", passable)
-	# No door (an old model): no bubble either, or it would speak over a door that never opens.
-	(entry[7] as Label3D).visible = door != null and riding and open > PASSABLE
+	(entry[7] as DoorHint).show_to(local, open, delta)
+
+
+## True while the tamer, `local` to the house, walks, runs or rides for its door: there within COMING_TIME, and not past it.
+func _is_coming(house: Node3D, shape: Dictionary, local: Vector3, on_step: bool) -> bool:
+	var walker: Tamer = tamer as Tamer
+	if walker == null or not house.is_visible_in_tree():
+		return false
+	var gap: float = local.z - float(shape["wall"])
+	if gap < 0.0:
+		return false
+	var way: Vector3 = Vector3(walker.velocity.x, 0.0, walker.velocity.z)
+	if on_step and way.length() < COMING_FROM:
+		way = Vector3(walker.asked.x, 0.0, walker.asked.y) * Tamer.WALK_SPEED
+	way = house.global_basis.orthonormalized().inverse() * way
+	var to: Vector3 = Vector3(float(shape["door_x"]) - local.x, 0.0, -gap)
+	if way.length() > COMING_FROM and to.length() < way.length() * COMING_TIME and way.angle_to(to) < COMING_AT:
+		return true
+	if way.z > -COMING_FROM or gap > -way.z * COMING_TIME:
+		return false
+	return absf(local.x + way.x * gap / -way.z - float(shape["door_x"])) < float(shape["half"]) + COMING_ASIDE
 
 
 func _smoke() -> CPUParticles3D:
@@ -223,18 +245,3 @@ static func _puff_mesh() -> QuadMesh:
 	_puff.size = Vector2(0.9, 0.9)
 	_puff.material = look
 	return _puff
-
-
-func _bubble() -> Label3D:
-	var bubble := Label3D.new()
-	bubble.name = "Bubble"
-	bubble.text = BIKE_TEXT
-	bubble.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	bubble.font_size = 40
-	bubble.pixel_size = 0.006
-	bubble.outline_size = 14
-	bubble.modulate = Color(1.0, 0.98, 0.92)
-	bubble.outline_modulate = Color(0.16, 0.12, 0.2)
-	bubble.no_depth_test = true
-	bubble.visible = false
-	return bubble

@@ -33,7 +33,8 @@ func _run() -> void:
 	save.use_file(path)
 	var party: Party = Party.open(save, titans)
 	party.fighters.clear()
-	for id: String in ["driplet", "magmite", "frostfang", "voltjaw"]:
+	# The two that the mix needs, and two for the card beside it.
+	for id: String in Array(titans.get_titan(mix).fused_from) + ["bubbo", "pebblump"]:
 		party.fighters.append(Fighter.make(titans, id, 14))
 	if part == "fight":
 		party.fighters.push_front(Fighter.make(titans, mix, 14))
@@ -90,8 +91,8 @@ func _tilt(way: Vector2) -> void:
 func _mix(mix: String) -> void:
 	# As they are after a moment at the lab's door.
 	var all: Array[GameTitans.Titan] = []
-	for id: String in ["driplet", "magmite", "sizzlet", "frostfang", "voltjaw", "hailjaw"]:
-		all.append(titans.get_titan(id))
+	for one: GameTitans.Titan in titans.fusions():
+		all.append_array([titans.get_titan(one.fused_from[0]), titans.get_titan(one.fused_from[1]), one])
 	await process_frame
 	MenuPortrait.prepare(root, all)
 	RenderingServer.render_loop_enabled = true
@@ -100,11 +101,8 @@ func _mix(mix: String) -> void:
 	router.fade_time = 0.0
 	await router.go("fusion")
 	var screen: FusionScreen = current_scene as FusionScreen
-	var other: String = "hailjaw" if mix == "sizzlet" else "sizzlet"
-	screen.choose(titans.get_titan(other if mix == "hailjaw" else mix))
-	await _wait(1.4)
 	screen.choose(titans.get_titan(mix))
-	await _wait(1.0)
+	await _wait(2.0)
 	screen.fuse.pressed.emit()
 	while screen.show != null:
 		await process_frame

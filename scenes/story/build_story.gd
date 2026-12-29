@@ -224,6 +224,7 @@ func _add_ground(world: Node3D) -> void:
 	# The cobbled paths are painted into the grass (PathEdge), with a broken, mossy edge.
 	var look: ShaderMaterial = _shaded("grass_ground")
 	GroundPaint.grass(look)
+	GroundPaint.paving(look)
 	PathEdge.apply(look)
 	# Hearthfield's own paths and marks (HearthGround: brick, gravel and rail ties, kerbs, crosswalk).
 	HearthGround.apply(look)

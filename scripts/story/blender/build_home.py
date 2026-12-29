@@ -24,12 +24,11 @@ The building contract every building follows:
 Colours are sRGB hex, stored as they are in the vertex colours (see C);
 scripts/story/piece_import.gd turns them on when Godot imports the models. Round parts are smooth
 shaded (faces meeting at under SMOOTH_ANGLE share normals), boxes stay crisp. The outside has no
-textures. The inside is painted ("the inside's paint" below): two meshes, Room and
-Base, each with a colour texture baked from its vertex colours and its parts' paints, carried in
-inside.glb (the vertex colours turn white). The bake runs Cycles on the CPU (about a minute).
+textures. The inside is painted (room_paint.py) and lit (room_finish.py): two meshes, Room and Base, each with a
+colour texture baked from its vertex colours and its parts' paints and one of its lamplight, carried in
+inside.glb (the vertex colours turn white). The bake runs Cycles on the CPU (about three minutes).
 """
 
-import glob
 import json
 import math
 import os
@@ -42,6 +41,10 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import piece_kit  # noqa: E402  (args and clear_scene)
+import room_finish  # noqa: E402  (the inside's light)
+import room_kit  # noqa: E402  (the parts the rooms share are built in its Kit)
+import room_paint  # noqa: E402  (the inside's paint)
+import room_parts  # noqa: E402  (the walls, windows and lamps the rooms share)
 
 RNG = random.Random(7)
 # Faces meeting at less than this share their normals (round parts look round); a box's 45 degree
@@ -133,7 +136,7 @@ class Kit:
         bm.free()
         if self.painted:
             kind = paint or PAINT_OF.get(colour, "plain")
-            me.materials.append(bake_material(kind))
+            me.materials.append(room_paint.bake_material(kind))
             glows = me.attributes.new("glow", "INT", "FACE")
             glows.data.foreach_set("value", [1 if glow else 0] * len(me.polygons))
             way = me.attributes.new("Grain", "FLOAT_VECTOR", "POINT")
@@ -370,227 +373,13 @@ LINEN = C("f7f3e8")
 WALL = C("d9e2ea")
 FLOOR = [C("6f7f9c"), C("7889a8"), C("65748f")]
 # The inside's paint for a colour when a part names none (PAINTS).
-PAINT_OF = {WOOD_DARK: "wood", WOOD: "wood", WOOD_MID: "wood", LINEN: "fabric", WALL: "plaster",
+PAINT_OF = {WOOD_DARK: "wood", room_parts.BRASS: "metal", WOOD: "wood", WOOD_MID: "wood", LINEN: "fabric", WALL: "plaster",
             **{c: "floor" for c in FLOOR}}
 
 
 # ---------------------------------------------------------------- the inside's paint
-# The inside is painted the way the titans and the items are (docs/art-style.md, "Surface and
-# texture"): each part's colour (its vertex colour) gets soft mottling in three sizes, a lighter top
-# and sun side, soft warm shade in its creases and where it meets other things (ambient occlusion,
-# 0.5 strength, 0.12 m reach), and its own surface: wood grain, a fabric weave, quilt stitches, a
-# soft plaster. All of it is baked (Cycles, CPU) into one colour texture per mesh.
-# name: (mottle, wood grain, fabric weave, quilt stitches)
-PAINTS = {
-    "plain": (0.05, 0.0, 0.0, False),
-    "wood": (0.05, 1.0, 0.0, False),
-    "floor": (0.04, 0.8, 0.0, False),
-    "fabric": (0.04, 0.0, 1.0, False),
-    "quilt": (0.04, 0.0, 1.0, True),
-    "plaster": (0.03, 0.0, 0.0, False),
-}
-# The light the paint leans towards (the game's sun: high, from the left and the front), Blender axes.
-SUN_DIR = Vector((-0.45, -0.55, 0.7)).normalized()
-# The quilt's patches (m, along its width and its length) and the stitches round them.
-QUILT_CELL = (0.4267, 0.37)
-STITCH = "fff1d6"
-TEXTURE = 2048
-
-
-def _socket(nd, val, sock) -> None:
-    if isinstance(val, (int, float)):
-        sock.default_value = val
-    elif isinstance(val, tuple):
-        sock.default_value = val
-    else:
-        nd.links.new(val, sock)
-
-
-def _math(nd, op: str, a, b=None):
-    n = nd.nodes.new("ShaderNodeMath")
-    n.operation = op
-    for sock, val in zip(n.inputs, (a, b)):
-        if val is not None:
-            _socket(nd, val, sock)
-    return n.outputs[0]
-
-
-def _mix(nd, a, b, fac, blend: str = "MIX"):
-    n = nd.nodes.new("ShaderNodeMix")
-    n.data_type, n.blend_type = "RGBA", blend
-    for sock, val in ((n.inputs[0], fac), (n.inputs[6], a), (n.inputs[7], b)):
-        _socket(nd, val, sock)
-    return n.outputs[2]
-
-
-def _noise(nd, vec, scale: float, detail: float = 2.0):
-    n = nd.nodes.new("ShaderNodeTexNoise")
-    n.inputs["Scale"].default_value = scale
-    n.inputs["Detail"].default_value = detail
-    nd.links.new(vec, n.inputs["Vector"])
-    return n.outputs["Fac"]
-
-
-def _shade(nd, col, amount, tint=(0.0, 0.0, 0.0, 1.0)):
-    """col lighter (amount > 0, towards white) or darker (amount < 0, towards `tint`)."""
-    col = _mix(nd, col, (1.0, 1.0, 1.0, 1.0), _math(nd, "MAXIMUM", amount, 0.0), "SCREEN")
-    return _mix(nd, col, tint, _math(nd, "MAXIMUM", _math(nd, "MULTIPLY", amount, -1.0), 0.0))
-
-
-def bake_material(kind: str) -> bpy.types.Material:
-    """The bake shader for one paint (PAINTS): emits the painted colour, in the vertex colours' own
-    (sRGB) numbers, so the texture holds what the vertex colours held, painted."""
-    mat = bpy.data.materials.get("Bake-" + kind)
-    if mat is not None:
-        return mat
-    mottle, grain, weave, stitches = PAINTS[kind]
-    mat = bpy.data.materials.new("Bake-" + kind)
-    nd = mat.node_tree
-    nd.nodes.clear()
-    geo = nd.nodes.new("ShaderNodeNewGeometry")
-    base = nd.nodes.new("ShaderNodeAttribute")
-    base.attribute_name = "Color"
-    col = base.outputs["Color"]
-    pos = geo.outputs["Position"]
-    # Mottling in three sizes: big soft patches, small ones, a light brush grain.
-    for scale, amount in ((1.2, 1.0), (5.0, 0.55), (28.0, 0.3)):
-        f = _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", _noise(nd, pos, scale), 0.5), 2.0 * mottle * amount)
-        col = _shade(nd, col, f)
-    if grain > 0:
-        # Wood: the position squashed along the grain's way, so the noise runs in long streaks, and
-        # thin darker lines (a wave through it) for the grain itself.
-        way = nd.nodes.new("ShaderNodeAttribute")
-        way.attribute_name = "Grain"
-        along = nd.nodes.new("ShaderNodeVectorMath")
-        along.operation = "DOT_PRODUCT"
-        nd.links.new(pos, along.inputs[0])
-        nd.links.new(way.outputs["Vector"], along.inputs[1])
-        back = nd.nodes.new("ShaderNodeVectorMath")
-        back.operation = "SCALE"
-        nd.links.new(way.outputs["Vector"], back.inputs[0])
-        nd.links.new(_math(nd, "MULTIPLY", along.outputs["Value"], 0.94), back.inputs["Scale"])
-        squashed = nd.nodes.new("ShaderNodeVectorMath")
-        squashed.operation = "SUBTRACT"
-        nd.links.new(pos, squashed.inputs[0])
-        nd.links.new(back.outputs[0], squashed.inputs[1])
-        streak = _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", _noise(nd, squashed.outputs[0], 9.0, 3.0), 0.5), 0.22 * grain)
-        col = _shade(nd, col, streak)
-        wave = nd.nodes.new("ShaderNodeTexWave")
-        wave.wave_type, wave.rings_direction = "RINGS", "SPHERICAL"
-        wave.inputs["Scale"].default_value = 7.0
-        wave.inputs["Distortion"].default_value = 9.0
-        wave.inputs["Detail"].default_value = 2.0
-        nd.links.new(squashed.outputs[0], wave.inputs["Vector"])
-        lines = _math(nd, "POWER", wave.outputs["Fac"], 6.0)
-        col = _shade(nd, col, _math(nd, "MULTIPLY", lines, -0.16 * grain), (0.16, 0.08, 0.04, 1.0))
-    if weave > 0:
-        # Cloth: a faint fine weave.
-        w = _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", _noise(nd, pos, 160.0, 1.0), 0.5), 0.07 * weave)
-        col = _shade(nd, col, w)
-    if stitches:
-        # Running stitches along the patches' seams, read from the quilt's flat coordinates.
-        flat = nd.nodes.new("ShaderNodeAttribute")
-        flat.attribute_name = "Quilt"
-        xyz = nd.nodes.new("ShaderNodeSeparateXYZ")
-        nd.links.new(flat.outputs["Vector"], xyz.inputs[0])
-        marks = None
-        for here, other, cell in ((xyz.outputs[0], xyz.outputs[1], QUILT_CELL[0]), (xyz.outputs[1], xyz.outputs[0], QUILT_CELL[1])):
-            # Distance to the nearest seam across `here` (a seam every `cell`), and dashes along `other`.
-            off = _math(nd, "SUBTRACT", _math(nd, "FRACT", _math(nd, "DIVIDE", here, cell)), 0.5)
-            dist = _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", 0.5, _math(nd, "ABSOLUTE", off)), cell)
-            on_line = _math(nd, "LESS_THAN", _math(nd, "ABSOLUTE", _math(nd, "SUBTRACT", dist, 0.022)), 0.005)
-            dash = _math(nd, "LESS_THAN", _math(nd, "FRACT", _math(nd, "DIVIDE", other, 0.045)), 0.55)
-            mark = _math(nd, "MULTIPLY", on_line, dash)
-            marks = mark if marks is None else _math(nd, "MAXIMUM", marks, mark)
-        col = _mix(nd, col, C(STITCH) + (1.0,), _math(nd, "MULTIPLY", marks, 0.85))
-    # A lighter top and sun side.
-    dot = nd.nodes.new("ShaderNodeVectorMath")
-    dot.operation = "DOT_PRODUCT"
-    nd.links.new(geo.outputs["Normal"], dot.inputs[0])
-    dot.inputs[1].default_value = SUN_DIR
-    col = _shade(nd, col, _math(nd, "MULTIPLY", _math(nd, "MAXIMUM", dot.outputs["Value"], 0.0), 0.1))
-    # Soft warm shade in creases and where things meet (the art style's 0.5 strength, 0.12 m reach).
-    ao = nd.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples = 16
-    ao.only_local = False
-    ao.inputs["Distance"].default_value = 0.12
-    shade = _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", 1.0, ao.outputs["AO"]), 0.5)
-    col = _mix(nd, col, _mix(nd, col, (0.62, 0.42, 0.42, 1.0), 1.0, "MULTIPLY"), shade)
-    emit = nd.nodes.new("ShaderNodeEmission")
-    nd.links.new(col, emit.inputs["Color"])
-    out = nd.nodes.new("ShaderNodeOutputMaterial")
-    nd.links.new(emit.outputs[0], out.inputs["Surface"])
-    return mat
-
-
-def paint_and_bake(obs: list, blend_dir: str) -> None:
-    """Unwraps each painted mesh and bakes its paint into one colour texture of its own (the other
-    meshes in the scene shade it where they meet it); then each face gets its final material,
-    Palette (the texture) or Glow (the texture, lit by the game), and the vertex colours turn white
-    (piece_import.gd multiplies them in, so the texture shows as it is)."""
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-    scene.cycles.device = "CPU"
-    scene.cycles.samples = 16
-    scene.render.bake.margin = 6
-    scene.render.bake.margin_type = "EXTEND"
-    scene.render.bake.use_selected_to_active = False
-    for ob in obs:
-        bpy.ops.object.select_all(action="DESELECT")
-        ob.select_set(True)
-        bpy.context.view_layer.objects.active = ob
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.003, area_weight=0.0)
-        bpy.ops.object.mode_set(mode="OBJECT")
-        ob.data.uv_layers[0].name = "UVMap"
-        img = bpy.data.images.new("%s-colour" % ob.name.lower(), TEXTURE, TEXTURE, alpha=False)
-        img.colorspace_settings.name = "Non-Color"
-        for mat in ob.data.materials:
-            n = mat.node_tree.nodes.new("ShaderNodeTexImage")
-            n.image = img
-            mat.node_tree.nodes.active = n
-        result = bpy.ops.object.bake(type="EMIT")
-        if result != {"FINISHED"}:
-            raise RuntimeError("bake failed: %s" % result)
-        img.filepath_raw = os.path.join(os.path.abspath(blend_dir), img.name + ".png")
-        img.file_format = "PNG"
-        img.save()
-        # The pixels hold sRGB numbers and the game reads them as sRGB. The image stays labelled
-        # Non-Color in Blender (an asset check may warn that it looks washed out, true only in Blender):
-        # labelled sRGB, Blender writes a colour profile into the exported JPEG, and Godot's JPEG
-        # loader refuses a JPEG with one (Godot 4.7.2, Blender 5.3).
-        for mat in ob.data.materials:
-            mat.node_tree.nodes.remove(mat.node_tree.nodes.active)
-        glows = [0] * len(ob.data.polygons)
-        ob.data.attributes["glow"].data.foreach_get("value", glows)
-        ob.data.materials.clear()
-        # Material names are unique in Blender: the room's own is "Room"; the glow is the furniture's.
-        ob.data.materials.append(painted_material("Room" if ob.name == "Room" else "Palette", img))
-        if any(glows):
-            ob.data.materials.append(painted_material("Glow", img))
-        for poly, g in zip(ob.data.polygons, glows):
-            poly.material_index = g if any(glows) else 0
-        for name in ("glow", "Grain", "Quilt"):
-            if name in ob.data.attributes:
-                ob.data.attributes.remove(ob.data.attributes[name])
-        white = ob.data.color_attributes["Color"]
-        white.data.foreach_set("color", [1.0] * 4 * len(white.data))
-    for mat in [m for m in bpy.data.materials if m.name.startswith("Bake-")]:
-        bpy.data.materials.remove(mat)
-
-
-def painted_material(name: str, img: bpy.types.Image) -> bpy.types.Material:
-    """A final material of the inside: its base colour from the baked texture."""
-    mat = bpy.data.materials.new(name)
-    mat.use_backface_culling = True
-    tree = mat.node_tree
-    bsdf = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
-    bsdf.inputs["Roughness"].default_value = 0.85
-    tex = tree.nodes.new("ShaderNodeTexImage")
-    tex.image = img
-    tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-    return mat
+# The inside is painted by room_paint.py and lit by room_finish.py, as the other rooms are.
+QUILT_CELL = room_paint.QUILT_CELL
 
 
 def horned_t(k: Kit, x: float, up: float, south: float, s: float = 1.0) -> None:
@@ -891,29 +680,39 @@ NPC_SPOT = (0.3, -1.65)
 COUNTER_SPOT = (0.3, 0.65)
 
 
-def room(k: Kit) -> None:
-    """Floor of planks, back and side walls, trims, a low sill each side of the front's door gap."""
-    floor = FLOOR
-    wall, trim = WALL, NAVY
+SIZE = (ROOM_W, ROOM_D)
+WAINSCOT = 0.94
+BOARD_WHITE = C("e9e4da")
+STAR_PAPER = C("bcd3e6")
+FRAME_WHITE = C("f2ede2")
+CURTAIN = C("e9b03e")
+CORAL = C("d5533c")
+BRASS = room_parts.BRASS
+
+
+def room(k: room_kit.Kit) -> None:
+    """The floor of painted boards, the walls (white boards under a blue paper with small stars, a navy
+    rail and skirting, a white crown moulding), posts where the room opens, a low sill each side of the
+    front's door gap, the doormat and the rug."""
     W, D, H = ROOM_W, ROOM_D, ROOM_H
-    k.box((0.0, -0.15, 0.0), (W, 0.28, D), floor[2], 0.02)
-    x = -W / 2
-    while x < W / 2 - 0.1:
-        s = -D / 2
-        while s < D / 2 - 0.05:
-            ln = min(RNG.uniform(1.3, 2.6), D / 2 - s)
-            k.box((x + 0.25, 0.0, s + ln / 2), (0.485, 0.04, ln - 0.015), RNG.choice(floor), 0.012)
-            s += ln
-        x += 0.5
-    k.box((0.0, H / 2, -D / 2 - 0.15), (W + 0.6, H, 0.3), wall)
+    room_parts.planks(k, SIZE, tuple(FLOOR), 7, top=0.02)
+    k.box((0.0, H / 2, -D / 2 - 0.16), (W + 0.6, H, 0.3), NAVY, 0.0, segments=1)
     for side in (-1, 1):
-        k.box((side * (W / 2 + 0.15), H / 2, 0.0), (0.3, H, D), wall)
-        k.box((side * (W / 2 + 0.15), H + 0.07, 0.0), (0.42, 0.14, D + 0.1), trim, 0.03)
-        k.box((side * (W / 2 - 0.04), 0.12, 0.0), (0.08, 0.24, D - 0.02), trim)
-        k.box((side * (W / 4 + 0.55), 0.14, D / 2 + 0.1), (W / 2 - 1.1, 0.3, 0.24), trim, 0.04)
-    k.box((0.0, H + 0.07, -D / 2 - 0.15), (W + 0.74, 0.15, 0.42), trim, 0.03)
-    k.box((0.0, 0.12, -D / 2 + 0.04), (W - 0.02, 0.24, 0.08), trim)
-    k.box((0.0, 0.03, D / 2 - 0.35), (1.3, 0.04, 0.6), C("b2302c"), 0.02, seg=2, paint="fabric")
+        k.box((side * (W / 2 + 0.16), H / 2, 0.02), (0.3, H - 0.01, D), NAVY, 0.0, segments=1)
+        x, wide = side * (W / 4 + 0.55), W / 2 - 1.1
+        k.box((x, 0.125, D / 2 + 0.1), (wide - 0.02, 0.27, 0.2), BOARD_WHITE, 0.02, segments=2, paint="boards")
+        k.box((x, 0.28, D / 2 + 0.1), (wide, 0.05, 0.24), NAVY, 0.02, segments=2, paint="wood")
+    room_parts.wall_faces(k, SIZE, WAINSCOT, H, 0.0, STAR_PAPER, "paper-star")
+    room_parts.wall_faces(k, SIZE, 0.0, WAINSCOT, 0.02, BOARD_WHITE, "boards")
+    room_parts.skirting(k, SIZE, NAVY, 0.2, 0.06)
+    room_parts.rail(k, SIZE, WAINSCOT, NAVY, 0.06, 0.06)
+    room_parts.cornice(k, SIZE, H, FRAME_WHITE, CORAL, 0.06)
+    room_parts.corner_posts(k, SIZE, H, BOARD_WHITE, NAVY)
+    # The mat and the rug, over boards 1 cm higher than the other rooms'.
+    flat = room_kit.Kit(painted=True)
+    room_parts.mat(flat, 0.0, D / 2 - 0.35, 1.3, 0.56, CORAL, C("f6e2bd"))
+    room_parts.round_rug(flat, 0.0, 1.42, 1.4, 1.4, C("dfe7ec"), NAVY, (C("e9b03e"), CORAL), C("f3ead6"), 16)
+    room_parts.pour(k, flat, Matrix.Translation(at(0.0, 0.011, 0.0)))
 
 
 def board(k: Kit, x: float, half: float, up: float, side: float, middle: float, z0: float, z1: float,
@@ -1165,70 +964,6 @@ def play_table(k: Kit, x: float, south: float) -> None:
             C("e1383f"))
 
 
-def side_window(k: Kit, side: int, south: float, w: float = 1.1, y0: float = 1.15, y1: float = 2.3) -> None:
-    """A window in a side wall (side -1 west, 1 east; the wall's face at x = side * ROOM_W / 2):
-    the sky in its panes, a rounded white frame with a cross, a deep sill and yellow curtains
-    gathered at each side under a rod. Everything stands at most 0.13 m out of the wall (flat on it,
-    tests/story/test_building_home.gd)."""
-    wx = side * ROOM_W / 2
-    sky, frame = C("bfe3f2"), C("f4efe0")
-    # The sky: a pane, and a paler band over its upper half (standing clear of the pane, not on it).
-    k.box((wx - side * 0.01, (y0 + y1) / 2, south), (0.02, y1 - y0, w), sky)
-    k.box((wx - side * 0.026, y1 - (y1 - y0) / 4, south), (0.008, (y1 - y0) / 2 - 0.02, w - 0.04), C("dff1f8"))
-    # The frame: sides, then top and bottom a little shallower, so no two faces lie in one plane.
-    for dz in (-1, 1):
-        k.box((wx - side * 0.04, (y0 + y1) / 2, south + dz * (w / 2 + 0.04)), (0.08, y1 - y0 + 0.16, 0.08), frame, 0.02, seg=2)
-    for y in (y0 - 0.04, y1 + 0.04):
-        k.box((wx - side * 0.04, y, south), (0.074, 0.076, w + 0.13), frame, 0.02, seg=2)
-    k.box((wx - side * 0.035, (y0 + y1) / 2, south), (0.05, y1 - y0, 0.05), frame, 0.012, seg=2)
-    k.box((wx - side * 0.033, (y0 + y1) / 2, south), (0.044, 0.05, w), frame, 0.012, seg=2)
-    k.box((wx - side * 0.065, y0 - 0.09, south), (0.13, 0.05, w + 0.3), frame, 0.015, seg=2)
-    # The rod and the curtains: wavy panels, gathered tight at the rod and fuller low down.
-    k.cyl((wx - side * 0.1, y1 + 0.15, south), 0.018, w + 0.7, WOOD_DARK, seg=10, rot=(math.pi / 2, 0.0, 0.0))
-    for dz in (-1, 1):
-        k.ball((wx - side * 0.1, y1 + 0.15, south + dz * (w / 2 + 0.36)), 0.035, WOOD_DARK, sub=2)
-    curtain = C("e9b949")
-    for dz in (-1, 1):
-        bm = bmesh.new()
-        rows = []
-        nzs, nys = 12, 8
-        for j in range(nys + 1):
-            t = j / nys
-            y = y1 + 0.13 - t * (y1 - y0 + 0.4)
-            span = 0.22 + 0.12 * t
-            row = []
-            for i in range(nzs + 1):
-                u = i / nzs
-                z = south + dz * (w / 2 + 0.3 - span * u)
-                out = 0.03 * (1.0 + math.sin(u * math.pi * 4)) + 0.02
-                row.append(bm.verts.new(at(wx - side * (0.035 + out), y, z)))
-            rows.append(row)
-        for a, b in zip(rows, rows[1:]):
-            for i in range(nzs):
-                bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
-        bm.normal_update()
-        if next(iter(bm.faces)).normal.x * side > 0:
-            bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
-        k.add(bm, curtain, paint="fabric", recalc=False)
-
-
-def rug(k: Kit, x: float, south: float) -> None:
-    """The oval braided rug, 3.92 x 2.8 m (radius 1.4, stretched 1.4 times along x), centred on
-    (x, south): with south 1.42 its edge reaches z 2.82, 3 cm short of the doormat (z 2.85). Flat rings of navy, white and red, and over each edge
-    between them a braid, a soft rope that rises and falls as it twists. It stays under 0.1 m (the
-    tamer walks over it)."""
-    stretch = 1.4
-    for i, (c, rr) in enumerate(((NAVY, 1.4), (C("e8eef5"), 1.4 * 0.78), (C("d8432a"), 1.4 * 0.56))):
-        k.lathe(x, south, [(rr, 0.012), (rr, 0.026 + i * 0.004), (0.0, 0.026 + i * 0.004)], c, seg=64, sq=stretch,
-                paint="fabric")
-    for rr, c in ((1.37, NAVY), (1.4 * 0.78, C("e8eef5")), (1.4 * 0.56, C("d8432a")), (0.35, C("d8432a"))):
-        n = 48 if rr > 0.5 else 24
-        pts = [(x + rr * stretch * math.cos(2 * math.pi * i / n), 0.034, south + rr * math.sin(2 * math.pi * i / n))
-               for i in range(n)]
-        radii = [0.026 + 0.006 * math.cos(math.pi * i / 2) for i in range(n)]
-        k.tube(pts, radii, c, sides=6, loop=True, paint="fabric")
-
-
 def card_wall(k: Kit, x: float, up: float, south: float, count: int, step: float) -> list:
     """Gold frames on the back wall with a shelf under them; each frame's middle is a Card node."""
     spots = []
@@ -1243,34 +978,183 @@ def card_wall(k: Kit, x: float, up: float, south: float, count: int, step: float
 
 
 def badge_board(k: Kit, x: float, up: float, south: float) -> list:
-    """A cork-and-navy board with eight empty hexagon slots (badges come with the gyms)."""
-    k.box((x, up, south), (2.0, 1.1, 0.08), WOOD_DARK, 0.03)
-    k.box((x, up, south + 0.05), (1.82, 0.92, 0.04), NAVY, 0.015)
+    """A navy felt board in a carved frame with eight empty hexagon slots, a brass rim round each (badges
+    come with the gyms)."""
+    k.box((x, up, south), (2.0, 1.1, 0.08), WOOD_DARK, 0.03, seg=2)
+    k.box((x, up + 0.56, south + 0.005), (1.2, 0.07, 0.09), WOOD, 0.02, seg=2)
+    k.box((x, up, south + 0.05), (1.82, 0.92, 0.04), NAVY, 0.015, paint="fabric")
     spots = []
     for i in range(8):
         px = x - 0.63 + (i % 4) * 0.42
         pu = up + 0.2 - (i // 4) * 0.4
+        k.disc((px, pu, south + 0.074), 0.168, BRASS, 0.02, seg=6)
         k.disc((px, pu, south + 0.08), 0.15, C("1c2344"), 0.03, seg=6)
         spots.append(("Badge%d" % (i + 1), (px, pu, south + 0.1)))
     return spots
 
 
-def wall_map(k: Kit, x: float, up: float, south: float) -> None:
-    k.box((x, up, south), (2.1, 1.3, 0.06), WOOD_DARK, 0.02)
-    k.box((x, up, south + 0.035), (1.95, 1.15, 0.03), C("ecd9a8"))
-    face = south + 0.05
-    for i, (dx, du, r, c) in enumerate(((-0.5, 0.15, 0.3, "99c22e"), (0.3, -0.15, 0.36, "7cae26"),
-                                         (0.55, 0.28, 0.18, "c5c0b8"), (-0.3, -0.27, 0.2, "52b3d6"))):
-        k.disc((x + dx, up + du, face + 0.001 + i * 0.0025), r, C(c), 0.006, seg=24)
+def wall_map(k: room_kit.Kit) -> None:
+    """The map of the valley (made to hang): a blue sea round green land with a coast line, snow on the
+    mountains, woods, a river, towns joined by a dotted way, a compass and pins with a red thread."""
+    up, w, h = 1.86, 1.95, 1.15
+    room_parts.frame(k, 0.0, up, w, h, WOOD_DARK, C("8fc3cf"), 0.08, 0.055)
+    p = room_parts.poly
+
+    def spot(a: float, b: float) -> tuple:
+        return (a * w / 2, up + b * h / 2)
+
+    def blob(points: list, grow: float, out: float, c: tuple) -> None:
+        n = len(points)
+        line = []
+        for i in range(n):  # rounded: three points on each corner's curve
+            a, b, d = points[i - 1], points[i], points[(i + 1) % n]
+            for t in (0.2, 0.5, 0.8):
+                q = [((1 - t) ** 2 * (a[j] + b[j]) / 2 + 2 * t * (1 - t) * b[j] + t * t * (b[j] + d[j]) / 2) * grow for j in (0, 1)]
+                line.append(spot(*q))
+        p(k, line, out, c)
+
+    land = [(-0.86, -0.1), (-0.8, 0.5), (-0.45, 0.78), (-0.1, 0.62), (0.2, 0.84), (0.62, 0.74), (0.86, 0.35), (0.7, 0.02), (0.86, -0.38), (0.5, -0.8),
+            (0.12, -0.6), (-0.2, -0.84), (-0.62, -0.68)]
+    blob(land, 1.07, 0.0128, C("b9dbd8"))
+    blob(land, 1.0, 0.0136, C("f0dfae"))
+    blob(land, 0.94, 0.0144, C("a9c46a"))
+    blob([(-0.7, 0.05), (-0.6, 0.5), (-0.2, 0.52), (-0.1, 0.1), (-0.4, -0.12)], 1.0, 0.0152, C("86ad4e"))
+    blob([(0.15, -0.2), (0.35, 0.1), (0.62, -0.1), (0.66, -0.45), (0.35, -0.6)], 1.0, 0.0152, C("93b858"))
+    blob([(0.02, 0.32), (0.25, 0.68), (0.6, 0.6), (0.62, 0.3), (0.3, 0.2)], 1.0, 0.0152, C("cbb98a"))
+    # The river to its lake, and hills with snow.
+    river = [(0.3, 0.42), (0.12, 0.26), (0.06, 0.02), (-0.1, -0.16), (-0.12, -0.36), (-0.3, -0.5)]
+    for a, b in zip(river, river[1:]):
+        d = Vector((b[0] - a[0], b[1] - a[1])).normalized()
+        nx, ny = -d.y * 0.018, d.x * 0.03
+        p(k, [spot(a[0] - nx, a[1] - ny), spot(b[0] - nx, b[1] - ny), spot(b[0] + nx, b[1] + ny), spot(a[0] + nx, a[1] + ny)], 0.016, C("5fa9cc"))
+    p(k, room_parts.round_points(*spot(-0.34, -0.52), 0.1, 14, 0.62), 0.0163, C("5fa9cc"))
+    for a, b, s in ((0.2, 0.4, 0.13), (0.33, 0.5, 0.17), (0.48, 0.42, 0.14), (0.42, 0.3, 0.1)):
+        x, y = spot(a, b)
+        p(k, [(x - s * 0.62, y - s * 0.4), (x + s * 0.62, y - s * 0.4), (x, y + s * 0.62)], 0.0168 + s * 0.004, C("8c8494"))
+        p(k, [(x, y + s * 0.62), (x - s * 0.2, y + s * 0.28), (x - s * 0.02, y + s * 0.36), (x + s * 0.2, y + s * 0.28)], 0.0178 + s * 0.004, C("fbf8f0"))
+    rng = random.Random(3)
+    for i in range(16):
+        a, b = (rng.uniform(-0.66, -0.24), rng.uniform(0.02, 0.46)) if i < 9 else (rng.uniform(0.25, 0.6), rng.uniform(-0.5, -0.12))
+        x, y = spot(a, b)
+        p(k, [(x - 0.026, y - 0.02), (x + 0.026, y - 0.02), (x, y + 0.045)], 0.017 + 0.0002 * i, C("4f7f3a") if i % 2 else C("5c8f42"))
+    towns = [(-0.56, -0.36), (-0.12, 0.14), (0.24, -0.3), (0.62, 0.12), (0.02, 0.56)]
+    for a, b in zip(towns, towns[1:]):
+        for t in range(1, 7):
+            x, y = spot(a[0] + (b[0] - a[0]) * t / 7, a[1] + (b[1] - a[1]) * t / 7 + 0.05 * math.sin(math.pi * t / 7))
+            p(k, room_parts.round_points(x, y, 0.009, 6), 0.0195, C("8a4a2c"))
+    for a, b in towns:
+        x, y = spot(a, b)
+        p(k, [(x - 0.034, y - 0.03), (x + 0.034, y - 0.03), (x + 0.034, y + 0.014), (x - 0.034, y + 0.014)], 0.0198, C("f7ecd2"))
+        p(k, [(x - 0.045, y + 0.012), (x + 0.045, y + 0.012), (x, y + 0.055)], 0.0202, CORAL)
+        k.ball((x + 0.045, y + 0.07, 0.035), 0.016, C("c5282c"), seg=8)
+    p(k, room_parts.star_points(*spot(0.84, -0.74), 0.1, 4, 0.32), 0.0165, C("f7ecd2"))
+    p(k, room_parts.star_points(*spot(0.84, -0.74), 0.06, 4, 0.32, math.pi / 4), 0.0162, WOOD_DARK)
+    for a, b in ((-0.88, 0.8), (-0.86, -0.82), (0.92, 0.78)):  # waves
+        x, y = spot(a, b)
+        for j in (-1, 1):
+            p(k, [(x - 0.05 + j * 0.02, y + j * 0.02), (x + j * 0.02, y + 0.012 + j * 0.02), (x + 0.05 + j * 0.02, y + j * 0.02), (x + j * 0.02, y + 0.004 + j * 0.02)], 0.013, C("dff0ee"))
+
+
+def titan_ball(k: room_kit.Kit, x: float, up: float, z: float, r: float, top: tuple) -> None:
+    """A titan ball: a coloured half over a pale one, a dark seam and a button towards the room."""
+    m = Matrix.Translation(at(x, up + r, z))
+    k.lathe([(0.0, r)] + [(r * math.cos(a), r * math.sin(a)) for a in (1.1, 0.65, 0.12)], top, seg=14, m=m)
+    k.lathe([(r * math.cos(a), r * math.sin(a)) for a in (-0.12, -0.65, -1.1)] + [(0.0, -r)], C("f1e6cd"), seg=14, m=m)
+    k.lathe([(r * 0.99, r * 0.13), (r * 1.03, r * 0.1), (r * 1.03, -r * 0.1), (r * 0.99, -r * 0.13)], room_parts.IRON, seg=14, m=m)
+    k.disc((x, up + r, z + r * 0.98), r * 0.26, r * 0.16, BRASS, seg=10, paint="metal")
+
+
+def dressing(k: room_kit.Kit) -> list:
+    """What makes the base lived in: curtained windows, lamps on the desk and over the loft's bed, a string
+    of small lights, shelves of books, balls and cups, posters and pennants. Returns the lamps."""
+    Lamp = room_finish.Lamp
+    lamps = [room_parts.window(k, "left", 0.35, SIZE, 1.15, 1.2, 2.3, FRAME_WHITE, CURTAIN, WOOD_DARK, (2, 2), seed=1, tie=CORAL),
+             room_parts.window(k, "right", 0.45, SIZE, 1.15, 1.2, 2.3, FRAME_WHITE, CURTAIN, WOOD_DARK, (2, 2), seed=2, tie=CORAL)]
+    # A clip lamp over the bed's head, and the desk's lamp: an arm, a shade, its pool on the desk.
+    lamps.append(room_parts.sconce(k, "back", -2.35, SIZE, 2.28, 0.42))
+    dx, dz, top = -2.72, -3.1, 0.77
+    k.cyl((dx, top + 0.012, dz), 0.085, 0.024, CORAL, seg=18, bevel=0.006)
+    k.tube([at(dx, top + 0.02, dz), at(dx + 0.05, top + 0.22, dz - 0.02), at(dx - 0.08, top + 0.38, dz + 0.06)], 0.012, BRASS, sides=6, paint="metal")
+    lean = Matrix.Translation(at(dx - 0.13, top + 0.33, dz + 0.1)) @ Matrix.Rotation(0.5, 4, "Y") @ Matrix.Rotation(0.35, 4, "X")
+    k.lathe([(0.1, -0.05), (0.095, -0.03), (0.05, 0.06), (0.02, 0.08), (0.0, 0.08)], CORAL, seg=16, m=lean)
+    with k.shining(0.95):
+        k.lathe([(0.0, -0.035), (0.09, -0.046)], room_parts.SHADE_LIT, seg=16, m=lean)
+    lamps.append(Lamp((dx - 0.16, top + 0.25, dz + 0.13), (1.0, 0.72, 0.4), 0.28, 0.05))
+    # On the desk: a keyboard, a mug of pencils, an open notebook; over it, notes pinned to the wall.
+    k.box((-3.5, top + 0.012, -2.86), (0.46, 0.022, 0.16), C("d9dee6"), 0.006, segments=1)
+    for row in range(3):
+        k.box((-3.5, top + 0.026, -2.905 + row * 0.044), (0.42, 0.01, 0.032), C("6f7f9c"), 0.003, segments=1)
+    k.cyl((-3.98, top + 0.05, -3.05), 0.036, 0.1, C("3f78c4"), seg=12, bevel=0.004)
+    for i, c in enumerate(("e0a63a", "c5282c", "4f8f4a")):
+        k.tube([at(-3.98 + 0.012 * (i - 1), top + 0.06, -3.05), at(-3.98 + 0.03 * (i - 1), top + 0.17, -3.06 + 0.012 * i)], 0.006, C(c), sides=5)
+    k.box((-3.98, top + 0.01, -2.76), (0.26, 0.016, 0.19), C("fbf6ea"), 0.004, segments=1, turn=0.2)
+    hung = room_kit.Kit(painted=True)
+    for i, (px, py, c) in enumerate(((-4.1, 1.2, "f6d66b"), (-3.02, 1.26, "a8d08d"), (-2.86, 1.06, "f2a7a0"), (-4.16, 1.02, "9cc7e6"))):
+        room_parts.poly(hung, [(px - 0.055, py - 0.055), (px + 0.055, py - 0.06), (px + 0.058, py + 0.055), (px - 0.052, py + 0.055)], 0.03, C(c), "plain")
+        for j in range(3):
+            room_parts.poly(hung, [(px - 0.038, py + 0.025 - j * 0.024), (px + 0.03 - 0.01 * j, py + 0.025 - j * 0.024), (px + 0.03 - 0.01 * j, py + 0.031 - j * 0.024), (px - 0.038, py + 0.031 - j * 0.024)],
+                            0.031, WOOD_DARK, "plain")
+    room_parts.pour(k, hung, room_parts.on_wall("back", 0.0, SIZE))
+    # Small lights strung over the back wall, and along the loft's edge.
+    hung = room_kit.Kit(painted=True)
+    colours = (C("ffe2a0"), C("ffb27a"), C("ffd9c0"))
+    for x0, x1, up, sag, n in ((-1.05, 1.55, 2.7, 0.1, 13), (1.55, 4.35, 2.78, 0.05, 13)):
+        line = [(x0 + (x1 - x0) * i / 16, up - sag * 4 * (i / 16) * (1 - i / 16)) for i in range(17)]
+        hung.tube([at(a, b, 0.05) for a, b in line], 0.005, room_parts.IRON, sides=4)
+        for i in range(n):
+            t = (i + 0.5) / n
+            with hung.shining(1.0):
+                hung.ball((x0 + (x1 - x0) * t, up - sag * 4 * t * (1 - t) - 0.026, 0.05), 0.027, colours[i % 3], sq=(1.0, 1.3, 1.0), seg=6)
+        for i in range(4):
+            t = (i + 0.5) / 4
+            lamps.append(Lamp((x0 + (x1 - x0) * t, up - 0.12, -ROOM_D / 2 + 0.13), (1.0, 0.7, 0.38), 0.075, 0.1))
+    room_parts.pour(k, hung, room_parts.on_wall("back", 0.0, SIZE))
     for i in range(9):
-        k.ball((x - 0.7 + i * 0.16, up - 0.1 + 0.2 * math.sin(i * 0.9), face + 0.02), 0.028, C("b2302c"), sub=1)
+        with k.shining(1.0):
+            k.ball((-4.2 + i * 0.32, 1.3 - 0.02 * (i % 2), -1.135), 0.026, colours[i % 3], sq=(1.0, 1.3, 1.0), seg=6)
+    k.tube([at(-4.36 + i * 0.32, 1.335 - 0.02 * (i % 2), -1.135) for i in range(10)], 0.005, room_parts.IRON, sides=4)
+    lamps += [Lamp((x, 1.22, -1.06), (1.0, 0.72, 0.42), 0.05, 0.1) for x in (-3.9, -2.9, -1.9)]
+    # The left wall, past the window: a poster of the big game over a shelf.
+    rng = random.Random(12)
+    w1 = room_kit.Kit(painted=True)
+    room_parts.frame(w1, 0.0, 2.18, 0.62, 0.86, NAVY, C("f3d08a"), 0.035, 0.03)
+    for i, (r, c) in enumerate(((0.27, "f0b45c"), (0.2, "ec8f4a"), (0.13, "e2653c"))):
+        room_parts.poly(w1, room_parts.star_points(0.0, 2.22, r, 12, 0.72, 0.1 * i), 0.0135 + 0.001 * i, C(c))
+    room_parts.poly(w1, room_parts.round_points(0.0, 2.22, 0.105, 18), 0.0175, C("f6efdf"))
+    room_parts.poly(w1, [(0.105 * math.cos(math.pi * i / 12), 2.22 + 0.105 * math.sin(math.pi * i / 12)) for i in range(13)], 0.0182, C("3f78c4"))
+    room_parts.poly(w1, [(-0.107, 2.21), (0.107, 2.21), (0.107, 2.232), (-0.107, 2.232)], 0.0188, room_parts.IRON)
+    room_parts.poly(w1, room_parts.round_points(0.0, 2.22, 0.03, 10), 0.0194, C("f6efdf"))
+    w1.text("TITANS", (0.0, 1.87, 0.02), 0.13, C("2b3566"), 0.5, thick=0.008)
+    room_parts.shelf(w1, 0.0, 1.5, 1.35, 0.145, WOOD, WOOD_DARK)
+    room_parts.books(w1, -0.64, -0.16, 1.5, 0.012, 0.25, rng, deep=0.12)
+    titan_ball(w1, 0.0, 1.5, 0.078, 0.066, C("c8443a"))
+    titan_ball(w1, 0.17, 1.5, 0.078, 0.066, C("4f9a4a"))
+    w1.lathe([(0.0, 0.0), (0.045, 0.0), (0.045, 0.035), (0.015, 0.05), (0.013, 0.09), (0.05, 0.13), (0.064, 0.2), (0.068, 0.21), (0.056, 0.2), (0.0, 0.15)], BRASS, seg=16,
+             paint="metal", m=Matrix.Translation(at(0.36, 1.5, 0.076)))
+    room_parts.potted(w1, 0.55, 1.5, 0.078, 0.05, C("c4724a"), 7, 5)
+    room_parts.pour(k, w1, room_parts.on_wall("left", 2.35, SIZE))
+    # The right wall: a pennant and a picture by the corner, a picture past the window.
+    w2 = room_kit.Kit(painted=True)
+    room_parts.poly(w2, [(-0.42, 2.36), (0.5, 2.1), (-0.42, 1.84)], 0.014, CORAL, "fabric")
+    room_parts.poly(w2, [(-0.42, 1.82), (-0.36, 1.82), (-0.36, 2.38), (-0.42, 2.38)], 0.0152, C("f3ead6"), "fabric")
+    room_parts.poly(w2, room_parts.star_points(-0.16, 2.1, 0.12), 0.0155, C("f6d06a"), "fabric")
+    room_parts.pour(k, w2, room_parts.on_wall("right", -2.45, SIZE))
+    w3 = room_kit.Kit(painted=True)
+    room_parts.frame(w3, 0.0, 1.95, 0.85, 0.62, WOOD, None, 0.05)
+    room_parts.landscape(w3, 0.0, 1.95, 0.85, 0.62, "lake")
+    room_parts.pour(k, w3, room_parts.on_wall("right", 2.35, SIZE))
+    lamps.append(Lamp((1.6, 2.76, 0.6), (1.0, 0.76, 0.46), 2.6, 0.15))  # under the ceiling: RoomShell draws it
+    return lamps
 
 
 def inside(blend_dir: str) -> list:
     """The room as two painted meshes, each with its own baked texture: Room (the floor, walls,
     trims and rugs) and Base (the furniture and what hangs on the walls); then the empties."""
-    shell = Kit("Room", painted=True)
+    room_paint.LIT_EDGES = True
+    shell = room_kit.Kit(painted=True, paint_of=PAINT_OF)
     room(shell)
+    parts = room_kit.Kit(painted=True, paint_of=PAINT_OF)
+    lamps = dressing(parts)
     k = Kit("Base", painted=True)
     D = ROOM_D
     brown = WOOD_DARK
@@ -1302,7 +1186,9 @@ def inside(blend_dir: str) -> list:
     k.cyl((-3.3, 0.42, -2.3), 0.27, 0.14, C("3873ce"), seg=32)
     k.cyl((-3.3, 0.175, -2.3), 0.07, 0.35, brown, seg=16)
     # The back wall: map, badge board, card wall.
-    wall_map(k, 0.2, 1.8, -D / 2 + 0.03)
+    chart = room_kit.Kit(painted=True, paint_of=PAINT_OF)
+    wall_map(chart)
+    room_parts.pour(parts, chart, room_parts.on_wall("back", 0.2, SIZE))
     spots = badge_board(k, 3.0, 2.15, -D / 2 + 0.04)
     spots += card_wall(k, 2.1, 0.95, -D / 2 + 0.025, 4, 0.6)
     # The planning table with a little model of the land on it.
@@ -1310,14 +1196,18 @@ def inside(blend_dir: str) -> list:
     # The titan's bed, the rug, the backpack on its peg, the crate, the plant.
     # Off the table by a 0.9 m walkway (tests/story/test_room_walk_home.gd).
     nest(k, 3.3, 1.05, C("3873ce"))
-    rug(shell, 0.0, 1.42)
     backpack(k, ROOM_W / 2, 1.6, -1.2)
     crate(k, -4.0, 1.6)
     plant(k, 4.05, 2.8)
-    side_window(k, -1, 0.35)
-    side_window(k, 1, 0.45)
-    nodes = [shell.finish(), k.finish()]
-    paint_and_bake(nodes, blend_dir)
+    base, more = k.finish(), parts.mesh("Parts")
+    bpy.ops.object.select_all(action="DESELECT")
+    more.select_set(True)
+    base.select_set(True)
+    bpy.context.view_layer.objects.active = base
+    bpy.ops.object.join()
+    nodes = [shell.mesh("Room"), base]
+    print("HOME inside: %d hidden faces taken out" % room_finish.cull(nodes))
+    room_finish.finish(nodes, blend_dir, "Base", lamps, (ROOM_W / 2, ROOM_D / 2), dim=0.94, lift=0.85)
     for name, c in spots:
         nodes.append(empty(name, c))
     nodes.append(empty("TitanSpot1", (3.3, NEST_TOP, 1.05)))
@@ -1370,38 +1260,6 @@ def bounds(obs: list) -> tuple:
     return min(xs), max(xs), min(ys), max(ys), min(zs), max(zs)
 
 
-def take_out_textures(glb: str, out: str) -> None:
-    """Write the GLB's textures next to it as Godot names them when it takes them out
-    (<glb>_<image>.jpg, gltf/embedded_image_handling=1), byte for byte. Godot takes a texture out
-    only when no file of that name is there and never writes over one, so without this a rebuild
-    would keep showing the old paint; deleting the old files instead leaves Godot unsure (a kept
-    .import whose file is gone at times fails to import). Their .import files stay (VRAM
-    compression, as the titans'); <glb>_*-colour files of a mesh that is gone are removed."""
-    stem = os.path.splitext(os.path.basename(glb))[0]
-    with open(glb, "rb") as f:
-        data = f.read()
-    n = int.from_bytes(data[12:16], "little")
-    doc = json.loads(data[20:20 + n])
-    binary = data[20 + n + 8:]
-    wanted = set()
-    for image in doc["images"]:
-        if image.get("mimeType") != "image/jpeg" or "bufferView" not in image or not image.get("name"):
-            raise SystemExit("take_out_textures: %s holds an image Godot would not take out as "
-                             "<name>.jpg: %s" % (glb, {k: v for k, v in image.items() if k != "extras"}))
-        view = doc["bufferViews"][image["bufferView"]]
-        name = "%s_%s.jpg" % (stem, image["name"])
-        if name in wanted:
-            raise SystemExit("take_out_textures: two images in %s share the name %s" % (glb, name))
-        wanted.add(name)
-        start = view.get("byteOffset", 0)
-        with open(os.path.join(out, name), "wb") as f:
-            f.write(binary[start:start + view["byteLength"]])
-    for old in glob.glob(os.path.join(out, stem + "_*-colour.jpg*")):
-        if os.path.basename(old).removesuffix(".import") not in wanted:
-            os.remove(old)
-    print("TEXTURES", sorted(wanted))
-
-
 def main() -> None:
     a = piece_kit.args()
     os.makedirs(a.out, exist_ok=True)
@@ -1416,7 +1274,7 @@ def main() -> None:
     piece_kit.clear_scene()
     inside_glb = os.path.join(a.out, "inside.glb")
     export(inside(a.blend_dir), inside_glb, os.path.join(a.blend_dir, "inside.blend"), painted=True)
-    take_out_textures(inside_glb, a.out)
+    room_paint.take_out_textures(inside_glb, a.out)
     facts = {
         "footprint": footprint,
         "door": [DOOR_X, WALL_FRONT],

@@ -1,5 +1,5 @@
 extends GameTest
-## The outdoors in one standard look: the town's props, the free-standing bush
+## The outdoors in one standard look: the town's props
 ## and the wild area's log are smooth-shaded (docs/art-style.md, "Smooth surfaces, no facets"), so
 ## their points are shared between faces, not one set per flat face; and the rock cliff runs the
 ## whole width of the ground, past the side hedges, so the climb to the plateau never shows bare;
@@ -17,7 +17,6 @@ const SMOOTH_MODELS: Array[String] = [
 	"res://assets/story/props/sign.glb",
 	"res://assets/story/props/well.glb",
 	"res://assets/story/props/bench.glb",
-	"res://assets/story/bush.glb",
 	"res://assets/story/wild/log.glb",
 ]
 
@@ -61,7 +60,15 @@ func props_are_smooth() -> void:
 		for s: int in mesh.get_surface_count():
 			var arrays: Array = mesh.surface_get_arrays(s)
 			var surface_points: int = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-			points += surface_points
+			# Points that light alike are one: a prop's painted sheet (trim_dress.gd) may part them, its shading not.
+			var alike: Dictionary[Vector3i, Dictionary] = {}
+			for i: int in surface_points:
+				var at := Vector3i(((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)[i] * 2000.0).round())
+				if not alike.has(at):
+					alike[at] = {}
+				alike[at][Vector3i(((arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)[i] * 50.0).round())] = true
+			for at: Vector3i in alike:
+				points += alike[at].size()
 			# Null on a surface with no index list (tests/titans/test_titan_model.gd does the same).
 			var indices: Variant = arrays[Mesh.ARRAY_INDEX]
 			var has_indices: bool = indices != null and (indices as PackedInt32Array).size() > 0
@@ -141,9 +148,6 @@ const LEAST_CORNER_FACING: float = 0.2
 
 func corners_light_with_their_faces() -> void:
 	for path: String in SMOOTH_MODELS:
-		# The bush's normals point out from its middle on purpose (lit as one soft shape).
-		if path.ends_with("bush.glb"):
-			continue
 		var mesh: Mesh = _load_mesh(path)
 		if mesh == null:
 			continue
