@@ -320,7 +320,10 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   so Back or cancel never leaves a talk. People are existing models in the toon look with a colour of their own
   (`scripts/story/story_figure.gd`). Trainers in the wild see the tamer once, show "!", walk up, talk and fight
   (`Battle.start_trainer`: their titans come one after another, cannot be caught, and the last pays a prize); once
-  beaten they only chat. First-time tips (moving, the bike, catching, grass, healing, the bag, the shop) show once
+  beaten they wait for Talk. After their usual chat they ask "Battle again?" Pick Not now or press Back to walk
+  away. Pick Yes to fight the same team at the same levels as often as you like. Rematches give the usual XP
+  but no coins and do not move the story on. A loss takes you to the Medical Center as usual.
+  First-time tips (moving, the bike, catching, grass, healing, the bag, the shop) show once
   each. Chapter 1: Grandpa Rowan walks up with a welcome and 5 Tamer Balls and 2 Potions; after the first catch (or
   30 m into the meadow) Juno, the rival, walks up and fights; four townspeople, three meadow trainers; Hazel talks
   before the gym fight and hands over the Sprout Badge after the badge screen; at home Rowan's closing talk points to Shellport.

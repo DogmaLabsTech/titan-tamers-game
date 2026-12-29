@@ -61,9 +61,10 @@ letters). An older save may have none: use it only in what a new player hears.
   brought by an event's `come`), `at`, `face`, `model`, `tint` as for people, plus:
   - `spot`: metres; a trainer not yet beaten who sees the tamer this close shows "!", walks up, talks and fights.
     After a loss or running away they wait until the tamer has left and come back.
-  - `team`: `[[species, level], ...]` (their titans cannot be caught); `prize`: coins for beating them.
+  - `team`: `[[species, level], ...]` (their titans cannot be caught); `prize`: coins for the first win.
   - `before` (said before the fight), `won` (after the player wins), `lost` (optional, after the player loses),
-    `chat` (whenever the player talks to them after beating them).
+    `chat` (whenever the player talks to them after beating them). Trainers outdoors offer a rematch after
+    `chat`. It skips `before`, `won` and `lost` and fires no fight hooks.
 - `steps`: `[{"until": "<condition>", "goal": "<text>"}]` in order; the goal line at the top shows the first step
   whose `until` does not hold yet (`until` may be a list of conditions: any one of them will do). `done_goal`: shown once every step is done (a later chapter's steps come after).
 - `triggers`: `[{"on": "<hook>", "if": [conditions], "do": "<event id>"}]`; distance hooks take `"meters": n`.

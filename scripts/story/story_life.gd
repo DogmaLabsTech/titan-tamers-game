@@ -3,7 +3,7 @@ extends Node
 ## The story side of Story Mode (StoryLife.attach, after BattleLife): plays the StoryBook
 ## (data/story/). People stand in the town, the wild and the rooms; walking up to one shows a Talk
 ## button (or press accept). Trainers spot the tamer once, walk up, talk and fight (BattleLife's
-## trainer fight: no catching, a prize), and afterwards only chat. The goal line at the top (the
+## trainer fight: no catching, a prize). Beaten trainers outdoors offer a rematch. The goal line (the
 ## screen's Title) says what to do next; first-time tips and story events (a person walking up,
 ## gifts, flags, a fight) come from triggers on hooks (data/story/README.md lists them).
 ## While anyone talks the tamer, the wild titans and the counters stand still and Back is hidden.
@@ -86,6 +86,8 @@ var _last_feet: Vector3
 var _goal_age: float = 0.0
 var _still: float = 0.0
 var _resting: Dictionary[String, bool] = {}
+## A friendly fight gives XP as usual, without firing the story's hooks.
+var _rematch: bool = false
 ## Event id -> the triggers waiting for it to run.
 var _queued_events: Dictionary[String, Array] = {}
 ## The gym leader had their say this visit to the gym (said once until the tamer comes in again).
@@ -438,6 +440,8 @@ func _measure(hook_name: String, step: float) -> void:
 
 ## Something happened: queue every trigger and tip listening for it.
 func hook(hook_name: String) -> void:
+	if _rematch:
+		return
 	heard.append(hook_name)
 	if hook_name == "walk" or hook_name == "wild_walk":
 		return  # Only by distance (_measure).
@@ -743,9 +747,10 @@ func _nearest_person() -> String:
 
 
 ## While the story holds the tamer (someone walking up, a pause, a save) cancel must not reach the
-## router's Back: the talking box takes it while open, this the rest of the time.
+## router's Back: the talking box and the choice panel take it while open.
 func _input(event: InputEvent) -> void:
-	if (_holds > 0 or _busy) and name_screen == null and not box.is_open() and life.fight == null and event.is_action("ui_cancel"):
+	if (_holds > 0 or _busy) and name_screen == null and not box.is_open() and life.fight == null \
+			and not life.panel.visible and event.is_action("ui_cancel"):
 		get_viewport().set_input_as_handled()
 
 
@@ -784,6 +789,8 @@ func talk_to(id: String) -> void:
 			_release()
 			return
 		await _say(book.lines(book.trainers[id].get("chat", []), id))
+		if book.trainers[id]["where"] in ["town", "wild"]:
+			await _ask_rematch(id, figure)
 	else:
 		var talk: Dictionary = book.talk_of(id, has)
 		await _say(book.lines(talk.get("say", []), id))
@@ -792,6 +799,25 @@ func talk_to(id: String) -> void:
 	hook("talk:" + id)
 	if not then.is_empty():
 		await run_event(then)
+
+
+## Keep both faces in view above the question. As at a gym already won, Not now comes first.
+func _ask_rematch(id: String, figure: StoryFigure) -> void:
+	screen.camera().talk_with = figure
+	life._open_panel("Battle again?", [["NotNow", "Not now", life.close_panel], ["Fight", "Yes!", _fight_again.bind(id)]])
+	life.panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, int(TalkBox.GAP))
+	# A double tap to finish the chat must not start a fight.
+	var yes := life.panel_buttons.get_node("Fight") as Button
+	yes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_tree().create_timer(PauseChoice.TOO_SOON).timeout.connect(yes.set_mouse_filter.bind(Control.MOUSE_FILTER_STOP))
+	await life.panel.hidden
+	screen.camera().talk_with = null
+
+
+## Straight to the fight, with the same team. Only the first win pays coins.
+func _fight_again(id: String) -> void:
+	life.close_panel()
+	_rematch = life.start_trainer(id, book.name_of(id), book.trainers[id]["team"], 0)
 
 
 ## A trainer not yet beaten sees the tamer in range: "!", walks up, and the fight begins.
@@ -895,6 +921,9 @@ func _on_entered(building: String) -> void:
 
 
 func _on_fight_done(outcome: String, against: String) -> void:
+	if _rematch:
+		_rematch = false
+		return
 	hook("fight:any")
 	hook("fight:" + outcome)
 	if not against.is_empty():

@@ -314,7 +314,8 @@ func a_trainer_spots() -> void:
 	check(story().near == "puddle", "Puddle can be talked to now")
 	await press_key(KEY_SPACE)
 	said = await talk_through("Puddle chats")
-	check(said.contains("pond") and fight() == null, "and only chats (%s)" % said)
+	check(said.contains("pond") and fight() == null and life().panel.visible, "Puddle chats, then offers a rematch (%s)" % said)
+	await click(life().panel_buttons.get_node("NotNow") as Button)
 	await calm()
 
 
