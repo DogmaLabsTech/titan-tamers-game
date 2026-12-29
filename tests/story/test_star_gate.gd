@@ -53,6 +53,35 @@ func still_shut() -> void:
 	check(travel().area == GamePlaces.HEARTHFIELD and not travel().travelling(), "walking at the door leads nowhere")
 	check(screen().tamer().global_position.z > home_gate().global_position.z, "the door blocks the way (%s)" % screen().tamer().global_position)
 	check(not travel().go_through(HOLLOW), "and no trip can be asked for")
+	await shut_in_the_gorge()
+
+
+## The second gate, in the river gorge, is as shut, and says so in the same way.
+func shut_in_the_gorge() -> void:
+	await be_in("shellport")
+	await stand(StarGate.way_out("shellport"))
+	screen().camera().snap()
+	await rest_of_talk("a first tip")
+	await calm()
+	await steps(20)
+	check(gate() != null and gate().to == COVE and gate().awake() == 2 and is_zero_approx(gate().opened), "a second gate stands in the gorge, shut")
+	check(gate().prompt.visible, "with Look by it")
+	await press_key(KEY_ENTER)
+	var said: String = await talk_through("looking at the second gate")
+	check(said.contains("2 crests are awake"), "which says why (%s)" % said)
+	await calm()
+	await be_in("galecrest")
+	await stand(StarGate.way_out("galecrest"))
+	await steps(20)
+	check(gate() != null and gate().to == SHELF and is_zero_approx(gate().opened), "a third stands on Windy Pass, as shut")
+	await be_in("cinder-hollow")
+	await stand(StarGate.way_out("cinder-hollow"))
+	await steps(20)
+	check(gate() != null and gate().to == DEEP and is_zero_approx(gate().opened), "and a fourth on the mountain's crest")
+	await be_in("starfall-summit")
+	await stand(StarGate.way_out("starfall-summit"))
+	await steps(20)
+	check(gate() != null and gate().to == GARDEN and gate().awake() == 0 and is_zero_approx(gate().opened), "the last one, on the summit, wakes for guardians, not for badges")
 
 
 func open_for_a_champion() -> void:

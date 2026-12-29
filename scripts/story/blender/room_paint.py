@@ -33,10 +33,37 @@ PAINTS = {
     "floor": (0.04, 0.8, 0.0),
     "fabric": (0.04, 0.0, 1.0),
     "plaster": (0.03, 0.0, 0.0),
+    # A quilt: cloth with running stitches (build_home.py's bed; the "Quilt" point attribute).
+    "quilt": (0.04, 0.0, 1.0),
+    # Walls: boards with a groove every BOARD m, bricks, blocks of stone, and papers with a small mark
+    # in rows (PAPER_INK) or in soft stripes. Drawn on whichever way the wall faces.
+    "boards": (0.03, 0.35, 0.0),
+    "brick": (0.05, 0.0, 0.0),
+    "block": (0.05, 0.0, 0.0),
+    "paper-diamond": (0.03, 0.0, 0.5),
+    "paper-star": (0.03, 0.0, 0.4),
+    "paper-heart": (0.03, 0.0, 0.4),
+    "paper-stripe": (0.03, 0.0, 0.4),
+    # Polished metal: a bright line where it faces up and out, darker below.
+    "metal": (0.02, 0.0, 0.0),
+    # A picture (a window's view, a map): the colours as they are, no shade or lit edges.
+    "picture": (0.02, 0.0, 0.0),
 }
+BOARD = 0.125
+# name: (the mark's colour, how much of it shows, a mark's place across and up (m), its size (m)).
+PAPER_INK = {
+    "paper-diamond": ((0.78, 0.58, 0.28), 0.5, (0.34, 0.34), 0.04),
+    "paper-star": ((0.98, 0.98, 1.0), 0.75, (0.46, 0.4), 0.05),
+    "paper-heart": ((0.93, 0.62, 0.66), 0.7, (0.4, 0.36), 0.036),
+}
+# The quilt's patches (m, along its width and its length) and the stitches round them.
+QUILT_CELL = (0.4267, 0.37)
+STITCH = (1.0, 0.945, 0.839)
 # The light the paint leans towards (the game's sun: high, from the left and the front), Blender axes.
 SUN_DIR = Vector((-0.45, -0.55, 0.7)).normalized()
 TEXTURE = 2048
+# Whether standing-out edges get a painted highlight (room_finish.py turns it on: the rooms).
+LIT_EDGES = False
 
 
 def _socket(nd, val, sock) -> None:
@@ -106,6 +133,108 @@ def _grain(nd, col, pos, grain: float):
     return _shade(nd, col, _math(nd, "MULTIPLY", lines, -0.16 * grain), (0.16, 0.08, 0.04, 1.0))
 
 
+def _wall_ways(nd, geo) -> tuple:
+    """(along, up, face-on): how far along the wall and up it a spot is, whichever way the wall faces."""
+    split = nd.nodes.new("ShaderNodeSeparateXYZ")
+    nd.links.new(geo.outputs["Position"], split.inputs[0])
+    n = nd.nodes.new("ShaderNodeSeparateXYZ")
+    nd.links.new(geo.outputs["True Normal"], n.inputs[0])
+    faces_y = _math(nd, "GREATER_THAN", _math(nd, "ABSOLUTE", n.outputs[1]), 0.5)
+    along = _math(nd, "ADD", _math(nd, "MULTIPLY", split.outputs[0], faces_y),
+                  _math(nd, "MULTIPLY", split.outputs[1], _math(nd, "SUBTRACT", 1.0, faces_y)))
+    upright = _math(nd, "LESS_THAN", _math(nd, "ABSOLUTE", n.outputs[2]), 0.5)
+    return along, split.outputs[2], upright
+
+
+def _cell(nd, v, size: float, shift=0.0):
+    """How far (m) `v` is from the middle of its cell, cells `size` apart moved by `shift` cells."""
+    f = _math(nd, "FRACT", _math(nd, "ADD", _math(nd, "DIVIDE", v, size), shift))
+    return _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", f, 0.5), size)
+
+
+def _paper(nd, col, geo, kind: str):
+    """Wallpaper: a small mark in rows, every other row moved half a step."""
+    along, up, upright = _wall_ways(nd, geo)
+    ink, share, (cw, ch), size = PAPER_INK[kind]
+    row = _math(nd, "FLOOR", _math(nd, "DIVIDE", up, ch))
+    a = _cell(nd, along, cw, _math(nd, "MULTIPLY", _math(nd, "FLOORED_MODULO", row, 2.0), 0.5))
+    b = _cell(nd, up, ch)
+    aa, bb = _math(nd, "ABSOLUTE", a), _math(nd, "ABSOLUTE", b)
+    if kind == "paper-diamond":
+        far = _math(nd, "ADD", _math(nd, "MULTIPLY", aa, 1.35), bb)
+        mark = _math(nd, "SUBTRACT", _math(nd, "LESS_THAN", far, size), _math(nd, "MULTIPLY",
+                     _math(nd, "LESS_THAN", far, size * 0.66), _math(nd, "GREATER_THAN", far, size * 0.4)))
+        # And a fine lattice between them.
+        line = _math(nd, "ABSOLUTE", _math(nd, "SUBTRACT", _math(nd, "ADD", _math(nd, "DIVIDE", aa, cw), _math(nd, "DIVIDE", bb, ch)), 0.5))
+        mark = _math(nd, "MAXIMUM", mark, _math(nd, "MULTIPLY", _math(nd, "LESS_THAN", line, 0.014), 0.4))
+    elif kind == "paper-star":
+        round_ = _math(nd, "ARCTAN2", a, b)
+        far = _math(nd, "SQRT", _math(nd, "ADD", _math(nd, "MULTIPLY", a, a), _math(nd, "MULTIPLY", b, b)))
+        reach = _math(nd, "MULTIPLY", _math(nd, "ADD", _math(nd, "MULTIPLY", _math(nd, "COSINE", _math(nd, "MULTIPLY", round_, 5.0)), 0.3), 0.7), size)
+        mark = _math(nd, "LESS_THAN", far, reach)
+    else:
+        x, y = _math(nd, "DIVIDE", a, size), _math(nd, "ADD", _math(nd, "DIVIDE", b, size), 0.1)
+        xx, yy = _math(nd, "MULTIPLY", x, x), _math(nd, "MULTIPLY", y, y)
+        q = _math(nd, "SUBTRACT", _math(nd, "ADD", xx, yy), 1.0)
+        cube = _math(nd, "MULTIPLY", q, _math(nd, "MULTIPLY", q, q))
+        mark = _math(nd, "LESS_THAN", _math(nd, "SUBTRACT", cube, _math(nd, "MULTIPLY", xx, _math(nd, "MULTIPLY", yy, y))), 0.0)
+    return _mix(nd, col, (*ink, 1.0), _math(nd, "MULTIPLY", _math(nd, "MULTIPLY", mark, upright), share))
+
+
+def _wall_pattern(nd, col, geo, kind: str):
+    along, up, upright = _wall_ways(nd, geo)
+    if kind == "boards":
+        # A groove, dark, with a lit edge beside it.
+        off = _cell(nd, along, BOARD)
+        groove = _math(nd, "LESS_THAN", _math(nd, "ABSOLUTE", off), 0.006)
+        lit = _math(nd, "MULTIPLY", _math(nd, "GREATER_THAN", off, 0.006), _math(nd, "LESS_THAN", off, 0.016))
+        col = _shade(nd, col, _math(nd, "MULTIPLY", _math(nd, "MULTIPLY", groove, upright), -0.42), (0.2, 0.12, 0.14, 1.0))
+        return _shade(nd, col, _math(nd, "MULTIPLY", _math(nd, "MULTIPLY", lit, upright), 0.22))
+    if kind == "paper-stripe":
+        off = _math(nd, "ABSOLUTE", _cell(nd, along, 0.3))
+        col = _shade(nd, col, _math(nd, "MULTIPLY", _math(nd, "MULTIPLY", _math(nd, "LESS_THAN", off, 0.075), upright), -0.1), (0.55, 0.2, 0.25, 1.0))
+        pin = _math(nd, "LESS_THAN", _math(nd, "ABSOLUTE", _math(nd, "SUBTRACT", off, 0.09)), 0.005)
+        return _shade(nd, col, _math(nd, "MULTIPLY", _math(nd, "MULTIPLY", pin, upright), -0.16), (0.55, 0.2, 0.25, 1.0))
+    bricks = nd.nodes.new("ShaderNodeTexBrick")
+    wide, tall, gap = (0.24, 0.085, 0.009) if kind == "brick" else (0.78, 0.38, 0.012)
+    place = nd.nodes.new("ShaderNodeCombineXYZ")
+    nd.links.new(along, place.inputs[0])
+    nd.links.new(up, place.inputs[1])
+    nd.links.new(place.outputs[0], bricks.inputs["Vector"])
+    bricks.inputs["Scale"].default_value = 1.0
+    bricks.inputs["Brick Width"].default_value = wide
+    bricks.inputs["Row Height"].default_value = tall
+    bricks.inputs["Mortar Size"].default_value = gap
+    bricks.inputs["Mortar Smooth"].default_value = 0.3
+    bricks.inputs["Color1"].default_value = (0.42, 0.42, 0.42, 1.0)
+    bricks.inputs["Color2"].default_value = (0.58, 0.58, 0.58, 1.0)
+    bricks.inputs["Mortar"].default_value = (0.5, 0.5, 0.5, 1.0)
+    each = _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", bricks.outputs["Color"], 0.5), 1.3 if kind == "brick" else 0.7)
+    col = _shade(nd, col, _math(nd, "MULTIPLY", each, upright))
+    joint = _math(nd, "MULTIPLY", bricks.outputs["Fac"], upright)
+    if kind == "brick":
+        return _mix(nd, col, (0.72, 0.62, 0.55, 1.0), _math(nd, "MULTIPLY", joint, 0.6))
+    return _shade(nd, col, _math(nd, "MULTIPLY", joint, -0.22), (0.35, 0.24, 0.24, 1.0))
+
+
+def _stitches(nd, col):
+    """Running stitches along the quilt's patches' seams, read from its flat coordinates."""
+    flat = nd.nodes.new("ShaderNodeAttribute")
+    flat.attribute_name = "Quilt"
+    xyz = nd.nodes.new("ShaderNodeSeparateXYZ")
+    nd.links.new(flat.outputs["Vector"], xyz.inputs[0])
+    marks = None
+    for here, other, cell in ((xyz.outputs[0], xyz.outputs[1], QUILT_CELL[0]), (xyz.outputs[1], xyz.outputs[0], QUILT_CELL[1])):
+        # Distance to the nearest seam across `here` (a seam every `cell`), and dashes along `other`.
+        off = _math(nd, "SUBTRACT", _math(nd, "FRACT", _math(nd, "DIVIDE", here, cell)), 0.5)
+        dist = _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", 0.5, _math(nd, "ABSOLUTE", off)), cell)
+        on_line = _math(nd, "LESS_THAN", _math(nd, "ABSOLUTE", _math(nd, "SUBTRACT", dist, 0.022)), 0.005)
+        dash = _math(nd, "LESS_THAN", _math(nd, "FRACT", _math(nd, "DIVIDE", other, 0.045)), 0.55)
+        mark = _math(nd, "MULTIPLY", on_line, dash)
+        marks = mark if marks is None else _math(nd, "MAXIMUM", marks, mark)
+    return _mix(nd, col, (*STITCH, 1.0), _math(nd, "MULTIPLY", marks, 0.85))
+
+
 def bake_material(kind: str) -> bpy.types.Material:
     """The bake shader for one paint (PAINTS): emits the painted colour, in the vertex colours' own
     (sRGB) numbers, so the texture holds what the vertex colours held, painted."""
@@ -131,6 +260,12 @@ def bake_material(kind: str) -> bpy.types.Material:
         # Cloth: a faint fine weave.
         w = _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", _noise(nd, pos, 160.0, 1.0), 0.5), 0.07 * weave)
         col = _shade(nd, col, w)
+    if kind in PAPER_INK:
+        col = _paper(nd, col, geo, kind)
+    elif kind in ("boards", "brick", "block", "paper-stripe"):
+        col = _wall_pattern(nd, col, geo, kind)
+    elif kind == "quilt":
+        col = _stitches(nd, col)
     # A lighter top and sun side.
     dot = nd.nodes.new("ShaderNodeVectorMath")
     dot.operation = "DOT_PRODUCT"
@@ -142,8 +277,26 @@ def bake_material(kind: str) -> bpy.types.Material:
     ao.samples = 16
     ao.only_local = False
     ao.inputs["Distance"].default_value = 0.12
-    shade = _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", 1.0, ao.outputs["AO"]), 0.5)
+    shade = _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", 1.0, ao.outputs["AO"]), 0.0 if kind == "picture" else 0.5)
     col = _mix(nd, col, _mix(nd, col, (0.62, 0.42, 0.42, 1.0), 1.0, "MULTIPLY"), shade)
+    if LIT_EDGES and kind not in ("picture", "fabric", "quilt"):
+        # Edges that stand out catch the light, as a painter would touch them (not in a crease).
+        soft = nd.nodes.new("ShaderNodeBevel")
+        soft.samples = 6
+        soft.inputs["Radius"].default_value = 0.016
+        flat = nd.nodes.new("ShaderNodeVectorMath")
+        flat.operation = "DOT_PRODUCT"
+        nd.links.new(soft.outputs["Normal"], flat.inputs[0])
+        nd.links.new(geo.outputs["Normal"], flat.inputs[1])
+        edge = _math(nd, "MINIMUM", _math(nd, "MULTIPLY", _math(nd, "SUBTRACT", 1.0, flat.outputs["Value"]), 6.0), 1.0)
+        open_ = _math(nd, "POWER", ao.outputs["AO"], 3.0)
+        col = _shade(nd, col, _math(nd, "MULTIPLY", _math(nd, "MULTIPLY", edge, open_), 0.3 if kind in ("wood", "metal", "floor") else 0.18))
+    if kind == "metal":
+        up = nd.nodes.new("ShaderNodeSeparateXYZ")
+        nd.links.new(geo.outputs["Normal"], up.inputs[0])
+        bright = _math(nd, "POWER", _math(nd, "MAXIMUM", _math(nd, "SUBTRACT", 1.0, _math(nd, "ABSOLUTE", _math(nd, "SUBTRACT", up.outputs[2], 0.45))), 0.0), 7.0)
+        low = _math(nd, "MULTIPLY", _math(nd, "MAXIMUM", _math(nd, "MULTIPLY", up.outputs[2], -1.0), 0.0), -0.35)
+        col = _shade(nd, _shade(nd, col, low, (0.3, 0.14, 0.08, 1.0)), _math(nd, "MULTIPLY", bright, 0.45))
     emit = nd.nodes.new("ShaderNodeEmission")
     nd.links.new(col, emit.inputs["Color"])
     out = nd.nodes.new("ShaderNodeOutputMaterial")
@@ -251,6 +404,8 @@ def take_out_textures(glb: str, out: str) -> None:
     binary = data[20 + n + 8:]
     wanted = set()
     for image in doc["images"]:
+        if "uri" in image:
+            continue  # A link to a picture of the repo's own (the shop's packs).
         if image.get("mimeType") != "image/jpeg" or "bufferView" not in image or not image.get("name"):
             raise SystemExit("take_out_textures: %s holds an image Godot would not take out as "
                              "<name>.jpg: %s" % (glb, {k: v for k, v in image.items() if k != "extras"}))
@@ -262,9 +417,9 @@ def take_out_textures(glb: str, out: str) -> None:
         start = view.get("byteOffset", 0)
         with open(os.path.join(out, name), "wb") as f:
             f.write(binary[start:start + view["byteLength"]])
-    # Only names shaped as this module's bakes (<stem>_<mesh>-colour / -normal), never another file
-    # that merely starts with the stem.
-    for old in glob.glob(os.path.join(out, stem + "_*-colour.jpg*")) + glob.glob(os.path.join(out, stem + "_*-normal.jpg*")):
+    # Only names shaped as this module's bakes (<stem>_<mesh>-colour / -normal / -light), never another
+    # file that merely starts with the stem.
+    for old in [f for kind in ("colour", "normal", "light") for f in glob.glob(os.path.join(out, stem + "_*-%s.jpg*" % kind))]:
         if os.path.basename(old).removesuffix(".import") not in wanted:
             os.remove(old)
     print("TEXTURES", sorted(wanted))

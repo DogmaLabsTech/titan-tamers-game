@@ -2,7 +2,7 @@
 // crowns and bushes here; chimney smoke reads the same numbers from scripts/story/town_wind.gd, so
 // keep the two the same). The smoke runs on the game's clock and the shaders on TIME, so the two
 // follow the same rhythm but not at exactly the same moment.
-// Every speed here (and in piece_wind.gdshaderinc) repeats a whole number of times in an hour,
+// Every speed here repeats a whole number of times in an hour,
 // because TIME starts again from 0 every hour (rendering/limits/time/time_rollover_secs): with these
 // the wind carries on smoothly instead of jumping.
 

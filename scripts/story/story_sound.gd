@@ -51,6 +51,11 @@ const DOOR: float = 0.5
 const GATE: float = 0.5
 const ONE_SHOT_REACH: float = 6.0
 const DOOR_PLAYERS: Array[StringName] = [&"door", &"door2"]
+## Through a door the sounds of outdoors go over softly in this many seconds; in a room this share of the birds and the wind
+## comes through the walls.
+const DOOR_TIME: float = 0.6
+const THROUGH_WALLS: float = 0.35
+const OUTDOORS: Array[StringName] = [&"birds", &"wind", &"water", &"river", &"leaves"]
 ## Quieter than this (a share of full) a loop pauses, so far-off sounds cost nothing.
 const SILENT: float = 0.002
 ## The listener stands at the tamer's head (the camera is 16 m away, too far for "near the pond").
@@ -81,6 +86,10 @@ var _trees: Array[Vector3] = []
 var _rng := RandomNumberGenerator.new()
 var _gust: float = 0.0
 var _leaves_placed: bool = false
+## Seconds left of going through a door, whether the tamer was in a room last frame, and what OUTDOORS were heard at then.
+var _over: float = 0.0
+var _was_in: bool = false
+var _heard_before: Dictionary[StringName, float] = {}
 
 
 func _ready() -> void:
@@ -213,12 +222,26 @@ func _process(delta: float) -> void:
 	_update_steps()
 	_update_bike()
 	_update_ambient(ears, delta)
+	_go_over(delta)
 	_set_gain(&"bell", BELL)
 	for tag: StringName in DOOR_PLAYERS:
 		_set_gain(tag, DOOR * near(_flat_distance(ears, (_players[tag] as Node3D).global_position), ONE_SHOT_REACH))
 	# Again every frame, so the volume setting reaches a footstep still sounding.
 	_set_gain(&"steps", _gains[&"steps"])
 	_set_gain(&"gate", GATE * near(_flat_distance(ears, (_players[&"gate"] as Node3D).global_position), ONE_SHOT_REACH))
+
+
+## After a door OUTDOORS' loudness goes from what it was to what it is now.
+func _go_over(delta: float) -> void:
+	if tamer.indoors != _was_in:
+		_was_in = tamer.indoors
+		_over = DOOR_TIME
+	_over = maxf(_over - delta, 0.0)
+	for tag: StringName in OUTDOORS:
+		if _over > 0.0:
+			_set_gain(tag, lerpf(_gains[tag], float(_heard_before.get(tag, 0.0)), _over / DOOR_TIME))
+		else:
+			_heard_before[tag] = _gains[tag]
 
 
 static func _flat_distance(a: Vector3, b: Vector3) -> float:
@@ -305,8 +328,9 @@ func _coasting() -> bool:
 
 func _update_ambient(ears: Vector3, delta: float) -> void:
 	_gust = TownWind.gust(Time.get_ticks_msec() / 1000.0)
-	_set_gain(&"birds", BIRDS * clampf(daylight, 0.0, 1.0))
-	_set_gain(&"wind", lerpf(WIND_CALM, WIND_GUST, _gust))
+	var through: float = THROUGH_WALLS if tamer.indoors else 1.0
+	_set_gain(&"birds", BIRDS * clampf(daylight, 0.0, 1.0) * through)
+	_set_gain(&"wind", lerpf(WIND_CALM, WIND_GUST, _gust) * through)
 	var pond := Vector2(WildLayout.POND_MIDDLE.x, WildLayout.POND_MIDDLE.z)
 	var from_water: float = maxf(Vector2(ears.x, ears.z).distance_to(pond) - WildLayout.POND_RADIUS, 0.0)
 	_set_gain(&"water", WATER * near(from_water, WATER_REACH))
@@ -315,7 +339,7 @@ func _update_ambient(ears: Vector3, delta: float) -> void:
 	var leaves: AudioStreamPlayer3D = _players[&"leaves"] as AudioStreamPlayer3D
 	# Glides to the nearest tree, so it never jumps from one side to the other.
 	var crown: Vector3 = tree + Vector3(0.0, 3.0, 0.0)
-	leaves.global_position = leaves.global_position.lerp(crown, 1.0 - exp(-LEAVES_GLIDE * delta)) if _leaves_placed else crown
+	leaves.global_position = leaves.global_position.lerp(crown, 1.0 - exp(-LEAVES_GLIDE * delta)) if _leaves_placed and tamer.indoors == _was_in else crown
 	_leaves_placed = true
 	var from_trunk: float = Vector2(ears.x - tree.x, ears.z - tree.z).length()
 	_set_gain(&"leaves", LEAVES * lerpf(0.5, 1.0, _gust) * near(from_trunk, LEAVES_REACH))

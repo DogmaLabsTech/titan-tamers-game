@@ -17,3 +17,10 @@ vec4 water_at(vec2 p, vec2 tiles, float time) {
 float water_glints(vec4 a, vec4 b) {
 	return smoothstep(0.25, 0.8, a.a) * smoothstep(0.55, 0.85, b.g) + smoothstep(0.25, 0.8, b.a) * smoothstep(0.55, 0.85, a.g);
 }
+
+// The clouds that lie on the water at `p`, seen along `view` (from the water to the eye, in the world), their edges bent by
+// the ripples (`normal`): where to read the picture, whose slow noise (green: 0 clear, 1 cloud) hangs as a ceiling high over
+// the water, so they slide as the eye moves. water_at() lets them drift a little on their own.
+vec2 water_clouds(vec2 p, vec3 view, vec3 normal) {
+	return p * 0.12 - view.xz / (abs(view.y) + 0.3) * 2.2 + normal.xz * 1.6;
+}

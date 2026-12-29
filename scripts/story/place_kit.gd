@@ -20,6 +20,7 @@ const PATHS: Dictionary[String, Array] = {
 }
 const GROUND_SHADER: String = "res://assets/story/shaders/place_ground.gdshader"
 const POND_SHADER: String = "res://assets/story/shaders/pond_water.gdshader"
+const WATER_MARK_SHADER: String = "res://assets/story/shaders/water_mark.gdshader"
 ## A shared prop's model (PropRows' town props) or tree kind (TownPieces: tree, tree-pine,
 ## tree-fruit, bush); anything starting with res:// is a model file of its own.
 const SHARED_TREES: String = TownPieces.FOLDER
@@ -123,7 +124,11 @@ static func edge_copies(edge: Dictionary, middle: Vector3, size: Vector3) -> Arr
 	for k: int in count:
 		var spot: Vector3 = middle + way * (-length / 2.0 + length * (k + 0.5) / count)
 		spot.y = 0.0
-		out.append([path, Transform3D(basis, spot), Color.WHITE])
+		var own: Basis = basis
+		if bool(edge.get("vary", false)):
+			# Every other piece turned about, each a little higher or lower: no pattern along the edge.
+			own = basis * Basis(Vector3.UP, PI * (k % 2)) * Basis.from_scale(Vector3(1.0, 1.0 + 0.24 * sin(k * 2.4 + middle.x + middle.z), 1.0))
+		out.append([path, Transform3D(own, spot), Color.WHITE])
 	return out
 
 
@@ -146,6 +151,7 @@ static func ground_material(data: Dictionary, paths: Array[Vector4]) -> ShaderMa
 	var look := ShaderMaterial.new()
 	look.shader = load(GROUND_SHADER) as Shader
 	GroundPaint.grass(look)
+	GroundPaint.paving(look)
 	var colours: Array = data["look"]["grass"]
 	look.set_shader_parameter("grass_dark", colours[0])
 	look.set_shader_parameter("grass_light", colours[1])
@@ -174,6 +180,7 @@ static func ground_material(data: Dictionary, paths: Array[Vector4]) -> ShaderMa
 	look.set_shader_parameter("lines", bool(ground.get("lines", false)))
 	if ground.has("line_colour"):
 		look.set_shader_parameter("line_color", ground["line_colour"])
+	look.set_shader_parameter("sand", bool(ground.get("sand", false)))
 	if ground.has("second"):
 		look.set_shader_parameter("ground_second", ground["second"])
 		look.set_shader_parameter("second_share", float(ground.get("second_share", 0.35)))
@@ -190,8 +197,10 @@ static func path_step(data: Dictionary) -> StringName:
 	return PATHS[kind][2] if PATHS.has(kind) else GroundKind.COBBLE
 
 
-## The ground's painted marks ("ground" -> "marks": [{at, size, turn, colour, texture}]): flat
-## see-through quads just over the ground (lines, arrows, a line, puddles, leaf litter).
+## The ground's painted marks ("ground" -> "marks": [{at, size, turn, colour, texture, paint, water}]): flat
+## see-through quads just over the ground (lines, arrows, a line, puddles, leaf litter). "paint" (GroundPaint.mark):
+## what it is made of, so it has the paths' own grain up close. One that is `water` (true) has the hour's sky lying on it
+## (water_mark.gdshader).
 static func marks(area: PlaceArea) -> Node3D:
 	var list: Array = (area.data.get("ground", {}) as Dictionary).get("marks", [])
 	if list.is_empty():
@@ -200,14 +209,10 @@ static func marks(area: PlaceArea) -> Node3D:
 	node.name = "Marks"
 	for i: int in list.size():
 		var mark: Dictionary = list[i]
-		var look := StandardMaterial3D.new()
-		look.albedo_color = mark.get("colour", Color(1.0, 1.0, 1.0, 0.8))
-		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		look.roughness = 1.0
+		var look: Material = _water_mark(mark) if bool(mark.get("water", false)) \
+				else GroundPaint.mark(mark) if mark.has("paint") else _painted_mark(mark)
 		# The painted ground draws before the lamp pools and glows: a big mark near the camera would cover them.
 		look.render_priority = -1
-		if mark.has("texture") and ResourceLoader.exists(str(mark["texture"])):
-			look.albedo_texture = load(str(mark["texture"])) as Texture2D
 		var plane := PlaneMesh.new()
 		plane.size = mark.get("size", Vector2.ONE)
 		plane.material = look
@@ -221,7 +226,37 @@ static func marks(area: PlaceArea) -> Node3D:
 	return node
 
 
-## The landmarks ("landmarks": [{model, at, turn, scale, block, block_at}]): structures to look at,
+static func _painted_mark(mark: Dictionary) -> StandardMaterial3D:
+	var look := StandardMaterial3D.new()
+	look.albedo_color = mark.get("colour", Color(1.0, 1.0, 1.0, 0.8))
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.roughness = 1.0
+	look.albedo_texture = _mark_picture(mark)
+	return look
+
+
+static func _water_mark(mark: Dictionary) -> ShaderMaterial:
+	var look := ShaderMaterial.new()
+	look.shader = load(WATER_MARK_SHADER) as Shader
+	GroundPaint.water(look)
+	look.set_shader_parameter(&"colour", mark.get("colour", Color.WHITE))
+	look.set_shader_parameter(&"picture", _mark_picture(mark))
+	return look
+
+
+static func _mark_picture(mark: Dictionary) -> Texture2D:
+	if mark.has("texture") and ResourceLoader.exists(str(mark["texture"])):
+		return load(str(mark["texture"])) as Texture2D
+	return null
+
+
+## A landmark's mesh of so many triangles casts its shadow from a copy at this detail (BuildingList.cheap_shadows): a depot
+## or a clock tower drawn whole into every shadow pass costs as much again as it does on the screen.
+const LANDMARK_SHADOW_FROM: int = 3000
+const LANDMARK_SHADOW_DETAIL: float = 0.1
+
+
+## The landmarks ("landmarks": [{model, at, turn, scale, block, block_at, shadow (false: it throws none)}]): structures to look at,
 ## each its model as made (its own materials, as the buildings'), blocking a box when it has one.
 static func landmarks(area: PlaceArea) -> Node3D:
 	var list: Array = area.data.get("landmarks", [])
@@ -243,6 +278,10 @@ static func landmarks(area: PlaceArea) -> Node3D:
 			var model: Node3D = packed.instantiate() as Node3D
 			model.name = "Model"
 			model.scale = Vector3.ONE * float(mark.get("scale", 1.0))
+			if not bool(mark.get("shadow", true)):
+				for mesh: Node in model.find_children("*", "MeshInstance3D", true, false):
+					(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			BuildingList.cheap_shadows(model, LANDMARK_SHADOW_DETAIL, LANDMARK_SHADOW_FROM)
 			holder.add_child(model)
 		if mark.has("block"):
 			var size: Vector3 = mark["block"]
@@ -338,20 +377,20 @@ static func earth(area: PlaceArea, given: Variant) -> Color:
 const KEYS: Array[String] = ["origin", "look", "edge", "houses", "props", "trees", "rocks", "water", "wild_path",
 	"grass", "homes", "pool", "levels", "sea", "buildings", "landmarks", "ground", "terrain", "sky", "light",
 	"ambient", "music", "people", "signpost", "cuts", "no_shadow",
-	# Those of a place behind a star gate (PlaceMaps.BEYOND).
-	"walk", "start", "gate", "lanterns", "guardian"]
+	# A star gate ("gate"), and the keys of a place behind one (PlaceMaps.BEYOND).
+	"walk", "start", "gate", "lanterns", "shells", "tides", "moon", "guardian", "isles", "isle_model", "winds", "storm", "crystals", "lava", "stars", "cosmos"]
 ## The keys each part of a place's data may hold (problems() names any other: a typo would be quietly
 ## ignored). Entries that may be a plain array (props, trees) are checked only when they are dictionaries.
 const INNER_KEYS: Dictionary = {
 	"buildings": ["model", "footprint", "door", "door_width", "scale", "sign", "sign_model", "sign_at", "sign_size"],
-	"landmarks": ["model", "at", "scale", "turn", "block", "block_at", "against", "spin", "clock", "backdrop"],
-	"edge": ["model", "step", "height", "toon"],
+	"landmarks": ["model", "at", "scale", "turn", "block", "block_at", "against", "spin", "clock", "backdrop", "shadow"],
+	"edge": ["model", "step", "height", "toon", "vary"],
 	"signpost": ["words"],
 	"props": ["model", "at", "turn", "scale", "tint", "block", "block_at", "against"],
 	"trees": ["at", "kind", "size", "turn", "block", "radius"],
 	"ground": ["path", "colours", "piece", "kerb", "kerb_colour", "lines", "line_colour", "second", "second_share",
-		"second_size", "moss", "worn", "step", "marks"],
-	"marks": ["at", "size", "turn", "texture", "colour"],
+		"second_size", "sand", "moss", "worn", "step", "trail", "marks"],
+	"marks": ["at", "size", "turn", "texture", "colour", "paint", "water"],
 	"terrain": ["hills", "banks", "steps", "rivers", "ponds"],
 	"hills": ["at", "size", "height", "colour", "block"],
 	"banks": ["at", "size", "turn", "colour"],
@@ -364,13 +403,17 @@ const INNER_KEYS: Dictionary = {
 	"ambient": ["sound", "volume", "at", "reach"],
 	"people": ["tint", "scale", "hat", "hat_at", "who"],
 	"who": ["tint", "scale", "hat", "hat_at"],
-	"gate": ["at", "to"],
+	"gate": ["at", "to", "steps"],
 	"guardian": ["titan", "at", "level", "tall", "flag"],
+	"moon": ["at", "radius", "face", "wide"],
+	"isles": ["at", "half", "seed"],
+	"storm": ["level", "banks"],
 }
 ## The keys an entry of each part must have.
 const NEEDED_KEYS: Dictionary = {"edge": ["model"], "props": ["model", "at"], "trees": ["at"], "landmarks": ["model", "at"], "marks": ["at"], "hills": ["at"], "banks": ["at"],
 	"steps": ["at"], "rivers": ["points"], "ponds": ["at"], "ambient": ["sound"],
-	"gate": ["at", "to"], "guardian": ["titan", "at", "level", "flag"]}
+	"gate": ["at", "to"], "guardian": ["titan", "at", "level", "flag"], "moon": ["at", "radius", "face", "wide"],
+	"isles": ["at", "half", "seed"], "storm": ["level", "banks"]}
 
 
 ## What is wrong with place data `data` (tests/story/test_place_files.gd): unknown keys, model and
@@ -391,7 +434,8 @@ static func problems(data: Dictionary) -> PackedStringArray:
 		["props", data.get("props", [])], ["trees", data.get("trees", [])], ["ambient", data.get("ambient", [])],
 		["marks", ground.get("marks", [])], ["buildings", (data.get("buildings", {}) as Dictionary).values()],
 		["who", (people.get("who", {}) as Dictionary).values()], ["signpost", [data.get("signpost", {})]]]
-	for part: String in ["gate", "guardian"]:
+	parts.append(["isles", data.get("isles", [])])
+	for part: String in ["gate", "guardian", "moon", "storm"]:
 		if data.has(part):
 			parts.append([part, [data[part]]])
 	var edge: Variant = data.get("edge", "hedge")

@@ -13,6 +13,7 @@ Needs numpy and ImageMagick (it writes the .webp files). About two minutes.
   compass.webp
 """
 import os
+import re
 import sys
 
 import numpy as np
@@ -353,14 +354,24 @@ def paint_badges(work, out):
 
 
 def paint_titans(work, out):
-    names = sorted(f[6:-4] for f in os.listdir(work) if f.startswith("titan-") and f.endswith(".png"))
+    """The titans of the work folder on their sheet. The others stay as they are, and a new one comes after the last: the list is MapLook.TITANS."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "map_look.gd")) as f:
+        names = re.findall(r'"(\w+)"', re.search(r"const TITANS: Array\[String\] = \[(.*?)\]", f.read(), re.S).group(1))
+    before = brush.load(f"{out}/titans.webp") if os.path.exists(f"{out}/titans.webp") else None
+    known = len(names)
+    ours = sorted(f[6:-4] for f in os.listdir(work) if f.startswith("titan-") and f.endswith(".png"))
+    names += [name for name in ours if name not in names]
     rows = -(-len(names) // COLUMNS)
     sheet = np.zeros((rows * ICON, COLUMNS * ICON, 4), np.float32)
     for k, name in enumerate(names):
         r, c = divmod(k, COLUMNS)
-        a = cut_out(f"{work}/titan-{name}.png", ICON)
-        a[..., :3] = lively(a[..., :3], 1.08)
-        sheet[r * ICON:(r + 1) * ICON, c * ICON:(c + 1) * ICON] = a
+        spot = np.s_[r * ICON:(r + 1) * ICON, c * ICON:(c + 1) * ICON]
+        if name in ours:
+            a = cut_out(f"{work}/titan-{name}.png", ICON)
+            a[..., :3] = lively(a[..., :3], 1.08)
+            sheet[spot] = a
+        elif before is not None and k < known:
+            sheet[spot] = before[spot]
     brush.save(f"{out}/titans.webp", sheet, *WEBP)
     print("MapLook.TITANS:", '["' + '", "'.join(names) + '"]')
 

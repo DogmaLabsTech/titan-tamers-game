@@ -17,7 +17,7 @@ func run() -> void:
 	check(life().party.coins == 900, "the old save opened")
 	var weather: Weather = day.weather
 	check(weather.kind == "clear" and weather.get_child_count() == 0, "stills get no weather by default")
-	rain_and_light(day)
+	await rain_and_light(day)
 	await through_a_door(day)
 	Weather.force("snow")
 	day.apply()
@@ -28,6 +28,17 @@ func run() -> void:
 	screen().camera().snap()
 	await steps(3)
 	check(weather.kind == "snow", "snow on Summit Trail too")
+	Weather.force("rain")
+	for area: String in GamePlaces.BEYOND:
+		if area == "lantern-hollow":
+			continue
+		travel().go_now(area)
+		day.apply()
+		check(weather.kind == "clear" and weather.get_child_count() == 0, "%s keeps its own sky and sounds" % area)
+	travel().go_now("shellport")
+	var air: Environment = (screen().get_node("World/WorldEnvironment") as WorldEnvironment).environment
+	check(weather.kind == "rain" and is_equal_approx(air.fog_density, travel().place.data.light.fog_density),
+			"Shellport keeps its own haze in the rain")
 	Weather.force("")
 	day.apply()
 	check(weather.kind == "clear" and weather.get_child_count() == 0, "back to a clear still")
@@ -79,14 +90,17 @@ func rain_and_light(day: DayCycle) -> void:
 	day.time = 0.0
 	day.apply()
 	check((look.get_shader_parameter("colour") as Color).v < bright.v, "dimmer drops at night")
-	var loop := weather.get_node("Rain") as AudioStreamPlayer
+	var patter := weather.get_node("Rain") as PlaceSounds
+	var loop := patter.player(0) as AudioStreamPlayer
 	check(loop.playing and loop.bus == &"Sfx" and (loop.stream as AudioStreamOggVorbis).loop, "rain loops on Sfx")
 	sound.muted = true
-	day.apply()
+	await process_frame
+	await process_frame
 	check(loop.stream_paused, "mute stops the rain sound")
 	sound.muted = false
 	sound.volume = 0.5
-	day.apply()
+	await process_frame
+	await process_frame
 	check(is_equal_approx(db_to_linear(loop.volume_db), Weather.PATTER * 0.5), "the rain follows the volume")
 	sound.volume = 1.0
 	Weather.force("clear")
@@ -106,6 +120,7 @@ func through_a_door(day: DayCycle) -> void:
 			break
 		day.advance(day.day_length / 24.0)
 	check(day.weather.kind == "rain", "a shower in play")
+	var patter := day.weather.get_node("Rain") as PlaceSounds
 	var door: Array[Vector3] = TownLayout.door_of(0)
 	tamer().place_at(door[0] + door[1] * 3.0, 0.0)
 	await steps(3)
@@ -116,6 +131,9 @@ func through_a_door(day: DayCycle) -> void:
 	await until(func() -> bool: return doors().trip == BuildingDoors.Trip.INSIDE, "walking home in the rain")
 	key.pressed = false
 	await send(key)
-	check(day.weather.kind == "clear" and day.weather.get_child_count() == 0, "dry and quiet indoors")
+	check(day.weather.kind == "clear" and day.weather.get_child_count() == 1, "only the fading sound follows us in")
+	check(patter.gain_of(0) > 0.0 and patter.gain_of(0) < Weather.PATTER, "rain fades with the other outdoor sounds")
+	await until(func() -> bool: return (patter.player(0) as AudioStreamPlayer).stream_paused, "quiet indoors")
 	await leave_room()
 	check(day.weather.kind == "rain" and day.weather.strength == 1.0, "the same shower on the step outside")
+	await until(func() -> bool: return is_equal_approx(patter.gain_of(0), Weather.PATTER), "the patter comes back")

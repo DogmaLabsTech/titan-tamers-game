@@ -4,7 +4,7 @@ extends GameTest
 ## faces showing (SeeThrough, see_through.gdshaderinc). A made-up save of its own, never the player's.
 
 const SAVE: String = '{"version": 1, "titans": [{"id": "bubbo", "nickname": "Blub"}], "badges": ["first", "tide", "ember", "gale", "star"]}'
-const FADED_SHADERS: Array[String] = [SeeThrough.FADED_SHADER, SeeThrough.TWO_SIDED_SHADER, SeeThrough.WIND_FADED_SHADER,
+const FADED_SHADERS: Array[String] = [SeeThrough.FADED_SHADER, SeeThrough.TWO_SIDED_SHADER,
 		PropRows.TOON_FADED_SHADER, PropRows.GLOW_FADED_SHADER]
 
 var router: GameRouter
@@ -237,7 +237,7 @@ func fights_have_their_own_layout() -> void:
 	for place: String in GamePlaces.ORDER:
 		var look: Dictionary = FightPlaces.look(place)
 		var square: Dictionary = FightPlaces.town(place)
-		for part: Array in [["path", look.get("path")], ["trees", look.get("tree_spots")], ["paving", [square["paving"], square["colours"]]],
+		for part: Array in [["path", look.get("path")], ["trees", FightPlaces.plants_of(look)], ["paving", [square["paving"], square["colours"]]],
 				["landmark", FightPlaces.backdrop_of(place, null, true)[0]], ["town landmark", FightPlaces.backdrop_of(place, null, false)[0]]]:
 			var key: String = "%s %s" % [part[0], var_to_str(part[1])]
 			check(part[1] != null and not seen.has(key), "%s has its own %s" % [place, part[0]])
@@ -281,7 +281,7 @@ func nothing_stands_on_the_path() -> void:
 		for item: Array in look.get("wild_props", []):
 			var model: String = str(item[0])
 			_stands_clear(place + " wild", model if FightPlaces.is_own_model(model) else "res://assets/story/wild/%s.glb" % model, item)
-		for tree: Vector4 in FightPlaces.trees_of(look):
+		for tree: Vector4 in FightPlaces.plants_of(look):
 			_trunk_clear(place + " wild", Vector2(tree.x, tree.y))
 		var square: Dictionary = FightPlaces.town(place)
 		LookLand.set_shape((look.get("path", {}) as Dictionary).merged(square.get("path", {}), true), square.get("water", {}))

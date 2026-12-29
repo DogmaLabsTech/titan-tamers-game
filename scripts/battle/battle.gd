@@ -809,11 +809,11 @@ func _finish(how: String) -> void:
 	outcome = how
 	phase = Phase.OVER
 	if how == "badge":
-		# The big prize comes with the badge; a rematch pays like any win.
+		# The big prize comes with the badge; a rematch pays a little.
 		var badge: String = str(gym_data.get("badge", ""))
 		had_badge = party.badges.has(badge)
 		var first: bool = not badge.is_empty() and not had_badge
-		coins_won = int(gym_data.get("prize", BattleRules.WIN_COINS)) if first else BattleRules.WIN_COINS
+		coins_won = int(gym_data.get("prize", BattleRules.REMATCH_COINS)) if first else BattleRules.REMATCH_COINS
 		party.coins += coins_won
 		if first:
 			party.badges.append(badge)

@@ -15,8 +15,8 @@ const T: String = DIR + "plants/"
 const M: String = DIR + "marks/"
 ## The blocking box of a post drawn inside a scene model (a lantern, a sign): an empty marker model.
 const POST: String = P + "block.glb"
-## The covered bridge roof's box (from the bridge's foot): from 2.6 m (BRIDGE_SPLIT in
-## blender/build_landmarks.py, over the tamer's head) to the ridge, the bridge's length and the eaves.
+## The covered bridge roof's box (from the bridge's foot): from 2.6 m (SPLIT in
+## blender/build_house_marks.py, over the tamer's head) to the ridge, the bridge's length and the eaves.
 const ROOF_BOX: Vector3 = Vector3(5.6, 3.3, 15.2)
 const ROOF_AT: Vector3 = Vector3(0.0, 4.25, 0.0)
 ## The hollow log's box: its root end sticks out on one side.
@@ -31,7 +31,7 @@ const YELLOW: Color = Color(0.97, 0.8, 0.27)
 
 const PLACE: Dictionary = {
 	"look": {
-		"grass": [Color(0.24, 0.42, 0.24), Color(0.56, 0.72, 0.38), Color(0.79, 0.77, 0.54)],
+		"grass": [Color(0.24, 0.42, 0.24), Color(0.5, 0.66, 0.33), Color(0.7, 0.69, 0.44)],
 		"leaves": [Color(0.1, 0.22, 0.15), Color(0.18, 0.35, 0.23), Color(0.26, 0.45, 0.3)],
 		"dirt": Color(0.6, 0.55, 0.46),
 		"tall_grass": Color(0.92, 1.02, 0.95),
@@ -99,6 +99,8 @@ const PLACE: Dictionary = {
 		# light on the water at night (the gorge river's lanterns are in spring-brook, their light in gorge-mist).
 		{"model": L + "river-night.glb", "at": Vector2(0.0, 0.0), "backdrop": false},
 	],
+	# The star gate at the trail's end, right of the falls (StarGate): it leads to Moonwater Cove.
+	"gate": {"at": Vector2(6.2, -54.7), "to": "moonwater-cove", "steps": [Vector2(1.7, -48.9), Vector2(2.7, -49.8), Vector2(3.7, -50.6)]},
 	"props": [
 		# A. The bridge landing.
 		{"model": P + "bench-plank.glb", "at": Vector2(5.6, 14.4), "block": Vector3(1.6, 0.9, 0.6)},
@@ -326,7 +328,7 @@ const PLACE: Dictionary = {
 		{"model": P + "mossy-boulder.glb", "at": Vector2(12.2, -38.4), "turn": 160.0, "block": Vector3(1.4, 1.0, 1.4)},
 		{"model": P + "mossy-boulder.glb", "at": Vector2(17.8, -41.6), "turn": 260.0, "scale": 0.85, "block": Vector3(1.2, 0.9, 1.2)},
 		{"model": P + "mossy-boulder.glb", "at": Vector2(-7.4, -25.3), "turn": 20.0, "scale": 1.3, "block": Vector3(1.9, 1.2, 1.8)},
-		{"model": P + "mossy-boulder.glb", "at": Vector2(8.5, -54.0), "turn": 300.0, "scale": 1.2, "block": Vector3(1.7, 1.1, 1.7)},
+		{"model": P + "mossy-boulder.glb", "at": Vector2(9.9, -53.2), "turn": 300.0, "scale": 1.0, "block": Vector3(1.4, 1.0, 1.4)},
 		# Loose river stones along the gorge river and the Tide River, and by the trail.
 		[P + "river-rocks.glb", Vector2(-5.0, -41.6), 110.0, 0.7], [P + "river-rocks.glb", Vector2(4.0, -24.4), 0.0, 0.7],
 		[P + "river-rocks.glb", Vector2(-12.9, -33.8), 60.0, 0.8], [P + "river-rocks.glb", Vector2(-5.6, -48.8), 90.0, 0.9],
@@ -356,12 +358,12 @@ const PLACE: Dictionary = {
 		[T + "tuft.glb", Vector2(-2.06, -47.63), -13.0, 1.06],
 		[T + "tuft.glb", Vector2(-1.61, -47.1), -7.0, 1.19],
 		[T + "tuft.glb", Vector2(-1.9, -44.72), -25.0, 0.92],
-		[T + "meadow.glb", Vector2(4.68, -48.12), -11.0, 1.05],
-		[T + "meadow.glb", Vector2(6.25, -47.6), -18.0, 1.11],
-		[T + "meadow.glb", Vector2(6.14, -49.12), -17.0, 1.02],
-		[T + "tuft.glb", Vector2(6.64, -46.91), 28.0, 1.18],
-		[T + "tuft.glb", Vector2(7.39, -47.25), 28.0, 1.05],
-		[T + "tuft.glb", Vector2(5.49, -47.25), -2.0, 0.96],
+		[T + "meadow.glb", Vector2(8.9, -49.6), -11.0, 1.05],
+		[T + "meadow.glb", Vector2(1.4, -52.0), -18.0, 1.11],
+		[T + "meadow.glb", Vector2(9.4, -51.4), -17.0, 1.02],
+		[T + "tuft.glb", Vector2(1.9, -52.9), 28.0, 1.18],
+		[T + "tuft.glb", Vector2(1.2, -53.4), 28.0, 1.05],
+		[T + "tuft.glb", Vector2(9.25, -48.6), -2.0, 0.96],
 		[T + "meadow.glb", Vector2(-14.54, -41.01), 9.0, 1.22],
 		[T + "meadow.glb", Vector2(-15.52, -41.27), 22.0, 0.85],
 		[T + "meadow.glb", Vector2(-16.9, -40.96), -7.0, 1.08],
@@ -393,11 +395,11 @@ const PLACE: Dictionary = {
 		[T + "tuft.glb", Vector2(15.32, -39.81), 24.0, 1.1],
 		[T + "tuft.glb", Vector2(15.41, -38.62), 10.0, 1.07],
 		[T + "meadow.glb", Vector2(3.41, -51.4), -4.0, 1.19],
-		[T + "meadow.glb", Vector2(3.71, -52.44), -5.0, 1.03],
-		[T + "meadow.glb", Vector2(3.78, -53.14), 22.0, 0.86],
+		[T + "meadow.glb", Vector2(8.9, -49.6), -5.0, 1.03],
+		[T + "meadow.glb", Vector2(1.4, -52.0), 22.0, 0.86],
 		[T + "tuft.glb", Vector2(2.57, -53.54), 9.0, 0.91],
-		[T + "tuft.glb", Vector2(4.89, -52.51), -10.0, 0.98],
-		[T + "tuft.glb", Vector2(4.88, -53.94), -3.0, 1.07],
+		[T + "tuft.glb", Vector2(9.4, -51.4), -10.0, 0.98],
+		[T + "tuft.glb", Vector2(1.9, -52.9), -3.0, 1.07],
 		[T + "meadow.glb", Vector2(8.65, -23.77), -16.0, 0.82],
 		[T + "meadow.glb", Vector2(9.5, -24.45), 17.0, 1.09],
 		[T + "meadow.glb", Vector2(9.98, -22.57), -9.0, 1.15],
@@ -475,11 +477,11 @@ const PLACE: Dictionary = {
 		{"at": Vector2(18.2, -39.5), "kind": T + "hemlock.glb", "size": 1.25, "radius": 0.4},
 		{"at": Vector2(18.6, -50.5), "kind": T + "hemlock.glb", "size": 1.15, "radius": 0.4},
 		{"at": Vector2(19.0, -25.0), "kind": T + "hemlock-young.glb", "size": 1.0, "radius": 0.35},
-		{"at": Vector2(9.0, -46.8), "kind": T + "hemlock-young.glb", "size": 0.9, "radius": 0.35},
+		{"at": Vector2(9.9, -45.6), "kind": T + "hemlock-young.glb", "size": 0.9, "radius": 0.35},
 		{"at": Vector2(-19.0, -50.5), "kind": T + "hemlock-young.glb", "size": 1.1, "radius": 0.35},
 		{"at": Vector2(-6.4, -22.6), "kind": T + "river-birch.glb", "size": 0.9, "radius": 0.35},
 		{"at": Vector2(12.8, -54.9), "kind": T + "hemlock.glb", "size": 1.3, "radius": 0.4},
-		{"at": Vector2(5.5, -55.0), "kind": T + "hemlock.glb", "size": 1.2, "radius": 0.4},
+		{"at": Vector2(10.5, -55.0), "kind": T + "hemlock.glb", "size": 1.2, "radius": 0.4},
 		{"at": Vector2(-17.8, -53.0), "kind": T + "hemlock.glb", "size": 1.3, "radius": 0.4},
 		{"at": Vector2(-17.0, -26.0), "kind": T + "rhododendron.glb", "size": 1.4, "radius": 0.75},
 		{"at": Vector2(-17.2, -33.0), "kind": T + "laurel.glb", "size": 1.4, "radius": 0.75},
@@ -496,20 +498,22 @@ const PLACE: Dictionary = {
 	],
 	"rocks": [
 		["flowers", Vector2(-1.6, -29.3), 0.0, 1.0], ["flowers", Vector2(-15.8, -24.2), 40.0, 1.1],
-		["flowers", Vector2(16.2, -40.0), 80.0, 1.0], ["flowers", Vector2(1.9, -49.9), 120.0, 0.9],
+		["flowers", Vector2(16.2, -40.0), 80.0, 1.0], ["flowers", Vector2(9.2, -50.2), 120.0, 0.9],
 	],
 	# The trail's earth runs from the arch to under the trestle; its spur on to the falls' overlook is
 	# gravel only (the ground marks), so the trail's last corner stands in the open middle of the gorge.
 	"wild_path": [Vector2(0.0, -16.0), Vector2(0.5, -24.0), Vector2(2.5, -31.0), Vector2(1.5, -38.0)],
 	"grass": [[Vector2(-5.6, -21.5), Vector2(4.5, 4.0)], [Vector2(8.0, -21.0), Vector2(5.6, 4.2)],
 			[Vector2(-4.0, -34.8), Vector2(3.0, 4.0)], [Vector2(5.6, -38.3), Vector2(4.0, 3.2)],
-			[Vector2(6.5, -51.0), Vector2(5.8, 4.4)], [Vector2(-15.5, -37.6), Vector2(3.0, 4.0)]],
-	"homes": [Vector2(-5.3, -20.5), Vector2(8.0, -21.0), Vector2(-4.0, -34.8), Vector2(5.6, -38.3), Vector2(6.5, -51.0),
+			[Vector2(6.0, -47.2), Vector2(5.4, 3.0)], [Vector2(-15.5, -37.6), Vector2(3.0, 4.0)]],
+	"homes": [Vector2(-5.3, -20.5), Vector2(8.0, -21.0), Vector2(-4.0, -34.8), Vector2(5.6, -38.3), Vector2(6.0, -47.2),
 			Vector2(-15.5, -37.6)],
 	"ground": {
 		# River cobble: rounded river stones, blue slate and warm tan in dark wet joints (Main Street is
 		# the cedar boardwalk over it, a landmark), running out into the grass (no kerb).
 		"path": "cobble",
+		# The gorge trail is the marks below, all the way: no strip of the kit's own path under them.
+		"trail": false,
 		"colours": [Color(0.46, 0.55, 0.54), Color(0.72, 0.6, 0.44), Color(0.2, 0.27, 0.27)],
 		"worn": Color(0.66, 0.7, 0.66),
 		"moss": Color(0.26, 0.46, 0.26),
@@ -519,26 +523,26 @@ const PLACE: Dictionary = {
 		"second_size": 4.0,
 		"marks": [
 			# Plank walks from the doors to the cross paths.
-			{"at": Vector2(10.1, -3.45), "size": Vector2(1.2, 1.55), "colour": Color(1.0, 1.0, 1.0), "texture": M + "planks.png"},
-			{"at": Vector2(-8.6, -3.9), "size": Vector2(1.3, 2.45), "colour": Color(1.0, 1.0, 1.0), "texture": M + "planks.png"},
-			{"at": Vector2(8.9, 7.78), "size": Vector2(1.2, 1.1), "colour": Color(1.0, 1.0, 1.0), "texture": M + "planks.png"},
-			{"at": Vector2(-8.6, 7.92), "size": Vector2(1.2, 0.84), "colour": Color(1.0, 1.0, 1.0), "texture": M + "planks.png"},
+			{"at": Vector2(10.1, -3.45), "size": Vector2(1.2, 1.55), "colour": Color(1.0, 1.0, 1.0), "texture": M + "planks.png", "paint": "stone"},
+			{"at": Vector2(-8.6, -3.9), "size": Vector2(1.3, 2.45), "colour": Color(1.0, 1.0, 1.0), "texture": M + "planks.png", "paint": "stone"},
+			{"at": Vector2(8.9, 7.78), "size": Vector2(1.2, 1.1), "colour": Color(1.0, 1.0, 1.0), "texture": M + "planks.png", "paint": "stone"},
+			{"at": Vector2(-8.6, 7.92), "size": Vector2(1.2, 0.84), "colour": Color(1.0, 1.0, 1.0), "texture": M + "planks.png", "paint": "stone"},
 			# Puddles that hold the sky in the river cobble of the cross paths (off the boardwalk), and the
 			# drain grate.
-			{"at": Vector2(-5.6, -0.4), "size": Vector2(1.3, 0.85), "colour": Color(1.0, 1.0, 1.0), "texture": M + "puddle.png", "turn": 15.0},
-			{"at": Vector2(9.4, -1.6), "size": Vector2(1.1, 0.75), "colour": Color(1.0, 1.0, 1.0), "texture": M + "puddle.png", "turn": -20.0},
-			{"at": Vector2(-10.2, 10.4), "size": Vector2(0.9, 0.6), "colour": Color(1.0, 1.0, 1.0), "texture": M + "puddle.png", "turn": 40.0},
-			{"at": Vector2(5.2, 10.6), "size": Vector2(1.0, 0.7), "colour": Color(1.0, 1.0, 1.0), "texture": M + "puddle.png", "turn": -35.0},
+			{"at": Vector2(-5.6, -0.4), "size": Vector2(1.3, 0.85), "colour": Color(1.0, 1.0, 1.0), "texture": M + "puddle.png", "water": true, "turn": 15.0},
+			{"at": Vector2(9.4, -1.6), "size": Vector2(1.1, 0.75), "colour": Color(1.0, 1.0, 1.0), "texture": M + "puddle.png", "water": true, "turn": -20.0},
+			{"at": Vector2(-10.2, 10.4), "size": Vector2(0.9, 0.6), "colour": Color(1.0, 1.0, 1.0), "texture": M + "puddle.png", "water": true, "turn": 40.0},
+			{"at": Vector2(5.2, 10.6), "size": Vector2(1.0, 0.7), "colour": Color(1.0, 1.0, 1.0), "texture": M + "puddle.png", "water": true, "turn": -35.0},
 			{"at": Vector2(2.4, -2.2), "size": Vector2(0.5, 0.5), "colour": Color(1.0, 1.0, 1.0), "texture": M + "grate.png"},
 			# The shoals' shallow water by the stepping stones (the rivers' gravel banks are models: river-shores, gorge-dressing).
-			{"at": Vector2(-8.0, -37.6), "size": Vector2(8.6, 8.4), "colour": Color(1.0, 1.0, 1.0), "texture": M + "shoals.png"},
+			{"at": Vector2(-8.0, -37.6), "size": Vector2(8.6, 8.4), "colour": Color(1.0, 1.0, 1.0), "texture": M + "shoals.png", "water": true},
 			# The gorge trail's trodden earth over the wild path.
-			{"at": Vector2(0.25, -20.0), "size": Vector2(9.62, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "turn": 86.42},
-			{"at": Vector2(1.5, -27.5), "size": Vector2(8.88, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "turn": 74.05},
-			{"at": Vector2(2.0, -34.5), "size": Vector2(8.67, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "turn": 98.13},
-			{"at": Vector2(1.5, -42.0), "size": Vector2(9.6, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "turn": 90.0},
-			{"at": Vector2(-0.25, -48.75), "size": Vector2(8.12, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "turn": 122.47},
-			{"at": Vector2(-2.75, -52.5), "size": Vector2(4.1, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "turn": 126.87},
+			{"at": Vector2(0.25, -20.0), "size": Vector2(9.62, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "paint": "earth", "turn": 86.42},
+			{"at": Vector2(1.5, -27.5), "size": Vector2(8.88, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "paint": "earth", "turn": 74.05},
+			{"at": Vector2(2.0, -34.5), "size": Vector2(8.67, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "paint": "earth", "turn": 98.13},
+			{"at": Vector2(1.5, -42.0), "size": Vector2(9.6, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "paint": "earth", "turn": 90.0},
+			{"at": Vector2(-0.25, -48.75), "size": Vector2(8.12, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "paint": "earth", "turn": 122.47},
+			{"at": Vector2(-2.75, -52.5), "size": Vector2(4.1, 3.6), "colour": Color(0.92, 0.9, 0.86), "texture": M + "gravel.png", "paint": "earth", "turn": 126.87},
 		],
 	},
 	"terrain": {

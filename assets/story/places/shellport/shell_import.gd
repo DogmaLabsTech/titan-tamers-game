@@ -1,7 +1,7 @@
 @tool
 extends "res://assets/story/places/shellport/shell_piece_import.gd"
 ## Runs when Godot imports one of Shellport's landmarks (landmarks/*.glb, set in each file's
-## .import as import_script/path). It does what the buildings' import does (shell_piece_import.gd: the
+## .import as import_script/path). It does what the props' import does (shell_piece_import.gd: the
 ## vertex colours under the painted sheet, the Glow material's light), then gives the landmark a cheap
 ## shadow: the model holds a coarse copy named "...ShadowCaster" (blender/shell_kit.py,
 ## shadow_caster; none when it is all light or mist) that only casts the shadow, and the detailed meshes cast none. The world kit
@@ -17,6 +17,11 @@ const BROOK_SHADER: String = "res://assets/story/places/shellport/brook.gdshader
 const FALLS: String = "Falls"
 const FALLS_SHADER: String = "res://assets/story/places/shellport/falls.gdshader"
 const FALLS_PICTURE: String = "res://assets/story/places/shellport/paint/falls.png"
+## The landmarks made of the gorge's rock wear a picture of their own in place of the trim sheet (build_stone_paint.py; laid on by
+## scripts/story/blender/rock_kit.py), and what lifts the colours by what it takes away (rock_import.gd's LIFT).
+const ROCKS: Array[String] = ["gorge-cliffs"]
+const ROCK_PAINT: String = "res://assets/story/paint/stone/gorge.png"
+const ROCK_LIFT: float = 2.09
 
 
 func _post_import(scene: Node) -> Object:
@@ -53,5 +58,10 @@ func _finish_surfaces(mesh: Mesh) -> void:
 					push_error("%s is missing: run blender/build_paint.py, then import again" % FALLS_PICTURE)
 				water.set_shader_parameter(&"streaks", picture)
 			mesh.surface_set_material(i, water)
+		elif material.resource_name == PALETTE and get_source_file().get_file().get_basename() in ROCKS:
+			material.albedo_texture = load(ROCK_PAINT) as Texture2D
+			material.albedo_color = Color(ROCK_LIFT, ROCK_LIFT, ROCK_LIFT).linear_to_srgb()
+			if material.albedo_texture == null:
+				push_error("%s is missing: run scripts/story/blender/build_stone_paint.py, then import again" % ROCK_PAINT)
 		elif material.resource_name == BEAM_NAME:
 			material.disable_fog = true

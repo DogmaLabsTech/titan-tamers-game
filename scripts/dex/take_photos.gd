@@ -25,7 +25,8 @@ const TURN: float = 0.42
 const SIDE: Dictionary[String, float] = {
 	"cinderpup": 1.05, "blazehound": 1.15, "coalcub": 1.10, "sparkit": 1.05, "voltjaw": 1.15, "stormzilla": 1.10, "thornbeast": 1.25,
 	"frostfang": 1.15, "frostnip": 0.75, "tsunamaw": 0.85, "gnashor": 0.95, "splashfin": 0.6, "emberclaw": 0.0, "magmaw": 0.0, "obsidraan": 0.0,
-	"hailjaw": 1.10, "sizzlet": 0.0,
+	"chugbug": 0.42, "boilhorn": 0.85, "fossiblaze": 1.05, "fizzfawn": 0.75, "thundeer": 0.55, "nibula": 0.75, "cometooth": 0.8, "galaxodon": 0.75, "gillagrin": 0.7, "trisnap": 0.35,
+	"hailjaw": 1.10, "sizzlet": 0.0, "snolder": 1.10, "briarjaw": 0.95, "krakashell": 0.42, "voidgryph": 0.0,
 }
 
 

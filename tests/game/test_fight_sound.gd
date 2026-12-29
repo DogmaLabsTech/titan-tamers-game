@@ -84,7 +84,7 @@ func open(battle_of: Callable, kicking: bool = true) -> BattleScreen:
 func every_titan_has_a_cry() -> void:
 	var titans: GameTitans = GameTitans.of(root)
 	var length: Dictionary[String, float] = {}
-	for t: GameTitans.Titan in titans.all():
+	for t: GameTitans.Titan in titans.all() + titans.fusions():
 		var s: AudioStream = audio.stream(GameAudio.CRIES % t.id)
 		check(s != null, "%s has a cry" % t.id)
 		if s == null:
@@ -92,7 +92,7 @@ func every_titan_has_a_cry() -> void:
 		check(not (s as AudioStreamOggVorbis).loop, "%s's cry plays once" % t.id)
 		length[t.id] = s.get_length()
 		check(length[t.id] > 0.3 and length[t.id] < 2.0, "%s's cry is short (%.2f s)" % [t.id, length[t.id]])
-	for t: GameTitans.Titan in titans.all():
+	for t: GameTitans.Titan in titans.all() + titans.fusions():
 		var next: String = t.evolves_to
 		if length.has(t.id) and length.has(next):
 			check(length[next] > length[t.id], "%s's cry is bigger than %s's (%.2f > %.2f s)" % [next, t.id, length[next], length[t.id]])

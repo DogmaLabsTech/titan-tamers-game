@@ -7,7 +7,8 @@
 // concrete with a painted blue line (the clinic). Brick and slab paths have a kerb KERB wide
 // (TownLayout.KERB_WIDTH): a thin limestone gutter, then bricks stood side by side; the gravel thins out into loose stones. Painted on top: the white crosswalk,
 // two iron drain grates, puddles, mowing stripes and clover in the lawns, a worn earth patch, petals under
-// the blossom trees and fallen leaves on Tree Street. Needs town_noise.gdshaderinc and cobble_path's paths.
+// the blossom trees and fallen leaves on Tree Street. The bricks, slabs and gravel are read from the painted paving. Needs town_noise.gdshaderinc,
+// paving_paint.gdshaderinc and cobble_path's paths.
 
 uniform bool hearth_ground = false;
 uniform int path_look[8];
@@ -38,6 +39,9 @@ uniform float tie_width = 0.32;
 uniform vec4 creek_hole = vec4(0.0, 0.0, -1.0, -1.0);
 uniform vec3 pool_hole = vec3(0.0, 0.0, -1.0);
 
+// How wide the town's bricks are (metres); they are twice as long.
+const float BRICK_WIDE = 0.115;
+
 bool hearth_hole(vec2 p) {
 	return (abs(p.x - creek_hole.x) < creek_hole.z && abs(p.y - creek_hole.y) < creek_hole.w)
 		|| length(p - pool_hole.xy) < pool_hole.z;
@@ -62,50 +66,15 @@ float jg_box(vec2 p, vec4 r) {
 	return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
 }
 
-// A running-bond brick pattern at q (in bricks: x along, y across): colour shade and mortar share.
-vec2 jg_bond(vec2 q) {
-	float row = floor(q.y);
-	q.x += 0.5 * mod(row, 2.0);
-	vec2 cell = vec2(floor(q.x), row);
-	vec2 f = fract(q);
-	float joint = min(min(f.x, 1.0 - f.x) * 2.4, min(f.y, 1.0 - f.y) * 1.2);
-	return vec2(town_hash(cell + 17.0), smoothstep(0.03, 0.09, joint));
-}
-
-// Herringbone at q (in metres): bricks 0.24 x 0.08 laid at right angles in a zigzag.
-vec2 jg_herringbone(vec2 q) {
-	vec2 g = q / 0.08;
-	float n = 3.0;
-	vec2 cell = floor(g);
-	// Cell (x, y) belongs to a brick lying along x when (x - y) mod 2n is under n (it started k cells
-	// west), else to one standing along y (it started 2n - 1 - k cells south).
-	float k = mod(cell.x - cell.y, 2.0 * n);
-	bool along_x = k < n;
-	vec2 f;
-	vec2 id;
-	if (along_x) {
-		float start = cell.x - k;
-		f = vec2((g.x - start) / n, fract(g.y));
-		id = vec2(start, cell.y);
-	} else {
-		float start = cell.y - (2.0 * n - 1.0 - k);
-		f = vec2(fract(g.x), (g.y - start) / n);
-		id = vec2(cell.x, start) + 50.0;
-	}
-	float jx = along_x ? min(f.x, 1.0 - f.x) * n : min(f.x, 1.0 - f.x);
-	float jy = along_x ? min(f.y, 1.0 - f.y) : min(f.y, 1.0 - f.y) * n;
-	float joint = min(jx, jy);
-	return vec2(town_hash(id + 3.1), smoothstep(0.05, 0.14, joint));
-}
-
 // Hearthfield's ground at p: colour and cover (0 off every path and mark); `height` gets a raised
-// share for the shading; `wet` gets how wet (a puddle) the spot is.
-vec4 hearth_paint(vec2 p, vec4 bare, float blade, out float height, out float wet) {
+// share for the shading; `wet` gets how wet (a puddle) the spot is; `dx`, `dy`: how `p` moves from pixel to pixel.
+vec4 hearth_paint(vec2 p, vec2 dx, vec2 dy, vec4 bare, float blade, out float height, out float wet) {
 	height = 0.0;
 	wet = 0.0;
 	// The path the point is inside (the highest look wins where paths cross), else the nearest kerb.
 	int inside = -1;
 	int inside_rank = -1;
+	float px = max(length(dx), length(dy));
 	int near = -1;
 	float near_d = 1000.0;
 	for (int i = 0; i < path_count; i++) {
@@ -130,57 +99,82 @@ vec4 hearth_paint(vec2 p, vec4 bare, float blade, out float height, out float we
 		vec2 q = long_x ? local : local.yx;
 		int look = path_look[inside];
 		vec3 c;
-		if (look == 1) {
-			vec2 b = jg_herringbone(p);
-			c = mix(brick_main * 0.82, brick_main * 1.16, b.x);
-			c = mix(c, brick_old * 1.05, step(0.88, b.x));
-			c *= 0.94 + 0.1 * town_noise(p * 0.7);
-			c = mix(mortar * 0.8, c, b.y);
-			height = b.y * 0.6;
-		} else if (look == 3) {
-			vec2 b = jg_bond(vec2(q.x / 0.24, q.y / 0.1));
-			c = mix(brick_old * 0.85, brick_old * 1.12, b.x);
-			c = mix(c, brick_main, step(0.85, b.x));
-			c = mix(mortar * 0.85, c, b.y);
-			height = b.y * 0.55;
+		vec2 qx = long_x ? dx : dx.yx;
+		vec2 qy = long_x ? dy : dy.yx;
+		// Worn where feet go, down the middle; mossy along the sides.
+		float middle = 1.0 - smoothstep(0.1, 0.85, abs(q.y) / min(r.z, r.w));
+		float walked = middle * smoothstep(0.2, 0.7, town_noise(p * 0.7 + 2.0) * 0.7 + 0.3);
+		float mossy = smoothstep(-0.6, -0.1, path_box_distance(p, r)) * smoothstep(0.35, 0.75, town_noise(p * 1.4 + 9.0));
+		if (look == 1 || look == 3) {
+			vec4 t = look == 1 ? paving_at(p, vec2(BRICK_WIDE * PAVING_HERRING_IN), PAVING_HERRINGBONE, dx, dy)
+					: paving_at(q, vec2(2.0, 1.0) * BRICK_WIDE * PAVING_BRICKS_IN, PAVING_BRICKS, qx, qy);
+			c = look == 1 ? paving_colour(t, p, brick_main * 0.9, brick_old, mortar * 0.62)
+					: paving_colour(t, p, brick_old * 0.95, brick_main, mortar * 0.62);
+			c = paving_worn(c, t, mortar, walked);
+			c = mix(c, moss * (0.45 + 0.7 * t.r), mossy * (1.0 - smoothstep(0.1, 0.75, t.a)) * 0.7);
+			height = t.b * 0.35;
 		} else if (look == 2) {
 			float across = abs(local.x) / r.z;
 			// Packed gravel: the painted earth in the trail's pale colours, its stones pushed to the sides.
-			c = earth_colour(bare, gravel_dark * 1.05, gravel * 1.12, mix(gravel, vec3(0.62, 0.6, 0.56), 0.5), mix(0.4, 0.95, smoothstep(0.3, 0.8, across)));
+			vec4 grit = paving_at(p, vec2(PAVING_GRAVEL_TILE), PAVING_GRAVEL, dx, dy);
+			float loose = mix(0.35, 1.0, smoothstep(0.3, 0.8, across + 0.4 * (town_noise(p * 1.3) - 0.5)));
+			c = mix(earth_colour(bare, gravel_dark * 1.05, gravel * 1.1, gravel, 0.0),
+					paving_colour(grit, p, gravel * 1.02, mix(gravel, vec3(0.62, 0.6, 0.56), 0.6) * 0.96, mix(gravel_dark, gravel, 0.6)), loose);
 			c *= mix(1.0, 0.86, smoothstep(0.6, 1.0, across));
 			// Worn pale where feet go, in the middle.
 			c = mix(c, gravel * 1.12, (1.0 - smoothstep(0.0, 0.5, across)) * 0.35 * town_noise(p * 0.6));
-			height = smoothstep(0.12, 0.4, bare.b) * 0.3 * smoothstep(0.3, 0.8, across);
-			// The old rail ties across the trail (not where Main Street's brick takes over).
+			height = grit.b * 0.2 * loose;
+			// The old rail ties across the trail (not where Main Street's brick takes over): worn, sunk to a depth
+			// of their own, with split ends, long grain and the gravel drifting over them, never a painted bar.
 			float along = q.x;
-			float t = abs(fract(along / tie_step + 0.5) - 0.5) * tie_step;
-			float tie = 1.0 - smoothstep(tie_width * 0.5 - 0.02, tie_width * 0.5, t);
-			tie *= 1.0 - smoothstep(r.z - 0.25, r.z - 0.05, abs(local.x));
-			vec3 wood = tie_wood * (0.85 + 0.25 * town_noise(vec2(along * 3.0, local.x * 0.6)));
-			c = mix(c, wood, tie);
-			height = max(height, tie * 0.7);
+			float nth = floor(along / tie_step + 0.5);
+			float t = along - nth * tie_step;
+			float sunk = town_hash(vec2(nth, 5.0));
+			float worn = town_noise(vec2(local.x * 2.3 + nth * 9.0, t * 5.0)) - 0.5;
+			float chips = town_noise(vec2(local.x * 11.0, nth * 3.0 + step(0.0, t) * 7.0)) - 0.5;
+			float half_wide = tie_width * (0.46 + 0.22 * worn + 0.12 * chips);
+			float tie = 1.0 - smoothstep(half_wide - 0.035, half_wide + 0.015, abs(t));
+			float end = r.z - 0.22 + 0.24 * (town_noise(vec2(t * 13.0, nth * 5.0 + sign(local.x))) - 0.5);
+			tie *= 1.0 - smoothstep(end - 0.08, end, abs(local.x));
+			// The gravel over it: more where the feet kick it, and in drifts.
+			float drift = town_noise(vec2(local.x * 1.7 + nth * 4.0, t * 3.0 + nth)) + 0.35 * (town_noise(p * 14.0) - 0.5);
+			float buried = smoothstep(0.78 - 0.16 * sunk, 0.96 - 0.16 * sunk, drift);
+			float grain = town_noise(vec2(t * 42.0, local.x * 2.2 + nth * 3.0));
+			vec3 wood = mix(tie_wood * 0.8, mix(tie_wood, gravel, 0.42), 0.25 + 0.75 * grain);
+			// Lit along its far edge, and a soft shade on the gravel before it.
+			wood *= 1.0 + 0.16 * smoothstep(half_wide * 0.4, half_wide, -t);
+			c *= 1.0 - 0.22 * (1.0 - buried) * (1.0 - smoothstep(half_wide, half_wide + 0.12, abs(t - 0.03))) * step(abs(local.x), end);
+			c = mix(c, wood, tie * (1.0 - buried));
+			height = max(height, tie * (1.0 - buried) * (0.35 + 0.35 * grain));
 		} else if (look == 4) {
-			vec2 b = jg_bond(vec2(q.x / 0.6, q.y / 0.6 + 0.5));
-			c = limestone * (0.88 + 0.14 * b.x) * (0.95 + 0.08 * town_noise(p * 2.0));
-			c = mix(mortar * 0.7, c, b.y);
-			height = b.y * 0.4;
+			vec4 t = paving_at(q, vec2(0.45 * PAVING_FLAG_ROWS), PAVING_FLAGS, qx, qy);
+			c = paving_worn(paving_colour(t, p, limestone, limestone * vec3(0.84, 0.85, 0.88), mortar * 0.5), t, mortar, walked);
+			c = mix(c, moss * (0.45 + 0.7 * t.r), mossy * (1.0 - smoothstep(0.1, 0.75, t.a)) * 0.6);
+			height = t.b * 0.45;
 		} else if (look == 5) {
 			// Round stepping stones every 0.6 m along the path, moss between.
 			vec2 s = vec2(fract(q.x / 0.6 + 0.5) - 0.5, q.y / 0.6) * 0.6;
 			float stone_d = length(s) - 0.24 - 0.03 * town_noise(p * 6.0);
-			vec3 moss_c = moss * (0.8 + 0.3 * town_noise(p * 4.0));
-			c = mix(limestone * 0.84, moss_c, smoothstep(-0.02, 0.02, stone_d));
+			vec4 t = paving_at(p, vec2(PAVING_STONE_TILE), PAVING_STONE, dx, dy);
+			vec3 moss_c = moss * (0.5 + 0.55 * blade + 0.3 * town_noise(p * 4.0)) * mix(0.55, 1.0, smoothstep(0.0, 0.09, stone_d));
+			// Lit along its top left, in shade at its near side.
+			vec3 slab = limestone * 0.84 * (0.5 + t.r) * (1.0 - 0.5 * dot(s, vec2(0.6, 0.8)));
+			c = mix(slab, moss_c, smoothstep(-0.02, 0.02, stone_d));
 			height = 1.0 - smoothstep(-0.04, 0.02, stone_d);
 		} else if (look == 6) {
-			c = concrete * (0.95 + 0.06 * town_noise(p * 3.0));
-			float seam = abs(fract(q.x / 1.2) - 0.5);
-			c *= mix(0.86, 1.0, smoothstep(0.47, 0.49, 0.5 - seam + 0.47));
-			c = mix(c, line_blue, 1.0 - smoothstep(0.06, 0.08, abs(q.y)));
+			vec4 t = paving_at(p, vec2(PAVING_STONE_TILE), PAVING_STONE, dx, dy);
+			c = concrete * (0.62 + 0.76 * t.r) * mix(0.7, 1.0, t.b);
+			float seam = (0.5 - abs(fract(q.x / 1.2) - 0.5)) * 1.2;
+			c *= mix(0.6, 1.0, smoothstep(0.008, 0.02 + px, seam));
+			c = mix(c, line_blue * (0.7 + 0.6 * t.r), (1.0 - smoothstep(0.06, 0.08, abs(q.y))) * (0.75 + 0.25 * smoothstep(0.3, 0.5, t.r)));
 			height = 0.2;
 		} else {
 			return vec4(0.0);
 		}
-		out_c = vec4(c, 1.0);
+		// The gym's moss runs out into the lawn blade by blade; every other path is laid to its edge.
+		float laid = look != 5 ? 1.0 : 1.0 - smoothstep(-0.12, 0.02, path_box_distance(p, r) + 0.1
+				+ (town_soft_noise(p * 2.3) - 0.5) * 0.3 + (blade - 0.5) * 0.3) * smoothstep(-0.02, 0.05, length(vec2(fract(q.x / 0.6 + 0.5) - 0.5, q.y / 0.6) * 0.6) - 0.26);
+		out_c = vec4(c, laid);
 	} else if (near >= 0 && near_d < kerb && path_look[near] != 0 && path_look[near] != 5) {
 		int look = path_look[near];
 		if (look == 2) {
@@ -194,18 +188,16 @@ vec4 hearth_paint(vec2 p, vec4 bare, float blade, out float height, out float we
 			vec4 r = paths[near];
 			vec2 local = p - r.xy;
 			float along = abs(local.x) - r.z > abs(local.y) - r.w ? local.y : local.x;
-			float joint = abs(fract(along / 0.6) - 0.5);
-			vec3 c = limestone * (0.86 + 0.1 * town_hash(floor(vec2(along / 0.6, 3.0))));
-			c = mix(mortar * 0.7, c, smoothstep(0.47, 0.49, 0.5 - joint + 0.47));
-			float brick = along / 0.12;
-			float gap = min(fract(brick), 1.0 - fract(brick));
-			vec3 b = mix(brick_main * 0.72, brick_old * 0.92, town_hash(vec2(floor(brick), 11.0)));
-			b = mix(mortar * 0.62, b, smoothstep(0.05, 0.14, gap));
-			c = mix(c, b, smoothstep(kerb * 0.26, kerb * 0.34, near_d));
-			// The kerb's outer edge a touch darker (it stands up from the grass).
-			c *= mix(1.0, 0.82, smoothstep(kerb * 0.75, kerb, near_d));
-			out_c = vec4(c, 1.0);
-			height = 0.9;
+			vec4 face = paving_at(p, vec2(PAVING_STONE_TILE * 0.5), PAVING_STONE, dx, dy);
+			float h;
+			float outer = near_d / kerb;
+			vec3 c = outer < 0.3 ? paving_kerb(along, 0.5, 0.6, limestone * 0.95, face, px, h)
+					: paving_kerb(along, (1.0 - outer) / 0.7, 0.13, mix(brick_main * 0.8, brick_old * 0.95, town_hash(vec2(floor(along / 0.13), 11.0))), face, px, h);
+			// The lawn hangs over it blade by blade, its shade under it.
+			float ragged = near_d - kerb + (town_soft_noise(p * 1.7 + 4.0) - 0.5) * 0.14 + (blade - 0.5) * 0.24 + 0.03;
+			c *= mix(0.6, 1.0, smoothstep(0.0, 0.1, -ragged));
+			out_c = vec4(c, 1.0 - smoothstep(-0.02 - px, 0.012 + px, ragged));
+			height = h * out_c.a;
 		}
 	}
 	// The crosswalk's white stripes over Main Street, inside the trail's width.

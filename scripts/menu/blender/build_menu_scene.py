@@ -6,7 +6,8 @@ Run from the repo root (about a minute and a half):
       --out assets/menu --work <scratch folder>
 Options: `--part scene` or `--part modes` renders only that half; `--part modes --only <mode>` one
 mode picture; `--part scene --preview` renders the scene's layers into <work>/layers and lays them together into
-<work>/preview.webp, without touching --out; `--samples N` sets the Eevee samples.
+<work>/preview.webp, without touching --out; `--layers hill,heroes` only those layers of the scene;
+`--samples N` sets the Eevee samples.
 
 The scene: the tamer and Diamondknite stand on a grassy hilltop, seen from behind and a little to
 the side, looking out over a town of the game's houses at sunset. It is rendered as the layers the
@@ -38,7 +39,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, noise
 
 # The game's assets folder (the script sits in scripts/menu/blender/).
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "assets")
@@ -52,9 +53,8 @@ SKY_SIZE = (1280, 720)
 # Linear RGB colours of the evening.
 SUN_COLOUR = (1.0, 0.62, 0.36)
 FILL_COLOUR = (0.95, 0.78, 0.95)
-GRASS = (0.08, 0.26, 0.05)
-GRASS_TIP = (0.20, 0.45, 0.06)
-DIRT = (0.20, 0.11, 0.06)
+DIRT = (0.17, 0.085, 0.05)
+DIRT_WORN = (0.44, 0.27, 0.15)
 WINDOW = (1.0, 0.62, 0.22)
 
 
@@ -207,6 +207,109 @@ def mesh_object(name: str, verts, faces, col: bpy.types.Collection, mat=None, sm
     return ob
 
 
+def painted_plants(shade, lit, light) -> None:
+    """The painted trees, bushes and flowers (material "Plants", scripts/story/blender/tree_sheet.py) drawn as the game's leaf
+    shader draws them (assets/titans/look/look_leaves.gdshaderinc): the leaf picture times the leaf's own colour, cut
+    out by its alpha, in two tones, `shade` and `lit`, by how far each card turns to `light`. Their light is all in
+    here, so the layers' own lights don't change it."""
+    picture = bpy.data.images.load(os.path.join(ASSETS, "story/plants/trees.png"), check_existing=True)
+    for mat in [m for m in bpy.data.materials if m.name.startswith("Plants") and m.get("painted") is None]:
+        mat["painted"] = True
+        nt = mat.node_tree
+        colour = next(n for n in nt.nodes if n.type == "ATTRIBUTE")
+        out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+        nt.nodes.remove(next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"))
+
+        def node(kind: str, **settings):
+            made = nt.nodes.new(kind)
+            for key, value in settings.items():
+                setattr(made, key, value)
+            return made
+
+        def times(a, b):
+            made = node("ShaderNodeVectorMath", operation="MULTIPLY")
+            nt.links.new(a, made.inputs[0])
+            nt.links.new(b, made.inputs[1])
+            return made.outputs[0]
+
+        leaf = node("ShaderNodeTexImage", image=picture)
+        geometry = node("ShaderNodeNewGeometry")
+        # A card's back keeps its front's normal: the crown is lit as one round shape.
+        turned = node("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+        turned.inputs[1].default_value = tuple(Vector(light).normalized())
+        nt.links.new(geometry.outputs["Normal"], turned.inputs[0])
+        flip = node("ShaderNodeMapRange")
+        flip.inputs["To Min"].default_value, flip.inputs["To Max"].default_value = 1.0, -1.0
+        nt.links.new(geometry.outputs["Backfacing"], flip.inputs["Value"])
+        facing = node("ShaderNodeMath", operation="MULTIPLY")
+        nt.links.new(turned.outputs["Value"], facing.inputs[0])
+        nt.links.new(flip.outputs["Result"], facing.inputs[1])
+        tone = node("ShaderNodeValToRGB")
+        ends = tone.color_ramp.elements
+        ends[0].position, ends[0].color = 0.42, (*shade, 1.0)
+        ends[1].position, ends[1].color = 0.72, (*lit, 1.0)
+        half = node("ShaderNodeMapRange")
+        half.inputs["From Min"].default_value = -1.0
+        nt.links.new(facing.outputs["Value"], half.inputs["Value"])
+        nt.links.new(half.outputs["Result"], tone.inputs["Fac"])
+        # Inner and lower leaves are darker (the vertex colour's alpha).
+        depth = node("ShaderNodeMapRange")
+        depth.inputs["To Min"].default_value = 0.5
+        nt.links.new(colour.outputs["Alpha"], depth.inputs["Value"])
+        glow = node("ShaderNodeEmission")
+        nt.links.new(times(times(leaf.outputs["Color"], colour.outputs["Color"]), tone.outputs["Color"]), glow.inputs["Color"])
+        nt.links.new(depth.outputs["Result"], glow.inputs["Strength"])
+        clear = node("ShaderNodeBsdfTransparent")
+        cut = node("ShaderNodeMath", operation="GREATER_THAN")
+        cut.inputs[1].default_value = 0.5
+        # A card seen from its edge would be a long smear this close: it is left out.
+        edge = node("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+        nt.links.new(geometry.outputs["True Normal"], edge.inputs[0])
+        nt.links.new(geometry.outputs["Incoming"], edge.inputs[1])
+        flat_on = node("ShaderNodeMath", operation="ABSOLUTE")
+        nt.links.new(edge.outputs["Value"], flat_on.inputs[0])
+        turned_away = node("ShaderNodeMath", operation="GREATER_THAN")
+        turned_away.inputs[1].default_value = 0.3
+        nt.links.new(flat_on.outputs["Value"], turned_away.inputs[0])
+        seen = node("ShaderNodeMath", operation="MULTIPLY")
+        nt.links.new(leaf.outputs["Alpha"], seen.inputs[0])
+        nt.links.new(turned_away.outputs["Value"], seen.inputs[1])
+        nt.links.new(seen.outputs["Value"], cut.inputs[0])
+        both = node("ShaderNodeMixShader")
+        nt.links.new(cut.outputs["Value"], both.inputs["Fac"])
+        nt.links.new(clear.outputs["BSDF"], both.inputs[1])
+        nt.links.new(glow.outputs["Emission"], both.inputs[2])
+        nt.links.new(both.outputs["Shader"], out.inputs["Surface"])
+
+
+def coloured(name: str, rough: float = 1.0) -> bpy.types.Material:
+    """A matt material that shows its mesh's own "Col" colours."""
+    mat = bpy.data.materials.new(name)
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Specular IOR Level"].default_value = 0.0
+    paint = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    paint.layer_name = "Col"
+    mat.node_tree.links.new(paint.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
+
+
+def paint(ob: bpy.types.Object, colours) -> None:
+    """Gives `ob` one linear colour a vertex."""
+    layer = ob.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    layer.data.foreach_set("color", np.array([(*c, 1.0) for c in colours], dtype=np.float32).ravel())
+
+
+def blend(a, b, t: float) -> tuple:
+    t = min(max(t, 0.0), 1.0)
+    return tuple(p + (q - p) * t for p, q in zip(a, b))
+
+
+def patches(x: float, y: float, size: float) -> float:
+    """Soft patches over the ground, 0 to 1."""
+    return noise.noise(Vector((x / size, y / size, 3.7))) * 0.7 + 0.5
+
+
 def light_windows() -> None:
     """The houses' window glass and lanterns (their "Glow" material) shine warm, as in the evening."""
     lit = 0
@@ -308,7 +411,7 @@ def camera(at, look_at, lens: float = 35.0, name: str = "Camera") -> bpy.types.O
     cam.rotation_euler = (Vector(look_at) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
     cam.data.lens = lens
     cam.data.sensor_fit = "HORIZONTAL"
-    cam.data.clip_end = 3000.0
+    cam.data.clip_end = 6000.0
     bpy.context.scene.camera = cam
     return cam
 
@@ -403,17 +506,21 @@ SCENE_SUN = Vector((0.5, 1.0, 0.1)).normalized()
 # The camera: where its eye is (the hilltop is at height 0), which way it looks (degrees right of
 # straight ahead, degrees down) and its lens (mm).
 CAMERA_AT, CAMERA_YAW, CAMERA_PITCH, CAMERA_LENS = (-2.6, -14.6, 1.9), 8.0, 2.7, 34.0
-TITAN_AT, TITAN_TURN, TITAN_SCALE = (0.3, 0.0), 135.0, 2.0
+TITAN_AT, TITAN_TURN, TITAN_SCALE = (0.5, 0.0), 135.0, 1.9
 TAMER_AT, TAMER_TURN = (3.0, -0.4), -42.0
 # How strong each layer's light is (sun, fill, sky; 1 = full): the far town at dusk, so its lit
 # windows show; the hill and the plants in front a little darker than the tamer and titan.
 LAYER_LIGHT = {
-    "city": (0.02, 0.015, 0.035),
-    "hill": (0.4, 0.05, 0.08),
+    "city": (0.05, 0.05, 0.12),
+    "hill": (1.35, 0.2, 0.4),
     "heroes": (1.0, 1.0, 1.0),
     "leaves-top": (0.35, 0.12, 0.2),
     "leaves-bottom": (0.35, 0.12, 0.2),
 }
+# The hill's sun stands higher than the sky's (which grazes the grass and leaves it black).
+HILL_SUN = Vector((0.5, 1.0, 0.55)).normalized()
+# The painted plants' two tones, and from where they are lit (a little to the camera's side, or only rims would show).
+PLANT_SHADE, PLANT_LIT, PLANT_LIGHT = (0.42, 0.34, 0.55), (1.25, 0.92, 0.62), (0.75, 0.25, 0.65)
 
 
 def camera_point(right: float, ahead: float, up: float) -> tuple:
@@ -442,53 +549,33 @@ def grid_mesh(name, x0, x1, y0, y1, step, height, col, mat) -> bpy.types.Object:
     return mesh_object(name, verts, faces, col, mat, smooth=True)
 
 
-def grass_material() -> bpy.types.Material:
-    """Flat grass with soft patches of a lighter green, like the story's meadows."""
-    mat = bpy.data.materials.new("MenuGrass")
-    nt = mat.node_tree
-    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-    bsdf.inputs["Roughness"].default_value = 1.0
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 0.08
-    coord = nt.nodes.new("ShaderNodeTexCoord")
-    nt.links.new(coord.outputs["Object"], noise.inputs["Vector"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.4
-    ramp.color_ramp.elements[0].color = (*GRASS, 1.0)
-    ramp.color_ramp.elements[1].position = 0.65
-    ramp.color_ramp.elements[1].color = (0.2, 0.36, 0.08, 1.0)
-    nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
-    return mat
-
-
-def tuft_source(sources) -> bpy.types.Collection:
-    """A tuft of five grass blades (dark at the root, lighter at the tip)."""
-    col = collection("src-tuft", sources)
-    mat = bpy.data.materials.new("MenuGrassBlade")
-    nt = mat.node_tree
-    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-    bsdf.inputs["Roughness"].default_value = 1.0
-    coord = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(coord.outputs["Generated"], sep.inputs[0])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (*GRASS, 1.0)
-    ramp.color_ramp.elements[1].color = (*GRASS_TIP, 1.0)
-    nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
-    verts, faces = [], []
-    for k in range(5):
-        a = k / 5.0 * math.tau + 0.4
-        lean = Vector((math.cos(a), math.sin(a), 0.0)) * (0.08 + 0.04 * (k % 2))
-        side = Vector((-math.sin(a), math.cos(a), 0.0)) * 0.035
-        h = 0.32 + 0.06 * ((k * 7) % 3)
-        n = len(verts)
-        verts += [-side, side, lean * 1.6 + Vector((0, 0, h))]
-        faces.append((n, n + 1, n + 2))
-    ob = mesh_object("tuft", verts, faces, col, mat)
-    ob.data.materials[0].use_backface_culling = False
-    return col
+def grass_field(name: str, spots: list, height, col, colours) -> bpy.types.Object:
+    """Tufts of bent blades at `spots` (x, y, size, turn) in one mesh, lit as the ground under them is (their normals
+    point up), so the grass reads as one soft meadow. `colours(x, y)` gives a tuft's root and tip."""
+    verts, faces, paints = [], [], []
+    for x, y, size, turn in spots:
+        root, tip = colours(x, y)
+        z = height(x, y)
+        for k in range(6):
+            a = turn + k * 2.4
+            out = Vector((math.cos(a), math.sin(a), 0.0))
+            side = Vector((-out.y, out.x, 0.0)) * 0.03 * size
+            tall = (0.26 + 0.05 * ((k * 5) % 4)) * size
+            at = Vector((x, y, z - 0.02)) + out * 0.05 * size
+            lean = out * (0.07 + 0.05 * (k % 3)) * size
+            n = len(verts)
+            up = Vector((0.0, 0.0, 1.0))
+            verts += [at - side, at + side, at + lean * 0.45 + up * tall * 0.6 - side * 0.8,
+                      at + lean * 0.45 + up * tall * 0.6 + side * 0.8, at + lean * 1.7 + up * tall]
+            faces += [(n, n + 1, n + 3, n + 2), (n + 2, n + 3, n + 4)]
+            half = blend(root, tip, 0.55)
+            paints += [root, root, half, half, tip]
+    ob = mesh_object(name, verts, faces, col, coloured(name), smooth=True)
+    paint(ob, paints)
+    ob.data.normals_split_custom_set_from_vertices([(0.0, 0.0, 1.0)] * len(verts))
+    # Under a low sun the blades would shade one another black, and nobody else's shadow would show on them.
+    ob.visible_shadow = False
+    return ob
 
 
 def path_points():
@@ -499,74 +586,120 @@ def path_points():
         yield (1 - t) ** 2 * p0 + 2 * (1 - t) * t * p1 + t * t * p2, t
 
 
-def build_path(col) -> None:
-    mat = flat_material("MenuPath", DIRT, rough=1.0)
-    mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 1.0
-    verts, faces = [], []
+def path_half(t: float) -> float:
+    """Half the path's width along it."""
+    return 1.05 - 0.55 * t
+
+
+def build_path(col, rng) -> None:
+    """Trodden earth: lighter down its middle, dark and uneven at its edges, with stones let into it."""
+    verts, faces, paints = [], [], []
     pts = list(path_points())
+    across = 9
     for i, (p, t) in enumerate(pts):
         q = pts[min(i + 1, len(pts) - 1)][0] - pts[max(i - 1, 0)][0]
-        side = Vector((-q.y, q.x)).normalized() * (0.9 - 0.5 * t)
-        for s in (-1, 1):
-            v = p + side * s
-            verts.append((v.x, v.y, hill_z(v.x, v.y) + 0.04))
+        side = Vector((-q.y, q.x)).normalized()
+        for k in range(across):
+            s = k / (across - 1) * 2.0 - 1.0
+            ragged = 1.0 + 0.22 * noise.noise(Vector((i * 0.55, s * 2.0, 1.0)))
+            v = p + side * s * path_half(t) * ragged
+            verts.append((v.x, v.y, hill_z(v.x, v.y) + 0.035 + 0.02 * noise.noise(Vector((v.x * 2.0, v.y * 2.0, 0.0)))))
+            worn = 1.0 - abs(s) ** 1.6
+            paints.append(blend(DIRT, DIRT_WORN, worn * 0.8 + 0.35 * (patches(v.x, v.y, 0.7) - 0.5)))
         if i:
-            n = len(verts)
-            # Counter-clockwise seen from above, so the path's normals point up.
-            faces.append((n - 4, n - 2, n - 1, n - 3))
-    mesh_object("Path", verts, faces, col, mat, smooth=True)
+            for k in range(across - 1):
+                a = (i - 1) * across + k
+                # Counter-clockwise seen from above, so the path's normals point up.
+                faces.append((a + 1, a, a + across, a + across + 1))
+    paint(mesh_object("Path", verts, faces, col, coloured("MenuPath"), smooth=True), paints)
+    stones, stone_faces, stone_paints = [], [], []
+    for _ in range(260):
+        p, t = pts[rng.randrange(len(pts))]
+        # More of them along the edges than under foot.
+        s = rng.choice((-1.0, 1.0)) * rng.uniform(0.2, 1.12) ** 0.5
+        x, y = p.x + s * path_half(t) + rng.uniform(-0.1, 0.1), p.y + rng.uniform(-0.25, 0.25)
+        r = rng.uniform(0.025, 0.085)
+        tint = blend((0.30, 0.24, 0.26), (0.52, 0.42, 0.36), rng.random())
+        n, turn = len(stones), rng.uniform(0.0, math.tau)
+        for ring, (wide, up) in enumerate(((1.0, 0.0), (0.82, 0.42), (0.4, 0.62))):
+            for k in range(7):
+                a = turn + k * math.tau / 7
+                w = r * wide * (1.0 + 0.18 * math.sin(k * 2.3 + turn))
+                stones.append((x + math.cos(a) * w * 1.25, y + math.sin(a) * w, hill_z(x, y) + 0.03 + up * r))
+                stone_paints.append(blend(tint, (0.72, 0.6, 0.5), 0.35 * ring))
+        for ring in range(2):
+            for k in range(7):
+                a, b = n + ring * 7 + k, n + ring * 7 + (k + 1) % 7
+                stone_faces.append((a, b, b + 7, a + 7))
+        stone_faces.append(tuple(range(n + 14, n + 21)))
+    paint(mesh_object("Stones", stones, stone_faces, col, coloured("MenuStones"), smooth=True), stone_paints)
 
 
 def on_path(x: float, y: float, margin: float) -> bool:
     for p, t in path_points():
-        if (Vector((x, y)) - p).length < (0.9 - 0.5 * t) + margin:
+        if (Vector((x, y)) - p).length < path_half(t) + margin:
             return True
     return False
 
 
+def meadow_colours(x: float, y: float) -> tuple:
+    """A tuft's root and tip: deep green, with sunny patches and a few turned to straw."""
+    sun = patches(x, y, 3.2)
+    straw = max(0.0, patches(x + 40.0, y, 1.9) - 0.66) * 1.8
+    return (blend((0.03, 0.17, 0.06), (0.05, 0.26, 0.05), sun),
+            blend(blend((0.12, 0.46, 0.11), (0.36, 0.72, 0.13), sun), (0.80, 0.68, 0.22), straw))
+
+
 def build_hill(col, sources, rng) -> None:
-    grid_mesh("Hill", -70.0, 70.0, -30.0, 70.0, 1.0, hill_z, col, grass_material())
-    build_path(col)
-    tuft = tuft_source(sources)
-    flowers = source("story/wild/flowers.glb", sources)
-    under = source("story/wild/undergrowth.glb", sources)
+    ground = grid_mesh("Hill", -70.0, 70.0, -30.0, 70.0, 0.8, hill_z, col, coloured("MenuGround"))
+    paint(ground, [blend(*meadow_colours(q.co.x, q.co.y), 0.35) for q in ground.data.vertices])
+    build_path(col, rng)
+    # Grass where the camera sees the hill (closer: more of it), never on the path but over its edge.
+    spots = []
+    while len(spots) < 30000:
+        y = -14.0 + 22.0 * rng.random() ** 1.25
+        x = rng.uniform(-15.0, 24.0)
+        if y > crest_y(x) + 0.8 or on_path(x, y, -0.1):
+            continue
+        spots.append((x, y, rng.uniform(0.45, 0.95) * (0.75 + 0.5 * patches(x, y, 1.6)), rng.uniform(0.0, math.tau)))
+    grass_field("MenuGrass", spots, hill_z, col, meadow_colours)
+    # Flowers in drifts, as they seed themselves.
+    kinds = [source("story/places/galecrest/models/flowers-%s.glb" % kind, sources) for kind in ("lace", "goldenrod", "chicory")]
+    for k, (cx, cy, wide, count) in enumerate(FLOWERS):
+        for _ in range(count):
+            x, y = rng.gauss(cx, wide), rng.gauss(cy, wide * 0.6)
+            if y < crest_y(x) and not on_path(x, y, 0.35) and math.hypot(x - TITAN_AT[0], y - TITAN_AT[1]) > 1.8:
+                instance(kinds[k % 3] if rng.random() < 0.6 else rng.choice(kinds), col, (x, y, hill_z(x, y) - 0.05),
+                         rng.uniform(0, 360), rng.uniform(0.28, 0.7))
     rock = source("story/wild/rock-small.glb", sources)
-    fence = source("story/props/fence.glb", sources)
-    # Grass where the camera sees the hill (closer: more of it), never on the path.
-    placed = 0
-    while placed < 14000:
-        y = rng.uniform(-14.0, 8.0)
-        x = rng.uniform(-14.0, 22.0)
-        if y > crest_y(x) + 0.6 or on_path(x, y, 0.05):
-            continue
-        s = rng.uniform(0.35, 0.65)
-        instance(tuft, col, (x, y, hill_z(x, y)), rng.uniform(0, 360), s)
-        placed += 1
-    for _ in range(90):
-        x, y = rng.uniform(-12.0, 18.0), rng.uniform(-12.0, 4.0)
-        if y < crest_y(x) and not on_path(x, y, 0.4):
-            instance(flowers, col, (x, y, hill_z(x, y)), rng.uniform(0, 360), rng.uniform(0.8, 1.3))
-    for _ in range(14):
-        x, y = rng.uniform(-14.0, 20.0), rng.uniform(-10.0, 3.0)
-        # Never in front of the tamer and titan's feet.
-        if math.hypot(x - 1.5, y + 2.0) < 4.5:
-            continue
-        if y < crest_y(x) and not on_path(x, y, 0.8):
-            instance(under, col, (x, y, hill_z(x, y)), rng.uniform(0, 360), rng.uniform(0.9, 1.5))
     for x, y, s in [(-5.5, -5.0, 1.0), (7.5, -3.0, 0.8), (-9.0, 1.0, 1.3), (10.0, 2.0, 0.9), (1.8, -10.5, 0.6)]:
         instance(rock, col, (x, y, hill_z(x, y) - 0.05), rng.uniform(0, 360), s)
+    # Trees and bushes at the hilltop's two ends: they frame the town.
+    for path, x, y, s in HILL_PLANTS:
+        instance(source(path, sources), col, (x, y, hill_z(x, y) - 0.05), rng.uniform(0, 360), s)
+    fence = source("story/props/fence.glb", sources)
     # A fence along the left, down the near slope.
     for k in range(5):
         x, y = -6.0 - k * 1.0, -9.0 + k * 2.3
         instance(fence, col, (x, y, hill_z(x, y)), 66.0, 1.0)
 
 
+# Drifts of flowers on the hill: middle (x, y), how wide, how many; lace, goldenrod and chicory by turns.
+FLOWERS = [(-3.4, -3.0, 1.7, 9), (-6.5, -0.5, 1.6, 9), (-1.8, -6.5, 1.1, 7), (6.8, -1.6, 1.3, 8), (8.4, 1.2, 1.5, 8),
+           (5.6, -5.6, 1.0, 6), (-4.8, 1.4, 1.8, 8), (3.4, -8.2, 0.7, 4), (-8.5, -3.0, 1.2, 6)]
+OAK, MAPLE = "story/places/galecrest/models/oak.glb", "story/places/cinder-hollow/trees/maple.glb"
+PINE = "story/places/cinder-hollow/trees/pine-dark.glb"
+HILL_PLANTS = [(MAPLE, -9.4, 5.2, 0.9), (PINE, -11.6, 6.4, 0.95), (OAK, -13.2, 4.4, 0.9), ("story/bush.glb", -7.6, 4.0, 1.3),
+               ("story/bush.glb", -10.6, 3.2, 1.6), (PINE, 12.4, 6.2, 0.8), (MAPLE, 14.0, 4.6, 0.8),
+               ("story/bush.glb", 10.6, 4.4, 1.4), ("story/bush.glb", 12.0, 3.0, 1.2)]
+
+
 def build_city(col, sources, rng) -> None:
     """The town on the plain below: the game's houses, repeated and varied, with trees between
     them, a town gate at its edge, and low hills behind it."""
     houses = [source("story/house-red.glb", sources), source("story/house-blue.glb", sources)]
-    trees = [source("story/tree.glb", sources), source("story/tree-pine.glb", sources),
-             source("story/tree-fruit.glb", sources)]
+    # (Trees without cut-out leaves: a kilometre away they are a few pixels, and see-through cards take minutes to draw.)
+    trees = [source("story/tree.glb", sources), source("story/tree-pine.glb", sources), source("story/tree-fruit.glb", sources)]
     gate = source("story/town-gate.glb", sources)
     z = -PLAIN_DEPTH
     ground = flat_material("MenuPlain", (0.09, 0.06, 0.14), rough=1.0)
@@ -587,14 +720,67 @@ def build_city(col, sources, rng) -> None:
             instance(rng.choice(houses), col, (px, py, z), turn, (s, s, s * tall))
     for x in (-140.0, 90.0):
         instance(gate, col, (x, 470.0, z), 0.0, 5.0)
-    hills = flat_material("MenuFarHills", (0.16, 0.07, 0.24), rough=1.0)
-    for k in range(9):
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.0)
-        ob = bpy.context.active_object
-        link_only(ob, col)
-        ob.data.materials.append(hills)
-        ob.location = (-1600 + k * 400 + rng.uniform(-100, 100), rng.uniform(2300, 2600), z - 30)
-        ob.scale = (rng.uniform(350, 550), rng.uniform(150, 250), rng.uniform(80, 150))
+    # Three ridges, each paler and warmer than the one before it: air between them.
+    for k, (far, tall, wide, foot, top) in enumerate(((2050.0, 95.0, 420.0, (0.30, 0.10, 0.34), (0.20, 0.07, 0.32)),
+                                                      (2500.0, 175.0, 610.0, (0.62, 0.20, 0.36), (0.36, 0.12, 0.40)),
+                                                      (3000.0, 275.0, 900.0, (0.95, 0.38, 0.32), (0.62, 0.22, 0.42)))):
+        ridge(col, "Ridge%d" % k, far, z, tall, wide, foot, top, 11.0 * k)
+    # And over the town itself, thicker with every street.
+    for far, strength in ((640.0, 0.06), (860.0, 0.09), (1120.0, 0.12), (1400.0, 0.16), (1800.0, 0.3)):
+        air(col, far, z, strength)
+
+
+def glowing(name: str, foot, top, low: float, high: float, strength: float = 1.0) -> bpy.types.Material:
+    """A material in its own light, from `foot`'s colour at height `low` to `top`'s at `high`; see-through by `strength`,
+    thinning out upwards, when that is under 1."""
+    mat = bpy.data.materials.new(name)
+    nt = mat.node_tree
+    nt.nodes.remove(next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"))
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    where = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"], where.inputs[0])
+    up = nt.nodes.new("ShaderNodeMapRange")
+    up.inputs["From Min"].default_value, up.inputs["From Max"].default_value = low, high
+    nt.links.new(where.outputs["Z"], up.inputs["Value"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (*foot, 1.0), (*top, 1.0)
+    nt.links.new(up.outputs["Result"], ramp.inputs["Fac"])
+    emit = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(ramp.outputs["Color"], emit.inputs["Color"])
+    if strength >= 1.0:
+        nt.links.new(emit.outputs["Emission"], out.inputs["Surface"])
+        return mat
+    thin = nt.nodes.new("ShaderNodeMapRange")
+    thin.inputs["To Min"].default_value, thin.inputs["To Max"].default_value = strength, 0.0
+    nt.links.new(up.outputs["Result"], thin.inputs["Value"])
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(thin.outputs["Result"], mix.inputs["Fac"])
+    nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs["BSDF"], mix.inputs[1])
+    nt.links.new(emit.outputs["Emission"], mix.inputs[2])
+    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    mat.surface_render_method = "BLENDED"
+    return mat
+
+
+def ridge(col, name, far, z, tall, wide, foot, top, seed) -> None:
+    """A long wooded mountain ridge `far` ahead: big soft swells, with the tops of its trees along the edge."""
+    verts, faces = [], []
+    n = 1500
+    for i in range(n + 1):
+        x = -4600.0 + 9200.0 * i / n
+        swell = 0.62 + 0.5 * noise.noise(Vector((x / wide, seed, 0.0))) + 0.2 * noise.noise(Vector((x / wide * 2.7, seed, 5.0)))
+        trees = 3.2 * abs(noise.noise(Vector((x / 9.0, seed, 9.0)))) + 2.0 * noise.noise(Vector((x / 40.0, seed, 2.0)))
+        verts += [(x, far, z - 20.0), (x, far, z + tall * swell + trees)]
+        if i:
+            faces.append((2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 1))
+    mesh_object(name, verts, faces, col, glowing(name, foot, top, z, z + tall))
+
+
+def air(col, far, z, strength) -> None:
+    """A thin veil of evening air across the town, `far` ahead."""
+    high = z + 150.0
+    mesh_object("Air", [(-2600, far, z - 5), (2600, far, z - 5), (2600, far, high), (-2600, far, high)], [(0, 1, 2, 3)], col,
+                glowing("Air%d" % far, (0.80, 0.26, 0.42), (0.80, 0.26, 0.42), z, high, strength))
 
 
 def build_cloud(col, rng) -> bpy.types.Object:
@@ -654,14 +840,11 @@ def build_heroes(col) -> None:
 
 
 def build_leaves(top, bottom, sources) -> None:
-    tree = source("story/tree.glb", sources)
-    bush = source("story/bush.glb", sources)
-    under = source("story/wild/undergrowth.glb", sources)
-    # A tree just right of the camera, sunk so only its crown dips into the top-right corner.
-    instance(tree, top, camera_point(6.9, 12.0, -3.0), 30.0, 1.9)
-    # A bush just left of it and low, rising into the bottom-left corner.
-    instance(bush, bottom, camera_point(-2.1, 3.0, -1.75), 20.0, 1.5)
-    instance(under, bottom, camera_point(-1.5, 2.6, -1.55), 0.0, 1.2)
+    # An oak just right of the camera, sunk so only its crown dips into the top-right corner.
+    instance(source(OAK, sources), top, camera_point(6.6, 11.0, -3.3), 30.0, 1.35)
+    # A bush just left of it and low, rising into the bottom-left corner, with flowers at its foot.
+    instance(source("story/bush.glb", sources), bottom, camera_point(-2.15, 3.4, -1.85), 20.0, 1.7)
+    instance(source("story/places/galecrest/models/flowers-goldenrod.glb", sources), bottom, camera_point(-1.3, 3.2, -1.75), 0.0, 0.7)
 
 
 def build_scene(rng) -> dict:
@@ -673,6 +856,7 @@ def build_scene(rng) -> dict:
     build_leaves(layers["leaves-top"], layers["leaves-bottom"], sources)
     build_cloud(layers["cloud"], rng)
     light_windows()
+    painted_plants(PLANT_SHADE, PLANT_LIT, PLANT_LIGHT)
     sunset_world(SCENE_SUN)
     evening_lights(SCENE_SUN)
     # The source models are placed only as copies.
@@ -698,6 +882,8 @@ def layer_light(name: str) -> None:
     k = LAYER_LIGHT.get(name, (1.0, 1.0, 1.0))
     sun.energy, fill.energy = sun["full"] * k[0], fill["full"] * k[1]
     sky.inputs["To Min"].default_value = sky["full"] * k[2]
+    where = HILL_SUN if name == "hill" else SCENE_SUN
+    bpy.data.objects["Sun"].rotation_euler = (-where).to_track_quat("-Z", "Y").to_euler()
 
 
 def show_only(layers: dict, name: str | None) -> None:
@@ -705,21 +891,27 @@ def show_only(layers: dict, name: str | None) -> None:
         col.hide_render = key != name
 
 
-def render_scene(layers: dict, out: str, work: str) -> dict:
+SCENE_LAYERS = ("city", "hill", "heroes", "leaves-top", "leaves-bottom")
+
+
+def render_scene(layers: dict, out: str, work: str, wanted: list) -> dict:
     sc = bpy.context.scene
     tall = int(HEIGHT * (1.0 + BELOW))
     cam = sc.camera
     places = {}
     # The sky alone, at the painting's own frame.
-    show_only(layers, None)
-    sc.render.film_transparent = False
-    shift = cam.data.shift_y
-    cam.data.shift_y = 0.0
-    sky = read_pixels(render(os.path.join(work, "sky.png"), *SKY_SIZE))
-    write_webp(sky, os.path.join(out, "sky.webp"), 88)
-    cam.data.shift_y = shift
-    sc.render.film_transparent = True
-    for name in ("city", "hill", "heroes", "leaves-top", "leaves-bottom"):
+    if "sky" in wanted:
+        show_only(layers, None)
+        sc.render.film_transparent = False
+        shift = cam.data.shift_y
+        cam.data.shift_y = 0.0
+        sky = read_pixels(render(os.path.join(work, "sky.png"), *SKY_SIZE))
+        write_webp(sky, os.path.join(out, "sky.webp"), 88)
+        cam.data.shift_y = shift
+        sc.render.film_transparent = True
+    for name in SCENE_LAYERS:
+        if name not in wanted:
+            continue
         show_only(layers, name)
         layer_light(name)
         shadow_only = []
@@ -741,6 +933,8 @@ def render_scene(layers: dict, out: str, work: str) -> dict:
         layer, place = crop_layer(rgba)
         write_webp(layer, os.path.join(out, name + ".webp"))
         places[name] = place
+    if "cloud" not in wanted:
+        return places
     # One cloud, from its own camera.
     show_only(layers, "cloud")
     cloud_cam = camera((0.0, -11.0, 500.0), (0.0, 0.0, 500.0), 50.0, "CloudCamera")
@@ -757,7 +951,7 @@ def preview(layers: dict, work: str) -> None:
     rest, into <work>/preview.webp (to check the picture without running the game)."""
     folder = os.path.join(work, "layers")
     os.makedirs(folder, exist_ok=True)
-    places = render_scene(layers, folder, work)
+    places = render_scene(layers, folder, work, ["sky", *SCENE_LAYERS])
     tall = int(HEIGHT * (1.0 + BELOW))
     canvas = read_pixels(os.path.join(work, "sky.png"))[..., :3]
     ys = (np.arange(tall) * canvas.shape[0] / HEIGHT).astype(int).clip(0, canvas.shape[0] - 1)
@@ -798,21 +992,22 @@ def meadow_z(x: float, y: float) -> float:
     return -0.004 * (x * x + max(y, 0.0) ** 2 * 0.3)
 
 
-def mode_stage(rng, radius: float = 9.0, tufts: int = 1500, meadow: bool = True) -> bpy.types.Collection:
-    """Sky, light and (with `meadow`) a gently rounded meadow round the middle."""
+def mode_stage(rng, radius: float = 9.0, tufts: int = 1500, meadow: bool = True, bare=None) -> bpy.types.Collection:
+    """Sky, light and (with `meadow`) a gently rounded meadow round the middle, with no grass where `bare(x, y)`."""
     col = collection("stage")
     sunset_world(MODE_GLOW)
     evening_lights(MODE_SUN, 3.2, 1.6)
     if not meadow:
         return col
-    mat = flat_material("ModeGround", GRASS, rough=1.0)
-    grid_mesh("Ground", -40.0, 40.0, -20.0, 60.0, 1.0,
-              meadow_z, col, mat)
-    sources = collection("Sources")
-    tuft = tuft_source(sources)
-    for _ in range(tufts):
+    ground = grid_mesh("Ground", -40.0, 40.0, -20.0, 60.0, 0.8, meadow_z, col, coloured("ModeGround"))
+    paint(ground, [blend(*meadow_colours(q.co.x, q.co.y), 0.4) for q in ground.data.vertices])
+    collection("Sources")
+    spots = []
+    for _ in range(tufts * 8):
         x, y = rng.uniform(-radius, radius), rng.uniform(-radius * 0.6, radius * 1.4)
-        instance(tuft, col, (x, y, meadow_z(x, y)), rng.uniform(0, 360), rng.uniform(0.4, 0.7))
+        if bare is None or not bare(x, y):
+            spots.append((x, y, rng.uniform(0.28, 0.5) * (0.7 + 0.6 * patches(x, y, 1.6)), rng.uniform(0.0, math.tau)))
+    grass_field("ModeGrass", spots, meadow_z, col, meadow_colours)
     for lc in bpy.context.view_layer.layer_collection.children:
         if lc.name == "Sources":
             lc.exclude = True
@@ -961,20 +1156,26 @@ def mode_story(rng) -> None:
     Only rows about 85 to 427 of the 512 px picture show on the card, so it is composed for that band. The band
     comes from CARD_SIZE in scripts/menu/menu.gd and CARD_BORDER and NAME_HEIGHT in scenes/menu/build_menu.gd
     (the picture covers the rest of the card): frame the picture again when those change. The buildings'
-    and trees' colours are read as the game reads them (vertex_colours_as_srgb)."""
-    col = mode_stage(rng, tufts=2500)
+    colours are read as the game reads them (vertex_colours_as_srgb)."""
+    def on_story_path(x: float, y: float) -> bool:
+        return abs(x - 0.4 * math.sin(y * 0.25)) < 0.95
+
+    col = mode_stage(rng, tufts=2500, bare=on_story_path)
     sources = bpy.data.collections["Sources"]
 
-    path = flat_material("StoryPath", (0.42, 0.24, 0.10), rough=1.0)
-    verts, faces = [], []
-    for i in range(30):
-        y = -6.0 + i * 0.8
-        x = 0.4 * math.sin(y * 0.25)
-        w = 1.0 - i * 0.012
-        verts += [(x - w, y, 0.02 + meadow_z(x - w, y)), (x + w, y, 0.02 + meadow_z(x + w, y))]
+    verts, faces, paints = [], [], []
+    for i in range(60):
+        y = -6.0 + i * 0.4
+        for k in range(9):
+            a = k / 4.0 - 1.0
+            x = 0.4 * math.sin(y * 0.25) + a * (1.0 - i * 0.006) * (1.0 + 0.12 * noise.noise(Vector((i * 0.6, a * 2.0, 4.0))))
+            verts.append((x, y, 0.02 + meadow_z(x, y)))
+            paints.append(blend(DIRT, (0.52, 0.33, 0.17), (1.0 - abs(a) ** 1.6) * 0.8 + 0.35 * (patches(x, y, 0.7) - 0.5)))
         if i:
-            faces.append((2 * i - 2, 2 * i - 1, 2 * i + 1, 2 * i))
-    mesh_object("Path", verts, faces, col, path)
+            for k in range(8):
+                n = (i - 1) * 9 + k
+                faces.append((n, n + 1, n + 10, n + 9))
+    paint(mesh_object("Path", verts, faces, col, coloured("StoryPath"), smooth=True), paints)
     tamer = import_glb("story/tamer/tamer.glb", col, "walk")
     place(tamer, (0.15, 0.0, 0.0))
     face(tamer, -6.0, False)
@@ -989,11 +1190,10 @@ def mode_story(rng) -> None:
     bed = source("story/props/flower-bed.glb", sources)
     for x, y, t in [(-2.0, 5.6, 18.0), (2.9, 5.6, -18.0)]:
         instance(bed, col, (x, y, meadow_z(x, y)), t, 1.0)
-    trees = [source("story/tree.glb", sources), source("story/tree-fruit.glb", sources), source("story/tree-pine.glb", sources)]
-    for tree in trees:
-        vertex_colours_as_srgb(tree)
-    for x, y in [(-8.5, 12.0), (9.5, 14.5), (-3.8, 2.0), (5.2, 2.5), (0.6, 25.0), (-7.0, 20.0)]:
-        instance(rng.choice(trees), col, (x, y, meadow_z(x, y)), rng.uniform(0, 360), rng.uniform(0.9, 1.2))
+    for path, x, y, size in [(OAK, -8.5, 12.0, 0.95), (MAPLE, 9.5, 14.5, 0.85), ("story/bush.glb", -3.4, 3.2, 1.0),
+                             ("story/bush.glb", 4.2, 4.0, 1.0), (PINE, 0.6, 25.0, 1.0), (OAK, -7.0, 20.0, 1.0)]:
+        instance(source(path, sources), col, (x, y, meadow_z(x, y)), rng.uniform(0, 360), size)
+    painted_plants(PLANT_SHADE, PLANT_LIT, (0.35, -0.55, 0.75))
     fence = source("story/props/fence.glb", sources)
     for k in range(3):
         instance(fence, col, (-2.2, -2.0 + k * 2.0, -0.02), 90.0, 1.0)
@@ -1218,6 +1418,8 @@ def main() -> int:
     ap.add_argument("--part", choices=("all", "scene", "modes"), default="all")
     ap.add_argument("--preview", action="store_true")
     ap.add_argument("--only", choices=sorted(MODES), help="with --part modes: only this mode picture")
+    ap.add_argument("--layers", default=",".join(("sky", *SCENE_LAYERS, "cloud")),
+                    help="the scene layers to render (several runs side by side are faster)")
     ap.add_argument("--samples", type=int, default=64)
     args = ap.parse_args(argv)
     if args.preview and args.part != "scene":
@@ -1234,7 +1436,7 @@ def main() -> int:
         if args.preview:
             preview(layers, work)
             return 0
-        places = render_scene(layers, out, work)
+        places = render_scene(layers, out, work, args.layers.split(","))
         print("@@JSON@@" + json.dumps(places))
     if args.part in ("all", "modes"):
         for name, build in MODES.items():

@@ -125,7 +125,7 @@ func a_tap_before_the_gathering_brings_it() -> void:
 ## What a turn ends on, ours fired up or the foe powering up, is five words at most and stands as long whatever the
 ## titan is called.
 func the_last_words_stand_for_every_name() -> void:
-	for t: GameTitans.Titan in GameTitans.of(root).all():
+	for t: GameTitans.Titan in GameTitans.of(root).all() + GameTitans.of(root).fusions():
 		var b: Battle = Battle.start(party([t.id]), titan(t.id), false, 3)
 		b._fire_up()
 		var fired: String = b.news[-1][0]

@@ -104,4 +104,4 @@ func after_the_badge() -> void:
 	await win_fight()
 	await steps(20)
 	check(not story().box.is_open() and life().badge_card == null, "a rematch hands nothing over again")
-	check(party().badges.count("tide") == 1 and party().coins == coins + BattleRules.WIN_COINS, "a rematch pays like any win, no second badge")
+	check(party().badges.count("tide") == 1 and party().coins == coins + BattleRules.REMATCH_COINS, "a rematch pays its few coins, no second badge")

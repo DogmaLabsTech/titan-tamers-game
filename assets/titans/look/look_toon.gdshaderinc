@@ -128,7 +128,7 @@ void fragment() {
 	vec3 dust_shine;
 	if (eye > 0.5) {
 		paint.rgb = dust_eye(paint.rgb);
-		dust_shine = paint.rgb * 0.35;
+		dust_shine = paint.rgb * dust_eye_light(TIME);
 	} else {
 		vec3 burning = dust_fire(paint.rgb, UV.y);
 		paint.rgb = mix(dust_paint(paint.rgb, drift), burning, titan_fire(UV.y));

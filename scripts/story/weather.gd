@@ -16,6 +16,9 @@ const SHADER: String = "res://assets/story/shaders/weather.gdshader"
 const SPLASHES: int = 20
 const SPLASH_LIFE: float = 0.55
 const PATTER: float = 0.14
+## The high camera's limits (docs/world-kit.md). Leave room for the drops and splashes.
+const HIGH_DRAWS: int = 245
+const HIGH_TRIANGLES: int = 132000
 
 static var _forced: String = ""
 
@@ -27,7 +30,7 @@ var _sound: StorySound
 var _scripted: bool
 var _air: CPUParticles3D
 var _splashes: MultiMeshInstance3D
-var _rain: AudioStreamPlayer
+var _rain: PlaceSounds
 var _rng := RandomNumberGenerator.new()
 var _clock: float = 0.0
 
@@ -67,17 +70,22 @@ func apply(day: DayCycle, sun: DirectionalLight3D, environment: Environment) -> 
 	var area: String = _travel.area
 	var next: String = "snow" if area == SUMMIT else "rain"
 	strength = 0.0
-	if not day.indoors and (_screen.get_node("World") as Node3D).visible:
+	if CHANCE.has(area) and (_screen.get_node("World") as Node3D).visible:
 		if _forced == next:
 			strength = 1.0
 		elif _forced == "auto" or (_forced.is_empty() and not _scripted):
 			strength = forecast(area, DayCycle.days, day.time)
+	# Let the same shower fade through the doorway with the place's other sounds.
+	_patter(strength if next == "rain" else 0.0)
+	if day.indoors:
+		strength = 0.0
 	if strength == 0.0:
 		next = "clear"
 	if next != kind:
 		_change(next)
 	if kind == "clear":
 		return
+	visible = _room_to_draw()
 	var night: float = day.night()
 	var colour := Color(0.92, 0.97, 1.0).lerp(Color(0.55, 0.72, 0.92), night)
 	var snow: bool = kind == "snow"
@@ -90,21 +98,46 @@ func apply(day: DayCycle, sun: DirectionalLight3D, environment: Environment) -> 
 		return
 	sun.light_color *= Color.WHITE.lerp(Color(0.88, 0.94, 1.0), strength)
 	sun.shadow_opacity *= 1.0 - 0.32 * strength
-	environment.fog_density = lerpf(environment.fog_density, DayCycle.MIST_MOST, 0.44 * strength)
-	environment.fog_depth_begin *= 1.0 - 0.35 * strength
-	var gain: float = PATTER * strength * _sound.volume_now()
-	_rain.volume_db = linear_to_db(maxf(gain, 0.00001))
-	_rain.stream_paused = gain < StorySound.SILENT
+	var light: Dictionary = _travel.place.data.get("light", {}) if _travel.place != null else {}
+	if not light.has("fog_density"):
+		environment.fog_density = lerpf(environment.fog_density, DayCycle.MIST_MOST, 0.44 * strength)
+	if not light.has("fog_begin"):
+		environment.fog_depth_begin *= 1.0 - 0.35 * strength
 	(_splashes.material_override as ShaderMaterial).set_shader_parameter("colour", Color(colour, strength * 0.88))
+
+
+## Some high views already use the whole budget. Keep the light and sound there. Wait for
+## a little more room before drawing again, so the drops never blink on and off at the limit.
+func _room_to_draw() -> bool:
+	if _screen.camera().rig != null:
+		return true
+	var draws: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var triangles: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var margin: int = 1 if visible else 3
+	return draws <= HIGH_DRAWS - 2 * margin and triangles <= HIGH_TRIANGLES - 2 * (DROPS + SPLASHES) * margin
+
+
+func _patter(amount: float) -> void:
+	if amount == 0.0:
+		if _rain != null:
+			_rain.free()
+			_rain = null
+	elif _rain == null:
+		_rain = PlaceSounds.new()
+		_rain.name = "Rain"
+		_rain.tamer = _screen.tamer()
+		_rain.master = _sound
+		_rain.specs.append({"sound": "rain", "volume": PATTER * amount})
+		add_child(_rain)
+	else:
+		_rain.specs[0].volume = PATTER * amount
 
 
 func _change(next: String) -> void:
 	if _air != null:
 		_air.free()
 		_air = null
-	if _rain != null:
-		_rain.free()
-		_rain = null
+	if _splashes != null:
 		_splashes.free()
 		_splashes = null
 	kind = next
@@ -121,12 +154,6 @@ func _change(next: String) -> void:
 		_clock = 0.0
 		for i: int in SPLASHES:
 			_land(i)
-		_rain = AudioStreamPlayer.new()
-		_rain.name = "Rain"
-		_rain.stream = PlaceKit.looped_sound(StorySound.FILES % "rain")
-		_rain.volume_db = -80.0
-		add_child(_rain)
-		_rain.play()
 
 
 ## Over the ground the camera looks at. The drops already in the air fall where they started.

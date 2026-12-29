@@ -336,9 +336,10 @@ func hats_sit_on_heads() -> void:
 		var top: float = -INF
 		for found: Node in figure.model.find_children("*", "MeshInstance3D", true, false):
 			var mesh: MeshInstance3D = found as MeshInstance3D
-			top = maxf(top, (mesh.global_transform * mesh.get_aabb()).end.y)
+			if mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				top = maxf(top, (mesh.global_transform * mesh.get_aabb()).end.y)
 		var at: Vector3 = hat.global_position
-		var own: Vector2 = PeopleLooks.HEADS[PeopleLooks.model_of(person["id"], person["model"])]
+		var own: Vector2 = PeopleLooks.HEADS[PeopleLooks.model_of(person["id"], person["model"])] * PeopleLooks.size_of(person["id"], person["model"])
 		var crown: float = PeoplePaint.SKULL.y * own.y * float(look.get("scale", 1.0))
 		var hat_top: float = -INF
 		for found: Node in hat.find_children("*", "MeshInstance3D", true, false):
