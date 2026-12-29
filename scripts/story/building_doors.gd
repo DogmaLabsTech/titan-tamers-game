@@ -1,9 +1,9 @@
 class_name BuildingDoors
 extends Node
 ## Walking into the buildings and out again. When the tamer, on foot, steps through a house's open
-## door (HouseLife opens it), the screen fades to dark while the tamer walks on into the hall, the
+## door (HouseLife opens it), a circle closes while the tamer walks on into the hall, the
 ## tamer stands in that building's room (BuildingList: TownLayout.HOUSES names which), just inside
-## its door gap, and the screen fades up while it takes a few steps in. The camera keeps its angle
+## its door gap, and the circle opens while it takes a few steps in. The camera keeps its angle
 ## but comes in closer (FollowCamera.room). Walking out through the room's door gap does the same
 ## the other way: the tamer comes out onto the house's step facing away from the door, which stays
 ## open behind it until it walks off. The bike stays outside: the doorway is blocked to a rider and
@@ -22,8 +22,6 @@ enum Trip { OUTSIDE, GOING_IN, COMING_IN, INSIDE, GOING_OUT, COMING_OUT }
 const SHOWN_INSIDE: Array[StringName] = [&"Rooms", &"Tamer", &"Camera", &"Sun", &"WorldEnvironment", &"GroundMarks"]
 ## Seconds for each half of the fade (to dark, then up again).
 const FADE_TIME: float = 0.3
-## The veil's colour (the router's, so every fade in the game looks the same).
-const VEIL: Color = Color(0.05, 0.07, 0.16)
 ## The tamer walks on this push while held (a walk, not a run: GameInput's walk tilt).
 const WALK_PUSH: float = 0.5
 ## Going in starts once the tamer's middle is this far past the house's front wall, into the hall.
@@ -70,12 +68,7 @@ func _ready() -> void:
 	# Over the world and the stick, under the router's own veil.
 	layer.layer = 50
 	add_child(layer)
-	_veil = ColorRect.new()
-	_veil.name = "Veil"
-	_veil.color = Color(VEIL, 0.0)
-	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_veil.visible = false
+	_veil = ScreenKit.veil()
 	layer.add_child(_veil)
 	tamer.moved_to_start.connect(_back_in_town)
 
@@ -94,7 +87,7 @@ func _back_in_town() -> void:
 	building = ""
 
 
-## How dark the fade is now (0 clear, 1 dark).
+## How far the circle has closed (0 clear, 1 covered).
 func darkness() -> float:
 	return _veil.color.a if _veil.visible else 0.0
 

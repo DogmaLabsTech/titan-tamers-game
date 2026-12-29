@@ -14,6 +14,12 @@ in `GameTest.IPAD_SIZES`: 1366x1024 (13-inch), 1486x1024 (11-inch, Air) and 1560
 opens every screen in each. There Story Mode's prompts (Talk, Heal, Shop, Travel) stand at the right thumb, over the bike
 button (`ThumbPlace`, `scripts/story/thumb_place.gd`), and stay at the bottom on the ROG and the PC.
 
+## Changing screens
+A circle of ink closes to a little Tamer Ball and opens on the next screen. The same circle covers a walk through
+a door or a trip to another place. Each half takes 0.18 seconds for a screen, 0.30 for a door and 0.35 for travel.
+`ScreenKit.veil()` makes the rectangle. Its alpha tells `assets/ui/iris.gdshader` how far to close the circle.
+Tests set `GameRouter.fade_time` to zero to skip it when switching screens.
+
 ## Folders
 - `project.godot`: the game's settings, the autoloads and the input actions. `default_bus_layout.tres`: the audio
   buses (Music and Sfx, under Master).
@@ -179,7 +185,7 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   through the gate needs no loading. The town's four buildings are the home, the shop, the Medical Center and the gym
   (`TownLayout.HOUSES` places them), each its own model, every door facing south (the camera): the shop and the gym
   north of the cross path (the gym's back against the north hedge), the home and the Medical Center south of it on the
-  south path. A building's door opens when the tamer stands on its step; walking on through it, the screen fades and
+  south path. A building's door opens when the tamer stands on its step; walking on through it, the circle closes and
   the tamer stands in that building's 3D room (`scripts/story/building_doors.gd`); walking out through the room's door
   gap puts it back on the step, facing away. The bike stays outside (the doorway is blocked to a rider, and it cannot
   be ridden indoors). Each building is read from `assets/story/buildings/<name>/building.json` (the building contract,

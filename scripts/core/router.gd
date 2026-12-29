@@ -1,6 +1,6 @@
 class_name GameRouter
 extends Node
-## Autoload "Router": switches between the menu and the five sections, with a short fade.
+## Autoload "Router": switches between the menu and the five sections as a circle closes and opens.
 ## go("dex") opens a section, back() returns to the screen before it (the menu from a section).
 ## The cancel button (B, Escape, Backspace) calls back() unless the open screen handled it first
 ## (Backspace never goes back while a text field is on screen):
@@ -63,10 +63,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)
-	_veil = ColorRect.new()
-	_veil.color = Color(0.05, 0.07, 0.16, 0.0)
-	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_veil = ScreenKit.veil()
 	layer.add_child(_veil)
 	# The first scene is added after the autoloads are ready, so look for it one frame later.
 	_detect_current.call_deferred()
@@ -140,6 +137,9 @@ func _has_text_field(scene: Node) -> bool:
 ## lifts the veil and clears _busy, so a failed switch never leaves the game dark and frozen.
 func _switch(section: String) -> bool:
 	_busy = true
+	# At zero time still catch taps while Godot changes scenes, without drawing the veil.
+	_veil.modulate.a = 1.0 if fade_time > 0.0 else 0.0
+	_veil.visible = true
 	_veil.mouse_filter = Control.MOUSE_FILTER_STOP
 	await _fade_to(1.0)
 	var target: String = SCREENS[section]
@@ -167,6 +167,7 @@ func _switch(section: String) -> bool:
 		came_from = came_from_before
 		current = _section_of(_scene_path())
 	await _fade_to(0.0)
+	_veil.visible = false
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_busy = false
 	if err == OK:
@@ -202,7 +203,7 @@ func _scene_path() -> String:
 
 func _fade_to(alpha: float) -> void:
 	if fade_time <= 0.0:
-		_veil.color.a = alpha
+		_veil.color.a = 0.0
 		return
 	var tween: Tween = create_tween()
 	tween.tween_property(_veil, "color:a", alpha, fade_time)

@@ -5,8 +5,8 @@ extends Node
 ## shows "Travel" (tap or click it, or press Enter, Space or the controller's A), which opens a panel
 ## of every other place, each open one with its miles (GamePlaces.MILES), over a line for the road's
 ## far end, Fernwick, and the place's own signpost words (road_lines). An open one (GamePlaces.is_open: its road flag, or the badge before it)
-## takes the tamer there: the screen fades, the place is built (PlaceArea) and Hearthfield's
-## outdoors is hidden, and it fades up with the tamer at the place's start. A closed one says why
+## takes the tamer there: a circle closes, the place is built (PlaceArea) and Hearthfield's
+## outdoors is hidden, and the circle opens with the tamer at the place's start. A closed one says why
 ## ("The road is closed. Win the Tide Badge first."). Back, B, Escape or Start closes the panel.
 ## Added by StoryScreen before StoryPlace (which puts a saved tamer back in its place) and before
 ## RoomLife.come_back: coming back from the pack screen into a shop, the place that shop stands in is
@@ -148,12 +148,7 @@ func _build_ui() -> void:
 	fade.name = "Fade"
 	fade.layer = 50
 	add_child(fade)
-	_veil = ColorRect.new()
-	_veil.name = "Veil"
-	_veil.color = Color(BuildingDoors.VEIL, 0.0)
-	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_veil.visible = false
+	_veil = ScreenKit.veil()
 	fade.add_child(_veil)
 
 
