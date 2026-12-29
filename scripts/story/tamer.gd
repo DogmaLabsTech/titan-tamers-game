@@ -315,6 +315,14 @@ var buddy: Buddy
 ## walks it through a doorway while the screen fades) and the bike button is ignored.
 var held: bool = false
 var held_push: Vector2 = Vector2.ZERO
+## The way over the ground the player (or held_push) asked for in the last step (0 to 1 long), whatever stood in it.
+var asked: Vector2 = Vector2.ZERO
+## A way over the ground that a push is bent towards (up to 1 long), as at a door a little to the side (BuildingDoors): it
+## moves nobody who does not push, and never makes a push longer.
+var guide: Vector2 = Vector2.ZERO
+## Something carries the tamer through the air (WindStones, StarTrail): where its feet are to be this step, or null. Nothing
+## stops it on the way and there is no ground under it (it hangs as in a fall); set to null it drops onto what is there.
+var carried_to: Variant = null
 ## Which way the player's view looks (radians, as rotation.y: 0 north): "up" on the stick walks that way
 ## (FollowCamera sets it when its view turns; held_push stays the world's own way).
 var view_yaw: float = 0.0
@@ -712,16 +720,26 @@ func _physics_process(delta: float) -> void:
 		if not held:
 			_on_ride_pressed()
 	var push: Vector2 = held_push if held else StoryControls.walk_vector(stick.vector if stick != null else Vector2.ZERO).rotated(-view_yaw)
+	asked = push
+	if not held and guide != Vector2.ZERO and push.length() > 0.3:
+		push = (push + guide * push.length()).limit_length(push.length())
 	_count_down(delta)
 	if _riding:
 		_ride(push, delta)
 	else:
 		_walk(push, delta)
-	if is_on_floor():
+	var solid: int = collision_mask
+	if carried_to != null:
+		velocity = ((carried_to as Vector3) - global_position) / delta
+		collision_mask = 0
+	elif is_on_floor():
 		velocity.y = 0.0
 	else:
 		velocity.y -= GRAVITY * delta
 	move_and_slide()
+	collision_mask = solid
+	if carried_to != null:
+		velocity = Vector3.ZERO  # Set down, it stands.
 	if global_position.y < FALL_LIMIT:
 		back_to_start()
 		return
@@ -1356,3 +1374,38 @@ func place_at(feet: Vector3, yaw: float = 0.0) -> void:
 	if _moves != null:
 		_set_riding(false)
 		_animate(0.0)
+
+
+## Moves the tamer to `feet`, turned by `turn` round the up axis, and lets it go on as it was: its pace, its step and its
+## hair (through a door, FollowCamera.carry_over). A rider goes on on foot, no faster than a run.
+func carry_to(feet: Vector3, turn: float) -> void:
+	if _riding:
+		_set_riding(false)
+		_mount_left = 0.0
+		_mount_before = 0.0
+		velocity = velocity.limit_length(SPEED)
+	var was: Vector3 = drawn_position()
+	var up: float = feet.y - global_position.y
+	_step_before = feet + (_step_before - _step_now).rotated(Vector3.UP, turn)
+	_step_now = feet
+	global_position = feet
+	velocity = velocity.rotated(Vector3.UP, turn)
+	rotation.y = wrapf(rotation.y + turn, -PI, PI)
+	_yaw_before = wrapf(_yaw_before + turn, -PI, PI)
+	_yaw_now = rotation.y
+	_turn_to = wrapf(_turn_to + turn, -PI, PI)
+	if not is_nan(_look_to):
+		_look_to = wrapf(_look_to + turn, -PI, PI)
+	look().global_position = drawn_position()
+	for foot: int in [LEFT, RIGHT]:
+		_foot_ground[foot] += up
+		_foot_ground_drawn[foot] += up
+		_foot_ground_before[foot] += up
+		_foot_last[foot] = drawn_position() + (_foot_last[foot] - was).rotated(Vector3.UP, turn)
+	_hair.carry(was, drawn_position(), turn)
+	_ride_asked = false
+
+
+## Faces `yaw` at once, its pace turned along.
+func face_now(yaw: float) -> void:
+	carry_to(global_position, angle_difference(rotation.y, yaw))

@@ -21,6 +21,7 @@ func run() -> void:
 	it_stays_dark_as_it_grows()
 	a_trade_keeps_it()
 	every_kind_wears_the_look()
+	every_titan_has_red_eyes()
 	its_card_turns_dark()
 	its_name_fits_the_screen()
 	await the_night_brings_one_out()
@@ -44,11 +45,6 @@ func the_dark_one_is_the_same_titan() -> void:
 	check(titans.dark_of("frostfang") == dark and titans.get_titan(dark.look_id()) == dark and titans.get_titan(plain.look_id()) == plain, "each is found by its look_id")
 	check(titans.count() == before and not titans.all().has(dark), "it is no new kind for the Titan-dex")
 	check(titans.dark_of("nobody") == null and titans.get_titan("nobody" + GameTitans.DARK_MARK) == null, "no dark one of a titan there is none of")
-	for id: String in NightDust.KINDS:
-		check(titans.get_titan(id) != null and TitanModel.has_model(id), "%s of the night's kinds is a titan with a model" % id)
-	for place: String in GamePlaces.ORDER:
-		var pool: Array = BattleRules.WILD_POOL if place == GamePlaces.HEARTHFIELD else PlaceMaps.of(place)["pool"]
-		check(pool.any(func(id: String) -> bool: return NightDust.KINDS.has(id)), "a dark one can be met near %s" % place)
 
 
 func the_save_keeps_it() -> void:
@@ -121,6 +117,32 @@ func every_kind_wears_the_look() -> void:
 		plain.free()
 
 
+## Any titan can turn dark: each is all under the dust, and each has eyes that burn red.
+func every_titan_has_red_eyes() -> void:
+	for t: GameTitans.Titan in titans.all() + titans.fusions():
+		if not TitanModel.has_model(t.id):
+			continue
+		var dark: TitanFigure = TitanFigure.make(titans.dark_of(t.id), 1.2)
+		root.add_child(dark)
+		var eyes: int = 0
+		var plain: int = 0
+		for node: Node in dark.model.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			for s: int in mesh.get_surface_override_material_count():
+				var look := mesh.get_surface_override_material(s) as ShaderMaterial
+				if look == null:
+					continue
+				kept.append(look)
+				plain += int(look.shader.resource_path == LookToon.TITAN_SHADER)
+				eyes += int(look.shader.resource_path == NightDust.SHADER and look.get_shader_parameter(&"eye") == 1.0)
+		if NightDust.EYES_UNSEEN.has(t.id):
+			LookToon.apply(dark.model)
+			NightDust.put_on(dark.model)
+			check(dark.model.find_children("RedEyes*", "BoneAttachment3D", true, false).size() == 1, "%s: one pair of eyes, however often the dust is put on" % t.name)
+		check(plain == 0 and eyes > 0, "%s: all under the dust, with red eyes (%d parts without it, %d eyes)" % [t.name, plain, eyes])
+		dark.free()
+
+
 func its_card_turns_dark() -> void:
 	var plain: Image = HudArt.face(titans.get_titan("frostfang")).get_image()
 	var dark: Image = HudArt.face(titans.dark_of("frostfang")).get_image()
@@ -170,20 +192,23 @@ func the_night_brings_one_out() -> void:
 		day.apply()
 		wild._dust(60.0)
 	check(dark_now.call().is_empty(), "nor in the evening")
-	# A rare titan never becomes another one.
+	# A rare titan turns dark as itself, and one that was put here (a place's guardian) stays as it is.
 	while not wild.wanderers.is_empty():
 		wild._remove(0)
 	var rare: Array[String] = wild.rare
-	wild.rare = ["bubbo"]
-	wild.place_wanderer("bubbo", WildLife.HOMES[0], 40)
+	wild.rare = ["obsidraan"]
+	wild.place_wanderer("skarn", WildLife.HOMES[0], 40)
 	day.time = 0.9
 	day.apply()
 	wild._dust(60.0)
-	check(dark_now.call().is_empty() and wild.wanderers[0]["species"] == "bubbo", "a rare titan is left as it is at night")
+	check(dark_now.call().is_empty() and wild.wanderers[0]["species"] == "skarn", "one that does not live here is left as it is at night")
+	wild.place_wanderer("obsidraan", WildLife.HOMES[1], 40)
+	wild._dust(60.0)
+	check(wild.wanderers[1]["species"] == "obsidraan" + GameTitans.DARK_MARK and int(wild.wanderers[1]["level"]) == 40 + NightDust.LEVELS_UP, "a rare titan turns dark as itself (%s)" % wild.wanderers[1]["species"])
+	wild._remove(1)
 	wild.rare = rare
 	wild._remove(0)
 	wild._dust_wait = NightDust.FIRST
-	# None of the three is of a kind the night turns: one becomes one.
 	for i: int in 3:
 		wild.place_wanderer("bubbo", WildLife.HOMES[i], 4)
 	day.time = 0.9
@@ -194,7 +219,7 @@ func the_night_brings_one_out() -> void:
 	check(dark_now.call().size() == 1 and wild.wanderers.size() == 3, "then one wanderer is dark (%d)" % dark_now.call().size())
 	var w: Dictionary = dark_now.call()[0]
 	var figure: TitanFigure = w["node"]
-	check(NightDust.KINDS.has(str(w["species"]).trim_suffix(GameTitans.DARK_MARK)), "it is of one of the night's kinds (%s)" % w["species"])
+	check(w["species"] == "bubbo" + GameTitans.DARK_MARK, "it is still the titan it was (%s)" % w["species"])
 	check(int(w["level"]) == 4 + NightDust.LEVELS_UP, "it is stronger than the others (level %d)" % int(w["level"]))
 	check(shaders_of(figure).has(NightDust.SHADER) and figure.is_inside_tree(), "it stands there under its dust")
 	var lit: Array[ShaderMaterial] = day.shaded_materials()

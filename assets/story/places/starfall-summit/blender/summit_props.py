@@ -16,15 +16,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from summit_kit import *  # noqa: E402,F401,F403
 from summit_kit import Model, bounds, flat_star, lantern, log_x, log_z, run, star, GLOW  # noqa: E402
 
+import build_trees as leaves  # noqa: E402  (scripts/story/blender: summit_kit puts it on the path)
+
 PAPER = "f1e6c8"
 FIR = "24433c"
 FIR_MID = "2f5448"
-FIR_TIP = "3f6b5a"
-BARK = "5a4636"
-
-
-def leaf_ball(m: Model, centre: tuple, r: float, hex_code: str, squash=(1.0, 0.8, 1.0), detail: int = 7) -> None:
-    m.ball(centre, r, hex_code, squash=squash, detail=detail, smooth=True, lumpy=0.12, floor=0.0)
 
 
 def small_roof(m: Model, x: tuple, z: tuple, eave: float, ridge: float, thick: float, hex_code: str) -> None:
@@ -96,121 +92,6 @@ def rock_outcrop() -> list:
     return [m.finish()]
 
 
-CATAWBA = "9a4fc0"        # the Catawba rhododendron's purple
-CATAWBA_LIGHT = "c48ae6"
-VIOLET = "6f5ad0"
-BLUSH = "f2a6c8"          # pale pink and white blossoms
-BLUSH_WHITE = "f7eef4"
-LEAVES = ("6f9c66", "84ad70", "5d8a5e")           # glossy deep green
-LEAVES_BLUE = ("5f8f7a", "76a58a", "4f7d6c")      # the shaded, blue-green side
-LEAVES_OLIVE = ("8a9c58", "a0ae66", "748848")     # new growth
-
-
-def leaf_cloud(m: Model, centre: tuple, r: float, squash: float, leaves: tuple) -> None:
-    """A mound of foliage: a rounded body with a lighter crown sitting a little off its middle, and smaller
-    mounds breaking its outline."""
-    x, y, z = centre
-    leaf_ball(m, centre, r, leaves[0], squash=(1.0, squash, 1.0), detail=8)
-    turn = m.rng.uniform(0.0, math.tau)
-    leaf_ball(m, (x + math.cos(turn) * r * 0.2, y + r * squash * 0.36, z + math.sin(turn) * r * 0.2), r * 0.72, leaves[1],
-              squash=(1.0, squash, 1.0), detail=7)
-    for k in range(4):
-        a = turn + k * 1.7
-        up = 0.15 + 0.6 * ((k * 3) % 4) / 4.0
-        out = math.sqrt(1.0 - up * up) * 0.82
-        leaf_ball(m, (x + math.cos(a) * r * out, y + r * squash * up, z + math.sin(a) * r * out), r * m.rng.uniform(0.3, 0.42),
-                  leaves[2] if k % 2 else leaves[1], squash=(1.0, 0.75, 1.0), detail=6)
-
-
-def trusses(m: Model, centre: tuple, r: float, squash: float, colours: tuple, count: int, side: float, spread: float) -> None:
-    """Flower trusses in a patch on a leaf cloud: round heads of blossom facing the sun (`side`, the patch's
-    direction in radians; `spread` how far round it reaches), big in the patch's middle, buds at its rim."""
-    x, y, z = centre
-    for k in range(count):
-        t = math.sqrt((k + 0.5) / count)
-        a = side + math.sin(k * 2.4) * t * spread
-        up = min(max(0.62 + 0.42 * math.cos(k * 2.4) * t, 0.12), 0.97)
-        out = math.sqrt(1.0 - up * up)
-        size = r * (0.2 - 0.07 * t) + 0.025
-        spot = (x + math.cos(a) * r * out * 0.98, y + r * squash * up * 1.04 - size * 0.25, z + math.sin(a) * r * out * 0.98)
-        # half a ball, turned and leaning out with the leaves under it: its flat side is never seen
-        m.tilted(math.degrees(math.sin(a) * out * 0.9), spot, lambda: m.tilted(math.degrees(math.cos(a) * out * 0.9), spot,
-                 lambda: m.dome(spot, size * 1.05, colours[0] if k % 3 else colours[1], rings=2, sides=6, squash=0.95), axis="z"))
-
-
-def rhodo(name: str, seed: int, clouds: list) -> list:
-    """A rhododendron from its leaf clouds: each (x, up, z, radius, squash, leaves, blossom colours, trusses)."""
-    m = Model(name, seed=seed)
-    for k, (x, up, z, r, squash, leaves, colours, count) in enumerate(clouds):
-        leaf_cloud(m, (x, up, z), r, squash, leaves)
-        if count:
-            trusses(m, (x, up, z), r, squash, colours, count, math.pi / 2 + m.rng.uniform(-0.9, 0.9), 1.5)
-    return [m.finish()]
-
-
-MAGENTA = ("d8489a", "f08ac4")
-PURPLE = (CATAWBA, CATAWBA_LIGHT)
-PALE = (BLUSH, BLUSH_WHITE)
-DUSK = (VIOLET, "a48cf0")
-
-
-def rhodo_dome() -> list:
-    """The place's signature bush: a round magenta dome with a smaller one leaning on its shoulder."""
-    return rhodo("RhodoDome", 56, [(-0.15, 0.0, -0.1, 0.95, 1.2, LEAVES, MAGENTA, 15), (0.55, 0.0, 0.4, 0.6, 0.95, LEAVES_OLIVE, MAGENTA, 8)])
-
-
-def rhodo_thicket() -> list:
-    """A drift of rhododendron 4.4 m long (along x): bushes grown into one another, high and low, purple running
-    into magenta and pale pink."""
-    return rhodo("RhodoThicket", 83, [(-1.7, 0.0, 0.15, 0.62, 0.9, LEAVES_OLIVE, PALE, 5), (-0.85, 0.0, -0.2, 0.95, 1.25, LEAVES_BLUE, PURPLE, 8),
-                                      (0.25, 0.0, 0.25, 0.72, 0.95, LEAVES, PURPLE, 6), (1.05, 0.0, -0.15, 0.88, 1.05, LEAVES, MAGENTA, 7),
-                                      (1.85, 0.0, 0.2, 0.5, 0.8, LEAVES_OLIVE, MAGENTA, 4)])
-
-
-def rhodo_old() -> list:
-    """An old rhododendron gone leggy: grey stems twisting up and out to four flat clouds of leaves, you can see
-    through under them; dusky violet flowers."""
-    m = Model("RhodoOld", seed=84)
-    for k, (x, up, z, r) in enumerate(((-0.75, 1.15, 0.1, 0.62), (0.55, 1.55, -0.25, 0.7), (0.15, 0.95, 0.6, 0.5), (-0.1, 1.95, -0.3, 0.52))):
-        bend = (x * 0.35 + m.rng.uniform(-0.15, 0.15), up * 0.5, z * 0.35 + m.rng.uniform(-0.15, 0.15))
-        m.rod((x * 0.08, 0.05, z * 0.08), bend, 0.075, "8f7b68", sides=5)
-        m.rod(bend, (x, up + 0.1, z), 0.05, "a08c78", sides=5)
-        leaf_cloud(m, (x, up, z), r, 0.55, (LEAVES_BLUE, LEAVES, LEAVES_OLIVE)[k % 3])
-        trusses(m, (x, up, z), r, 0.55, DUSK, 6, math.pi / 2 + m.rng.uniform(-0.8, 0.8), 1.7)
-    return [m.finish()]
-
-
-def rhodo_sprig() -> list:
-    """A young one, knee high, with three or four heads of flowers."""
-    return rhodo("RhodoSprig", 85, [(0.0, 0.0, 0.0, 0.4, 1.0, LEAVES_OLIVE, PALE, 4), (0.3, 0.0, 0.2, 0.24, 0.9, LEAVES, PALE, 2)])
-
-
-def fir(name: str, height: float, width: float, tiers: int, seed: int) -> list:
-    """A pointed spruce-fir: a short trunk and stacked drooping cones, dark blue-green with lighter tips."""
-    m = Model(name, seed=seed)
-    m.cylinder((0.0, 0.0, 0.0), width * 0.07, height * 0.25, BARK, sides=6)
-    base = height * 0.12
-    for k in range(tiers):
-        t = k / tiers
-        y0 = base + (height - base) * t * 0.88
-        r = width / 2 * (1.0 - t * 0.82)
-        h = (height - base) / tiers * 1.75
-        m.cylinder((0.0, y0, 0.0), r, h, [FIR, FIR_MID, FIR][k % 3], top=r * 0.18, sides=6)
-        m.cylinder((0.0, y0 - 0.06, 0.0), r * 1.02, 0.1, FIR_TIP, top=r * 0.92, sides=6, smooth=False)
-    m.cylinder((0.0, height - 0.25, 0.0), 0.06, 0.4, FIR_TIP, top=0.0, sides=5)
-    return [m.finish()]
-
-
-def fir_slim() -> list:
-    return fir("FirSlim", 7.0, 2.2, 6, 58)
-
-
-def fir_full() -> list:
-    return fir("FirFull", 5.5, 3.0, 5, 59)
-
-
-def fir_young() -> list:
-    return fir("FirYoung", 2.5, 1.4, 3, 60)
 
 
 # ================================================================ the spring, the star yard
@@ -631,51 +512,6 @@ def hood() -> list:
 
 
 # ================================================================ more of Starfall Summit's own
-def azalea_bush() -> list:
-    """A flame azalea: open and twiggy, orange and gold blossom all over two light green crowns."""
-    m = Model("AzaleaBush", seed=57)
-    for k in range(5):
-        a = k * math.tau / 5
-        m.rod((0.0, 0.04, 0.0), (math.cos(a) * 0.42, 0.62, math.sin(a) * 0.42), 0.03, BARK, sides=4)
-    for x, up, z, r in ((-0.14, 0.42, -0.06, 0.5), (0.3, 0.34, 0.2, 0.36)):
-        leaf_cloud(m, (x, up, z), r, 0.85, LEAVES_OLIVE)
-        trusses(m, (x, up, z), r, 0.85, ("ff8a3c", "ffc04a"), 12 if r > 0.4 else 7, math.pi / 2, 2.8)
-    return [m.finish()]
-
-
-def rhodo_catawba() -> list:
-    """The purple Catawba rhododendron: a tall two-headed bush, one head well over the other."""
-    return rhodo("RhodoCatawba", 70, [(0.3, 0.0, -0.1, 0.72, 2.1, LEAVES_BLUE, PURPLE, 13), (-0.45, 0.0, 0.1, 0.62, 1.35, LEAVES, PURPLE, 10),
-                                      (0.25, 0.0, 0.55, 0.42, 0.9, LEAVES_BLUE, PURPLE, 3)])
-
-
-def rhodo_blush() -> list:
-    """A low one spreading sideways in three uneven mounds, pale pink and white."""
-    return rhodo("RhodoBlush", 71, [(-0.5, 0.0, -0.1, 0.68, 0.95, LEAVES_OLIVE, PALE, 10), (0.35, 0.0, 0.15, 0.74, 0.7, LEAVES, PALE, 10),
-                                    (0.95, 0.0, -0.25, 0.42, 0.75, LEAVES_OLIVE, PALE, 3)])
-
-
-def fir_flagged() -> list:
-    """A wind-flagged spruce of the high balds: the wind has stripped the west side, so its tiers reach only
-    east (+x); a bare leaning top."""
-    m = Model("FirFlagged", seed=72)
-    height = 4.6
-    m.cylinder((0.0, 0.0, 0.0), 0.13, height - 0.6, BARK, top=0.05, sides=6)
-    tiers = 5
-    for k in range(tiers):
-        t = k / tiers
-        y0 = 0.7 + (height - 1.3) * t
-        reach = 1.5 * (1.0 - t * 0.6)
-        x0 = 0.03 * y0
-        m.cylinder((x0 + reach * 0.38, y0, 0.0), reach * 0.6, 0.85, [FIR, FIR_MID, FIR][k % 3], top=reach * 0.12, sides=6)
-        m.cylinder((x0 + reach * 0.38, y0 - 0.04, 0.0), reach * 0.62, 0.08, FIR_TIP, top=reach * 0.5, sides=6, smooth=False)
-        # a dead twig left on the windward side
-        m.rod((x0, y0 + 0.3, 0.0), (x0 - 0.3, y0 + 0.4, 0.05), 0.015, TIMBER_GREY, sides=3)
-    # the bare grey top the wind has killed
-    m.cylinder((0.14, height - 0.6, 0.0), 0.05, 0.75, TIMBER_GREY, top=0.01, sides=4, smooth=False)
-    return [m.finish()]
-
-
 def cairn() -> list:
     """A hikers' cairn: flat slate stones stacked to about 0.9 m, a little off-true, lichen on the lower ones."""
     m = Model("Cairn", seed=73)
@@ -757,17 +593,12 @@ def hiker_packs() -> list:
 
 
 def bloom_tub() -> list:
-    """A half barrel planted for Bloom Days: a small rhododendron, trailing heather round its rim."""
+    """A half barrel planted for Bloom Days: a small rhododendron."""
     m = Model("BloomTub", seed=89)
     m.cylinder((0.0, 0.0, 0.0), 0.3, 0.42, TIMBER, top=0.38, sides=10)
     for y, r in ((0.08, 0.325), (0.3, 0.365)):
         m.cylinder((0.0, y, 0.0), r, 0.04, IRON, top=r + 0.008, sides=10)
-    leaf_cloud(m, (0.0, 0.42, 0.0), 0.36, 0.95, LEAVES)
-    trusses(m, (0.0, 0.42, 0.0), 0.36, 0.95, MAGENTA, 8, math.pi / 2, 2.6)
-    for k in range(9):
-        a = k * math.tau / 9
-        m.ball((math.cos(a) * 0.37, 0.42, math.sin(a) * 0.37), 0.06, CATAWBA_LIGHT if k % 2 else "b8c48a", detail=4, smooth=False)
-    return [m.finish()]
+    return [m.finish()] + leaves.tub_flowers()
 
 
 def kite_post() -> list:
@@ -820,10 +651,10 @@ def log_bench() -> list:
     return [m.finish()]
 
 
+# The firs, rhododendrons and azaleas are scripts/story/blender/build_trees.py's.
 BUILDERS = {
     "rail-fence": rail_fence, "trail-blaze-post": trail_blaze_post, "log-step": log_step, "lantern-post": lantern_post,
-    "rock-outcrop": rock_outcrop, "rhodo-dome": rhodo_dome, "azalea-bush": azalea_bush,
-    "fir-slim": fir_slim, "fir-full": fir_full, "fir-young": fir_young,
+    "rock-outcrop": rock_outcrop, 
     "spring-trough": spring_trough, "telescope": telescope, "sundial": sundial, "armillary": armillary,
     "star-stone": star_stone, "rocking-chair": rocking_chair, "quilt-rail": quilt_rail, "rescue-sled": rescue_sled,
     "bell-post": bell_post, "notice-board": square_board, "map-board": map_board, "trail-register": trail_register,
@@ -831,16 +662,14 @@ BUILDERS = {
     "snowshoe-rack": snowshoe_rack, "farm-stand": farm_stand, "hay-bale": hay_bale, "mile-stone": mile_stone,
     "bunting-line": bunting_line, "festival-banner": festival_banner, "flag-pole": flag_pole, "trail-sign": trail_sign,
     "fire-ring": fire_ring,
-    "rhodo-thicket": rhodo_thicket, "rhodo-old": rhodo_old, "rhodo-sprig": rhodo_sprig, "bee-hives": bee_hives,
+    "bee-hives": bee_hives,
     "star-picnic": star_picnic, "hiker-packs": hiker_packs, "bloom-tub": bloom_tub, "kite-post": kite_post,
-    "rhodo-catawba": rhodo_catawba, "rhodo-blush": rhodo_blush, "fir-flagged": fir_flagged, "cairn": cairn,
+    "cairn": cairn,
     "stone-lantern": stone_lantern, "log-bench": log_bench,
     "beanie": beanie, "felt-hat": felt_hat, "climb-helmet": climb_helmet, "bobble-hat": bobble_hat, "hood": hood,
 }
 # Triangle budgets, (least, most) for each model; "*" is every model not named.
-BUDGET = {"*": (30, 900), "firewood-stack": (300, 1400), "rhodo-dome": (300, 1200), "rhodo-catawba": (300, 1300), "rhodo-blush": (300, 1300), "rhodo-thicket": (500, 1400),
-          "rhodo-old": (400, 1400), "star-picnic": (300, 1200),
-          "fir-flagged": (150, 700), "fir-slim": (150, 700), "fir-full": (150, 700), "fir-young": (80, 500),
+BUDGET = {"*": (30, 900), "firewood-stack": (300, 1400), "star-picnic": (300, 1200),
           "farm-stand": (300, 1300), "notice-board": (150, 1600), "map-board": (150, 1000), "festival-banner": (100, 1500),
           "armillary": (200, 1300), "trail-sign": (100, 1500), "bunting-line": (100, 600)}
 

@@ -48,7 +48,8 @@ const LOST_LINE: String = "Good fight! Heal your titans and come back."
 ## their levels (lowest, highest) and the share of meetings that are one of them.
 const GAME_COMPLETE: String = "game_complete"
 const AFTER_GAME_WILDS: Dictionary[String, Dictionary] = {
-	"starfall-summit": {"pool": ["obsidraan", "crownadon"], "levels": Vector2i(40, 45), "share": 0.2},
+	"hearthfield": {"pool": ["fossiblaze"], "levels": Vector2i(36, 40), "share": 0.12},
+	"starfall-summit": {"pool": ["obsidraan", "crownadon", "nibula"], "levels": Vector2i(40, 45), "share": 0.3},
 }
 
 var screen: StoryScreen
@@ -67,6 +68,8 @@ var goal_label: Label
 var gym: GymLife
 ## Person or trainer id -> their figure in the world (Hearthfield's, and those of the places visited since).
 var figures: Dictionary[String, StoryFigure] = {}
+## The passers-by of each place visited so far (null where there are none).
+var folk: Dictionary[String, TownFolk] = {}
 ## Who last walked up to the tamer (_come), and their id: a figure of their own, gone again after the talk.
 var _comer: StoryFigure
 var _comer_id: String = ""
@@ -282,10 +285,10 @@ func leader_of(place: String) -> String:
 
 ## After the ending, the rare titans of AFTER_GAME_WILDS join the wild area of the place the tamer is in.
 func _after_game_wilds() -> void:
-	if travel == null or travel.place == null or not has(GAME_COMPLETE) or not AFTER_GAME_WILDS.has(area()):
+	if not has(GAME_COMPLETE) or not AFTER_GAME_WILDS.has(area()):
 		return
 	var rare: Dictionary = AFTER_GAME_WILDS[area()]
-	var wild: WildLife = travel.place.wild
+	var wild: WildLife = travel.place.wild if travel != null and travel.place != null else life.wild
 	wild.rare.assign(rare["pool"])
 	wild.rare_levels = rare["levels"]
 	wild.rare_share = float(rare["share"])
@@ -299,6 +302,13 @@ func place_people(place: String) -> void:
 		for id: String in people:
 			if area_of(people[id]) == place and not figures.has(id):
 				_place(id, people[id], world)
+	if folk.has(place):
+		return
+	folk[place] = TownFolk.make(place, self)
+	if folk[place] != null:
+		var places: Node = world.get_node_or_null("Places") if place != GamePlaces.HEARTHFIELD else null
+		(places if places != null else world).add_child(folk[place])
+		_light(folk[place], world)
 
 
 func _place(id: String, data: Dictionary, world: Node3D) -> void:
@@ -330,10 +340,14 @@ func _place(id: String, data: Dictionary, world: Node3D) -> void:
 		var spot: Vector3 = PlaceMaps.world(area_of(data), Vector2(float(at[0]), float(at[1])))
 		figure.stand_at(Vector2(spot.x, spot.z), float(data.get("face", 0.0)))
 	figures[id] = figure
-	# Who comes after the day looked through the World would stand in noon's light at night.
+	_light(figure, world)
+
+
+## Anyone added after DayCycle has gone through the World would stand in noon's light at night.
+func _light(newcomer: Node3D, world: Node3D) -> void:
 	var day: DayCycle = world.get_node_or_null("DayCycle") as DayCycle
 	if day != null:
-		day.light_newcomer(figure)
+		day.light_newcomer(newcomer)
 
 
 ## The figure of person or trainer `id` (`data`), not in the world yet.
@@ -356,6 +370,8 @@ static func people_look(area: String, id: String, model: String) -> Dictionary:
 	var look: Dictionary = people.duplicate()
 	look.erase("who")
 	look.merge((people.get("who", {}) as Dictionary).get(id, {}), true)
+	if id in PeopleLooks.BAREHEADED or id.begins_with(TownFolk.ID):
+		look.erase("hat")
 	return look
 
 

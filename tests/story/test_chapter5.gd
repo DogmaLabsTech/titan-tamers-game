@@ -87,7 +87,7 @@ func the_ending() -> void:
 	if roll != null:
 		await until(func() -> bool: return roll.showing() and roll.time > CreditsRoll.SKIP_AFTER, "the credits to roll")
 		var words: String = " ".join(roll.column.get_children().filter(func(n: Node) -> bool: return n is Label).map(func(l: Label) -> String: return l.text))
-		check(words.contains("All 39 titans drawn by") and words.contains("Benny"), "the credits name who drew and who made it (%s)" % words)
+		check(words.contains("39 of the titans drawn by") and words.contains("Benny"), "the credits name who drew and who made it (%s)" % words)
 		check(GameAudio.of(root).current == "ending", "the credits play the ending tune")
 		check(screen().tamer().held, "the tamer waits during the credits")
 		await tap(roll.catcher)
@@ -136,11 +136,11 @@ func hazels_rematch() -> void:
 		var talks: Array[String] = await gym_fight_levels()
 		if round == 0:
 			check(talks[0].contains("rematch"), "Hazel asks the champion for a rematch (%s)" % talks[0])
-			check(talks[1].contains("champion's prize") and party().coins == coins + BattleRules.WIN_COINS + 200,
+			check(talks[1].contains("champion's prize") and party().coins == coins + BattleRules.REMATCH_COINS + 200,
 					"the first rematch win pays a champion's prize (%d)" % (party().coins - coins))
 			check(saved_flags().has("rematch_first_1"), "the rematch prize is saved")
 		else:
-			check(talks[1].is_empty() and party().coins == coins + BattleRules.WIN_COINS, "a second rematch pays like any win (%d)" % (party().coins - coins))
+			check(talks[1].is_empty() and party().coins == coins + BattleRules.REMATCH_COINS, "a second rematch pays its few coins (%d)" % (party().coins - coins))
 		check(party().badges.count("first") == 1, "no second badge")
 		await out_of_room()
 
@@ -171,10 +171,15 @@ func gym_fight_levels() -> Array[String]:
 
 
 func rare_summit_titans() -> void:
+	travel().go_now(GamePlaces.HEARTHFIELD)
+	await steps(3)
+	var home: WildLife = life().wild
+	check(home.rare == (["fossiblaze"] as Array[String]) and not home.titans_here().has("fossiblaze"), "Fossiblaze woke up in the wild area at home, a rare one (%s)" % [home.rare])
+	check(range(200).any(func(_i: int) -> bool: return home.pick_species() == "fossiblaze"), "and is met now and then")
 	travel().go_now("starfall-summit")
 	await steps(3)
 	var wild: WildLife = travel().place.wild
-	check(wild.rare == (["obsidraan", "crownadon"] as Array[String]), "Obsidraan and Crownadon live on the Summit Trail now (%s)" % [wild.rare])
+	check(wild.rare == (["obsidraan", "crownadon", "nibula"] as Array[String]), "Obsidraan, Crownadon and Nibula live on the Summit Trail now (%s)" % [wild.rare])
 	var met: Dictionary = {}
 	for i: int in 300:
 		var species: String = wild.pick_species()
@@ -182,7 +187,7 @@ func rare_summit_titans() -> void:
 			met[species] = true
 			var level: int = wild.level_for(true, species)
 			check(level >= 40 and level <= 45, "a rare one is at a high level (%d)" % level)
-	check(met.size() == 2, "both are met now and then (%s)" % [met.keys()])
+	check(met.size() == 3, "all three are met now and then (%s)" % [met.keys()])
 	check(not travel().place.wild.pool.has("obsidraan"), "they are rare, not in the usual pool")
 
 

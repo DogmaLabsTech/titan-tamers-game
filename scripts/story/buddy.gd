@@ -8,6 +8,10 @@ const FAR: float = 3.5
 const TURN: float = 9.0
 const REST: float = 3.5
 const BLOCKED: float = 0.45
+## The high camera's limits (docs/world-kit.md). Before bringing a titan back, leave room for
+## even a full 25k model, its patch, dust and prints. The low camera has no such limit.
+const HIGH_CALLS: int = 245
+const HIGH_TRIANGLES: int = 132000
 ## Leave room for the tallest one's tail between the tamer and the low camera.
 const TALLEST: float = 1.12
 ## A few models keep most of their triangles even at this distance.
@@ -28,6 +32,7 @@ var _step: float = 0.0
 var _side: float = 1.0
 var _gaze: TitanGaze
 var _blocked: float = 0.0
+var _patch: Vector2
 
 
 static func follow(story: StoryLife, free: bool, delta: float) -> void:
@@ -41,7 +46,25 @@ static func follow(story: StoryLife, free: bool, delta: float) -> void:
 		return
 	if walker.buddy == null:
 		walker.buddy = make(story)
-	walker.buddy.step(party.fighters[0], free, delta)
+	var buddy := walker.buddy
+	var lead: Fighter = party.fighters[0]
+	if free and story.screen.camera().style == FollowCamera.HIGH and not buddy._fits_view(lead):
+		if buddy.visible:
+			buddy._marks.clear_paws()
+			buddy._trail.clear()
+		free = false
+	buddy.step(lead, free, story.doors.trip, delta)
+
+
+## In a busy high view the titan waits out of sight. The last frame already includes a visible
+## titan. Leave a wider margin for coming back so it never blinks in and out at the limit.
+func _fits_view(lead: Fighter) -> bool:
+	var calls: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var triangles: int = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	if not visible or lead.species != _kind:
+		calls += 5
+		triangles += 26000
+	return calls <= HIGH_CALLS and triangles <= HIGH_TRIANGLES
 
 
 static func make(story: StoryLife) -> Buddy:
@@ -50,6 +73,7 @@ static func make(story: StoryLife) -> Buddy:
 	one._tamer = story.tamer
 	# This part of World travels with the tamer and rests during fights.
 	one._marks = story.screen.get_node("World/GroundMarks") as GroundMarks
+	one.add_to_group(SoftPatches.ROWS)
 	one._marks.add_child(one)
 	return one
 
@@ -65,7 +89,7 @@ func _change(lead: Fighter) -> void:
 	_step = 0.0
 	figure = TitanFigure.make(_kind, minf(TALLEST, LandTitan.height_of(_kind) * 0.61))
 	figure.face_camera()
-	figure.stand_on_ground(false)
+	_patch = SoftPatches.size_for(figure._spread, figure.height)
 	for part: Node in figure.find_children("*", "MeshInstance3D", true, false):
 		(part as MeshInstance3D).lod_bias = DETAIL.get(_kind.id, 0.15)
 	add_child(figure)
@@ -82,15 +106,30 @@ func _change(lead: Fighter) -> void:
 			_gaze = null
 
 
-func step(lead: Fighter, free: bool, delta: float) -> void:
-	if not free or _tamer.indoors or _tamer.held:
+## One of the world's shared patches, left on the ground when the titan hops.
+func lay_patches(on: SoftPatches) -> void:
+	on.lay(global_position, figure.position.y, _patch * figure.scale.y, rotation.y, false, SoftPatches.lean_at(global_position))
+
+
+func step(lead: Fighter, free: bool, trip: BuildingDoors.Trip, delta: float) -> void:
+	var leaving: bool = trip == BuildingDoors.Trip.COMING_OUT
+	# The wind can let go above the ground. The drop to the landing is not a trail.
+	var airborne: bool = _tamer.carried_to != null or (_trail.is_empty() and not _tamer.is_on_floor())
+	if (not free and not leaving) or _tamer.indoors or _tamer.held or airborne:
 		visible = false
 		process_mode = Node.PROCESS_MODE_DISABLED
+		if _tamer.indoors or airborne:
+			_trail.clear()
+			_hop = 0.0
+			_step = 0.0
+			if figure != null:
+				figure.scale = Vector3.ONE * 0.05
 		return
 	process_mode = Node.PROCESS_MODE_INHERIT
 	var feet: Vector3 = _tamer.global_position
 	if _trail.is_empty() or feet.distance_to(_trail.back()) > 0.5:
-		_start(feet)
+		# The player can turn while coming out. Start on the street, never in the doorway.
+		_start(feet, not leaving)
 	if lead.uid != _uid or lead.species != _kind:
 		_change(lead)
 	tired = lead.health_share() <= BattleRules.LOW_HEALTH
@@ -102,7 +141,7 @@ func step(lead: Fighter, free: bool, delta: float) -> void:
 	var gap: float = global_position.distance_to(feet)
 	# When the tamer doubles back through it, tuck away until there is room again.
 	var size: float = smoothstep(0.3, 0.88, gap) * (1.0 - smoothstep(0.25, BLOCKED, _blocked))
-	size = clampf(size, 0.05, figure.scale.y + 5.0 * delta)
+	size = 0.05 if leaving else clampf(size, 0.05, figure.scale.y + 5.0 * delta)
 	visible = size > 0.05
 	if not is_equal_approx(figure.scale.y, size):
 		figure.scale = Vector3.ONE * size
@@ -111,7 +150,7 @@ func step(lead: Fighter, free: bool, delta: float) -> void:
 
 ## No trail yet (coming out of a door, say). Only stand behind the tamer if there is room and
 ## ground there. Otherwise wait for the first few steps.
-func _start(feet: Vector3) -> void:
+func _start(feet: Vector3, behind: bool = true) -> void:
 	_trail.assign([feet])
 	_blocked = 0.0
 	_left = 0.0
@@ -120,7 +159,7 @@ func _start(feet: Vector3) -> void:
 	_hop = 0.0
 	_rest = 0.0
 	var back: Vector3 = _tamer.basis.z * GAP
-	if _tamer.test_move(_tamer.global_transform, back):
+	if not behind or _tamer.test_move(_tamer.global_transform, back):
 		return
 	var at: Vector3 = feet + back
 	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.4)
@@ -139,7 +178,7 @@ func _follow(delta: float) -> float:
 		return 0.0
 	var speed: float = minf(extra * 8.0, Tamer.RIDE_SPEED + 1.0)
 	if tired:
-		speed = minf(speed, 1.2 + maxf(0.0, extra - 0.85) * 6.0)
+		speed = minf(speed, 1.2 + maxf(0.0, extra - 0.7) * 6.0)
 	var amount: float = minf(speed * delta, extra)
 	# When out of sight, skip only as far as the edge of the picture.
 	if _left > FAR:
@@ -211,7 +250,6 @@ func _move(went: float, delta: float) -> void:
 	var up: float = LandTitan.HOP * figure.height * sin(PI * _hop / LandTitan.HOP_TIME)
 	# walk_pace is zero for the titans with no walking feet.
 	figure.position.y = up + (0.18 if _pace <= 0.01 else 0.0)
-	figure.ground_y = global_position.y
 	if visible and going and _pace > 0.01 and _hop <= 0.0:
 		_step += went
 		if _step >= 0.55 * figure.height:

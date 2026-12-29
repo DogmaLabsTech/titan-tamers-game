@@ -29,9 +29,6 @@ const PIVOT_UP: float = 1.5
 ## tamer (TRAIL_RATE) adds 2 / TRAIL_RATE seconds of its way to that: 1.1 m at a run, 1.8 m on the bike.
 const PULL_RUN: float = 1.05
 const PULL_BIKE: float = 1.15
-## With the titan on the near side, stand a little further back and look down a little more.
-const PAIR_BACK: float = 0.45
-const PAIR_TILT: float = 9.0
 const PULL_RATE: float = 3.0
 ## How stiffly the middle trails the tamer: along the ground, up and down (slower: slopes and steps stay calm), and
 ## while people talk.
@@ -77,6 +74,8 @@ const TILT_MOST: float = 85.0
 ## The feet stay this share of the screen over a talk box's top; the view gets there in 1 / BOX_RATE seconds.
 const BOX_GAP: float = 0.03
 const BOX_RATE: float = 2.5
+## Leave room at the foot of the picture for the titan on the trail (degrees).
+const PAIR_TILT: float = 13.0
 ## With less than SLIDE_FROM of its way back free it turns along the wall to the nearest open side: at most this fast
 ## (radians a second), getting there this gently (per second), trying these turns either way (radians).
 const SLIDE_FROM: float = 0.7
@@ -169,7 +168,7 @@ func _init() -> void:
 ## Where the camera is and how it is turned now.
 func place() -> Transform3D:
 	var tilt: float = pitch + (1.0 - _open) * LIFT_PITCH
-	tilt += PAIR_TILT * _pair * _open * (1.0 - smoothstep(18.0, 42.0, pitch))
+	tilt += PAIR_TILT * _pair * _open * smoothstep(PITCH_UP, 10.0, pitch) * (1.0 - smoothstep(12.0, 42.0, pitch))
 	var at: Vector3 = _shoulder() + _way_back(yaw) * _open
 	if _open < 1.0 and talk_with == null:
 		var chest: Vector3 = tamer.drawn_position() + Vector3.UP * CHEST_UP - at
@@ -206,6 +205,11 @@ func is_steered() -> bool:
 	return _rest == 0.0
 
 
+## Which way it is turning to look (yaw).
+func goes_to() -> float:
+	return _yaw_to
+
+
 ## Turns it by a drag of `by` screen units.
 func turn_by(by: Vector2) -> void:
 	if by.is_zero_approx():
@@ -228,10 +232,19 @@ func look(towards: float, down: float = pitch) -> void:
 	pitch = _pitch_to
 
 
+## Turns, at its own pace, to look `towards` (yaw), and `down` degrees down if given: something comes up there that the
+## player should see.
+func turn_to(towards: float, down: float = _pitch_to) -> void:
+	_rest = 0.0
+	_yaw_to = towards
+	_pitch_to = down
+	_keep_in_limits()
+
+
 ## Straight to its resting place behind the tamer, looking where the tamer faces (in a room at its back wall). Where
 ## the tamer stands with its back to a wall (coming out of a door), it looks from the front instead: the tamer comes
-## towards it, and the way the stick was held goes on meaning the same.
-func snap() -> void:
+## towards it, and the way the stick was held goes on meaning the same. With `behind` it stays behind, however close.
+func snap(behind: bool = false) -> void:
 	_small.clear()
 	talk_with = null
 	_rest = STEER_REST
@@ -249,18 +262,41 @@ func snap() -> void:
 	_pull_speed = Vector3.ZERO
 	_open = 1.0
 	yaw = 0.0 if room != null else tamer.drawn_yaw(1.0)
-	if room == null and _free(_pivot, _way_back(yaw), _ball) < 0.5 and _free(_pivot, _way_back(yaw + PI), _ball) > 0.8:
+	if room == null and not behind and _free(_pivot, _way_back(yaw), _ball) < 0.5 and _free(_pivot, _way_back(yaw + PI), _ball) > 0.8:
 		yaw = wrapf(yaw + PI, -PI, PI)
 	_yaw_to = yaw
 	_side_open = minf(_free(_middle(), _way_aside(yaw), _wide), _free(_middle(), _way_aside(yaw), _ball))
 	_open = _free(_shoulder(), _way_back(yaw), _ball)
 
 
+## Goes along with a tamer that was drawn at `was` and has been moved, turned by `turn` round the up axis: the same place
+## round it and the same look; from there it eases to where it belongs now. In a room it looks at the back wall: from much
+## further round it starts there.
+func carry(was: Vector3, turn: float) -> void:
+	var feet: Vector3 = tamer.drawn_position()
+	_small.clear()
+	talk_with = null
+	_before_talk = null
+	_swing = 0.0
+	_slide = 0.0
+	_pivot = feet + (_pivot - was).rotated(Vector3.UP, turn)
+	_clear_pivot = feet + (_clear_pivot - was).rotated(Vector3.UP, turn)
+	_pivot_speed = _pivot_speed.rotated(Vector3.UP, turn)
+	yaw = wrapf(yaw + turn, -PI, PI)
+	if room != null and absf(yaw) > ROOM_YAW:
+		snap(true)  # It would have to swing half round in a small room.
+		return
+	_yaw_to = 0.0 if room != null else wrapf(_yaw_to + turn, -PI, PI)
+	_pitch_to = _own_pitch()
+	_rest = STEER_REST
+	_coming_back = true
+
+
 ## One drawn frame.
 func advance(delta: float) -> void:
 	var talking: bool = talk_with != null and is_instance_valid(talk_with)
 	var together: bool = room == null and not talking and tamer.buddy != null and tamer.buddy.visible
-	_pair = move_toward(_pair, 1.0 if together else 0.0, 3.0 * delta)
+	_pair = move_toward(_pair, 1.0 if together else 0.0, delta / SoftChange.TIME)
 	_steer(delta, talking)
 	var turn: float = 1.0 - exp(-(TURN_RATE_TALK if talking or _coming_back else TURN_RATE) * delta)
 	yaw = lerp_angle(yaw, _yaw_to, turn)
@@ -274,7 +310,7 @@ func advance(delta: float) -> void:
 		pull = PULL_BIKE
 	elif tamer.ground_speed() > Tamer.RUN_FROM:
 		pull = PULL_RUN
-	var back_to: float = _back_for(pull) + PAIR_BACK * _pair
+	var back_to: float = _back_for(pull)
 	var side_to: float = float(framing["side"])
 	if talking:
 		back_to = TALK_BACK + TALK_BACK_PER_GAP * _flat(talk_with.global_position - tamer.drawn_position()).length()
@@ -524,9 +560,11 @@ static func is_small(body: CollisionObject3D) -> bool:
 
 
 ## Whether the body `name` under `holder` is an unseen wall round water (a river's edges with its bridge's thin rails, a
-## pond's; WildLayout, PlaceArea, PlaceTerrain) or Hearthfield's knee-high creek, pool and rail bank.
+## pond's; WildLayout, PlaceArea, PlaceTerrain) or an island in the air (PlaceIsles), the sea of Moonwater Cove (TideShells)
+## or Hearthfield's knee-high creek, pool and rail bank.
 static func _is_water(name: String, holder: String) -> bool:
-	return name.begins_with("Pond") or (holder.begins_with("River") and name.begins_with("Edge")) or holder == "HearthScenery"
+	return name.begins_with("Pond") or (holder.begins_with("River") and name.begins_with("Edge")) or holder == "HearthScenery" \
+		or (holder == "Shells" and name == "Sea")
 
 
 static func _flat(v: Vector3) -> Vector3:

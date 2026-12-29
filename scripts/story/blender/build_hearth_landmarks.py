@@ -1,17 +1,16 @@
 """Builds Hearthfield's landmarks in headless Blender, as
-assets/story/places/hearth/<name>.glb: in the town the depot (ticket office, platform, canopy), the
-caboose, the clock tower, the mural wall, Garden Park's footbridge and culvert arch, and the deer arch
+assets/story/places/hearth/<name>.glb: in the town the caboose, the mural wall, Garden Park's footbridge and culvert arch, and the deer arch
 (the gate); in Whisper Meadow the fishing dock, the picnic shelter, the deer lookout and the fossil dig
-(with its tent, sieve table, bones and the mastodon in the bank).
+(with its tent, sieve table, bones and the mastodon in the bank). The depot and the clock tower are
+build_hearth_station.py's.
 
 Run from the repo root:
   blender -b --factory-startup -P scripts/story/blender/build_hearth_landmarks.py -- \
-      --out assets/story/places/hearth --blend-dir <scratch folder> [--only caboose,clock-tower]
+      --out assets/story/places/hearth --blend-dir <scratch folder> [--only caboose,dock]
 
 Each model's origin is its middle on the ground, its front facing south (+z); HearthTown (scripts/story/
 hearth_town.gd) says where it stands, how it is turned and what it blocks. A model may have more mesh
-nodes than its body: the clock tower's hands ("HourHand0".."MinuteHand3", each turning round its face's
-middle), and in the wild area separate parts ("Part*") whose origin is their own foot, so the scene can
+nodes than its body: in the wild area separate parts ("Part*") whose origin is their own foot, so the scene can
 stand each on the rolling ground where it is. Legs, posts and walls reach well below the origin, so they
 meet the ground where it falls away. The deer arch is skinned like the plain town gate (build_gate.py; bones "frame",
 "door_left", "door_right"): scripts/story/gate.gd swings its doors.
@@ -30,7 +29,6 @@ from hearth_kit import Model, args, at, export, GLOW  # noqa: E402
 
 RAIL_TOP = 0.45          # HearthTown.RAIL_TOP: the other half's rails
 RAIL_GAUGE = 1.0
-PLATFORM_TOP = 0.3       # HearthTown.PLATFORM_TOP
 POST_X = 1.92            # TownLayout.GATE_POST_X
 HINGE_X = 1.6
 # The arch's deer is drawn at this size, so its wings top out near 4.9 m.
@@ -45,93 +43,6 @@ def part(m: Model, name: str, foot: tuple) -> bpy.types.Object:
     ob.data.transform(Matrix.Translation(-at(*foot)))
     ob.location = at(*foot)
     return ob
-
-
-# ================================================================ the depot
-def depot() -> list:
-    m = Model("Depot", seed=21)
-    px0, px1, pz0, pz1 = -4.5, 4.5, -1.25, 1.25
-    # The platform: a limestone edge, old planks, a painted yellow line along the rail side.
-    m.span((px0, px1), (-0.3, PLATFORM_TOP - 0.06), (pz0, pz1), LIMESTONE_DARK)
-    m.span((px0 - 0.03, px1 + 0.03), (PLATFORM_TOP - 0.1, PLATFORM_TOP - 0.04), (pz1 - 0.25, pz1 + 0.03), LIMESTONE)
-    planks = ["9a7a5a", "8a6a4c", "a8886a"]
-    for k in range(22):
-        x = px0 + 0.05 + k * (px1 - px0 - 0.1) / 22
-        m.span((x, x + (px1 - px0 - 0.1) / 22 - 0.02), (PLATFORM_TOP - 0.06, PLATFORM_TOP), (pz0 + 0.02, pz1 - 0.25), planks[k % 3])
-    m.span((px0, px1), (PLATFORM_TOP - 0.04, PLATFORM_TOP - 0.035), (pz1 - 0.2, pz1 - 0.1), "f2c83a")
-    # The ticket office (x -3.5 .. 0.5): brick, limestone sills, market-green trim, a slate roof with a
-    # cross gable on the rail side holding the "Hearthfield" board, a chimney.
-    ox0, ox1, oz0, oz1, top = -3.5, 0.5, -1.15, 1.15, 2.9
-    m.span((ox0, ox1), (PLATFORM_TOP, top), (oz0, oz1), BRICK)
-    m.span((ox0 - 0.03, ox1 + 0.03), (PLATFORM_TOP, PLATFORM_TOP + 0.3), (oz0 - 0.03, oz1 + 0.03), BRICK_DARK)
-    m.span((ox0 - 0.04, ox1 + 0.04), (top - 0.14, top), (oz0 - 0.04, oz1 + 0.04), GREEN)
-    for (x0, x1) in ((-3.2, -2.5), (-0.3, 0.2)):
-        m.span((x0, x1), (1.0, 2.3), (oz1 - 0.03, oz1 + 0.005), WINDOW, GLOW)
-        m.span((x0 - 0.06, x1 + 0.06), (0.94, 1.0), (oz1, oz1 + 0.08), LIMESTONE)
-        m.span((x0 - 0.06, x1 + 0.06), (2.3, 2.38), (oz1, oz1 + 0.05), LIMESTONE)
-        m.span(((x0 + x1) / 2 - 0.015, (x0 + x1) / 2 + 0.015), (1.0, 2.3), (oz1, oz1 + 0.02), GREEN)
-        m.span((x0 - 0.0, x1), (1.63, 1.67), (oz1, oz1 + 0.02), GREEN)
-    # The ticket window with bars, a little shelf and a bell, its sign "Tickets".
-    tx = -1.5
-    m.span((tx - 0.45, tx + 0.45), (1.05, 1.95), (oz1 - 0.03, oz1 + 0.005), WINDOW, GLOW)
-    m.span((tx - 0.52, tx + 0.52), (1.95, 2.03), (oz1, oz1 + 0.06), LIMESTONE)
-    m.span((tx - 0.55, tx + 0.55), (0.98, 1.05), (oz1, oz1 + 0.22), WOOD)
-    for k in range(7):
-        bx = tx - 0.39 + k * 0.13
-        m.span((bx - 0.01, bx + 0.01), (1.05, 1.95), (oz1 + 0.01, oz1 + 0.03), IRON)
-    m.cylinder((tx + 0.38, 1.05, oz1 + 0.12), 0.06, 0.05, BRASS, top=0.03, sides=8)
-    m.ball((tx + 0.38, 1.12, oz1 + 0.12), 0.015, BRASS, detail=6)
-    m.sign("Tickets", (tx, 2.18, oz1), 0.7, 0.2, GREEN, BUTTER)
-    # The door on the town side and a bench-height timetable board by the ticket window.
-    m.span((-2.2, -1.4), (PLATFORM_TOP, 2.3), (oz0 - 0.005, oz0 + 0.03), GREEN)
-    m.sign("Trains soon!", (-0.9 + 1.25, 1.45, oz1), 0.5, 0.36, "1f2a33", WHITE, edge=GREEN, depth=0.03)
-    # The roof: slate, its ridge east-west, a cross gable over the ticket window, green brackets.
-    m.roof((ox0 - 0.35, ox1 + 0.35), (oz0 - 0.4, oz1 + 0.4), top - 0.05, 3.95, 0.08, SLATE, along="x")
-    m.gable((tx - 0.9, tx + 0.9), top, 3.75, (oz1 - 0.1, oz1 + 0.02), BRICK)
-    m.roof((tx - 1.05, tx + 1.05), (oz1 - 0.6, oz1 + 0.35), top - 0.08, 3.8, 0.07, SLATE_DARK, along="z")
-    m.sign("Hearthfield", (tx, 3.17, oz1 + 0.02), 1.3, 0.3, GREEN, BUTTER, edge=WHITE, depth=0.04)
-    for bx in (ox0 + 0.1, ox1 - 0.1, tx - 0.75, tx + 0.75):
-        m.plate([(bx - 0.05, top - 0.05), (bx + 0.05, top - 0.05), (bx + 0.05, top - 0.45)], oz1, oz1 + 0.35, GREEN)
-    m.span((-0.9, -0.4), (3.2, 4.4), (-0.55, -0.05), BRICK)
-    m.span((-0.95, -0.35), (4.4, 4.48), (-0.6, 0.0), LIMESTONE)
-    # The long canopy east and west of the office: green standing-seam roof on green iron posts with
-    # curly brackets, a sawtooth valance, a station clock hanging under it.
-    cy = 3.0
-    for (x0, x1) in ((px0, ox0), (ox1, px1)):
-        m.quad_slab([(x0, cy + 0.2, pz0 - 0.1), (x1, cy + 0.2, pz0 - 0.1), (x1, cy, pz1 + 0.25), (x0, cy, pz1 + 0.25)], 0.06, GREEN)
-        n = max(int((x1 - x0) / 0.3), 1)
-        for k in range(n + 1):
-            sx = x0 + k * (x1 - x0) / n
-            m.rod((sx, cy + 0.27, pz0 - 0.1), (sx, cy + 0.07, pz1 + 0.25), 0.012, GREEN_DARK, sides=3)
-        for k in range(n):
-            vx = x0 + (k + 0.5) * (x1 - x0) / n
-            m.plate([(vx - 0.14, cy), (vx + 0.14, cy), (vx, cy - 0.2)], pz1 + 0.22, pz1 + 0.25, WHITE)
-        m.span((x0, x1), (cy - 0.03, cy + 0.02), (pz1 + 0.2, pz1 + 0.25), GREEN_DARK)
-    for pxx in (px0 + 0.15, -4.0 + 1.2, 1.9, 3.2, px1 - 0.15):
-        if ox0 - 0.2 < pxx < ox1 + 0.2:
-            continue
-        m.cylinder((pxx, PLATFORM_TOP, pz1 - 0.45), 0.07, cy - PLATFORM_TOP, GREEN, sides=8)
-        m.cylinder((pxx, PLATFORM_TOP, pz1 - 0.45), 0.11, 0.25, GREEN_DARK, sides=8, smooth=False)
-        m.rod((pxx, cy - 0.5, pz1 - 0.45), (pxx, cy, pz1 - 0.05), 0.025, GREEN, sides=4)
-        m.rod((pxx, cy - 0.5, pz1 - 0.45), (pxx, cy, pz0 + 0.1), 0.025, GREEN, sides=4)
-    # The station clock under the canopy (lit at night).
-    ckx = 2.55
-    m.rod((ckx, cy, pz1 - 0.45), (ckx, cy - 0.35, pz1 - 0.45), 0.02, IRON, sides=4)
-    for face in (1, -1):
-        m.turned(0.0 if face > 0 else 180.0, (ckx, 0.0, pz1 - 0.45), lambda: (
-            m.disc((ckx, cy - 0.62, pz1 - 0.4), 0.26, 0.04, GREEN, sides=14),
-            m.disc((ckx, cy - 0.62, pz1 - 0.36), 0.21, 0.01, "fffbea", sides=14, slot=GLOW),
-            m.span((ckx - 0.012, ckx + 0.012), (cy - 0.63, cy - 0.47), (pz1 - 0.35, pz1 - 0.34), IRON),
-            m.span((ckx - 0.012, ckx + 0.1), (cy - 0.633, cy - 0.607), (pz1 - 0.35, pz1 - 0.34), IRON)))
-    # A luggage scale and a mail sack by the office's east wall, a lamp on the office's corner.
-    m.span((0.65, 1.05), (PLATFORM_TOP, PLATFORM_TOP + 0.08), (-0.2, 0.2), IRON)
-    m.span((0.82, 0.88), (PLATFORM_TOP, PLATFORM_TOP + 1.0), (-0.2, -0.14), IRON)
-    m.disc((0.85, PLATFORM_TOP + 1.05, -0.14), 0.12, 0.03, "fffbea", sides=10)
-    m.ball((1.35, PLATFORM_TOP + 0.25, -0.6), 0.28, "c9b48a", squash=(1.0, 0.9, 0.8), detail=8, smooth=False)
-    m.rod((ox1 + 0.02, 2.4, oz1 - 0.1), (ox1 + 0.3, 2.5, oz1 - 0.1), 0.02, IRON, sides=4)
-    m.cylinder((ox1 + 0.3, 2.25, oz1 - 0.1), 0.09, 0.22, GREEN, top=0.05, sides=8)
-    m.ball((ox1 + 0.3, 2.25, oz1 - 0.1), 0.06, WINDOW, detail=6, slot=GLOW)
-    return [m.finish()]
 
 
 # ================================================================ the caboose
@@ -221,79 +132,6 @@ def caboose() -> list:
         for k in range(8):
             m.span((lx, lx + side * 0.05) if side > 0 else (lx - 0.05, lx), (deck + 0.3 + k * 0.25, deck + 0.32 + k * 0.25), (-0.3, 0.3), "1c1e20")
     return [m.finish()]
-
-
-# ================================================================ the clock tower
-def clock_tower() -> list:
-    m = Model("ClockTower", seed=23)
-    h = 1.1
-    base_top, clock_top, cornice_top, belfry_top = 5.0, 6.6, 6.85, 8.25
-    m.span((-h - 0.08, h + 0.08), (0.0, 0.45), (-h - 0.08, h + 0.08), LIMESTONE_DARK)
-    m.span((-h, h), (0.45, base_top), (-h, h), BRICK)
-    # The stone plaque at its foot, on the plinth in front of the blind door.
-    m.span((-0.7, 0.7), (0.0, 0.42), (h + 0.08, h + 0.3), LIMESTONE_DARK)
-    m.sign("Learn. Play. Grow.", (0.0, 0.25, h + 0.3), 1.2, 0.26, LIMESTONE, NAVY, depth=0.03)
-    # Limestone quoins up the corners, string courses, a blind arched door and two slit windows.
-    for k in range(10):
-        y = 0.55 + k * 0.45
-        w = 0.32 if k % 2 == 0 else 0.22
-        for (cx, cz) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
-            m.span((cx * h - (w if cx > 0 else -0.02) if cx > 0 else -h - 0.02, cx * h + 0.02 if cx > 0 else -h + w),
-                   (y, y + 0.3), (cz * h - (0.02 if cz < 0 else w) if cz > 0 else -h - 0.02, h + 0.02 if cz > 0 else -h + w), LIMESTONE)
-    for y in (2.6, base_top - 0.1):
-        m.span((-h - 0.05, h + 0.05), (y, y + 0.12), (-h - 0.05, h + 0.05), LIMESTONE)
-    m.arched_pane(0.0, 0.45, 0.9, 1.7, h - 0.02, h + 0.004, GREEN_DARK)
-    m.arch(0.0, 1.7, 0.45, 0.58, h, h + 0.05, LIMESTONE, sides=6)
-    for y in (3.1,):
-        for (face, piv) in ((0.0, (0, 0, 0)), (90.0, (0, 0, 0)), (-90.0, (0, 0, 0)), (180.0, (0, 0, 0))):
-            m.turned(face, piv, lambda y=y: m.arched_pane(0.0, y, 0.24, y + 0.9, h - 0.02, h + 0.004, WINDOW, GLOW, sides=4))
-    # The clock stage: limestone, a blue-and-gold clock face on all four sides (lit at night).
-    m.span((-h - 0.05, h + 0.05), (base_top, clock_top), (-h - 0.05, h + 0.05), LIMESTONE)
-    for face in (0.0, 90.0, 180.0, 270.0):
-        m.turned(face, (0.0, 0.0, 0.0), lambda: (
-            m.disc((0.0, 5.8, h + 0.05), 0.68, 0.05, GOLD, sides=20),
-            m.disc((0.0, 5.8, h + 0.1), 0.6, 0.02, NAVY, sides=20),
-            m.disc((0.0, 5.8, h + 0.12), 0.52, 0.015, "fffbea", sides=20, slot=GLOW),
-            [m.span((0.46 * math.sin(k * math.pi / 6) - 0.02, 0.46 * math.sin(k * math.pi / 6) + 0.02),
-                    (5.8 + 0.46 * math.cos(k * math.pi / 6) - 0.04, 5.8 + 0.46 * math.cos(k * math.pi / 6) + 0.04),
-                    (h + 0.135, h + 0.145), NAVY) for k in range(12)]))
-    m.span((-h - 0.15, h + 0.15), (clock_top, cornice_top), (-h - 0.15, h + 0.15), LIMESTONE)
-    for k in range(9):
-        for face in (0.0, 90.0, 180.0, 270.0):
-            m.turned(face, (0.0, 0.0, 0.0), lambda k=k: m.span((-h + 0.05 + k * 0.26, -h + 0.15 + k * 0.26), (clock_top - 0.12, clock_top),
-                                                            (h + 0.05, h + 0.12), LIMESTONE_DARK))
-    # The open white belfry with a bell, the verdigris dome and a gold finial.
-    bh = h - 0.15
-    for (cx, cz) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
-        m.span((cx * bh - 0.13, cx * bh + 0.13), (cornice_top, belfry_top), (cz * bh - 0.13, cz * bh + 0.13), WHITE)
-    for face in (0.0, 90.0, 180.0, 270.0):
-        m.turned(face, (0.0, 0.0, 0.0), lambda: (
-            m.arch(0.0, belfry_top - 0.65, 0.6, 0.72, bh - 0.05, bh + 0.05, WHITE, sides=6),
-            m.span((-bh, bh), (cornice_top, cornice_top + 0.35), (bh - 0.04, bh + 0.04), WHITE)))
-    m.span((-bh - 0.15, bh + 0.15), (belfry_top - 0.05, belfry_top + 0.12), (-bh - 0.15, bh + 0.15), WHITE)
-    m.span((-0.06, 0.06), (belfry_top - 0.2, belfry_top), (-0.06, 0.06), IRON)
-    m.cylinder((0.0, cornice_top + 0.75, 0.0), 0.36, 0.55, BRASS, top=0.18, sides=12)
-    m.ball((0.0, cornice_top + 0.73, 0.0), 0.07, BRASS, detail=6)
-    m.cylinder((0.0, belfry_top + 0.12, 0.0), 0.95, 0.12, VERDIGRIS_DARK, sides=16)
-    m.dome((0.0, belfry_top + 0.24, 0.0), 0.88, VERDIGRIS, rings=4, sides=16, squash=1.05)
-    m.cylinder((0.0, belfry_top + 1.1, 0.0), 0.08, 0.2, GOLD, sides=8)
-    m.ball((0.0, belfry_top + 1.35, 0.0), 0.08, GOLD, detail=8)
-    m.cylinder((0.0, belfry_top + 1.4, 0.0), 0.015, 0.25, GOLD, sides=4)
-    body = m.finish()
-    # The hands: one hour and one minute hand per face, each an object whose origin is its face's middle.
-    hands = []
-    for i, face in enumerate((0.0, 90.0, 180.0, 270.0)):
-        for kind, length, width, depth in (("HourHand", 0.3, 0.05, 0.16), ("MinuteHand", 0.44, 0.035, 0.175)):
-            hm = Model("%s%d" % (kind, i))
-            hm.plate([(-width / 2, -0.06), (width / 2, -0.06), (width / 2 * 0.6, length), (0.0, length + 0.04), (-width / 2 * 0.6, length)],
-                     h + depth - 0.01, h + depth, NAVY)
-            hm.cylinder((0.0, 0.0, h + depth - 0.01), 0.04, 0.012, GOLD, sides=8, axis="south")
-            ob = hm.finish()
-            rot = Matrix.Rotation(math.radians(face), 4, "Z")
-            ob.data.transform(rot)
-            ob.location = at(0.0, 5.8, 0.0)
-            hands.append(ob)
-    return [body] + hands
 
 
 # ================================================================ the mural wall
@@ -926,9 +764,7 @@ def cloud_deer() -> list:
 
 
 BUILDERS = {
-    "depot": depot,
     "caboose": caboose,
-    "clock-tower": clock_tower,
     "mural-wall": mural_wall,
     "footbridge": footbridge,
     "culvert": culvert,

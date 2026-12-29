@@ -3,7 +3,7 @@ assets/story/places/shellport/landmarks/.
 
 Run from the repo root in headless Blender:
   blender -b --factory-startup --python-exit-code 1 -P assets/story/places/shellport/blender/build_landmarks.py -- \
-      --out assets/story/places/shellport [--only covered-bridge,mill-wheel] [--blend-dir <scratch>]
+      --out assets/story/places/shellport [--only market,mill-wheel] [--blend-dir <scratch>]
 
 Each is a landmark in place.gd ("landmarks": drawn with its own materials, a draw call per mesh and material,
 its "Glow" lit at night). Origins: a model named for one thing has its origin at its foot (the spot
@@ -12,6 +12,7 @@ gorge-cliffs, gorge-dressing, valley) are made in the place's own metres (origin
 middle, x east, +z south) and stand at (0, 0), so a whole screenful of small things costs few draw
 calls; the long ones are cut into stretches (`parts` and `stretches`, at the end), so a view draws only those it sees. What blocks the tamer is not in the model: place.gd gives each landmark its box, and the
 small posts their own blocking props.
+The covered bridge and the bandstand are built as houses are: build_house_marks.py.
 """
 
 import math
@@ -20,12 +21,14 @@ import random
 import sys
 
 import bmesh
+from mathutils import Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../../scripts/story/blender"))
 import shell_kit as kit  # noqa: E402
+import rock_kit  # noqa: E402
 from shell_kit import GLOW, Model  # noqa: E402
 
-RED = ["9a3f2e", "8c3828", "a64634", "93402f"]
 SILVER = "a8a293"
 DARK = "6e5a46"
 CEDAR = "7a5636"
@@ -147,168 +150,6 @@ def stone_row(m: Model, a: tuple, b: tuple, height: float, thick: float, palette
         t += w
 
 
-# ===================================================================== the covered bridge
-## Where the covered bridge splits: below it (the abutments, the deck, the lower walls and the
-## lemonade counter) is "covered-bridge" and never fades; above it (the upper walls, the window slits,
-## the gables, the name boards and the roof) is "covered-bridge-roof", a landmark whose box sits up
-## there (over the tamer's head: it blocks nothing) so it fades as a house roof does when it hides the
-## tamer at the town's start (Story Mode's camera looks over it from the south).
-BRIDGE_SPLIT = 2.6
-
-
-def _bridge_wall(lo: Model, hi: Model, centre: tuple, size: tuple, hex_code: str) -> None:
-    """A wall box cut at BRIDGE_SPLIT: its lower part into `lo`, its upper part into `hi`."""
-    y0, y1 = centre[1] - size[1] / 2, centre[1] + size[1] / 2
-    if y0 < BRIDGE_SPLIT:
-        top = min(y1, BRIDGE_SPLIT)
-        lo.box((centre[0], (y0 + top) / 2, centre[2]), (size[0], top - y0, size[2]), hex_code)
-    if y1 > BRIDGE_SPLIT:
-        bottom = max(y0, BRIDGE_SPLIT)
-        hi.box((centre[0], (bottom + y1) / 2, centre[2]), (size[0], y1 - bottom, size[2]), hex_code)
-
-
-def covered_bridge_parts() -> tuple:
-    """The covered bridge over the Tide River: 14 m long (along z), red board walls with window slits, a
-    red shingle roof with moss and a silver ridge cap, stone abutments, dark mouths with cream trim and
-    a name board over each; close up: chalk drawings on the floor planks, swallows' nests under the
-    eaves and a lemonade counter that closes the town mouth (the tamer stops there). Returns the two
-    halves (below and above BRIDGE_SPLIT); lanterns at both mouths glow at night."""
-    m = Model("CoveredBridge", 1882)
-    r = Model("CoveredBridgeRoof", 1883)
-    half_l, half_w, deck, eave, ridge = 7.0, 2.2, 0.7, 3.6, 5.6
-    # Abutments (river stone) at both ends, and the deck beams over the water.
-    for end in (-1, 1):
-        z0 = end * (half_l - 0.6)
-        m.box((0.0, deck / 2 - 0.4, z0 + end * 0.45), (half_w * 2 + 1.0, deck + 0.8, 2.2), "6f7a80")
-        for k in range(10):
-            sx = -half_w - 0.4 + k * 0.53
-            m.blob((sx, deck - 0.1, z0 + end * 1.5), 0.32, RIVER_STONE[k % 6], squash=(1.0, 0.75, 0.7), wobble=0.15)
-    for x in (-1.6, -0.5, 0.5, 1.6):
-        m.box((x, deck - 0.35, 0.0), (0.24, 0.5, half_l * 2 - 0.4), "3e342c")
-    m.box((0.0, deck - 0.12, 0.0), (half_w * 2 + 0.3, 0.24, half_l * 2), DARK)
-    # The floor planks (seen through the mouths, and from above while the roof fades) and the chalk
-    # drawings near the town mouth.
-    for k in range(28):
-        z = -half_l + 0.25 + k * 0.5
-        m.box((0.0, deck + 0.01, z), (half_w * 2 - 0.1, 0.02, 0.46), ["9a7650", "8a6644", "a8825a"][k % 3])
-    def chalk(points: list, colour: str, closed: bool = True) -> None:
-        for (ax, az), (bx, bz) in zip(points, points[1:] + points[:1] if closed else points[1:]):
-            n = math.dist((ax, az), (bx, bz)) or 1.0
-            ox, oz = -(bz - az) / n * 0.022, (bx - ax) / n * 0.022
-            m.quad([(ax - ox, deck + 0.026, az - oz), (bx - ox, deck + 0.026, bz - oz), (bx + ox, deck + 0.026, bz + oz),
-                    (ax + ox, deck + 0.026, az + oz)], colour, two_sided=False)
-    # A sun with its rays, a flower, and a hopscotch court.
-    chalk([(-0.95 + 0.24 * math.cos(k / 10 * math.tau), -5.3 + 0.24 * math.sin(k / 10 * math.tau)) for k in range(10)], "f7e08a")
-    for k in range(8):
-        a = k / 8 * math.tau
-        chalk([(-0.95 + 0.32 * math.cos(a), -5.3 + 0.32 * math.sin(a)), (-0.95 + 0.45 * math.cos(a), -5.3 + 0.45 * math.sin(a))], "f7e08a", False)
-    for k in range(5):
-        a = k / 5 * math.tau
-        chalk([(0.95 + 0.16 * math.cos(a) + 0.1 * math.cos(b), -5.4 + 0.16 * math.sin(a) + 0.1 * math.sin(b))
-               for b in (j / 6 * math.tau for j in range(6))], "f3b6d0")
-    for x, z in ((-0.55, -2.4), (-0.75, -2.8), (-0.35, -2.8), (-0.55, -3.2), (-0.75, -3.6), (-0.35, -3.6)):
-        chalk([(x - 0.18, z - 0.18), (x + 0.18, z - 0.18), (x + 0.18, z + 0.18), (x - 0.18, z + 0.18)], "f4f4ec")
-    m.words("hi!", (0.7, deck + 0.025, -3.6), 0.3, "f4f4ec", 0.005, flat=True)
-    # The walls: red boards with battens and the window slits every 2.4 m.
-    for side in (-1, 1):
-        x = side * half_w
-        _bridge_wall(m, r, (x, (deck + eave) / 2, 0.0), (0.12, eave - deck, half_l * 2), RED[0])
-        for k in range(46):
-            z = -half_l + 0.15 + k * 0.3
-            _bridge_wall(m, r, (x + side * 0.07, (deck + eave) / 2, z), (0.03, eave - deck, 0.07), RED[1 + k % 3])
-        for k in range(5):
-            z = -4.8 + k * 2.4
-            # Each slit cut at the split as its wall is, its sill under it on the lower walls.
-            _bridge_wall(m, r, (x + side * 0.09, 2.55, z), (0.04, 0.32, 0.62), HALL)
-            m.box((x + side * 0.1, 2.36, z), (0.06, 0.05, 0.72), CREAM)
-        m.box((x + side * 0.09, deck + 0.1, 0.0), (0.06, 0.2, half_l * 2 + 0.02), DARK)
-    # The two portal ends: boards round a dark mouth, cream trim, the gable and a name board.
-    mouth_w, mouth_h = 3.3, 3.25
-    for end in (-1, 1):
-        z = end * half_l
-        for sx in (-1, 1):
-            _bridge_wall(m, r, (sx * (half_w - (half_w - mouth_w / 2) / 2), (deck + eave) / 2, z), (half_w - mouth_w / 2, eave - deck, 0.14), RED[0])
-            _bridge_wall(m, r, (sx * mouth_w / 2, deck + mouth_h / 2, z + end * 0.08), (0.12, mouth_h, 0.06), CREAM)
-        # The board band over the mouth, from the mouth's top to the gable's foot (the eave line is
-        # under the mouth's top, so the band is |eave - mouth top| high).
-        r.box((0.0, (deck + mouth_h + eave) / 2, z), (half_w * 2, abs(eave - deck - mouth_h), 0.14), RED[0])
-        r.box((0.0, deck + mouth_h, z + end * 0.08), (mouth_w + 0.12, 0.12, 0.06), CREAM)
-        r.prism((-half_w - 0.05, half_w + 0.05), eave, ridge - 0.1, (z - 0.07, z + 0.07), RED[0])
-        for k in range(14):
-            x = -half_w + 0.15 + k * 0.32
-            top = eave + (ridge - 0.1 - eave) * (1 - abs(x) / half_w) - 0.06
-            r.box((x, (eave + top) / 2, z + end * 0.08), (0.06, top - eave, 0.03), RED[2])
-        r.box((0.0, 4.05, z + end * 0.1), (2.7, 0.55, 0.06), CREAM, bevel=0.01)
-        r.box((0.0, 4.05, z + end * 0.08), (2.82, 0.67, 0.04), "5a3020")
-        yaw = 0.0 if end > 0 else 180.0
-        r.words("Shellport", (0.0, 4.05, z + end * 0.135), 0.32, "5a3020", 0.02, max_width=2.5, yaw=yaw)
-        if end > 0:
-            _bridge_wall(m, r, (0.0, 2.0, z - end * 0.6), (mouth_w, deck + mouth_h, 0.05), HALL)
-        # A lantern on each side of the mouth (iron bracket, warm glass that glows at night: each its own
-        # glow material, so each gets its pool of lamplight).
-        for li, sx in enumerate((-1, 1)):
-            lamp = kit.LAMPS[(0 if end < 0 else 2) + li]
-            lx = sx * (mouth_w / 2 + 0.3)
-            m.box((lx, 2.1, z + end * 0.16), (0.05, 0.05, 0.22), IRON)
-            m.box((lx, 1.88, z + end * 0.26), (0.2, 0.06, 0.2), IRON)
-            m.box((lx, 1.72, z + end * 0.26), (0.15, 0.26, 0.15), GLASS, slot=lamp)
-            m.box((lx, 1.57, z + end * 0.26), (0.19, 0.05, 0.19), IRON)
-    r.box((0.0, (deck + eave) / 2 + 1.0, 0.0), (half_w * 2 - 0.2, 0.02, half_l * 2 - 1.3), HALL)
-    # The roof: red shingle rows with moss, a silver ridge cap, and swallows' nests under the eaves.
-    rows, cols = 8, 7
-    r.paint = "shingle"
-    for side in (-1, 1):
-        for row in range(rows):
-            k0, k1 = row / rows, min((row + 1) / rows + 0.05, 1.0)
-            for c in range(cols):
-                za = -half_l - 0.45 + (half_l * 2 + 0.9) * c / cols
-                zb = -half_l - 0.45 + (half_l * 2 + 0.9) * (c + 1) / cols
-                xa, ya = side * (half_w + 0.45) * (1 - k0), eave - 0.3 + (ridge + 0.05 - eave + 0.3) * k0
-                xb, yb = side * (half_w + 0.45) * (1 - k1), eave - 0.3 + (ridge + 0.05 - eave + 0.3) * k1
-                col = RED[(row * 5 + c * 3) % 4]
-                r.slab([(xa, ya - 0.03 * ((row + c) % 2), za), (xa, ya, zb), (xb, yb, zb), (xb, yb, za)], 0.07, col)
-    r.paint = ""
-    # Moss in soft clumps on the shingles' lower, shadier rows (whole mossy shingles read as stripes).
-    for k in range(18):
-        side = -1 if k % 2 else 1
-        t = r.rng.uniform(0.08, 0.5)
-        z = r.rng.uniform(-half_l, half_l)
-        x = side * (half_w + 0.45) * (1 - t)
-        y = eave - 0.3 + (ridge + 0.05 - eave + 0.3) * t + 0.04
-        r.blob((x, y, z), r.rng.uniform(0.18, 0.34), MOSS[k % 3], squash=(1.3, 0.35, 1.0), wobble=0.3)
-    r.beam((0.0, ridge + 0.12, -half_l - 0.5), (0.0, ridge + 0.12, half_l + 0.5), 0.22, SILVER)
-    for side in (-1, 1):
-        for z in (-5.2, -1.0, 3.6):
-            r.blob((side * (half_w + 0.15), eave - 0.2, z), 0.13, "8a6a4a", squash=(0.8, 0.7, 1.2), wobble=0.2)
-    # The lemonade counter that closes the town mouth: cloth to the deck, jugs and baskets on top.
-    cz = -half_l + 0.05
-    m.box((0.0, 0.72, cz), (mouth_w - 0.1, 1.44, 1.25), CREAM)
-    for k in range(9):
-        m.box((-1.5 + k * 0.375, 1.0, cz + 0.63), (0.18, 0.75, 0.02), ["e07aa6", "f2ede2"][k % 2])
-    m.box((0.0, 1.47, cz), (mouth_w, 0.06, 1.35), "c49a5a")
-    m.cylinder((-0.9, 1.5, cz + 0.2), 0.12, 0.3, "fff4b0", sides=10)
-    m.cylinder((-0.9, 1.8, cz + 0.2), 0.05, 0.06, "e8c13a", sides=8)
-    for k in range(4):
-        m.cylinder((-0.45 + k * 0.18, 1.5, cz + 0.35), 0.05, 0.13, "f4f0e4", sides=8)
-    m.cylinder((0.8, 1.5, cz), 0.25, 0.22, "b08a5a", sides=10)
-    for k in range(6):
-        m.ball((0.72 + (k % 3) * 0.08, 1.75, cz - 0.08 + (k // 3) * 0.14), 0.07, "c8352a", segments=8)
-    board(m, 0.0, 1.05, cz + 0.68, 1.46, 0.32, ["Bridge Days!"], colour="f2d56a", posts=0, size=0.2)
-    return m, r
-
-
-def covered_bridge() -> list:
-    """The covered bridge below BRIDGE_SPLIT (never fades)."""
-    low, _roof = covered_bridge_parts()
-    return [low.finish()]
-
-
-def covered_bridge_roof() -> list:
-    """The covered bridge above BRIDGE_SPLIT (fades when it hides the tamer)."""
-    _low, roof = covered_bridge_parts()
-    return [roof.finish()]
-
-
 # ===================================================================== the waterwheel and flume
 def mill_wheel() -> list:
     """The overshot waterwheel against the mill's south wall (it faces the camera: 18 paddles, 8
@@ -330,13 +171,9 @@ def mill_wheel() -> list:
     segs = 18
     for zs in (-half, half):
         for k in range(segs):
-            a0, a1 = k / segs * math.tau, (k + 1) / segs * math.tau
-            p0 = (r * math.cos(a0), axle_y + r * math.sin(a0), zs)
-            p1 = (r * math.cos(a1), axle_y + r * math.sin(a1), zs)
-            m.beam(p0, p1, 0.12, "5a4a3a")
-            q0 = (r * 0.82 * math.cos(a0), axle_y + r * 0.82 * math.sin(a0), zs)
-            q1 = (r * 0.82 * math.cos(a1), axle_y + r * 0.82 * math.sin(a1), zs)
-            m.beam(q0, q1, 0.08, "5a4a3a")
+            a0, a1 = k / segs * math.tau - 0.003, (k + 1) / segs * math.tau + 0.003       # a hair over each other
+            for near, far, thick in ((r - 0.07, r + 0.06, 0.12), (r * 0.82 - 0.045, r * 0.82 + 0.045, 0.08)):     # joints cut to meet
+                m.slab([(q * math.cos(a), axle_y + q * math.sin(a), zs - thick / 2) for q, a in ((near, a0), (far, a0), (far, a1), (near, a1))], thick, "5a4a3a")
         for k in range(8):
             a = k / 8 * math.tau + 0.2
             m.beam((0.0, axle_y, zs), (r * math.cos(a), axle_y + r * math.sin(a), zs), 0.09, DARK)
@@ -443,64 +280,6 @@ def millrace() -> list:
         m.box((-0.4 + k * 0.2, 0.45, cz - 0.6), (0.04, 0.95, 0.04), IRON)
     m.box((0.0, 0.7, cz - 0.6), (1.0, 0.04, 0.04), IRON)
     return [m.finish(), white.finish()]
-
-
-# ===================================================================== the bandstand
-def bandstand() -> list:
-    """The bandstand: an octagon with white posts and railings, a green octagonal roof with a gold
-    finial and bunting under its eaves; close up: a fiddle and a banjo on a chair, music stands and a
-    hand-painted "Bridge Days" board."""
-    m = Model("Bandstand", 1999)
-    n = 8
-    r_base, r_post, r_roof = 1.6, 1.42, 1.95
-    pts = [(math.cos((k + 0.5) / n * math.tau), math.sin((k + 0.5) / n * math.tau)) for k in range(n)]
-    m.cylinder((0.0, 0.0, 0.0), r_base, 0.45, "b8b0a2", sides=8, smooth=False)
-    m.cylinder((0.0, 0.45, 0.0), r_base - 0.05, 0.05, "c9a77a", sides=8, smooth=False)
-    for k in range(3):
-        m.box((r_base + 0.18 + k * 0.0, 0.11 + k * 0.15 - 0.0, 0.0), (0.36 - k * 0.12, 0.15 * (k + 1), 1.1), "b8b0a2")
-    for k, (c, s) in enumerate(pts):
-        m.cylinder((c * r_post, 0.5, s * r_post), 0.06, 2.45, "ffffff", sides=8)
-        c2, s2 = pts[(k + 1) % n]
-        if k not in (7,):
-            m.beam((c * r_post, 1.4, s * r_post), (c2 * r_post, 1.4, s2 * r_post), 0.06, "ffffff")
-            m.beam((c * r_post, 0.62, s * r_post), (c2 * r_post, 0.62, s2 * r_post), 0.05, "ffffff")
-            for j in range(1, 6):
-                t = j / 6
-                bx, bz = c + (c2 - c) * t, s + (s2 - s) * t
-                m.box((bx * r_post, 1.0, bz * r_post), (0.03, 0.78, 0.03), "f4f0e4")
-        m.beam((c * r_post, 2.9, s * r_post), (c2 * r_post, 2.9, s2 * r_post), 0.1, "ffffff")
-    # The roof: eight green panels, a gold finial; bunting from post to post under the eave.
-    for k, (c, s) in enumerate(pts):
-        c2, s2 = pts[(k + 1) % n]
-        m.quad([(c2 * r_roof, 2.93, s2 * r_roof), (c * r_roof, 2.93, s * r_roof), (0.0, 3.9, 0.0)], "d9d2bd", two_sided=True)
-        m.paint = "shingle"
-        for row in range(4):
-            t0, t1 = row / 4, min((row + 1) / 4 + 0.05, 1.0)
-            low, high = r_roof * 1.03 * (1 - t0), r_roof * 1.03 * (1 - t1)
-            y0, y1 = 2.99 + t0 * 1.02, 2.96 + t1 * 1.02
-            m.slab([(c * low, y0, s * low), (c2 * low, y0, s2 * low), (c2 * high, y1, s2 * high), (c * high, y1, s * high)], 0.045,
-                   ["5f9068", "568560", "68996f"][(k + row * 2) % 3])
-        m.paint = ""
-        m.beam((c * r_roof, 2.97, s * r_roof), (c2 * r_roof, 2.97, s2 * r_roof), 0.08, "3f6a4a")
-        bunting(m, (c * r_post, 2.8, s * r_post), (c2 * r_post, 2.8, s2 * r_post), sag=0.18, step=0.32, seed=k)
-    m.cylinder((0.0, 3.9, 0.0), 0.05, 0.25, "d9b45a", sides=8)
-    m.ball((0.0, 4.2, 0.0), 0.1, "d9b45a", segments=8)
-    # A chair with a fiddle and a banjo, two music stands.
-    m.box((0.2, 0.75, -0.3), (0.45, 0.06, 0.45), "8a5d32")
-    for sx in (-0.18, 0.18):
-        for sz in (-0.18, 0.18):
-            m.box((0.2 + sx, 0.6, -0.3 + sz), (0.04, 0.3, 0.04), "6b4428")
-    m.box((0.2, 1.05, -0.52), (0.45, 0.6, 0.04), "8a5d32")
-    m.ball((0.12, 0.85, -0.25), 0.13, "a0522d", squash=(1.0, 0.25, 1.6), segments=8)
-    m.box((0.12, 0.86, 0.05), (0.04, 0.03, 0.4), "3a2a1a")
-    m.cylinder((0.36, 0.8, -0.2), 0.14, 0.06, "f4f0e4", sides=12)
-    m.box((0.36, 0.85, 0.15), (0.04, 0.03, 0.5), "6b4428")
-    for sx in (-0.6, 0.7):
-        m.cylinder((sx, 0.5, 0.4), 0.015, 0.95, IRON, sides=4)
-        m.box((sx, 1.5, 0.4), (0.4, 0.3, 0.02), IRON, pitch=-20.0)
-        m.box((sx, 1.5, 0.41), (0.32, 0.22, 0.01), "f4f0e4", pitch=-20.0)
-    board(m, 1.9, 0.8, 0.9, 1.0, 0.5, ["Bridge", "Days"], colour="e8c13a", ink="9a3f2e", yaw=-60.0, size=0.15)
-    return [m.finish()]
 
 
 # ===================================================================== the old fort's blockhouse
@@ -691,95 +470,142 @@ ROCK = ["8f8577", "9c907e", "857d72", "a3967f", "8b8a80"]
 CLIFF_MOSS = ["5f8a45", "6f9a4c", "547c40"]
 
 
-def _soft(rng: random.Random, count: int, step: float) -> list:
-    """`count` numbers from -1 to 1 that change softly, a new one every `step` or so."""
-    keys = [rng.uniform(-1.0, 1.0) for _ in range(int(count / step) + 3)]
-    out = []
-    for i in range(count):
-        k, t = divmod(i / step, 1.0)
-        t = t * t * (3.0 - 2.0 * t)
-        out.append(keys[int(k)] * (1.0 - t) + keys[int(k) + 1] * t)
-    return out
+# The gorge's painted stone (scripts/story/blender/build_stone_paint.py: GORGE_TALL, MOSS, FRINGE), px from its top, and px to a metre.
+SHEET_TALL, MOSS_TO, FRINGE_TO, DENSE = 2048.0, 384.0, 640.0, 205.0
+WHITE = (1.0, 1.0, 1.0)
 
 
-def _cliff(m: Model, rng: random.Random, a: tuple, b: tuple, face: tuple, hmin: float, hmax: float) -> None:
-    """A rock wall from `a` to `b` ((x, z) at its foot) facing `face`: three storeys of great worn blocks, each
-    storey standing back on the last. Every block has its own height, depth and lean, moss lying thick on its
-    top and hanging over its lip, so the ledges step and the skyline is broken."""
+def _on_stone(u: float, row: float) -> tuple:
+    """A spot on the gorge's sheet: `u` m along it, `row` px from its top."""
+    return (u * DENSE / 1024.0, 1.0 - row / SHEET_TALL)
+
+
+def _cliff(r: rock_kit.Rock, seed: int, a: tuple, b: tuple, face: tuple, hmin: float, hmax: float) -> None:
+    """A rock wall from `a` to `b` ((x, z) at its foot) facing `face`: buttresses side by side, each with a height, a depth and
+    beds of its own, so no ledge runs along the whole wall and the skyline is broken."""
+    rng = random.Random(seed)
     length = math.dist(a, b)
     ways = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
-    tall = _soft(rng, int(length) + 3, 5.0)
-    bm = bmesh.new()
-    uv = bm.loops.layers.uv.new("UVMap")
-    tints: list = []
-    stone_top, stone_high = kit.TRIM["stone"]
-    leaf_top, leaf_high = kit.TRIM["leaf"]
+    s, k = -0.6, 0
+    stand, last = 0.0, None
+    while s < length:
+        wide = rng.uniform(2.6, 6.4)
+        if length - s - wide < 2.0:
+            wide = length - s + 0.6
+        # Neighbours stand apart: one forward, the next back.
+        stand = rng.uniform(0.25, 0.75) if stand < 0.1 else rng.uniform(-0.5, 0.0)
+        tall = hmin + (hmax - hmin) * (rng.uniform(0.55, 1.0) if stand > 0.1 else rng.uniform(0.0, 0.8))
+        _buttress(r, rng, (a[0] + ways[0] * (s - 0.45), a[1] + ways[1] * (s - 0.45)), ways, face, wide + 1.0, tall, stand)
+        if last is not None:
+            # The dark rock at the back of the cleft between two: no sky shows through it.
+            high = min(tall, last) - 0.25
+            back = [(a[0] + ways[0] * (s + d) - face[0] * 2.3, a[1] + ways[1] * (s + d) - face[1] * 2.3) for d in (-1.1, 1.4)]
+            r._out([kit.at(back[0][0], -0.1, back[0][1]), kit.at(back[1][0], -0.1, back[1][1]), kit.at(back[1][0], high, back[1][1]), kit.at(back[0][0], high, back[0][1])],
+                   [rock_kit.times(kit.colour(ROCK[k % len(ROCK)]), q) for q in (0.3, 0.3, 0.5, 0.5)], [kit.at(face[0], 0.0, face[1])] * 4,
+                   [_on_stone(d, row) for d, row in ((0.0, FRINGE_TO + 20 + high * DENSE), (2.5, FRINGE_TO + 20 + high * DENSE), (2.5, FRINGE_TO + 20), (0.0, FRINGE_TO + 20))])
+        last = tall
+        s += wide
+        k += 1
 
-    def vert(along: float, y: float, back: float, tint: tuple, dim: float) -> tuple:
-        tints.append((*[max(0.0, min(1.0, c * dim)) for c in tint], 1.0))
-        spot = kit.at(a[0] + ways[0] * along - face[0] * back, y, a[1] + ways[1] * along - face[1] * back)
-        return bm.verts.new(spot), along, y, back
 
-    def quad(corners: list, band: str, low: float, slide: float) -> None:
-        f = bm.faces.new([c[0] for c in corners])
-        f.smooth = True
-        for loop, (_v, along, y, back) in zip(f.loops, corners):
-            if band == "stone":
-                row = min((y - low + 0.1) * kit.TEXEL * 0.75, stone_high - 12) + 6
-                loop[uv].uv = ((along - back * 0.7) * kit.TEXEL * 0.8 / kit.SHEET + slide, 1.0 - (stone_top + stone_high - row) / kit.SHEET)
+def _buttress(r: rock_kit.Rock, rng: random.Random, foot: tuple, ways: tuple, face: tuple, wide: float, tall: float, stand: float) -> None:
+    """One buttress, `wide` m along `ways` from `foot`: beds of sandstone, thick and thin, stepping back as they rise; moss lies deep on its
+    broad ledges and hangs over their edges, the slope's grass over its top. `stand`: how far it stands out."""
+    off = Vector((rng.uniform(-50, 50), rng.uniform(-50, 50), 0.0))
+
+    def wave(s: float, size: float, own: float = 0.0) -> float:
+        return noise.noise(Vector((s / size, own * 3.7, 0.5)) + off) * 1.6
+    inner = max(round((wide - 0.6) / 1.0), 1)
+    runs = [0.0] + [0.3 + (wide - 0.6) * k / inner + (rng.uniform(-0.18, 0.18) if 0 < k < inner else 0.0) for k in range(inner + 1)] + [wide]
+    count = len(runs) - 1
+    laid = [runs[0] - 1.2] + runs[1:-1] + [runs[-1] + 1.2]      # along its face, whose ends turn back into the clefts
+    dip = rng.uniform(-0.09, 0.09)
+    # Its beds, and how far each lies back on the one under it: mostly little, once or twice a broad ledge.
+    beds, y, back = [], -0.15, -stand
+    broad = {rng.randrange(1, 4), rng.randrange(2, 6)}
+    while y < tall - 0.35:
+        thick = min(rng.choice((0.6, 1.0, 1.5, 2.0, 2.6)), tall - y)
+        if tall - y - thick < 0.5:
+            thick = tall - y
+        beds.append((y, y + thick, back, kit.colour(ROCK[rng.randrange(len(ROCK))]), rng.random(), rng.uniform(0, 5.0), rng.uniform(0.84, 1.12)))
+        y += thick
+        back += rng.uniform(0.55, 1.05) if len(beds) in broad else rng.uniform(-0.12, 0.16)
+
+    def depth(bed: tuple, k: int) -> float:
+        # Its ends turn back into the cleft beside it, each bed by its own way, so the cleft is no straight seam.
+        round_ = min(0.7 + 0.17 * max(bed[0], 0.0) + 0.1 * ((bed[4] * 7.0 + (0.4 if k else 0.0)) % 1.0), 2.0) if k in (0, count) else 0.0
+        return bed[2] + round_ - 0.42 * wave(runs[k], 2.6, 4.0) - 0.16 * wave(runs[k], 1.1, 5.0 + bed[4] * 9.0) + 0.05 * (bed[1] - bed[0])
+
+    def spot(k: int, y: float, back: float) -> Vector:
+        lift = (dip * (runs[k] - wide / 2) + 0.1 * wave(runs[k], 1.7, 6.0 + round(y, 1))) * min(max(y, 0.0) / 1.2, 1.0)
+        # Its ends are broken aslant and draw in as they rise: nothing hangs out over the sky.
+        jut = (0.07 * max(y, 0.0) + 0.16 * abs(noise.noise(Vector((y * 0.9, 3.0 + k, 1.5)) + off)) * min(max(y, 0.0) / 1.5, 1.0)) * (1.0 if k == 0 else -1.0) if k in (0, count) else 0.0
+        return kit.at(foot[0] + ways[0] * (runs[k] + jut) - face[0] * back, y + lift, foot[1] + ways[1] * (runs[k] + jut) - face[1] * back)
+    look = kit.at(face[0], 0.0, face[1])
+    along = kit.at(ways[0], 0.0, ways[1])
+    up = Vector((0.0, 0.0, 1.0))
+
+    def lean(bed: tuple, k: int) -> Vector:
+        p, q = max(k - 1, 0), min(k + 1, count)
+        rise = (depth(bed, q) - depth(bed, p)) / max(runs[q] - runs[p], 0.1)
+        return (look + along * rise * 0.8 + up * 0.12).normalized()
+    for i, bed in enumerate(beds):
+        low, high, _, tone, slide, shift, shine = bed
+        over = beds[i + 1] if i + 1 < len(beds) else None
+        last = over is None
+        slide *= 5.0
+        head = FRINGE_TO + 20 + (shift * 300.0) % max(SHEET_TALL - FRINGE_TO - 40 - (high - low) * DENSE, 1.0)
+        for k in range(count):
+            backs = [depth(bed, k + d) for d in (0, 1)]
+            step = [(depth(over, k + d) - backs[d]) if over else 1.0 for d in (0, 1)]
+            green = last or min(step) > 0.3
+            hang = min(0.95, (high - low) * 0.8) if green else 0.0
+            lines = [low, high - hang, high] if green else [low, high]
+            side = 0.72 if k in (0, count - 1) else 1.0      # the cleft beside it lies in the dark
+            for j in range(len(lines) - 1):
+                y0, y1 = lines[j], lines[j + 1]
+                in0, in1 = (0.05 * (y - low) / (high - low) for y in (y0, y1))      # it leans back a little as it rises
+                points = [spot(k, y0, backs[0] + in0), spot(k + 1, y0, backs[1] + in0), spot(k + 1, y1, backs[1] + in1), spot(k, y1, backs[0] + in1)]
+                looks = [lean(bed, k + d) for d in (0, 1, 1, 0)]
+                colours = []
+                for q, y in enumerate((y0, y0, y1, y1)):
+                    dim = 0.68 + 0.32 * kit.eased((y - low) / 0.6) if j == 0 else 1.0
+                    ground = 0.62 + 0.38 * kit.eased((y + 0.1) / 1.1)
+                    edge = side if (q in (0, 3)) == (k == 0) else 1.0
+                    colours.append(rock_kit.times(tone, dim * ground * shine * (edge if k in (0, count - 1) else 1.0)))
+                if green and j == 1:
+                    # The strip holds moss and stone both: its colour turns from the stone's to white, the moss's own.
+                    colours = [rock_kit.mix(c, WHITE, 0.0 if q < 2 else 0.85) for q, c in enumerate(colours)]
+                    rows = [MOSS_TO + 8 + (FRINGE_TO - MOSS_TO - 10) * hang / 0.95] * 2 + [MOSS_TO + 8] * 2
+                else:
+                    rows = [head + (high - y) * DENSE for y in (y0, y0, y1, y1)]
+                r._out(points, colours, looks, [_on_stone(laid[k + d] + slide, row) for d, row in zip((0, 1, 1, 0), rows)])
+            # The ledge on it, up to the bed behind; the last one runs back over the rim in the slope's grass.
+            if last or max(step) > 0.02:
+                reach = [0.5 if k + d in (0, count) else 2.8 for d in (0, 1)] if last else [max(q, 0.0) + 0.05 for q in step]
+                rise = 0.5 if last else 0.05
+                lifts = [0.0 if last and k + d in (0, count) else rise for d in (0, 1)]
+                points = [spot(k, high, backs[0] + 0.05), spot(k + 1, high, backs[1] + 0.05), spot(k + 1, high, backs[1] + reach[1]) + up * lifts[1], spot(k, high, backs[0] + reach[0]) + up * lifts[0]]
+                shade = [1.0, 1.0, 0.84, 0.84] if last else [0.98, 0.98, 0.7, 0.7]
+                if green:
+                    rows = [MOSS_TO - 6, MOSS_TO - 6] + [max(MOSS_TO - 6 - q * DENSE * (0.55 if last else 1.0), 6) for q in (reach[1], reach[0])]
+                    colours = [rock_kit.times(WHITE, q) for q in shade]
+                else:
+                    rows = [1100.0, 1100.0, 1100.0 - reach[1] * DENSE, 1100.0 - reach[0] * DENSE]
+                    colours = [rock_kit.times(rock_kit.mix(tone, WHITE, 0.25), q) for q in shade]
+                if not green and max(step) < 0.14:
+                    colours = [rock_kit.times(tone, 0.72)] * 4      # hardly a ledge: a crease, no bright line
+                r._out(points, colours, [look * 0.35 + up] * 2 + [up] * 2, [_on_stone(laid[k + d] + slide, row) for d, row in zip((0, 1, 1, 0), rows)])
             else:
-                row = min(max(back - corners[0][3], 0.0) * 42.0, leaf_high - 8) + 4
-                loop[uv].uv = (along * kit.TEXEL / kit.SHEET + slide, 1.0 - (leaf_top + leaf_high - row) / kit.SHEET)
+                # The bed above stands further out: its underside, dark.
+                points = [spot(k, high, backs[0] + 0.05), spot(k + 1, high, backs[1] + 0.05), spot(k + 1, high, backs[1] + step[1]), spot(k, high, backs[0] + step[0])]
+                r._out(points, [rock_kit.times(tone, 0.4 if min(step) < -0.06 else 0.8)] * 4, [look * 0.3 - up] * 4, [_on_stone(runs[k + d], 900.0 + 60.0 * (e > 1)) for e, d in enumerate((0, 1, 1, 0))])
 
-    for level in range(3):
-        share = [0.42, 0.74, 1.0][level]
-        below = [0.0, 0.3, 0.62][level]
-        stand = 0.95 * level
-        along = -rng.uniform(0.0, 0.8)
-        while along < length:
-            wide = rng.uniform(1.4, 4.4)
-            here = hmin + (hmax - hmin) * (0.5 + 0.5 * tall[min(max(int(along), 0), len(tall) - 1)])
-            head = here * share * rng.uniform(0.88, 1.1) + rng.uniform(-0.25, 0.25)
-            foot = here * below - 0.5 if level else -0.1
-            out = stand + rng.uniform(-0.35, 0.35)
-            lean, turn = rng.uniform(0.1, 0.4), rng.uniform(-0.25, 0.25)
-            base = kit.colour(ROCK[rng.randrange(len(ROCK))])
-            moss = kit.colour(CLIFF_MOSS[rng.randrange(3)])
-            hang = rng.uniform(0.1, 0.75)
-            slide = rng.random()
-            rows = []
-            for up, tuck, dim, grown in ((0.0, 0.0, 0.66 if level == 0 else 0.74, 0.0), (0.55, 0.0, 0.98, 0.0),
-                                         (0.88, 0.06, 1.08, hang), (1.0, 0.3, 1.06, 0.9)):
-                row = []
-                for k, deep in ((0.0, 1.3), (0.09, 0.16), (0.5, -0.1), (0.91, 0.16), (1.0, 1.3)):
-                    y = foot + (head - foot) * up + (rng.uniform(-0.12, 0.12) if up else 0.0) + (rng.uniform(-0.3, 0.3) if up == 0.55 else 0.0)
-                    chip = rng.uniform(-0.24, 0.14) if up == 0.55 else rng.uniform(-0.06, 0.06)
-                    tint = tuple(c * (1 - grown) + q * grown for c, q in zip(base, moss))
-                    row.append(vert(along + (k * 1.12 - 0.06) * wide, y, out + deep + tuck + lean * up + turn * (k - 0.5) * 2 + chip,
-                                    tint, dim * (0.8 if deep > 1.0 else 1.0)))
-                rows.append(row)
-            for low_row, up_row in zip(rows, rows[1:]):
-                for k in range(4):
-                    quad([low_row[k], low_row[k + 1], up_row[k + 1], up_row[k]], "stone", foot, slide)
-            # Its top, deep in moss, up to the storey behind (or, on the highest, back over the rim).
-            reach = 1.6 if level < 2 else 3.4
-            top = [vert(v[1], head + 0.1, out + lean + reach, moss, rng.uniform(0.82, 1.0)) for v in rows[-1]]
-            lip = [vert(v[1], v[2], v[3], moss, rng.uniform(0.98, 1.14)) for v in rows[-1]]
-            for k in range(4):
-                quad([lip[k], lip[k + 1], top[k + 1], top[k]], "leaf", foot, slide)
-            along += wide
-    bm.normal_update()
-    # The faces look toward `face` and the sky.
-    look = kit.at(face[0], 0.6, face[1])
-    for f in list(bm.faces):
-        if f.normal.dot(look) < 0:
-            f.normal_flip()
-    # Where the stone broke, its edge is hard; the rest is worn round.
-    for e in bm.edges:
-        if e.is_manifold and e.calc_face_angle(0.0) > 0.45:
-            e.smooth = False
-    bm.verts.index_update()
-    m.add(bm, "ffffff", smooth=None, tints=tints)
+
+def _boulder(r: rock_kit.Rock, x: float, y: float, z: float, size: float, tone: str, moss: bool, cells: int = 2, squash: tuple = (1.1, 0.85, 1.0)) -> None:
+    """A block fallen from the cliffs, broken in a few planes, moss on what looks up."""
+    r.block((x, y, z), (size * squash[0], size * squash[1] * 1.55, size * squash[2]), (kit.mix(tone, "2c2a26", 0.5), tone, kit.mix(tone, "ffffff", 0.2)), 5.0, (0.0, 1.0 - (FRINGE_TO + 16) / SHEET_TALL),
+            cells=cells, sink=0.12, moss=(0.44, 0.58, 0.32) if moss else None)
 
 
 def _falls_water(m: Model, x0: float, x1: float, top: float, z: float) -> None:
@@ -840,29 +666,35 @@ def gorge_cliffs() -> list:
     the water (a mesh of its own, FALLS). They stand where the kit's hedges would (not drawn, but blocking: "edge": "none")."""
     m = Model("GorgeCliffs", 1955)
     rng = random.Random(55)
-    _cliff(m, rng, (-20.3, -57.6), (-20.3, -16.2), (1.0, 0.0), 5.5, 8.5)
-    _cliff(m, rng, (20.3, -57.6), (20.3, -16.2), (-1.0, 0.0), 5.5, 8.5)
-    _cliff(m, rng, (-21.8, -57.4), (-11.3, -57.4), (0.0, 1.0), 8.2, 10.0)
-    _cliff(m, rng, (-4.7, -57.4), (21.8, -57.4), (0.0, 1.0), 8.2, 10.0)
+    r = rock_kit.Rock(1955)
+    _cliff(r, 5, (-20.3, -57.6), (-20.3, -16.2), (1.0, 0.0), 5.5, 8.5)
+    _cliff(r, 6, (20.3, -57.6), (20.3, -16.2), (-1.0, 0.0), 5.5, 8.5)
+    _cliff(r, 7, (-21.8, -57.4), (-11.3, -57.4), (0.0, 1.0), 8.2, 10.0)
+    _cliff(r, 8, (-4.7, -57.4), (21.8, -57.4), (0.0, 1.0), 8.2, 10.0)
     # The cleft the falls drop through: a wet dark wall behind, shoulders at its sides, the lip, the ledge.
     fx0, fx1, top = -11.2, -4.8, 8.3
-    mid = (fx0 + fx1) / 2
-    m.box((mid, top * 0.5 - 0.1, -59.4), (fx1 - fx0 + 1.6, top, 2.2), "5b5c56")
-    for sx, r, y in ((fx0 - 0.15, 1.25, 0.9), (fx0 + 0.05, 1.05, 3.4), (fx0 - 0.25, 1.2, 6.2), (fx1 + 0.15, 1.3, 0.8), (fx1 - 0.05, 1.0, 3.2), (fx1 + 0.3, 1.2, 6.0)):
-        m.boulder((sx, y, -57.9), r, ROCK[rng.randrange(5)], CLIFF_MOSS[rng.randrange(3)], squash=(0.95, 1.5, 1.0), detail=2, cover=0.6)
+    for k in range(4):
+        x0, x1 = fx0 - 0.8 + k * 2.0, fx0 - 0.8 + (k + 1) * 2.0
+        for j in range(4):
+            y0, y1 = -0.1 + j * 2.1, -0.1 + (j + 1) * 2.1
+            r._out([kit.at(x0, y0, -58.3), kit.at(x1, y0, -58.3), kit.at(x1, y1, -58.35), kit.at(x0, y1, -58.35)], [rock_kit.times(kit.colour("6b6c64"), 0.7 + 0.08 * j)] * 4, [kit.at(0.0, 0.1, 1.0)] * 4,
+                   [_on_stone(x, 1980.0 - (y + 0.2) * 150.0) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))])
+    for sx, size, y in ((fx0 - 0.15, 1.25, 0.9), (fx0 + 0.05, 1.05, 3.4), (fx0 - 0.25, 1.2, 6.2), (fx1 + 0.15, 1.3, 0.8), (fx1 - 0.05, 1.0, 3.2), (fx1 + 0.3, 1.2, 6.0)):
+        _boulder(r, sx, y, -58.4, size, ROCK[rng.randrange(5)], True, 2, (0.95, 1.1, 1.0))
     for k in range(5):
-        m.boulder((fx0 + 0.9 + k * 1.15, top * 0.47, -57.75), 0.75, ROCK[k % 5], squash=(1.1, 0.5, 1.0))
-        m.boulder((fx0 + 0.9 + k * 1.15, top - 0.3, -58.4), 0.8, ROCK[(k + 2) % 5], squash=(1.1, 0.45, 1.0))
+        _boulder(r, fx0 + 0.9 + k * 1.15, top * 0.47, -57.75, 0.75, ROCK[k % 5], False, 1, (1.1, 0.32, 1.0))
+        _boulder(r, fx0 + 0.9 + k * 1.15, top - 0.3, -58.4, 0.8, ROCK[(k + 2) % 5], False, 1, (1.1, 0.3, 1.0))
     # Boulders at the falls' foot and fallen ones under the cliffs, outside the wild area's edge (x +-19.5, z -55.5).
-    for x, z, r in ((-10.9, -56.2, 0.8), (-5.1, -56.3, 0.85), (-9.7, -55.9, 0.4), (-6.5, -55.9, 0.36), (-12.0, -56.1, 0.5), (-4.0, -56.1, 0.45),
-                    (-20.7, -47.6, 0.85), (-20.5, -31.0, 0.75), (-20.1, -23.4, 0.6), (20.5, -27.4, 0.75), (20.8, -34.6, 0.9), (20.6, -47.4, 0.8),
-                    (8.4, -56.5, 0.75), (9.5, -56.2, 0.4), (15.4, -56.5, 0.85), (2.6, -56.4, 0.5), (-14.6, -56.4, 0.8), (-15.8, -56.1, 0.4)):
-        m.boulder((x, r * 0.3, z), r, RIVER_STONE[rng.randrange(6)] if -12.5 < x < -3.5 else ROCK[rng.randrange(5)],
-                  CLIFF_MOSS[rng.randrange(3)] if r > 0.45 else "", detail=2 if r > 0.45 else 1)
+    for x, z, size in ((-10.9, -56.2, 0.8), (-5.1, -56.3, 0.85), (-9.7, -55.9, 0.4), (-6.5, -55.9, 0.36), (-12.0, -56.1, 0.5), (-4.0, -56.1, 0.45),
+                       (-20.7, -47.6, 0.85), (-20.5, -31.0, 0.75), (-20.1, -23.4, 0.6), (20.5, -27.4, 0.75), (20.8, -34.6, 0.9), (20.6, -47.4, 0.8),
+                       (8.4, -56.5, 0.75), (9.5, -56.2, 0.4), (15.4, -56.5, 0.85), (2.6, -56.4, 0.5), (-14.6, -56.4, 0.8), (-15.8, -56.1, 0.4)):
+        _boulder(r, x, 0.0, z, size, RIVER_STONE[rng.randrange(6)] if -12.5 < x < -3.5 else ROCK[rng.randrange(5)], size > 0.45, 2 if size > 0.45 else 1)
     # Rubble along the foot of the north wall, so it does not meet the lawn in one line.
     for x in (-18.4, -17.2, -13.3, -1.9, -0.6, 0.9, 4.0, 5.3, 6.9, 10.8, 12.3, 13.7, 17.0, 18.3):
-        r = rng.uniform(0.28, 0.6)
-        m.boulder((x + rng.uniform(-0.3, 0.3), r * 0.15, rng.uniform(-57.0, -56.5)), r, ROCK[rng.randrange(5)], detail=0)
+        size = rng.uniform(0.28, 0.6)
+        _boulder(r, x + rng.uniform(-0.3, 0.3), 0.0, rng.uniform(-57.0, -56.5), size, ROCK[rng.randrange(5)], False, 1)
+    m.parts.append(r.mesh(kit.material(kit.PALETTE)))
+    rock_kit.open_sky(m, m.parts, reach=1.3, deep=0.4)
     water = Model("FallsWater")
     _falls_water(water, fx0 + 0.55, fx1 - 0.55, top, -57.5)
     return [m.finish(), water.finish()]
@@ -883,13 +715,34 @@ def valley() -> list:
             x1 = side * 110.0
             m.slab([(x0, -0.05, z0), (x0, -0.05, z1), (x1, 22.0 + 6.0 * math.sin(k), z1), (x1, 18.0 + 6.0 * math.cos(k), z0)], 0.1,
                    [slope_c, grass][k % 2])
-    rng = random.Random(7)
-    for end, zc in ((-1, -150.0), (1, 130.0)):
-        for k in range(9):
-            x = -160.0 + k * 40.0 + rng.uniform(-10.0, 10.0)
-            h = rng.uniform(25.0, 50.0)
-            m.cylinder((x, -0.2, zc + rng.uniform(-15.0, 15.0)), rng.uniform(30.0, 45.0), h, [far, "5a8076", "47706c"][k % 3],
-                       top=rng.uniform(3.0, 8.0), sides=6, smooth=True)
+    # The ridges: three deep on each side, their crests drawn by a wandering line, spurs running down to the valley.
+    m.paint = "plain"
+    for end, first in ((-1, -118.0), (1, 98.0)):
+        for deep, (tall, tone) in enumerate(((17.0, "4a7466"), (33.0, "5a8478"), (52.0, "6f979a"))):
+            z0 = first + end * 26.0 * deep
+            bm = bmesh.new()
+            rows, tints, own = [], [], 11.0 * deep + 40.0 * (end + 1)
+            count, base = 46, kit.colour(tone)
+            for row, (up, out) in enumerate(((0.0, 0.0), (0.45, 9.0), (0.8, 16.0), (1.0, 21.0))):
+                line = []
+                for k in range(count + 1):
+                    x = -210.0 + 420.0 * k / count
+                    crest = tall * (0.72 + 0.34 * noise.noise(Vector((x / 58.0, own, 0.3))) * 1.6 + 0.12 * noise.noise(Vector((x / 17.0, own, 4.3))) * 1.6)
+                    spur = 0.5 + 0.8 * noise.noise(Vector((x / 21.0, own, 8.0 + 0.25 * row)))
+                    line.append(bm.verts.new(kit.at(x, max(crest * up, -0.2), z0 + end * out * (1.0 - 0.55 * (spur - 0.5)))))
+                    k_light = (0.84 + 0.34 * spur) * (0.9 + 0.12 * up)
+                    tints.append((*[min(c * k_light, 1.0) for c in base], 1.0))
+                rows.append(line)
+            for p, q in zip(rows, rows[1:]):
+                for k in range(count):
+                    bm.faces.new((p[k], p[k + 1], q[k + 1], q[k]))
+            bm.normal_update()
+            for f in list(bm.faces):
+                if f.normal.dot(kit.at(0.0, 0.4, -end)) < 0:
+                    f.normal_flip()
+            bm.verts.index_update()
+            m.add(bm, tone, smooth=True, tints=tints)
+    m.paint = ""
     return [m.finish()]
 
 
@@ -1643,11 +1496,8 @@ def boardwalk() -> list:
 
 
 kit.run({
-    "covered-bridge": covered_bridge,
-    "covered-bridge-roof": covered_bridge_roof,
     "mill-wheel": mill_wheel,
     "millrace": millrace,
-    "bandstand": bandstand,
     "blockhouse": blockhouse,
     "trestle": trestle,
     "trestle-deck": trestle_deck,

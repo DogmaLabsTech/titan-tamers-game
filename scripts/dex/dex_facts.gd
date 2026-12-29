@@ -238,7 +238,7 @@ func _line_of(line: Array[GameTitans.Titan], t: GameTitans.Titan, caught: Dictio
 	row.name = "Evolution"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 4)
 	var room := Vector2(240.0, 252.0) if get_viewport_rect().size.x > DexDetail.WIDE_SCREEN else Vector2(162.0, 206.0)
 	for i: int in line.size():
 		if i > 0:

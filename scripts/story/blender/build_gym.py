@@ -40,7 +40,6 @@ import argparse
 import json
 import math
 import os
-import random
 import sys
 
 import bmesh
@@ -53,7 +52,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gym_crown  # the columns' tops, the fires and the fire mark
 import gym_parts  # the gates, posts, fences, benches and marks
 import gym_props  # the centrepieces
+import room_finish  # the inside's light
 import room_paint  # the inside's paint (the home's)
+import room_parts  # the walls and windows the rooms share
 from room_kit import C, Kit
 from room_kit import at as AT
 
@@ -608,7 +609,7 @@ I_COAL_DARK = C("4a3a36")       # the coals of a bowl whose fire is not lit yet
 I_FLAMES = (C("d62400"), C("ff5a00"), C("ff9a08"))
 I_WHITE = C(WHITE)
 I_SOCKET = C(SOCKET)
-INSIDE_PAINT = {I_WALL: "plaster", I_WOOD: "wood", I_WOOD_DARK: "wood", I_RED_SOFT: "fabric", I_TYPE: "fabric",
+INSIDE_PAINT = {I_WALL: "plaster", I_GOLD: "metal", I_WOOD: "wood", I_WOOD_DARK: "wood", I_RED_SOFT: "fabric", I_TYPE: "fabric",
                 I_TYPE_DARK: "fabric",
                 **{c: "floor" for c in I_FLOOR}}
 # The Trim and Cloth meshes' parts are white under the paint; their materials' colour tints them.
@@ -685,49 +686,35 @@ def leaf_outline(s: float, n: int = 12) -> list:
     return right[:-1] + list(reversed(left))[:-1]
 
 
-def plank_floor(kit: Kit) -> None:
-    """A slab, and over it planks in three woods: each its own board, its top edges cut, a hair
-    apart, so the grooves between them show (the home's and the Medical Center's floor)."""
-    kit.box((0, -0.15, 0), (W, 0.28, D), I_FLOOR[0], 0.02, segments=1)
-    rng = random.Random(7)
-    x = -W / 2
-    while x < W / 2 - 1e-6:
-        s = -D / 2
-        while s < D / 2 - 1e-6:
-            ln = min(rng.uniform(1.3, 2.6), D / 2 - s)
-            if D / 2 - (s + ln) < 0.4:
-                ln = D / 2 - s
-            bm = bmesh.new()
-            bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((0.485, ln - 0.015, 0.02, 1.0)))
-            top = [e for e in bm.edges if all(v.co.z > 0.0 for v in e.verts)]
-            bmesh.ops.bevel(bm, geom=top, offset=0.008, segments=1, profile=0.5, affect="EDGES", clamp_overlap=True)
-            # Only its top and cut edges show in the grooves.
-            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < 0.001], context="FACES")
-            kit.add(bm, rng.choice(I_FLOOR), m=Matrix.Translation(AT(x + 0.25, 0.0, s + ln / 2)), grain=Vector((0.0, 1.0, 0.0)), recalc=False)
-            s += ln
-        x += 0.5
+SIZE = (ROOM_W, ROOM_D)
+WAINSCOT = 0.96
+# High windows in the side walls, between the pillars, over the band in the gym's colour.
+WINDOWS = (3.45, -0.08, -3.55)
 
 
-def room(k: Kits) -> None:
-    """The floor, the back and side walls (plaster over a type-coloured wainscot with a gold rail),
-    their top trims and skirting, the low front kerbs and the doormat with our leaf. Parts that meet
-    overlap a little, so no two faces lie on one another."""
-    plank_floor(k.room)
-    k.room.box((0, H / 2, BACK - 0.15), (W + 0.59, H, 0.3), I_WALL, 0.02, segments=2)
+def room(k: Kits) -> list:
+    """The floor, the walls (blocks of pale stone over a panelled wainscot in the gym's navy with gold
+    rails), a navy crown moulding over a gold line, posts where the hall opens, high windows, the low front
+    kerbs and the carpet. Returns the daylight."""
+    room_parts.planks(k.room, SIZE, I_FLOOR, 7)
+    # The walls' backs, for the sun's shadow (their faces lie just behind the stone ones).
+    k.room.box((0, H / 2, BACK - 0.16), (W + 0.59, H, 0.3), I_WOOD_DARK, 0.0, segments=1)
     for s in (-1, 1):
-        k.room.box((s * (W / 2 + 0.15), H / 2, -0.025), (0.3, H - 0.01, D + 0.25), I_WALL, 0.02, segments=2)
-        k.trim.box((s * (W / 2 + 0.15), H + 0.06, 0.0), (0.42, 0.14, D + 0.1), I_NAVY, 0.03)
-        # The wainscot: a panel up to 0.95 m, a gold rail on it, the skirting at its foot.
-        k.trim.box((s * (W / 2 - 0.015), 0.48, -0.03), (0.04, 0.92, D - 0.1), I_NAVY, 0.012, segments=2)
-        k.room.box((s * (W / 2 - 0.03), 0.96, -0.03), (0.06, 0.07, D - 0.08), I_GOLD, 0.02, segments=2)
-        k.trim.box((s * (W / 2 - 0.045), 0.1, -0.03), (0.07, 0.2, D - 0.1), I_NAVY, 0.012, segments=2)
-        k.trim.box((s * (DOOR_GAP_HALF + (W / 2 - DOOR_GAP_HALF) / 2), 0.15, D / 2 + 0.1),
-                   (W / 2 - DOOR_GAP_HALF, 0.3, 0.24), I_NAVY, 0.04)
-    k.trim.box((0, H + 0.066, BACK - 0.15), (W + 0.71, 0.14, 0.42), I_NAVY, 0.03)
-    k.trim.box((0, 0.48, BACK + 0.015), (W - 0.1, 0.92, 0.04), I_NAVY, 0.012, segments=2)
-    k.room.box((0, 0.96, BACK + 0.03), (W - 0.08, 0.07, 0.06), I_GOLD, 0.02, segments=2)
-    k.trim.box((0, 0.1, BACK + 0.045), (W - 0.12, 0.2, 0.07), I_NAVY, 0.012, segments=2)
+        k.room.box((s * (W / 2 + 0.16), H / 2, -0.025), (0.3, H - 0.01, D + 0.25), I_WOOD_DARK, 0.0, segments=1)
+        x, wide = s * (DOOR_GAP_HALF + (W / 2 - DOOR_GAP_HALF) / 2), W / 2 - DOOR_GAP_HALF
+        k.trim.box((x, 0.13, D / 2 + 0.1), (wide - 0.02, 0.26, 0.2), I_NAVY, 0.02, segments=2)
+        k.room.box((x, 0.28, D / 2 + 0.1), (wide, 0.045, 0.24), I_GOLD, 0.018, segments=2)
+    room_parts.wall_faces(k.room, SIZE, WAINSCOT, H, 0.0, I_WALL, "block")
+    room_parts.wall_faces(k.trim, SIZE, 0.0, WAINSCOT, 0.02, I_NAVY, "wood")
+    room_parts.panels(k.trim, SIZE, 0.29, 0.84, 0.02, (9, 12), I_NAVY, 0.1)
+    room_parts.skirting(k.trim, SIZE, I_NAVY, 0.2, 0.06)
+    room_parts.rail(k.room, SIZE, WAINSCOT, I_GOLD, 0.06, 0.07, paint="metal")
+    room_parts.cornice(k.trim, SIZE, H, I_NAVY, None, 0.12, deep=0.13)
+    room_parts.moulding(k.room, [(0.0, H - 0.285), (0.035, H - 0.28), (0.04, H - 0.26), (0.035, H - 0.24), (0.0, H - 0.236)], SIZE, I_GOLD, "metal", 0.06)
+    room_parts.corner_posts(k.room, SIZE, H, I_STONE, I_GOLD, "plain")
     carpet(k)
+    return [room_parts.window(k.room, wall, s, SIZE, 1.35, 2.09, 2.59, I_WOOD, None, panes=(3, 1), seed=i + (3 if wall == "left" else 7), sill_out=0.11)
+            for wall in ("left", "right") for i, s in enumerate(WINDOWS)]
 
 
 def carpet(k: Kits) -> None:
@@ -962,6 +949,25 @@ def cloth(k: Kits, kit: Kit, colour: tuple, m: Matrix, w: float, top: float, low
         k.room.ball(tuple(Vector((end.x, end.z, -end.y))), 0.042, I_GOLD, seg=6)
 
 
+def alcove(k: Kits) -> None:
+    """Behind the throne: a tall arch in the gym's colour in a gold frame, with gold rays round the game's mark."""
+    half, foot, top = 0.7, 0.97, 2.05
+    arch = [(half * math.cos(math.pi * i / 20), top + 0.62 * math.sin(math.pi * i / 20)) for i in range(21)]
+    room_parts.pour(k.cloth, _flat_kit([(-half, foot), (half, foot), *arch], 0.012, I_TYPE_DARK), Matrix.Translation(AT(0.0, 0.0, BACK)))
+    k.hall.tube([AT(x, y, BACK + 0.025) for x, y in [(half, foot), *arch, (-half, foot)]], 0.035, I_GOLD, sides=6)
+    for i in range(9):
+        a = math.pi * (i + 0.5) / 9
+        c, sn = math.cos(a), math.sin(a)
+        rays = [(0.4 * c - 0.03 * sn, 2.0 + 0.4 * sn + 0.03 * c), (0.4 * c + 0.03 * sn, 2.0 + 0.4 * sn - 0.03 * c), (0.6 * c, 2.0 + (0.6 if i % 2 else 0.54) * sn)]
+        room_parts.pour(k.hall, _flat_kit(rays, 0.016, I_GOLD), Matrix.Translation(AT(0.0, 0.0, BACK)))
+
+
+def _flat_kit(outline: list, out: float, colour: tuple) -> Kit:
+    one = Kit(painted=True)
+    room_parts.poly(one, outline, out, colour, "fabric" if colour != I_GOLD else "metal")
+    return one
+
+
 def walls(k: Kits) -> None:
     """What hangs on the walls: the red banner with the type's mark and the "GYM" sign on the back
     wall, and a band in the type's colour along each side wall."""
@@ -980,8 +986,10 @@ def walls(k: Kits) -> None:
             k.room.box((side * (W / 2 - 0.008), up, -0.03), (0.03, 0.045, D - 0.1), I_GOLD, 0.0, segments=1)
 
 
-def hall(k: Kits) -> list:
-    room(k)
+def hall(k: Kits) -> tuple:
+    """The hall's parts. Returns its empties and its lamps (the windows, and the fires)."""
+    lamps = room(k)
+    alcove(k)
     for i, s in enumerate(MEMBER_MATS):
         mat(k, s, MAT_R, str(i + 1))
     mat(k, LEADER_MAT, LEADER_MAT_R)
@@ -998,7 +1006,9 @@ def hall(k: Kits) -> list:
     dais(k)
     walls(k)
     empties += badge_case(k)
-    return empties + [empty("Npc", NPC[0], DAIS_TOP, NPC[1]), empty("Counter", COUNTER[0], 0.0, COUNTER[1])]
+    # The fires' light is nearly white: each town's fires have a colour of their own (GymLife.LOOKS).
+    lamps += [room_finish.Lamp((x, up + 0.25, s), (1.0, 0.88, 0.7), 0.85, 0.12) for _name, (x, up, s) in flame_spots()]
+    return empties + [empty("Npc", NPC[0], DAIS_TOP, NPC[1]), empty("Counter", COUNTER[0], 0.0, COUNTER[1])], lamps
 
 
 def blocks() -> list:
@@ -1065,7 +1075,7 @@ def drop_hidden(k: Kits) -> None:
     tree = BVHTree.FromPolygons(verts, faces)
     for kit in (*solid, *k.emblem.values()):
         keep = [not hidden([kit.verts[n] for n in f], tree) for f in kit.faces]
-        for part in ("faces", "colours", "glow", "paints"):
+        for part in ("faces", "colours", "glow", "paints", "lits"):
             setattr(kit, part, [x for x, seen in zip(getattr(kit, part), keep) if seen])
         # The points no face uses any more go too.
         used = sorted({n for f in kit.faces for n in f})
@@ -1111,7 +1121,7 @@ def merge(into: Kit, kit: Kit, level: int) -> None:
     base = len(into.verts)
     into.verts += [v + Vector((0.0, 0.0, LIFT * level)) for v in kit.verts]
     into.faces += [[base + n for n in f] for f in kit.faces]
-    for part in ("grains", "colours", "glow", "paints"):
+    for part in ("grains", "colours", "glow", "paints", "lits"):
         getattr(into, part).extend(getattr(kit, part))
 
 
@@ -1179,8 +1189,9 @@ def gate_leaves() -> list:
 
 def build_inside(out: str, blend_dir: str) -> None:
     clear()
+    room_paint.LIT_EDGES = True
     k = Kits()
-    empties = hall(k)
+    empties, lamps = hall(k)
     drop_hidden(k)
     # On the Hall mesh: the emblems at levels 1 to 5, a gate leaf at 6, a bowl's fire at 7, a won mat's
     # tick at 8 and the cape's gold at 9; on the Trim mesh: the cloths at 1, the leaf's panels at 2, the
@@ -1203,7 +1214,7 @@ def build_inside(out: str, blend_dir: str) -> None:
     merge(k.trim, worn.trim, 4)
     k.trim.colours = [c if c == I_TYPE_DARK else TRIM_WHITE for c in k.trim.colours]
     room_ob, hall_ob, trim_ob = obs = [k.room.mesh("Room"), k.hall.mesh("Hall"), k.trim.mesh("Trim")]
-    room_paint.paint_and_bake(obs, blend_dir, glow_mesh="Hall")
+    room_finish.finish(obs, blend_dir, "Hall", lamps, (W / 2, D / 2), tinted=("Trim",), dim=0.88, lift=1.0)
     emblems = [take_out(hall_ob, i + 1, "Emblem" + kind.title()) for i, kind in enumerate(EMBLEMS)]
     leaf_ob, fire_ob = take_out(hall_ob, 6, "Gate"), take_out(hall_ob, 7, "Flames")
     tick_ob, gold_ob = take_out(hall_ob, 8, "Tick"), take_out(hall_ob, 9, "CapeGold")

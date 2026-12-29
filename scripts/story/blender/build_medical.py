@@ -29,9 +29,9 @@ sharper than SHARP_ANGLE stay crisp. The inside is painted like the home's
 (scripts/story/blender/room_paint.py): two meshes, Room (floor, walls, trims, rug, doormat) and Ward
 (beds, screens, lamps, desks, plants, windows), each with a 2048 colour texture baked from its
 vertex colours and its parts' paints (wood grain, fabric weave, crease shade), carried in
-inside.glb and written next to it as Godot takes them out (inside_room-colour.jpg,
-inside_ward-colour.jpg: don't delete them by hand); the bed lamps' bulbs are on "Glow". The bakes run
-Cycles on the CPU (about a minute in all).
+inside.glb and written next to it as Godot takes them out (inside_room-colour.jpg and the like:
+don't delete them by hand), and a "-light" picture of its lamplight (room_finish.py); the bed lamps' bulbs are on "Glow". The bakes run
+Cycles on the CPU (about three minutes; ROOM_DRAFT=1 makes small quick ones to look at).
 """
 
 import json
@@ -44,11 +44,13 @@ from itertools import pairwise
 import bmesh
 import bpy
 from mathutils import Matrix, Vector
-from mathutils.geometry import tessellate_polygon
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import piece_kit  # args and clear_scene only
+import room_finish  # the inside's light
+import room_kit
 import room_paint  # the inside's paint (the home's)
+import room_parts  # the walls, windows and lamps the rooms share
 
 RNG = random.Random(13)
 # Edges where faces meet at more than this angle stay crisp; gentler ones are shaded smooth.
@@ -93,10 +95,8 @@ BED_WHITE = C("e6d6c8")    # the white beds, warm and a little dark (white blows
 WOOD = C("b07a48")
 WOOD_DARK = C("7a4a2a")
 SOIL = C("4a3020")
-SKY = C("bfe3f2")
-SKY_PALE = C("dff1f8")
 # The inside's paint for a colour when a part names none (room_paint.PAINTS).
-PAINT_OF = {WALL: "plaster", WOOD: "wood", WOOD_DARK: "wood", CUSHION: "fabric", SOFT: "fabric",
+PAINT_OF = {WALL: "plaster", GOLD: "metal", WOOD: "wood", WOOD_DARK: "wood", CUSHION: "fabric", SOFT: "fabric",
             BED_WHITE: "fabric", **{c: "floor" for c in FLOOR}}
 
 # ---------------------------------------------------------------- the outside's sizes (Godot metres)
@@ -152,262 +152,11 @@ def material(name: str) -> bpy.types.Material:
 
 
 # ---------------------------------------------------------------- building a mesh from parts
-class Kit:
-    """Collects coloured parts (each a bmesh in Blender space) and makes one mesh of them."""
-
-    def __init__(self, painted: bool = False) -> None:
-        self.verts: list = []
-        self.faces: list = []
-        self.colours: list = []
-        self.glow: list = []
-        # A painted kit (the inside) records each face's paint (room_paint.PAINTS) and each point's
-        # grain (the way wood grain runs, Blender axes); its meshes are baked by room_paint.
-        self.painted = painted
-        self.paints: list = []
-        self.grains: list = []
-
-    def add(self, bm: bmesh.types.BMesh, colour: tuple, glow: bool = False, m: Matrix | None = None,
-            paint: str | None = None, grain: Vector | None = None, recalc: bool = True) -> None:
-        """Adds a part; `recalc` turns its faces outwards (an open part, which has no inside to
-        turn them by, keeps them as made)."""
-        if m is not None:
-            bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-        if recalc:
-            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.verts.index_update()
-        base = len(self.verts)
-        self.verts += [v.co.copy() for v in bm.verts]
-        way = grain.normalized() if grain is not None and grain.length > 1e-9 else Vector((0.0, 0.0, 0.0))
-        self.grains += [way] * len(bm.verts)
-        kind = paint or PAINT_OF.get(colour, "plain")
-        for f in bm.faces:
-            self.faces.append([base + v.index for v in f.verts])
-            self.colours.append(colour)
-            self.glow.append(glow)
-            self.paints.append(kind)
-        bm.free()
-
-    def mesh(self, name: str) -> bpy.types.Object:
-        me = bpy.data.meshes.new(name)
-        me.from_pydata([tuple(v) for v in self.verts], [], self.faces)
-        if self.painted:
-            kinds = sorted(set(self.paints))
-            for kind in kinds:
-                me.materials.append(room_paint.bake_material(kind))
-            me.polygons.foreach_set("material_index", [kinds.index(k) for k in self.paints])
-            glows = me.attributes.new("glow", "INT", "FACE")
-            glows.data.foreach_set("value", [1 if g else 0 for g in self.glow])
-            way = me.attributes.new("Grain", "FLOAT_VECTOR", "POINT")
-            way.data.foreach_set("vector", [c for g in self.grains for c in g])
-        else:
-            me.materials.append(material("Palette"))
-            if any(self.glow):
-                me.materials.append(material("Glow"))
-                me.polygons.foreach_set("material_index", [1 if g else 0 for g in self.glow])
-        attr = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
-        flat = []
-        for poly in me.polygons:
-            flat += [*self.colours[poly.index], 1.0] * poly.loop_total
-        attr.data.foreach_set("color", flat)
-        me.color_attributes.active_color = attr
-        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        sharp = [False] * len(bm.edges)
-        for e in bm.edges:
-            sharp[e.index] = len(e.link_faces) != 2 or e.calc_face_angle(math.pi) > SHARP_ANGLE
-        bm.free()
-        layer = me.attributes.get("sharp_edge") or me.attributes.new("sharp_edge", "BOOLEAN", "EDGE")
-        layer.data.foreach_set("value", sharp)
-        me.validate()
-        ob = bpy.data.objects.new(name, me)
-        bpy.context.scene.collection.objects.link(ob)
-        if self.painted:
-            return ob  # room_paint unwraps it for its bake
-        # A UV map only for the asset checks; the export leaves it out (no textures).
-        bpy.context.view_layer.objects.active = ob
-        ob.select_set(True)
-        bpy.ops.object.mode_set(mode="EDIT")
-        bpy.ops.mesh.select_all(action="SELECT")
-        bpy.ops.uv.smart_project(island_margin=0.02)
-        bpy.ops.object.mode_set(mode="OBJECT")
-        ob.select_set(False)
-        return ob
-
-    # -------------------------------------------------------- shapes (Godot centres, Godot sizes)
-    def box(self, c: tuple, size: tuple, colour: tuple, bevel: float = 0.03, segments: int = 3,
-            turn: float = 0.0, glow: bool = False, paint: str | None = None) -> None:
-        """A box `size` (x wide, tall, z deep) round `c`, its edges rounded by `bevel`, turned by
-        `turn` about up. Wood grain runs along its longest side."""
-        bm = bmesh.new()
-        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((size[0], size[2], size[1], 1.0)))
-        b = min(bevel, min(size) * 0.45)
-        if b > 0.001:
-            bmesh.ops.bevel(bm, geom=list(bm.edges) + list(bm.verts), offset=b, segments=segments, profile=0.5,
-                            affect="EDGES", clamp_overlap=True)
-        turned = Matrix.Rotation(turn, 4, "Z")
-        longest = max(range(3), key=lambda i: size[i])
-        way = turned.to_3x3() @ at(*[1.0 if i == longest else 0.0 for i in range(3)])
-        self.add(bm, colour, glow, Matrix.Translation(at(*c)) @ turned, paint=paint, grain=way)
-
-    def cyl(self, c: tuple, r: float, h: float, colour: tuple, r2: float | None = None, seg: int = 48,
-            bevel: float = 0.0, m: Matrix | None = None, glow: bool = False, scale: tuple = (1.0, 1.0),
-            paint: str | None = None) -> None:
-        """An upright cylinder (or cone, to r2 at the top) round `c`; `m` turns it after it is placed
-        at the origin. Wood grain runs along its axis."""
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=True, segments=seg, radius1=r,
-                              radius2=r if r2 is None else r2, depth=h)
-        if bevel > 0.0:
-            # Only the two rims: edges round a cap's edge (both ends at the same cap, off its middle).
-            rims = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6
-                    and abs(abs(e.verts[0].co.z) - h / 2) < 1e-5
-                    and min(v.co.xy.length for v in e.verts) > 0.5 * min(r, r if r2 is None else r2)]
-            bmesh.ops.bevel(bm, geom=rims, offset=bevel, segments=2, profile=0.5, affect="EDGES", clamp_overlap=True)
-        bmesh.ops.scale(bm, vec=(scale[0], scale[1], 1.0), verts=bm.verts)
-        mm = m if m is not None else Matrix.Identity(4)
-        self.add(bm, colour, glow, Matrix.Translation(at(*c)) @ mm, paint=paint,
-                 grain=mm.to_3x3() @ Vector((0.0, 0.0, 1.0)))
-
-    def disc(self, c: tuple, r: float, thick: float, colour: tuple, seg: int = 40, glow: bool = False,
-             turn: float = 0.0, paint: str | None = None) -> None:
-        """A round plate facing south (turned by `turn` about up)."""
-        self.cyl(c, r, thick, colour, seg=seg, glow=glow, paint=paint,
-                 m=Matrix.Rotation(turn, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X"))
-
-    def ball(self, c: tuple, r: float, colour: tuple, sq: tuple = (1.0, 1.0, 1.0), seg: int = 24,
-             lumpy: float = 0.0, glow: bool = False, ground: float | None = None, paint: str | None = None) -> None:
-        """A smooth ball squashed by `sq` (x, up, z); `ground` flattens whatever would sink below
-        that height onto it."""
-        bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(6, seg // 2), radius=r)
-        if lumpy:
-            phase = [RNG.uniform(0, 6.28) for _ in range(3)]
-            for v in bm.verts:
-                n = v.co.normalized()
-                v.co *= 1 + lumpy * math.sin(3 * n.x + phase[0]) * math.sin(3 * n.y + phase[1]) * math.cos(2 * n.z + phase[2])
-        bmesh.ops.scale(bm, vec=(sq[0], sq[2], sq[1]), verts=bm.verts)
-        if ground is not None:
-            for v in bm.verts:
-                v.co.z = max(v.co.z, ground - c[1])
-            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-            bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-5)
-        self.add(bm, colour, glow, Matrix.Translation(at(*c)), paint=paint)
-
-    def lathe(self, profile: list, colour: tuple, seg: int = 32, m: Matrix | None = None, paint: str | None = None,
-              stretch: float = 1.0, glow: bool = False) -> None:
-        """Turns `profile` [(radius, up), ...] round the up axis (stretched `stretch` times along x,
-        an oval); a radius of 0 closes the end. Wood grain runs up it."""
-        bm = bmesh.new()
-        rings = []
-        for r, up in profile:
-            if r < 1e-6:
-                rings.append([bm.verts.new((0.0, 0.0, up))])
-            else:
-                rings.append([bm.verts.new((r * stretch * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg), up))
-                              for k in range(seg)])
-        for a, b in pairwise(rings):
-            for k in range(seg):
-                if len(a) == 1:
-                    bm.faces.new((a[0], b[k], b[(k + 1) % seg]))
-                elif len(b) == 1:
-                    bm.faces.new((a[k], a[(k + 1) % seg], b[0]))
-                else:
-                    bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
-        self.add(bm, colour, glow, m, paint=paint, grain=Vector((0.0, 0.0, 1.0)))
-
-    def tube(self, points: list, r, colour: tuple, sides: int = 8, loop: bool = False, paint: str | None = None) -> None:
-        """A round bar along `points` (Blender space); `r` one radius or one per point. A loop
-        closes on itself (a braid); an open bar has its ends closed. Wood grain runs along it."""
-        radii = list(r) if isinstance(r, (list, tuple)) else [r] * len(points)
-        n = len(points)
-        bm = bmesh.new()
-        rings = []
-        for i, p in enumerate(points):
-            if loop:
-                ahead = (points[(i + 1) % n] - points[i - 1]).normalized()
-            else:
-                ahead = (points[min(i + 1, n - 1)] - points[max(i - 1, 0)]).normalized()
-            side = ahead.cross(Vector((0, 0, 1)))
-            if side.length < 1e-4:
-                side = ahead.cross(Vector((1, 0, 0)))
-            side.normalize()
-            up = side.cross(ahead).normalized()
-            rings.append([bm.verts.new(p + (side * math.cos(2 * math.pi * k / sides) + up * math.sin(2 * math.pi * k / sides)) * radii[i])
-                          for k in range(sides)])
-        pairs = list(pairwise(rings)) + ([(rings[-1], rings[0])] if loop else [])
-        for a, b in pairs:
-            for k in range(sides):
-                bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
-        if not loop:
-            for ring, tip in ((rings[0], points[0]), (rings[-1], points[-1])):
-                centre = bm.verts.new(tip)
-                for k in range(sides):
-                    bm.faces.new((ring[k], ring[(k + 1) % sides], centre))
-        self.add(bm, colour, paint=paint, grain=None if loop else points[-1] - points[0])
-
-    def prism(self, outline: list, thick: float, colour: tuple, m: Matrix, paint: str | None = None,
-              clip: bool = False) -> None:
-        """A flat shape from `outline` [(x, up), ...] (anticlockwise seen from the south), `thick`
-        deep, its back at the origin; `m` places it. `clip` cuts its faces into triangles by ear
-        clipping (no two overlap, even at a heart's sharp tip; the inside's hearts)."""
-        bm = bmesh.new()
-        front = [bm.verts.new((x, -thick, up)) for x, up in outline]
-        back = [bm.verts.new((x, 0.0, up)) for x, up in outline]
-        n = len(outline)
-        if clip:
-            for tri in tessellate_polygon([[Vector((x, up, 0.0)) for x, up in outline]]):
-                bm.faces.new([front[i] for i in tri])
-                bm.faces.new([back[i] for i in reversed(tri)])
-        else:
-            fr = bm.faces.new(front)
-            bk = bm.faces.new(list(reversed(back)))
-        for k in range(n):
-            bm.faces.new((front[k], back[k], back[(k + 1) % n], front[(k + 1) % n]))
-        if not clip:
-            bmesh.ops.triangulate(bm, faces=[fr, bk], quad_method="BEAUTY", ngon_method="BEAUTY")
-        self.add(bm, colour, False, m, paint=paint, grain=m.to_3x3() @ Vector((1.0, 0.0, 0.0)))
-
-    def arch_band(self, r_in: float, r_out: float, thick: float, colour: tuple, m: Matrix, steps: int = 20) -> None:
-        """A half ring (an arch's trim) from r_in to r_out, `thick` deep, standing on its two feet;
-        its back at the origin, its front to the south; `m` places it."""
-        bm = bmesh.new()
-        rings = []
-        for k in range(steps + 1):
-            t = math.pi * k / steps
-            c, sn = math.cos(t), math.sin(t)
-            rings.append([bm.verts.new((r * c, y, r * sn)) for r, y in ((r_in, 0.0), (r_out, 0.0), (r_out, -thick), (r_in, -thick))])
-        for a, b in pairwise(rings):
-            for j in range(4):
-                bm.faces.new((a[j], a[(j + 1) % 4], b[(j + 1) % 4], b[j]))
-        for end in (rings[0], rings[-1]):
-            bm.faces.new(end)
-        self.add(bm, colour, False, m)
-
-    def text(self, words: str, c: tuple, size: float, colour: tuple, width: float, thick: float = 0.02) -> None:
-        """Raised letters facing south, centred on `c`, at most `width` wide."""
-        cu = bpy.data.curves.new("words", "FONT")
-        cu.body = words
-        cu.size = size
-        cu.align_x, cu.align_y = "CENTER", "CENTER"
-        cu.extrude = thick / 2
-        cu.resolution_u = 3
-        ob = bpy.data.objects.new("words", cu)
-        bpy.context.scene.collection.objects.link(ob)
-        bpy.context.view_layer.update()
-        me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        k = min(1.0, width / max(ob.dimensions.x, 1e-6))
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-        bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
-        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
-        bpy.data.objects.remove(ob)
-        bpy.data.curves.remove(cu)
-        bpy.data.meshes.remove(me)
-        self.add(bm, colour, False, Matrix.Translation(at(*c)) @ Matrix.Rotation(math.pi / 2, 4, "X")
-                 @ Matrix.Diagonal((k, k, 1.0, 1.0)))
+def Kit(painted: bool = False) -> room_kit.Kit:  # noqa: N802  (called as a class would be)
+    """room_kit.Kit with this building's paints and its own run of random numbers."""
+    kit = room_kit.Kit(painted, PAINT_OF)
+    kit.rng = RNG
+    return kit
 
 
 # ---------------------------------------------------------------- shared pieces
@@ -426,7 +175,7 @@ def heart_outline(s: float, n: int = 44) -> list:
     return list(reversed(out))
 
 
-def heart(kit: Kit, x: float, up: float, south: float, s: float, turn: float = 0.0, thick: float = 0.04,
+def heart(kit: room_kit.Kit, x: float, up: float, south: float, s: float, turn: float = 0.0, thick: float = 0.04,
           lying: bool = False, clip: bool = False) -> None:
     """The mark: a red heart with a dark red leaf at its top right, its back at `south`, facing south
     (turned by `turn` about up, so pi faces north); `lying` lays it face up, its back at `up`, its
@@ -441,7 +190,7 @@ def heart(kit: Kit, x: float, up: float, south: float, s: float, turn: float = 0
     kit.add(bm, LEAF, False, place @ Matrix.Translation((0.13 * s, -thick * 0.5, 0.5 * s)) @ Matrix.Rotation(-0.75, 4, "Y"))
 
 
-def bush(kit: Kit, x: float, south: float, r: float) -> None:
+def bush(kit: room_kit.Kit, x: float, south: float, r: float) -> None:
     # Each lump's flat foot 3 mm above the last, so no two lie on one another.
     for i, (dx, ds, k) in enumerate(((0.0, 0.0, 1.0), (-0.7, 0.15, 0.7), (0.7, 0.1, 0.72))):
         kit.ball((x + dx * r, r * k * 0.7, south + ds * r), r * k, RNG.choice(BUSH), seg=12, lumpy=0.07, ground=0.003 * i)
@@ -453,7 +202,7 @@ def bush(kit: Kit, x: float, south: float, r: float) -> None:
         kit.ball(tuple(middle + out * r * 0.9), 0.055, RNG.choice(FLOWER), seg=8)
 
 
-def sign(kit: Kit, x: float, up: float, south: float, w: float, words: str, tall: float) -> None:
+def sign(kit: room_kit.Kit, x: float, up: float, south: float, w: float, words: str, tall: float) -> None:
     """A red board in a gold frame with cream letters, its front at `south`."""
     kit.box((x, up, south - 0.05), (w + 0.12, tall + 0.12, 0.1), GOLD, 0.03)
     kit.box((x, up, south - 0.01), (w, tall, 0.04), DEEP, 0.012, segments=2)
@@ -474,7 +223,7 @@ def in_porch(p: Vector, margin: float = 0.0) -> bool:
     return abs(x) < PORCH_X - margin and south > PORCH_BACK + margin and up < PORCH_TOP + 0.22 - margin
 
 
-def drum(kit: Kit, r: float, y0: float, y1: float, colour: tuple, top_in: float = 0.0, seg: int = 64) -> None:
+def drum(kit: room_kit.Kit, r: float, y0: float, y1: float, colour: tuple, top_in: float = 0.0, seg: int = 64) -> None:
     """An open ring wall round the dome's middle from y0 to y1, cut where the porch stands; `top_in`
     adds a flat top ring reaching that far in."""
     bm = bmesh.new()
@@ -500,12 +249,12 @@ def drum(kit: Kit, r: float, y0: float, y1: float, colour: tuple, top_in: float 
     kit_add_keep(kit, bm, colour)
 
 
-def kit_add_keep(kit: Kit, bm: bmesh.types.BMesh, colour: tuple, glow: bool = False, paint: str | None = None) -> None:
+def kit_add_keep(kit: room_kit.Kit, bm: bmesh.types.BMesh, colour: tuple, glow: bool = False, paint: str | None = None) -> None:
     """Adds an open part as it is made (an open shell has no inside to turn its faces by)."""
     kit.add(bm, colour, glow, paint=paint, recalc=False)
 
 
-def dome(kit: Kit) -> None:
+def dome(kit: room_kit.Kit) -> None:
     """The glass dome: a smooth half-ball, cut where the porch stands, with four white ribs."""
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=56, v_segments=36, radius=DOME_R)
@@ -546,7 +295,7 @@ def square_point(t: float) -> tuple:
     return (c * k, DOOR_SPRING + sn * k)
 
 
-def porch(kit: Kit) -> None:
+def porch(kit: room_kit.Kit) -> None:
     """The white entrance block: solid each side of the doorway and over it, a dark hall behind the
     door, an arch over the doorway with a white frame, and a red roof slab."""
     depth = PORCH_FRONT - PORCH_BACK
@@ -639,7 +388,7 @@ def door_leaf() -> bpy.types.Object:
     return ob
 
 
-def round_window(kit: Kit, angle: float, up: float, r: float = 0.28) -> None:
+def round_window(kit: room_kit.Kit, angle: float, up: float, r: float = 0.28) -> None:
     """A round window in the drum, `angle` round from the front."""
     ra = BASE_R + 0.01
     x, south = ra * math.sin(angle), DOME_Z + ra * math.cos(angle)
@@ -653,7 +402,7 @@ def round_window(kit: Kit, angle: float, up: float, r: float = 0.28) -> None:
         kit.box((bx, up, bz), size, FRAME, 0.0, turn=turn)
 
 
-def mark(kit: Kit) -> None:
+def mark(kit: room_kit.Kit) -> None:
     """The red cap on the dome and our mark on a white disc above it, on both faces."""
     top = DOME_UP + DOME_R * DOME_SQUASH
     # Sunk far enough that its rim meets the curving glass (no sky under its edge).
@@ -683,75 +432,100 @@ def outside() -> list:
 
 
 # ---------------------------------------------------------------- inside: the nursery ward
-def plank(kit: Kit, x: float, south: float, w: float, ln: float, colour: tuple) -> None:
-    """One floor board, 2 cm thick with its top at 1 cm, only its top edges cut (they catch the
-    light; the rest is never seen). The grain runs along it."""
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((w, ln, 0.02, 1.0)))
-    top = [e for e in bm.edges if all(v.co.z > 0.0 for v in e.verts)]
-    bmesh.ops.bevel(bm, geom=top, offset=0.008, segments=1, profile=0.5, affect="EDGES", clamp_overlap=True)
-    kit.add(bm, colour, m=Matrix.Translation(at(x, 0.0, south)), grain=Vector((0.0, 1.0, 0.0)))
+SIZE = (W, D)
+WAINSCOT = 0.94
+WARD_WHITE = C("efe6d8")
+WARD_PAPER = C("f0dcc4")
+ROSE = C("d9707e")
+THREAD = C("f3e3c6")
+BED_CLOTHS = (SOFT, BED_WHITE, ROSE, BED_WHITE)
+CUSHIONS = (CUSHION, C("e6aab0"), C("ecd9a0"), C("a9c4cf"))
 
 
-def plank_floor(kit: Kit) -> None:
-    """A slab, and over it planks in three woods: each its own board, its edges cut, a hair apart,
-    so the grooves between them show (the home's floor)."""
-    kit.box((0, -0.15, 0), (W, 0.28, D), FLOOR[0], 0.02, segments=1)
-    x = -W / 2
-    while x < W / 2 - 1e-6:
-        s = -D / 2
-        while s < D / 2 - 1e-6:
-            ln = min(RNG.uniform(1.3, 2.6), D / 2 - s)
-            if D / 2 - (s + ln) < 0.4:
-                ln = D / 2 - s
-            plank(kit, x + 0.25, s + ln / 2, 0.485, ln - 0.015, RNG.choice(FLOOR))
-            s += ln
-        x += 0.5
-
-
-def room(kit: Kit) -> None:
-    """The floor, the back and side walls with their trims and skirting, the low front kerbs and
-    the doormat. Parts that meet overlap a little, so no two faces lie on one another."""
-    plank_floor(kit)
-    kit.box((0, H / 2, -D / 2 - 0.15), (W + 0.59, H, 0.3), WALL, 0.02, segments=2)
+def room(kit: room_kit.Kit) -> None:
+    """The floor, the walls (white boards under a cream paper with small hearts, a white rail and crown
+    moulding, a red skirting), posts where the room opens, the low front kerbs and the doormat."""
+    room_parts.planks(kit, SIZE, FLOOR, 1213)
+    # The walls' backs, for the sun's shadow (their faces lie just behind the papered ones).
+    kit.box((0, H / 2, -D / 2 - 0.16), (W + 0.59, H, 0.3), DEEP, 0.0, segments=1)
     for s in (-1, 1):
-        kit.box((s * (W / 2 + 0.15), H / 2, -0.025), (0.3, H - 0.01, D + 0.25), WALL, 0.02, segments=2)
-        kit.box((s * (W / 2 + 0.15), H + 0.06, 0.0), (0.42, 0.14, D + 0.1), DEEP, 0.03)
-        kit.box((s * (W / 2 - 0.035), 0.12, 0), (0.08, 0.24, D - 0.2), DEEP, 0.01, segments=2)
-        # A pink rail along each side wall at the beds' panels' top.
-        kit.box((s * (W / 2 - 0.02), 2.95 - 0.04, -0.1), (0.04, 0.06, D - 0.5), PINK, 0.012, segments=2)
-        kit.box((s * (KERB_GAP / 2 + KERB_W / 2), 0.15, D / 2 + 0.12), (KERB_W, 0.3, 0.24), DEEP, 0.04)
-    kit.box((0, H + 0.07, -D / 2 - 0.15), (W + 0.71, 0.14, 0.42), DEEP, 0.03)
-    kit.box((0, 0.12, -D / 2 + 0.035), (W - 0.18, 0.24, 0.08), DEEP, 0.01, segments=2)
-    kit.box((0, 0.02, D / 2 - 0.35), (1.3, 0.024, 0.6), DEEP, 0.01, segments=2, paint="fabric")
-    # The doormat's pale border and our heart woven in its middle.
-    for dz in (-0.26, 0.26):
-        kit.box((0, 0.034, D / 2 - 0.35 + dz), (1.2, 0.006, 0.03), CREAM, 0.002, segments=1, paint="fabric")
-    heart(kit, 0, 0.03, D / 2 - 0.35, 0.3, thick=0.004, lying=True)
+        kit.box((s * (W / 2 + 0.16), H / 2, -0.025), (0.3, H - 0.01, D + 0.25), DEEP, 0.0, segments=1)
+        kit.box((s * (KERB_GAP / 2 + KERB_W / 2), 0.13, D / 2 + 0.12), (KERB_W - 0.02, 0.26, 0.2), WARD_WHITE, 0.02, segments=2, paint="boards")
+        kit.box((s * (KERB_GAP / 2 + KERB_W / 2), 0.28, D / 2 + 0.12), (KERB_W, 0.05, 0.24), DEEP, 0.02, segments=2, paint="wood")
+    room_parts.wall_faces(kit, SIZE, WAINSCOT, H, 0.0, WARD_PAPER, "paper-heart")
+    room_parts.wall_faces(kit, SIZE, 0.0, WAINSCOT, 0.02, WARD_WHITE, "boards")
+    room_parts.skirting(kit, SIZE, DEEP, 0.18, 0.06)
+    room_parts.rail(kit, SIZE, WAINSCOT, DEEP, 0.06, 0.06, walls=(0, 2))
+    # On the back wall it shows only between the beds' panels (the screens stand there).
+    for x in (-4.36, *SCREENS_X, 4.36):
+        kit.box((x, WAINSCOT, -D / 2 + 0.03), (0.26 if abs(x) > 4 else 0.35, 0.06, 0.06), DEEP, 0.015, segments=2, paint="wood")
+    room_parts.cornice(kit, SIZE, H, FRAME, ROSE, 0.06)
+    room_parts.corner_posts(kit, SIZE, H, WARD_WHITE, DEEP)
+    room_parts.mat(kit, 0.0, D / 2 - 0.45, 1.3, 0.6, DEEP, THREAD)
+    room_parts.floor_poly(kit, [(x, D / 2 - 0.45 - y) for x, y in heart_outline(0.34, 28)], 0.0335, C("e58a94"))
 
 
-def bed_panel(kit: Kit, x: float) -> None:
-    """The pink panel behind a bed: a raised panel in a white frame, our heart on a white disc, and
-    the titan's chart on a clipboard."""
+def rug(kit: room_kit.Kit, x: float, south: float) -> None:
+    """The round woven rug, stretched RUG_STRETCH along x: a red border with diamonds, a ring of petals and
+    our heart in the middle."""
+    room_parts.round_rug(kit, x, south, 1.42, RUG_STRETCH, C("dba0a4"), DEEP, (THREAD, C("c4525f")), THREAD, 14, middle="none")
+    room_parts.floor_poly(kit, [(x + a, south - b) for a, b in heart_outline(0.6, 36)], 0.029, HEART)
+    room_parts.floor_poly(kit, [(x + a * 0.72, south - b * 0.72) for a, b in heart_outline(0.6, 36)], 0.0296, C("e58a94"))
+
+
+def bed_panel(kit: room_kit.Kit, x: float, which: int) -> None:
+    """The panel behind a bed: striped pink in a white frame, our heart on a white disc, the titan's chart
+    on a clipboard, and a small shelf under the lamp with something of its own on each."""
     back = -D / 2
-    kit.box((x, 1.55, back + 0.025), (1.7, 2.5, 0.04), PINK, 0.01, segments=2, paint="plaster")
-    for dy in (0.3, 2.8):
-        kit.box((x, dy, back + 0.05), (1.78, 0.07, 0.04), FRAME, 0.015, segments=1, paint="wood")
-    for dx in (-0.855, 0.855):
-        # The sides 4 mm shallower than the top and bottom, so no two faces lie in one plane.
-        kit.box((x + dx, 1.55, back + 0.05), (0.07, 2.43, 0.032), FRAME, 0.015, segments=1, paint="wood")
-    kit.disc((x, 2.35, back + 0.07), 0.26, 0.06, WHITE, seg=28)
-    heart(kit, x, 2.35, back + 0.1, 0.3, thick=0.03)
+    k = Kit(painted=True)
+    room_parts.plate(k, (x - 0.86, x + 0.86), (0.28, 2.66), 0.0, 0.03, PINK, "paper-stripe", 0.004)
+    for a, b in (((-0.92, 0.92), (0.22, 0.3)), ((-0.92, 0.92), (2.62, 2.7)), ((-0.92, -0.84), (0.3, 2.62)), ((0.84, 0.92), (0.3, 2.62))):
+        room_parts.plate(k, (x + a[0], x + a[1]), b, 0.0, 0.062, FRAME, "wood", 0.016)
+    k.disc((x, 2.28, 0.05), 0.25, 0.05, WHITE, seg=28)
+    k.lathe([(0.25, 0.0), (0.268, 0.014), (0.25, 0.03)], GOLD, seg=28, paint="metal", m=Matrix.Translation(at(x, 2.28, 0.075)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
     # The chart: a wooden clipboard with a cream sheet, a few written lines and a gold clip.
-    cx, cy = x - 0.5, 1.2
-    kit.box((cx, cy, back + 0.06), (0.3, 0.4, 0.02), WOOD, 0.008, segments=1)
-    kit.box((cx, cy - 0.02, back + 0.073), (0.25, 0.32, 0.006), CREAM, 0.002, segments=1)
+    cx, cy = x - 0.5, 1.22
+    k.box((cx, cy, 0.045), (0.3, 0.4, 0.02), WOOD, 0.008, segments=1)
+    room_parts.poly(k, [(cx - 0.125, cy - 0.18), (cx + 0.125, cy - 0.18), (cx + 0.125, cy + 0.14), (cx - 0.125, cy + 0.14)], 0.057, CREAM, "plain")
     for i in range(4):
-        kit.box((cx - 0.02 * (i % 2), cy + 0.08 - i * 0.06, back + 0.078), (0.17 - 0.03 * (i % 2), 0.012, 0.004), SOFT, 0.0)
-    kit.box((cx, cy + 0.17, back + 0.08), (0.1, 0.04, 0.02), GOLD, 0.006, segments=2)
+        w = 0.17 - 0.04 * ((i + which) % 3)
+        room_parts.poly(k, [(cx - 0.09, cy + 0.075 - i * 0.055), (cx - 0.09 + w, cy + 0.075 - i * 0.055), (cx - 0.09 + w, cy + 0.088 - i * 0.055), (cx - 0.09, cy + 0.088 - i * 0.055)],
+                        0.0585, SOFT, "plain")
+    k.box((cx, cy + 0.17, 0.062), (0.1, 0.04, 0.02), GOLD, 0.006, segments=1, paint="metal")
+    # The shelf.
+    sx = x + 0.5
+    room_parts.shelf(k, sx, 1.16, 0.52, 0.17, FRAME, FRAME, 0.03)
+    if which == 0:
+        room_parts.potted(k, sx - 0.12, 1.16, 0.09, 0.055, POT, 7, 3)
+        k.cyl((sx + 0.1, 1.205, 0.09), 0.036, 0.09, C("7fb0c8"), seg=14, bevel=0.004)
+    elif which == 1:
+        bear(k, sx - 0.06, 1.16, 0.09, C("b98452"))
+        room_parts.plate_box(k, (sx + 0.1, sx + 0.2), (1.16, 1.25), (0.03, 0.14), C("d9707e"), "plain")
+    elif which == 2:
+        room_parts.books(k, sx - 0.2, sx + 0.03, 1.16, 0.02, 0.2, random.Random(4), deep=0.12)
+        k.ball((sx + 0.13, 1.215, 0.09), 0.055, C("e0b050"), seg=12)
+    else:
+        bear(k, sx + 0.08, 1.16, 0.09, C("c9c3bb"))
+        k.cyl((sx - 0.12, 1.205, 0.09), 0.036, 0.09, C("e6a24a"), seg=14, bevel=0.004)
+    room_parts.pour(kit, k, Matrix.Translation(at(0.0, 0.0, back)))
+    heart(kit, x, 2.28, back + 0.076, 0.3, thick=0.03)
 
 
-def wall_lamp(kit: Kit, x: float) -> None:
+def bear(k: room_kit.Kit, x: float, up: float, z: float, fur: tuple) -> None:
+    """A little plush bear, sitting."""
+    pale = tuple(min(1.0, c * 1.25 + 0.06) for c in fur)
+    k.ball((x, up + 0.06, z), 0.06, fur, sq=(1.0, 1.05, 0.9), seg=12, paint="fabric")
+    k.ball((x, up + 0.15, z + 0.005), 0.05, fur, seg=12, paint="fabric")
+    k.ball((x, up + 0.14, z + 0.044), 0.02, pale, seg=8, paint="fabric")
+    k.ball((x, up + 0.146, z + 0.062), 0.007, WOOD_DARK, seg=6)
+    for s in (-1, 1):
+        k.ball((x + s * 0.036, up + 0.19, z), 0.019, fur, seg=8, paint="fabric")
+        k.ball((x + s * 0.045, up + 0.02, z + 0.05), 0.024, fur, seg=8, paint="fabric")
+        k.ball((x + s * 0.058, up + 0.085, z + 0.02), 0.02, fur, sq=(0.8, 1.4, 0.8), seg=8, paint="fabric")
+        k.ball((x + s * 0.018, up + 0.165, z + 0.045), 0.006, WOOD_DARK, seg=6)
+
+
+def wall_lamp(kit: room_kit.Kit, x: float) -> None:
     """A brass wall lamp over a bed: a round plate on the panel, an arm out and down, a white bell
     shade with a red rim and the glowing bulb under it."""
     back = -D / 2
@@ -762,8 +536,9 @@ def wall_lamp(kit: Kit, x: float) -> None:
     arm = [at(x, y, back + 0.07)] + [at(x, y + 0.12 * math.sin(math.pi * t), back + 0.07 + (out - 0.07) * t)
                                      for t in (0.25, 0.5, 0.75, 1.0)] + [at(x, sy - 0.005, back + out)]
     kit.tube(arm, 0.014, GOLD, sides=8)
-    kit.lathe([(0.03, 0.0), (0.05, -0.02), (0.11, -0.13), (0.125, -0.16), (0.12, -0.17), (0.105, -0.155),
-               (0.04, -0.03), (0.0, -0.02)], WHITE, seg=20, m=Matrix.Translation(at(x, sy, back + out)))
+    with kit.shining(0.62):
+        kit.lathe([(0.03, 0.0), (0.05, -0.02), (0.11, -0.13), (0.125, -0.16), (0.12, -0.17), (0.105, -0.155),
+                   (0.04, -0.03), (0.0, -0.02)], C("ffe9c4"), seg=20, m=Matrix.Translation(at(x, sy, back + out)))
     kit.lathe([(0.122, -0.15), (0.13, -0.165), (0.127, -0.18), (0.118, -0.172)], SOFT, seg=20,
               m=Matrix.Translation(at(x, sy, back + out)))
     # The bulb on a short socket down from the shade's top.
@@ -771,7 +546,7 @@ def wall_lamp(kit: Kit, x: float) -> None:
     kit.ball((x, sy - 0.12, back + out), 0.055, LAMP, seg=12, glow=True)
 
 
-def nest(kit: Kit, x: float, south: float, colour: tuple) -> None:
+def nest(kit: room_kit.Kit, x: float, south: float, colour: tuple, cushion: tuple) -> None:
     """A titan's bed (the home's titan bed): a round base with a soft bottom edge, a plump rim
     puffed in eight scallops (its outside at most 0.97 m from the middle, inside its round block),
     and a domed cushion in the middle, NEST_TOP high."""
@@ -794,11 +569,11 @@ def nest(kit: Kit, x: float, south: float, colour: tuple) -> None:
             a, b = grid[i], grid[(i + 1) % nu]
             bm.faces.new((a[j], b[j], b[(j + 1) % nv], a[(j + 1) % nv]))
     kit.add(bm, colour, paint="fabric")
-    kit.lathe([(0.64, 0.22), (0.62, 0.29), (0.5, 0.34), (0.3, NEST_TOP - 0.01), (0.0, NEST_TOP)], CUSHION, seg=32,
+    kit.lathe([(0.64, 0.22), (0.62, 0.29), (0.5, 0.34), (0.3, NEST_TOP - 0.01), (0.0, NEST_TOP)], cushion, seg=32,
               paint="fabric", m=Matrix.Translation(at(x, 0.0, south)))
 
 
-def screen(kit: Kit, x: float) -> None:
+def screen(kit: room_kit.Kit, x: float) -> None:
     """A privacy screen between two beds, from the wall to SCREEN_FRONT: a white wooden frame (two
     posts on little feet, a rail top and bottom) round a pink cloth that hangs in soft folds. All
     of it stays SCREEN_HALF either side of x (its block)."""
@@ -829,7 +604,7 @@ def screen(kit: Kit, x: float) -> None:
         kit.add(bm, PINK, paint="fabric", recalc=False)
 
 
-def check_in_desk(kit: Kit, empties: list) -> None:
+def check_in_desk(kit: room_kit.Kit, empties: list) -> None:
     """The check-in desk: a red counter with rounded corners on a wooden plinth, a white top that
     overhangs it, its sign at the front; on top a gold desk bell, a clipboard with a pen and a
     little vase of flowers."""
@@ -867,7 +642,7 @@ def check_in_desk(kit: Kit, empties: list) -> None:
     empties.append(empty("Counter", COUNTER[0], 0.0, COUNTER[1]))
 
 
-def flask(kit: Kit, x: float, up: float, south: float, colour: tuple, s: float = 1.0) -> None:
+def flask(kit: room_kit.Kit, x: float, up: float, south: float, colour: tuple, s: float = 1.0) -> None:
     """A round potion flask: a glass belly holding its colour, a neck, a lip, a cork."""
     kit.lathe([(0.0, 0.0), (0.06 * s, 0.003), (0.1 * s, 0.05 * s), (0.105 * s, 0.1 * s), (0.08 * s, 0.16 * s),
                (0.035 * s, 0.19 * s), (0.032 * s, 0.25 * s), (0.04 * s, 0.26 * s), (0.04 * s, 0.27 * s),
@@ -878,7 +653,7 @@ def flask(kit: Kit, x: float, up: float, south: float, colour: tuple, s: float =
     kit.cyl((x, up + 0.29 * s, south), 0.028 * s, 0.05 * s, WOOD, seg=12, bevel=0.005)
 
 
-def healer_cabinet(kit: Kit) -> None:
+def healer_cabinet(kit: room_kit.Kit) -> None:
     """The healer's cabinet: a white cupboard on four short wooden legs with two doors (gold
     knobs), a wooden top, three potion flasks and a first-aid box with our heart. All of it stays
     inside HEALER_DESK (its block; the knobs just inside its front)."""
@@ -903,7 +678,7 @@ def healer_cabinet(kit: Kit) -> None:
     heart(kit, kx, top + 0.1, kz + 0.15, 0.13, thick=0.012)
 
 
-def leaf(kit: Kit, base: tuple, angle: float, reach: float, rise: float, droop: float, width: float,
+def leaf(kit: room_kit.Kit, base: tuple, angle: float, reach: float, rise: float, droop: float, width: float,
          colour: tuple) -> None:
     """One long leaf (the home's house plant's) from `base` out along `angle` (radians from +x
     towards +z): rising, arching over, drooping `droop` at its tip, folded along its vein."""
@@ -936,7 +711,7 @@ def leaf(kit: Kit, base: tuple, angle: float, reach: float, rise: float, droop: 
     kit.add(bm, colour, paint="plain", recalc=False)
 
 
-def plant(kit: Kit, x: float, south: float) -> None:
+def plant(kit: room_kit.Kit, x: float, south: float) -> None:
     """A leafy plant in a terracotta pot with a rolled rim, its leaves arching out over an oval
     PLANT_REACH round the pot (its block)."""
     kit.lathe([(0.0, 0.0), (0.16, 0.0), (0.19, 0.03), (0.22, 0.33), (0.255, 0.35), (0.265, 0.4),
@@ -955,61 +730,81 @@ def plant(kit: Kit, x: float, south: float) -> None:
              0.15 if inner else 0.38, 0.07 if inner else 0.085, BUSH[(i + (1 if inner else 0)) % 3])
 
 
-def rug(kit: Kit, x: float, south: float) -> None:
-    """The round braided rug, stretched RUG_STRETCH along x: flat rings of red, white and pink and a
-    braid over each edge, a soft rope that rises and falls as it twists. Under 0.1 m (walked over)."""
-    rings = ((DEEP, 1.4), (CREAM, 1.4 * 0.76), (PINK, 1.4 * 0.52))
-    for i, (c, rr) in enumerate(rings):
-        kit.lathe([(rr, 0.012), (rr, 0.024 + i * 0.004), (0.0, 0.024 + i * 0.004)], c, seg=48, paint="fabric",
-                  stretch=RUG_STRETCH, m=Matrix.Translation(at(x, 0.0, south)))
-    for rr, c in ((1.37, DEEP), (1.4 * 0.76, CREAM), (1.4 * 0.52, PINK), (0.3, DEEP)):
-        n = 40 if rr > 0.5 else 20
-        pts = [at(x + rr * RUG_STRETCH * math.cos(2 * math.pi * i / n), 0.034, south + rr * math.sin(2 * math.pi * i / n))
-               for i in range(n)]
-        kit.tube(pts, [0.024 + 0.006 * math.cos(math.pi * i / 2) for i in range(n)], c, sides=5, loop=True, paint="fabric")
+def side_walls(kit: room_kit.Kit) -> list:
+    """What hangs on the side walls: two curtained windows, a board of drawings, a chart to grow up along, a
+    shelf of jars, a clock and a picture. Nothing under 1.6 m stands out more than a hand. Returns the lamps."""
+    lamps = [room_parts.window(kit, wall, -0.9, SIZE, 1.15, 1.77, 2.45, FRAME, ROSE, GOLD, (2, 2), seed=seed, tie=THREAD)
+             for wall, seed in (("left", 4), ("right", 6))]
+    # The board of drawings, over the check-in desk.
+    k = Kit(painted=True)
+    y = 1.86
+    room_parts.frame(k, 0.0, y, 1.25, 0.8, WOOD, C("c99a66"), 0.05)
+    rng = random.Random(9)
+    for i, (px, py, w, h) in enumerate(((-0.42, 0.16, 0.3, 0.36), (-0.08, 0.2, 0.28, 0.28), (0.3, 0.14, 0.36, 0.4), (-0.36, -0.24, 0.36, 0.24), (0.04, -0.17, 0.26, 0.34),
+                                        (0.38, -0.25, 0.3, 0.2))):
+        t = rng.uniform(-0.08, 0.08)
+        def put(points: list, out: float, c: tuple, px=px, py=py, t=t) -> None:
+            room_parts.poly(k, [(px + a * math.cos(t) - b * math.sin(t), y + py + a * math.sin(t) + b * math.cos(t)) for a, b in points], out, c, "plain")
+        put([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], 0.015 + i * 0.0007, C("fbf6ea"))
+        out = 0.0225
+        if i % 3 == 0:
+            put([(a * 0.5, b * 0.5) for a, b in heart_outline(w * 0.9, 20)], out, HEART)
+        elif i % 3 == 1:
+            put(room_parts.round_points(0.0, -0.01, w * 0.27, 12), out, (C("e08a3c"), C("4b87d6"))[i % 2])
+            for s in (-1, 1):
+                put([(s * w * 0.1, w * 0.2), (s * w * 0.28, w * 0.12), (s * w * 0.26, w * 0.4)], out, (C("e08a3c"), C("4b87d6"))[i % 2])
+                put(room_parts.round_points(s * w * 0.1, 0.02, 0.014, 6), out + 0.001, WOOD_DARK)
+        else:
+            put([(-w * 0.4, -h * 0.35), (w * 0.4, -h * 0.35), (w * 0.4, -h * 0.12), (-w * 0.4, -h * 0.12)], out, C("7dbb5e"))
+            put(room_parts.round_points(w * 0.2, h * 0.2, w * 0.13, 10), out, C("f2c33a"))
+            put([(-w * 0.28, -h * 0.12), (0.0, -h * 0.12), (-w * 0.14, h * 0.2)], out + 0.001, C("c8643c"))
+        k.ball((px, y + py + h / 2 - 0.02, 0.026), 0.012, (HEART, C("3873ce"), GOLD)[i % 3], seg=6)
+    room_parts.pour(kit, k, room_parts.on_wall("left", 0.85, SIZE))
+    # How tall is your titan? A long chart with marks and paw prints.
+    k = Kit(painted=True)
+    room_parts.poly(k, [(-0.2, 0.98), (0.2, 0.98), (0.2, 2.42), (-0.2, 2.42)], 0.028, C("fbf1da"), "fabric")
+    for up in (0.98, 2.44):
+        k.cyl((0.0, up, 0.032), 0.018, 0.48, WOOD, seg=8, m=Matrix.Rotation(math.pi / 2, 4, "Y"))
+    for i in range(13):
+        up = 1.08 + i * 0.1
+        long_ = 0.12 if i % 5 == 0 else 0.07
+        room_parts.poly(k, [(-0.19, up), (-0.19 + long_, up), (-0.19 + long_, up + 0.011), (-0.19, up + 0.011)], 0.03, SOFT, "plain")
+    for i, c in enumerate((C("e08a3c"), C("4b87d6"), C("6aa24a"), ROSE)):
+        px, up = 0.05 + 0.05 * (i % 2), 1.18 + i * 0.32
+        room_parts.poly(k, room_parts.round_points(px, up, 0.045, 10, 0.85), 0.0305, c, "plain")
+        for j in range(4):
+            a = 0.5 + j * 0.72
+            room_parts.poly(k, room_parts.round_points(px + 0.068 * math.cos(a), up + 0.062 * math.sin(a), 0.017, 6), 0.0305, c, "plain")
+    room_parts.pour(kit, k, room_parts.on_wall("left", 2.2, SIZE))
+    # The jars over the healer's cabinet.
+    k = Kit(painted=True)
+    room_parts.shelf(k, 0.0, 1.82, 1.5, 0.19, WOOD, WOOD)
+    for i, c in enumerate(("e1383f", "f0c050", "8a4fd0", "57a05a", "3873ce")):
+        jx, r = -0.58 + i * 0.22, 0.066 + 0.008 * (i % 2)
+        tall = 0.16 + 0.05 * ((i * 2) % 3) / 2
+        with k.shining(0.12):
+            k.lathe([(0.0, 0.0), (r, 0.0), (r, tall * 0.8), (r * 0.8, tall * 0.92)], C(c), seg=14, m=Matrix.Translation(at(jx, 1.82, 0.1)))
+        k.lathe([(r * 0.82, tall * 0.9), (r * 0.86, tall * 1.08), (0.0, tall * 1.1)], WOOD, seg=14, m=Matrix.Translation(at(jx, 1.82, 0.1)))
+        k.lathe([(r * 1.02, tall * 0.25), (r * 1.02, tall * 0.6)], CREAM, seg=14, m=Matrix.Translation(at(jx, 1.82, 0.1)))
+    bear(k, 0.56, 1.82, 0.1, C("8f6a4c"))
+    room_parts.pour(kit, k, room_parts.on_wall("right", 0.6, SIZE))
+    k = Kit(painted=True)
+    room_parts.clock(k, 0.0, 2.42, 0.19, SOFT)
+    room_parts.pour(kit, k, room_parts.on_wall("right", 0.6, SIZE))
+    k = Kit(painted=True)
+    room_parts.frame(k, 0.0, 1.95, 0.8, 0.62, FRAME, None, 0.05)
+    room_parts.landscape(k, 0.0, 1.95, 0.8, 0.62, "lake")
+    room_parts.pour(kit, k, room_parts.on_wall("right", 2.2, SIZE))
+    return lamps
 
 
-def side_window(kit: Kit, side: int, south: float, w: float = 1.1, y0: float = 1.75, y1: float = 2.55) -> None:
-    """A window high in a side wall (side -1 west, 1 east): the sky in its panes, a white frame with
-    a cross, a sill, and pink curtains gathered each side under a rod. High enough that nothing of
-    it comes down to where the tamer walks (all above 1.6 m)."""
-    wx = side * W / 2
-    kit.box((wx - side * 0.01, (y0 + y1) / 2, south), (0.02, y1 - y0, w), SKY, 0.0)
-    kit.box((wx - side * 0.026, y1 - (y1 - y0) / 4, south), (0.008, (y1 - y0) / 2 - 0.02, w - 0.04), SKY_PALE, 0.0)
-    for dz in (-1, 1):
-        kit.box((wx - side * 0.04, (y0 + y1) / 2, south + dz * (w / 2 + 0.04)), (0.08, y1 - y0 + 0.16, 0.08), FRAME, 0.02,
-                segments=1, paint="wood")
-    for y in (y0 - 0.04, y1 + 0.04):
-        kit.box((wx - side * 0.04, y, south), (0.074, 0.076, w + 0.13), FRAME, 0.02, segments=1, paint="wood")
-    kit.box((wx - side * 0.035, (y0 + y1) / 2, south), (0.05, y1 - y0, 0.05), FRAME, 0.012, segments=1, paint="wood")
-    kit.box((wx - side * 0.033, (y0 + y1) / 2, south), (0.044, 0.05, w), FRAME, 0.012, segments=1, paint="wood")
-    kit.box((wx - side * 0.065, y0 - 0.09, south), (0.13, 0.05, w + 0.3), FRAME, 0.015, segments=1, paint="wood")
-    kit.cyl((wx - side * 0.1, y1 + 0.15, south), 0.018, w + 0.7, GOLD, seg=10, m=Matrix.Rotation(math.pi / 2, 4, "X"))
-    for dz in (-1, 1):
-        kit.ball((wx - side * 0.1, y1 + 0.15, south + dz * (w / 2 + 0.36)), 0.035, GOLD, seg=12)
-    for dz in (-1, 1):
-        bm = bmesh.new()
-        rows = []
-        for j in range(9):
-            t = j / 8
-            y = y1 + 0.13 - t * (y1 - y0 + 0.1)
-            span = 0.22 + 0.1 * t
-            rows.append([bm.verts.new(at(wx - side * (0.035 + 0.03 * (1.0 + math.sin(i / 12 * math.pi * 4)) + 0.02), y,
-                                         south + dz * (w / 2 + 0.3 - span * i / 12))) for i in range(13)])
-        for ra, rb in pairwise(rows):
-            for i in range(12):
-                bm.faces.new((ra[i], ra[i + 1], rb[i + 1], rb[i]))
-        bm.normal_update()
-        if next(iter(bm.faces)).normal.x * side > 0:
-            bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
-        kit.add(bm, PINK, paint="fabric", recalc=False)
-
-
-def ward(kit: Kit, empties: list) -> None:
+def ward(kit: room_kit.Kit, empties: list) -> list:
+    lamps = side_walls(kit)
     for i, x in enumerate(BED_X):
-        bed_panel(kit, x)
+        bed_panel(kit, x, i)
         wall_lamp(kit, x + 0.55)
-        nest(kit, x, BEDS_Z, SOFT if i % 2 == 0 else BED_WHITE)
+        lamps.append(room_finish.Lamp((x + 0.55, 1.82, -D / 2 + 0.42), (1.0, 0.74, 0.45), 0.55, 0.05))
+        nest(kit, x, BEDS_Z, BED_CLOTHS[i], CUSHIONS[i])
         empties.append(empty(f"TitanSpot{i + 1}", x, NEST_TOP, BEDS_Z))
     for x in SCREENS_X:
         screen(kit, x)
@@ -1017,22 +812,24 @@ def ward(kit: Kit, empties: list) -> None:
     check_in_desk(kit, empties)
     for x, s in PLANTS:
         plant(kit, x, s)
-    for side in (-1, 1):
-        side_window(kit, side, -0.9)
+    # The two lamps under the ceiling (RoomShell draws them, with the beams).
+    return lamps + [room_finish.Lamp((x, 2.76, 0.9), (1.0, 0.84, 0.62), 1.2, 0.15) for x in (-1.7, 1.7)]
 
 
 def inside(blend_dir: str) -> list:
-    """The ward as two painted meshes, each with its own baked texture: Room (the floor, walls,
+    """The ward as two painted meshes, each with its own baked textures: Room (the floor, walls,
     trims, the rug and the doormat) and Ward (the beds, the furniture and what hangs on the walls);
     then the empties."""
+    room_paint.LIT_EDGES = True
     shell = Kit(painted=True)
     room(shell)
     rug(shell, 0.0, 0.9)
     kit = Kit(painted=True)
     empties: list = []
-    ward(kit, empties)
+    lamps = ward(kit, empties)
     obs = [shell.mesh("Room"), kit.mesh("Ward")]
-    room_paint.paint_and_bake(obs, blend_dir, glow_mesh="Ward")
+    print("MEDICAL inside: %d hidden faces taken out" % room_finish.cull(obs))
+    room_finish.finish(obs, blend_dir, "Ward", lamps, (W / 2, D / 2), dim=0.92, lift=0.75)
     return obs + empties
 
 

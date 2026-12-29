@@ -13,8 +13,10 @@ const ID: String = "shellport"
 const DIR: String = "res://assets/story/places/shellport/"
 ## Triangle budgets per own model, by folder (a landmark's: its drawn meshes, not its shadow copy).
 ## (Plants: a tree of branching limbs with a leaf cluster on every twig, not a few big lumps; about
-## 30 stand in the place, a dozen in a view.)
-const BUDGETS: Dictionary[String, int] = {"buildings": 6000, "landmarks": 9000, "props": 700, "plants": 1300}
+## 30 stand in the place, a dozen in a view. Buildings: built from the shared painted parts
+## (scripts/story/blender/house_kit.py), 10,900 to 13,900 each, the furnished room inside included; the shared
+## limit for such houses is 14,000, and Godot thins them with distance.)
+const BUDGETS: Dictionary[String, int] = {"buildings": 14000, "landmarks": 9000, "props": 700, "plants": 1300}
 ## A shadow copy keeps at most this share of its landmark's triangles.
 const CASTER_SHARE: float = 0.35
 ## How far a building model may reach past its footprint (eaves, porch steps; m), how near its
@@ -527,7 +529,10 @@ func lights_glow_at_night() -> void:
 	day.apply()
 	var dark: Array[String] = []
 	for material: BaseMaterial3D in glows:
-		if material.emission_energy_multiplier < 1.0:
+		# A painted house's leaves are the other way round: the sun shines through them by day, at night they are dark.
+		if material.resource_name == "Leaves":
+			check(material.emission_energy_multiplier < 0.05, "no light in the leaves at night (%.2f)" % material.emission_energy_multiplier)
+		elif material.emission_energy_multiplier < 1.0:
 			dark.append("%s %.2f" % [material.resource_path, material.emission_energy_multiplier])
 	check(dark.is_empty(), "they shine at night (%s)" % ", ".join(dark))
 	# The covered bridge's four mouth lanterns each light a pool on the ground (each is its own glow surface).

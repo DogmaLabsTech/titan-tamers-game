@@ -47,7 +47,9 @@ func run() -> void:
 		var in_front: Array = blocked(space, front, [figure.get_rid()])
 		check(in_front.is_empty(), "there is room to walk up to %s (%s)" % [id, in_front])
 		if story.book.trainers.has(id):
-			check(at.z < WildLayout.SOUTH - 2.0, "trainer %s stands in the wild" % id)
+			var home: String = StoryLife.area_of(story.book.who(id))
+			var south: float = WildLayout.SOUTH if home == GamePlaces.HEARTHFIELD else PlaceMaps.wild_from(home)
+			check(at.z < south - 2.0, "trainer %s stands in the wild" % id)
 	check(story.figures.has("rowan") and story.figures.has("bramble") and story.figures.has("puddle"), "people from the data stand in the world")
 	await distances_count_apart(story)
 	var doors: BuildingDoors = screen.get_node("Doors") as BuildingDoors

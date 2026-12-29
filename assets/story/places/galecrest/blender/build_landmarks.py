@@ -4,7 +4,7 @@ Run from the repo root:
   blender -b --factory-startup -P assets/story/places/galecrest/blender/build_landmarks.py -- [names...]
 Writes assets/story/places/galecrest/models/<name>.glb.
 
-Landmarks (gale-sign, theatre, depot, guitar-statue, windpump, cave-knoll) have their origin on the
+Landmarks (gale-sign, guitar-statue, windpump, cave-knoll; the theatre and the depot are build_street.py's) have their origin on the
 ground at the spot gale_layout.gd gives, their front to +z (south). Backdrops (grandstand, track-bank,
 rail-yard, hill-houses, ridge) are built in the place's own coordinates (origin = the place's origin), so
 the game sets them at (0, 0, 0). Parts that turn are their own meshes with their origin on their axle:
@@ -22,6 +22,8 @@ import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from bkit import COSTS, ROOT, C, Part, at, export, hip_roof, reset  # noqa: E402
 
+import build_trees as leaves  # noqa: E402  (scripts/story/blender: bkit puts it on the path)
+
 OUT = os.path.join(ROOT, "assets", "story", "places", "galecrest", "models")
 
 STEEL = C("8a929c")
@@ -33,11 +35,9 @@ BULB = C("ffc04a")
 # Deep neon: pale ones clip to white when they glow at night.
 CYAN = C("12c4ff")
 PINK = C("ff2a8c")
-VIOLET = C("5b4b8a")
 WEST_BLUE = C("2f5d9e")
 EAST_RED = C("c8402f")
 CREAM = C("e8dcc2")
-CREAM_DARK = C("d6cbb2")
 LIME = C("efe3c6")
 GRANITE = C("c8c4bc")
 GRANITE_DARK = C("9a968e")
@@ -186,140 +186,6 @@ def gale_sign() -> list:
     pa = plane @ mu.Vector((-2.3, -0.09, -0.08))
     pb = plane @ mu.Vector((2.3, -0.09, -0.08))
     m.bar((pa.x, pa.z, -pa.y), (pb.x, pb.z, -pb.y), 0.025, PINK, sides=4, glow=True)
-    return [m.mesh("Body")]
-
-
-# ====================================================================== the theatre facade
-def theatre() -> list:
-    m = Part()
-    w, d = 8.0, 2.6
-    front = 1.3
-    top = 7.2
-    # The main block and its gable roof to 8.2 m.
-    m.box((0, 0.15, 0), (w + 0.2, 0.3, d + 0.2), CREAM_DARK)
-    m.box((0, top / 2, -0.05), (w, top, d - 0.1), LIME)
-    roof_red = C("8a3a3a")
-    m.prism_at([(-w / 2 - 0.2, 0), (w / 2 + 0.2, 0), (0, 1.25)], d + 0.2, roof_red, (0, top - 0.05, -0.05))
-    m.prism_at([(-w / 2 + 0.3, 0), (w / 2 - 0.3, 0), (0, 0.9)], 0.1, LIME, (0, top + 0.05, front - 0.05))
-    m.cyl((0, top + 0.45, front + 0.02), 0.28, 0.06, BRASS, seg=16, m=mu.Matrix.Rotation(math.pi / 2, 4, "X"))
-    # A cornice and a frieze band.
-    m.box((0, top - 0.2, front + 0.05), (w + 0.2, 0.3, 0.2), CREAM)
-    m.box((0, 5.0, front + 0.02), (w, 0.16, 0.1), CREAM)
-    # Four round cream columns on bases, with capitals, holding the porch beam.
-    for x in (-2.7, -0.9, 0.9, 2.7):
-        m.box((x, 0.2, front + 0.45), (0.6, 0.4, 0.6), CREAM_DARK)
-        m.cyl((x, 0.4 + 2.15, front + 0.45), 0.22, 4.3, CREAM, r2=0.19, seg=12)
-        m.box((x, 4.8, front + 0.45), (0.56, 0.2, 0.56), CREAM_DARK)
-    m.box((0, 5.05, front + 0.45), (6.4, 0.3, 0.7), CREAM)
-    # Tall arched windows upstairs (lit at night) and three doors behind the columns.
-    for x in (-2.7, -0.9, 0.9, 2.7):
-        m.box((x, 6.0, front + 0.01), (0.8, 1.4, 0.06), CREAM_DARK)
-        m.box((x, 6.0, front + 0.05), (0.6, 1.2, 0.03), GLASS, glow=True)
-        m.cyl((x, 6.6, front + 0.05), 0.3, 0.03, GLASS, seg=10, m=mu.Matrix.Rotation(math.pi / 2, 4, "X"), glow=True)
-    for x in (-1.8, 0.0, 1.8):
-        m.box((x, 1.2, front + 0.02), (1.1, 2.3, 0.06), C("6a2030"))
-        m.box((x, 1.2, front + 0.05), (0.04, 2.2, 0.03), BRASS)
-        m.box((x, 2.55, front + 0.04), (1.1, 0.3, 0.04), GLASS, glow=True)
-    # The vertical sign "THEATER" on a violet board up the middle, bulbs round it.
-    vb = (0, 6.15, front + 0.35)
-    m.box(vb, (0.9, 2.4, 0.16), VIOLET)
-    for k, letter in enumerate("THEATER"):
-        m.words(letter, mu.Matrix.Translation(at(0, 7.2 - k * 0.31, front + 0.44)), 0.28, PINK, 0.4, glow=True)
-    for k in range(9):
-        y = 5.05 + k * 2.2 / 8
-        for sx in (-1, 1):
-            m.bulb((sx * 0.5, y, front + 0.44), 0.04, BULB)
-    # The marquee over the porch: a box, chasing bulbs round its face, pink words.
-    mq = (0, 3.65, front + 1.0)
-    m.box(mq, (5.6, 0.9, 0.7), VIOLET)
-    m.box((0, 3.15, front + 1.0), (5.8, 0.1, 0.8), BRASS)
-    m.box((0, 4.15, front + 1.0), (5.8, 0.1, 0.8), BRASS)
-    m.box((0, 3.65, front + 1.36), (5.1, 0.6, 0.02), CHALK)
-    m.words("TONIGHT:", mu.Matrix.Translation(at(0, 3.82, front + 1.38)), 0.2, INK, 2.0)
-    m.words("THE STORM SONG", mu.Matrix.Translation(at(0, 3.52, front + 1.38)), 0.26, PINK, 4.6, glow=True)
-    plane = mu.Matrix.Translation(at(0, 3.65, front + 1.36))
-    ring_bulbs(m, 0.0, 0.0, 5.4, 0.8, plane, step=0.3, r=0.04)
-    for sx in (-1, 1):
-        m.rod((sx * 2.6, 4.2, front + 1.2), (sx * 2.6, 5.0, front + 0.1), 0.025, INK)
-    # Night neon: cyan tubes along the marquee's top and bottom edges, pink
-    # ones up the vertical sign's sides.
-    for y in (3.08, 4.22):
-        m.tube([(-2.85, y, front + 1.42), (2.85, y, front + 1.42)], CYAN, r=0.03)
-    for sx in (-1, 1):
-        m.tube([(sx * 0.47, 4.95, front + 0.45), (sx * 0.47, 7.35, front + 0.45)], PINK, r=0.025)
-    # Two poster cases with our own titans' silhouettes (Zaplet, Gustling).
-    for sx, col, shape in ((-1, C("ffe24a"), "zap"), (1, C("9fd8f0"), "gust")):
-        x = sx * 3.55
-        m.box((x, 1.6, front + 0.04), (0.8, 1.3, 0.08), BRASS)
-        m.box((x, 1.6, front + 0.09), (0.66, 1.14, 0.02), col)
-        if shape == "zap":
-            m.ball((x, 1.55, front + 0.11), 0.18, INK, sq=(1.0, 1.0, 0.2), seg=8)
-            m.prism_at([(-0.05, 0.0), (0.1, 0.16), (0.02, 0.16), (0.12, 0.34), (-0.07, 0.12), (0.0, 0.12)], 0.02, INK, (x + 0.12, 1.66, front + 0.11))
-            for s in (-1, 1):
-                m.prism_at([(0, 0), (s * 0.1, 0.18), (s * 0.02, 0.02)], 0.02, INK, (x + s * 0.1, 1.68, front + 0.11))
-        else:
-            m.ball((x, 1.5, front + 0.11), 0.16, INK, sq=(1.3, 0.8, 0.2), seg=8)
-            for s in (-1, 1):
-                m.prism_at([(0, 0), (s * 0.32, 0.2), (s * 0.22, -0.02)], 0.02, INK, (x + s * 0.12, 1.52, front + 0.11))
-        m.box((x, 2.08, front + 0.1), (0.66, 0.16, 0.02), INK)
-        m.words("NOW", mu.Matrix.Translation(at(x, 2.08, front + 0.115)), 0.11, CHALK, 0.5)
-    # Side walls' pilasters.
-    for sx in (-1, 1):
-        m.box((sx * (w / 2 - 0.1), top / 2, front - 0.05), (0.3, top, 0.2), CREAM)
-    return [m.mesh("Body")]
-
-
-# ====================================================================== the depot
-def depot() -> list:
-    m = Part()
-    sand = C("d8b07a")
-    roof = C("5e3a2a")
-    w, d, wall = 6.4, 3.0, 2.6
-    m.box((0, 0.15, 0), (w + 0.4, 0.3, d + 0.3), GRANITE)
-    m.box((0, wall / 2 + 0.3, 0), (w, wall, d), sand)
-    # Board-and-batten lines on the walls.
-    for i in range(17):
-        x = -w / 2 + 0.2 + i * (w - 0.4) / 16
-        m.box((x, wall / 2 + 0.3, d / 2 + 0.01), (0.05, wall, 0.02), C("c49a64"))
-    m.box((0, 1.1, d / 2 + 0.02), (w, 0.08, 0.03), roof)
-    # Hipped roof to 4.1 m with wide eaves and brackets.
-    hip_roof(m, (0, wall + 0.3, 0), w + 0.6, d + 0.6, 1.2, w - d, roof)
-    for x in (-2.6, -1.3, 0.0, 1.3, 2.6):
-        m.beam((x, wall + 0.0, d / 2), (x, wall + 0.35, d / 2 + 0.45), 0.08, 0.08, WOOD_DARK)
-    # Canopy out to the north (z -2.3: towards the town, where the conductor stands) on two iron posts.
-    can_z0, can_z1 = -d / 2, -2.3
-    m.box((0, 2.98, (can_z0 + can_z1) / 2), (6.2, 0.08, abs(can_z1 - can_z0)), roof)
-    m.box((0, 2.85, can_z1), (6.2, 0.18, 0.06), C("e8d4a8"))
-    for i in range(20):
-        m.box((-3.0 + i * 0.316, 2.72, can_z1), (0.12, 0.12, 0.04), C("e8d4a8"))
-    for x in (-2.6, 2.6):
-        m.cyl((x, 1.45, can_z1 + 0.15), 0.06, 2.9, INK, seg=8)
-        m.beam((x, 2.4, can_z1 + 0.15), (x, 2.9, can_z0 - 0.3), 0.05, 0.05, INK)
-    # The platform under the canopy (wood), a step down at its edge.
-    m.box((0, 0.17, (can_z0 + can_z1) / 2), (6.4, 0.06, abs(can_z1 - can_z0) + 0.1), C("8a6a4a"))
-    # A roof sign tilted to the south, so "DEPOT" reads from the game camera.
-    m.board((0, wall + 1.1, 0.75), 2.2, 0.5, C("2a3a5e"), "DEPOT", CHALK, 0.34, depth=0.06, frame=BRASS, tilt=0.6)
-    for x in (-0.8, 0.8):
-        m.rod((x, wall + 0.75, 0.6), (x, wall + 0.95, 0.65), 0.03, INK)
-    # Windows, a ticket window and doors.
-    for x in (-2.3, 2.3):
-        m.box((x, 1.7, d / 2 + 0.02), (0.9, 1.1, 0.05), WOOD_DARK)
-        m.box((x, 1.7, d / 2 + 0.05), (0.7, 0.9, 0.02), GLASS, glow=True)
-    m.box((-0.8, 1.3, d / 2 + 0.03), (1.0, 2.0, 0.05), C("3a5a4a"))
-    m.box((0.6, 1.6, d / 2 + 0.03), (1.0, 0.8, 0.05), WOOD_DARK)
-    m.box((0.6, 1.6, d / 2 + 0.06), (0.8, 0.6, 0.02), GLASS, glow=True)
-    m.box((0.6, 1.15, d / 2 + 0.15), (1.1, 0.06, 0.25), WOOD)
-    for x in (-2.3, 2.3):
-        m.box((x, 1.7, -d / 2 - 0.02), (0.9, 1.1, 0.05), WOOD_DARK)
-        m.box((x, 1.7, -d / 2 - 0.05), (0.7, 0.9, 0.02), GLASS, glow=True)
-    m.box((0, 1.3, -d / 2 - 0.03), (1.0, 2.0, 0.05), C("3a5a4a"))
-    # The "DEPOT" board under the roof's edge.
-    m.board((0, 2.5, d / 2 + 0.06), 2.0, 0.42, C("2a3a5e"), "DEPOT", CHALK, 0.3, depth=0.05, frame=BRASS)
-    # A chimney.
-    m.box((1.8, 4.1, -0.4), (0.4, 1.0, 0.4), BRICK)
-    # Platform lamps on the canopy posts.
-    for x in (-2.6, 2.6):
-        m.bulb((x, 2.6, can_z1 + 0.02), 0.09, BULB)
     return [m.mesh("Body")]
 
 
@@ -896,20 +762,18 @@ def hill_houses(front: bool = False) -> list:
     return [m.mesh("Body")]
 
 
-def woods(m: Part, rng: random.Random, height, count: int, xs: tuple, zs: tuple) -> None:
-    """`count` trees on the hill height(x, z), thickest low down: spruce, and round trees in green and russet."""
-    made = 0
-    while made < count:
+def woods(rng: random.Random, height, count: int, xs: tuple, zs: tuple) -> list:
+    """`count` trees on the hill height(x, z), thickest low down, as painted leaves (build_trees.far_wood): spruce, and round
+    trees in green and russet."""
+    trees = []
+    while len(trees) < count:
         x, z = rng.uniform(*xs), rng.uniform(*zs)
         y = height(x, z) - 0.15
         if y < 0.2 or (y > 8.0 and rng.random() < 0.6):
             continue
-        s = rng.uniform(0.8, 1.35)
-        if made % 3:
-            m.cyl((x, y + 1.6 * s, z), 1.0 * s, 3.2 * s, C("1f4428") if made % 2 else C("2a5630"), r2=0.02, seg=5)
-        else:
-            m.ball((x, y + 1.5 * s, z), 1.2 * s, (C("3d6a2c"), C("94602a"), C("7a3c26"), C("54802f"))[rng.randrange(4)], sq=(1.1, 0.9, 1.1), seg=5, lumpy=0.14)
-        made += 1
+        kind = "pine" if len(trees) % 3 else ("green", "gold", "green", "orange", "green")[rng.randrange(5)]
+        trees.append((x, z, y, rng.uniform(0.85, 1.35), kind))
+    return [leaves.far_wood("Leaves", 27, trees)]
 
 
 def ridge(west: bool = False) -> list:
@@ -976,10 +840,9 @@ def ridge(west: bool = False) -> list:
 
     if west:
         sheet([-40.0, -36.5, -33.5, -30.5, -28.0, -25.5, -22.4], [-61.0 + 3.4 * k for k in range(13)], arm)
-        woods(m, rng, arm, 20, (-38, -25), (-57, -23))
-        return [m.mesh("Body")]
+        return [m.mesh("Body")] + woods(rng, arm, 20, (-38, -25), (-57, -23))
     sheet([-46 + 2.5 * k for k in range(38)], [-57.4, -59.2, -61.2, -63.4, -65.6, -67.8, -70.0, -72.0, -74.4, -78.0, -84.0], height)
-    woods(m, rng, height, 58, (-44, 44), (-75, -59.5))
+    wood = woods(rng, height, 58, (-44, 44), (-75, -59.5))
     rotors = []
     for n, (x, z) in enumerate([(-27, -71.5), (1, -72), (27, -71.5), (-13, -66), (14, -66.5)], start=1):
         base = height(x, z) - 0.6
@@ -994,11 +857,11 @@ def ridge(west: bool = False) -> list:
         ob = r.mesh("Rotor%d" % n)
         ob.location = at(x, base + 17.6, z + 0.55)
         rotors.append(ob)
-    return [m.mesh("Body")] + rotors
+    return [m.mesh("Body")] + rotors + wood
 
 
 BUILDERS = {
-    "gale-sign": gale_sign, "theatre": theatre, "depot": depot, "guitar-statue": guitar_statue,
+    "gale-sign": gale_sign, "guitar-statue": guitar_statue,
     "windpump": windpump, "cave-knoll": cave_knoll, "grandstand": grandstand, "track-bank": track_bank, "town-shadows": town_shadows,
     "rail-yard": rail_yard, "hill-houses": hill_houses, "ridge": ridge, "ridge-west": lambda: ridge(True), "hill-front": lambda: hill_houses(True), "flood-beams": flood_beams, "rock-arch": rock_arch,
 }

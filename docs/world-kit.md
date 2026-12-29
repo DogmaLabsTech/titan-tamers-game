@@ -118,7 +118,7 @@ each line always blocks with its box, whatever is drawn. The value is:
 | `"hedge"` (default) | the hedge in the place's `look.leaves` |
 | `"rock"` | a wall of big rocks |
 | `"none"` | nothing (terrain, landmarks or trees of the place's own show the edge instead) |
-| `{model, step, height, toon}` | the place's own model laid along every line, one every `step` m (2), spread evenly to fill it, standing on the ground; the model's length runs along its x and its origin is at its foot (on the ground, the middle of its length). `height` (m) stretches it up to that height (the model's own when left out); `toon` (true) draws it in the toon shading as own props are, false with its own materials. Drawn by `ModelRows` (one draw call per mesh of the model); its `Glow` materials glow at night. Without `model` it is a hedge (with a warning) |
+| `{model, step, height, toon, vary}` | the place's own model laid along every line, one every `step` m (2), spread evenly to fill it, standing on the ground; the model's length runs along its x and its origin is at its foot (on the ground, the middle of its length). `height` (m) stretches it up to that height (the model's own when left out); `toon` (true) draws it in the toon shading as own props are, false with its own materials; `vary` (false) turns every other piece about and makes each a little higher or lower. Drawn by `ModelRows` (one draw call per mesh of the model); its `Glow` materials glow at night. Without `model` it is a hedge (with a warning) |
 
 ```gdscript
 "edge": {"model": "res://assets/story/places/cinder-hollow/landmarks/town-wall.glb", "step": 2.0, "height": 1.4},
@@ -181,7 +181,9 @@ model (and per stretch, with `cuts`).
 | `second` | none | a second ground colour (soil, moss, ash, sand) in soft patches over the grass |
 | `second_share` | 0.35 | how much of the ground it takes |
 | `second_size` | 6 | how big its patches are (m) |
-| `marks` | none | painted marks: `[{at, size (Vector2), turn, colour (with alpha), texture}]`, flat see-through quads just over the ground (a line, arrows, puddles, leaf litter) |
+| `sand` | `false` | sand in the grass's three colours (`look.grass`) instead of grass: soft mounds and ripples, no blades |
+| `marks` | none | painted marks: `[{at, size (Vector2), turn, colour (with alpha), texture, paint, water}]`, flat see-through quads just over the ground (a line, arrows, puddles, leaf litter); `paint` says what it is made of (`pavers`, `walk`, `stone`, `boards`, `gravel`, `earth`, `grass`, or a picture of those by number), so it has the paths' grain up close; `"water": true` lays the hour's sky on it (a puddle, shallows) |
+| `trail` | `true` | `false`: the kit paints no wild path, the place's own marks do |
 | `step` | by material | the footstep sound on the paths: `cobble`, `wood`, `dirt`, `grass` (planks sound as wood, gravel and ash as dirt) |
 
 The grass's own three colours stay `look.grass`. Without `ground` the place keeps Hearthfield's cobbles in its
@@ -326,7 +328,18 @@ All its data is its own file; besides the keys above it has:
 | `start` | where the tamer steps out of the gate |
 | `gate` | `{at, to}`: the gate home (`StarGate`) |
 | `lanterns` | `[[spot, turned], ...]`: flowers to walk up to and light (`HollowLanterns`) |
-| `guardian` | `{titan, at, level, tall, flag}`: the big wild titan that wakes when all of them shine, and the story flag that sets |
+| `shells`, `tides` | `[spot, ...]`, nearest first, and `[z, ...]`, one more: shells to step on, and how far south the sea reaches before the first and after each (`TideShells`). Put each next shell at least 2.5 m past the line before it (the tamer wades 1 m in), 2 m short of the line after it |
+| `moon` | `{at, radius, face, wide}`: moonlight on a pool: the pool's spot and radius, where the moon hangs (`Vector3`) and how wide it is (`MoonPool`) |
+| `isles`, `isle_model` | `[{at, half, seed}, ...]`: rocks in the air, the only ground there is (`PlaceIsles`): the middle, half as wide and deep, and what makes the rim its own; and the models' path with `%d` for the number, built on the same rims by `isle_kit.py`. Nobody walks off a rim |
+| `winds` | `[[from, to], ...]`: wind stones (`WindStones`), each with a ring at the edge of one rock and one on the next, 1.2 m or more inside the rims |
+| `storm` | `{level, banks}`: a sea of cloud at that height, two rounds of cloud banks this far out, soft lightning (`StormClouds`) |
+| `crystals`, `lava` | `[[corner, corner, ...], ...]`: the groove of each great crystal, its seat last, straight stretches of 1.5 m or more with room for the tamer behind every corner; and `[[z, half as wide], ...]`, the river each one cools, right past its seat (`PushCrystals`) |
+| `stars` | `[spot, ...]`, one on each of the `isles`, in order: where the falling star lands (`StarTrail`). Its road runs straight from each isle's middle to the next one's: keep 1.6 m each side of that line clear of what blocks |
+| `cosmos` | `{at, figure, lines}`: stars all round, `at` the dome's middle; the constellation's stars in degrees (east of north, up) and the pairs its lines join (`StarSky`) |
+| `guardian` | `{titan, at, level, tall, flag}`: the big wild titan that comes out when all of it is done (`BeyondTask`), and the story flag that sets |
+
+An island place has a star gate of its own with the same key: `"gate": {at, to, steps}`, `to` the place beyond and `steps`
+flat stones that lead to its round floor (2.75 m south of `at`, 2.3 m round: keep it and the arch's foot, 5 m wide, clear).
 
 ## Fights: the place's own models on its stage
 

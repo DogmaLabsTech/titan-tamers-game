@@ -1,12 +1,13 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, specular_disabled;
 // Shellport's little running waters (the "Brook" surface of the spring brook and the mill's flume; shell_import.gd sets it): the
 // river's look (river_water.gdshader) on a ribbon with no UVs. The vertex colour holds how far across
 // (red, 0 to 1), the width over 4 m (green), how near its end (blue, over its last stretch: it breaks up into the
 // water it meets) and how far along over 32 m (alpha: shell_kit.py, brook()).
-// Streaks and foam drift downstream, the edge is ragged, the bed's gravel shows through near the banks.
+// The hour's sky lies on it (water_sky.gdshaderinc). Streaks and foam drift downstream, the edge is ragged, the bed's gravel shows through near the banks.
 
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
+#include "res://assets/story/shaders/water_sky.gdshaderinc"
 
 uniform vec3 deep : source_color = vec3(0.12, 0.4, 0.44);
 uniform vec3 shallow : source_color = vec3(0.42, 0.68, 0.62);
@@ -17,9 +18,11 @@ uniform float flow_cycle = 4.0;
 uniform float flow_rate = 0.9;
 
 varying vec4 place;
+varying vec2 ground;
 
 void vertex() {
 	place = COLOR;
+	ground = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
 // One copy of the moving pattern at q (across, along): long streaks, and foam flecks.
@@ -48,7 +51,13 @@ void fragment() {
 	c = mix(c, deep, smoothstep(0.15, 0.5, from_edge) * 0.8);
 	c *= 0.9 + 0.35 * smoothstep(0.45, 0.8, w.x);
 	float froth = (1.0 - smoothstep(0.03, 0.09, from_edge + (w.x - 0.5) * 0.12)) * 0.7 * (1.0 - smoothstep(0.0, 0.5, place.b)) + w.y * 0.6;
-	ALBEDO = mix(c, foam, clamp(froth, 0.0, 1.0) * 0.85);
-	ROUGHNESS = mix(0.12, 0.6, froth);
-	SPECULAR = 0.5;
+	froth = clamp(froth, 0.0, 1.0);
+	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
+	vec3 n = normalize(vec3((w.x - 0.5) * 0.3, 1.0, (w.y - 0.2) * 0.1));
+	float puff = town_soft_noise(ground * 0.5 - view.xz / (abs(view.y) + 0.3) * 3.0 + n.xz * 2.0);
+	vec4 sky = water_mirror(n, view, puff, smoothstep(0.74, 0.86, w.x) * 0.6, MIRROR_LEAST, (1.0 - froth * 0.85) * smoothstep(0.0, 0.12, from_edge));
+	ALBEDO = water_under(mix(c, foam, froth * 0.85), sky.a);
+	EMISSION = LOOK_OUT(sky.rgb);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 }

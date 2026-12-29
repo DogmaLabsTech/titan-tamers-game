@@ -138,13 +138,15 @@ func controller_moves_and_opens() -> void:
 	if focused != null:
 		check(dex.scroll.get_global_rect().encloses(focused.get_global_rect()), "the grid scrolled to show the highlighted card")
 		check(dex.scroll.scroll_vertical > 0, "the grid scrolled down")
-	var hackeen: Button = dex.cells[dex.cells.size() - 1]
-	while root.gui_get_focus_owner() != hackeen and root.gui_get_focus_owner() != null:
+	var last: Button = dex.cells[dex.cells.size() - 1]
+	while root.gui_get_focus_owner() != last and root.gui_get_focus_owner() != null:
 		var was: Control = root.gui_get_focus_owner()
 		await press_button(JOY_BUTTON_DPAD_RIGHT)
 		if root.gui_get_focus_owner() == was:
 			break
-	check(root.gui_get_focus_owner() == hackeen, "right reaches the last card")
+	check(root.gui_get_focus_owner() == last, "right reaches the last card")
+	var hackeen: Button = dex.cells.filter(func(cell: Button) -> bool: return str(cell.get_meta("titan")) == "hackeen").front()
+	hackeen.grab_focus()
 	await press_button(JOY_BUTTON_A)
 	await wait_frames(2)
 	check(dex.detail.visible and dex.detail.titan_id == "hackeen", "A opens the highlighted card")

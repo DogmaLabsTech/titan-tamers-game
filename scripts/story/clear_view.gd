@@ -21,7 +21,7 @@ const ROUNDS: int = 10
 ## The tamer's middle over its feet (see_through.gdshaderinc's TAMER_MIDDLE).
 const MIDDLE: float = 0.85
 ## What is never opened: grounds, water, grass, marks and lights on the ground, the sky (by shader file).
-const WHOLE_SHADERS: Array[String] = ["grass_ground", "place_ground", "wild_ground", "earth_path", "river_water",
+const WHOLE_SHADERS: Array[String] = ["grass_ground", "place_ground", "painted_mark", "wild_ground", "earth_path", "river_water",
 	"pond_water", "grass_tuft", "tall_grass", "ground_mark", "lamp_pool", "look_contact", "town_sky"]
 ## And whole branches of the World: the style trees (SeeThrough) and the grounds.
 const WHOLE_NODES: Array[StringName] = [&"RoomShell", &"HearthEdges", &"TreeRows", &"Trees", &"Ground", &"WildGround", &"GroundCover", &"WildCover",
@@ -311,7 +311,8 @@ func _refresh(twin: Material, feet: Vector3) -> void:
 ## out first thing in its fragment(). Null when it stays whole or has no fragment() of its own.
 static func _holed(shader: Shader) -> Shader:
 	var path: String = shader.resource_path
-	if path.get_file().get_basename() in WHOLE_SHADERS:
+	# Light laid over the picture hides nothing: cut, a shaft of moonlight would turn to dots.
+	if path.get_file().get_basename() in WHOLE_SHADERS or shader.code.contains("blend_add"):
 		return null
 	if _shaders.has(path) and not path.is_empty():
 		return _shaders[path]
@@ -336,7 +337,7 @@ static func _holed(shader: Shader) -> Shader:
 static func _hole_code() -> String:
 	if _hole.is_empty():
 		_hole = _written_out("#include \"%s\"\n" % HOLE_SHADER, [])
-		var names := RegEx.create_from_string("\\b(lod_\\w+|LOD_\\w+|fade_by_instance|fade_from|fade_to|see_\\w+|HOLE_\\w+|TAMER_MIDDLE|eye|at|way|along|off|hole|middle|share|frag|projection)\\b")
+		var names := RegEx.create_from_string("\\b(lod_\\w+|LOD_\\w+|fade_by_instance|fade_from|fade_to|see_\\w+|HOLE_\\w+|TAMER_MIDDLE|eye|at|way|along|off|hole|near|middle|share|frag|projection)\\b")
 		_hole = names.sub(_hole, "cv_$1", true)
 	return _hole
 

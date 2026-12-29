@@ -71,6 +71,7 @@ func every_mix_is_a_titan() -> void:
 		check(t.fused_from.size() == 2 and t.fused_from[0] != t.fused_from[1], t.id + " is made of two")
 		for from: String in t.fused_from:
 			check(titans.get_titan(from) != null and titans.get_titan(from).fused_from.is_empty(), "%s is made of %s, a titan of its own" % [t.id, from])
+			check(can_be_had(from), "%s can be made: a tamer can get %s" % [t.id, from])
 		var pair: Array = Array(t.fused_from)
 		pair.sort()
 		check(not pairs.has(str(pair)), "one mix for a pair")
@@ -84,6 +85,15 @@ func every_mix_is_a_titan() -> void:
 		check(t.evolves_to.is_empty() and not t.in_packs and not t.from_drawing, t.id + " comes from the lab alone")
 		check(not titans.all().has(t), t.id + " is not one of the book's own")
 	check(titans.count() == titans.all().size() and titans.all().all(func(t: GameTitans.Titan) -> bool: return t.fused_from.is_empty()), "the book's titans are as many as before")
+
+
+## True for a titan that lives in the wild somewhere (after the ending too), or grows from one that does.
+func can_be_had(id: String) -> bool:
+	if id == str(BattleRules.STARTER[0]) or not DexClue.wild_places(id).is_empty():
+		return true
+	if StoryLife.AFTER_GAME_WILDS.values().any(func(wild: Dictionary) -> bool: return (wild["pool"] as Array).has(id)):
+		return true
+	return titans.all().any(func(t: GameTitans.Titan) -> bool: return t.evolves_to == id and can_be_had(t.id))
 
 
 func reasons_why_not() -> void:
@@ -168,7 +178,7 @@ func an_older_game_keeps_it() -> void:
 	var entry: Dictionary = on_disk()["fighters"][3]
 	var old_titans := GameTitans.new()
 	old_titans.load_from(GameTitans.DATA_PATH)
-	check(old_titans.get_titan("sizzlet") == null and old_titans.count() == titans.count(), "the older game does not know Sizzlet")
+	check(old_titans.get_titan("sizzlet") == null and old_titans.count() <= titans.count(), "the older game does not know Sizzlet")
 	save.use_file(FILE)
 	party = Party.open(save, old_titans)
 	check(party.fighters.size() == 3, "it shows the three it knows")

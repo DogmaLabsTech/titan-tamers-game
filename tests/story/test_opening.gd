@@ -52,6 +52,8 @@ func words() -> void:
 	for beat: Dictionary in book.dream:
 		for line: Dictionary in OpeningBook.lines(beat["say"], professor, "Mio"):
 			said.append(line["text"])
+	for line: Dictionary in book.film:
+		said.append(str(line["text"]))
 	check(not "".join(said).contains(professor.get_slice(" ", 1)), "the professor's name is written in one place only")
 	book.dream[0]["shot"] = "nowhere"
 	check(book.validate(StoryBook.open()).size() == 1, "a shot that is not there is found")
@@ -361,6 +363,7 @@ func whole_film() -> void:
 		check(film.line_at(middle) == {"text": line["text"], "share": 1.0}, "'%s' can be read" % line["text"])
 		said += str(line["text"]) + "\n"
 	check(said.contains("Mio! Wake up, sleepyhead!") and not said.contains(HeroName.HERO), "the hero is called by name")
+	check(said.contains(str(opening().book.professor["name"])) and not said.contains(OpeningBook.PROFESSOR), "and the professor says theirs")
 	await press_key(KEY_ESCAPE)
 	await press_key(KEY_ENTER)
 	await press_button(JOY_BUTTON_START)

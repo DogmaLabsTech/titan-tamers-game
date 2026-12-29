@@ -337,7 +337,7 @@ func the_stick_turns_once_per_push() -> void:
 ## section opening): the next push still turns the row.
 func a_stick_let_go_while_busy_pushes_again() -> void:
 	await reset()
-	await press_button(JOY_BUTTON_DPAD_UP)  # controller: shows the highlight
+	await press_button(JOY_BUTTON_DPAD_DOWN)  # controller: shows the highlight
 	await push_stick_to(0.9)
 	await settle_row()
 	check(front_index() == 1, "the stick turns the row")
@@ -357,11 +357,12 @@ func push_stick_to(value: float) -> void:
 	await send(tilt)
 
 
-## Keys and the controller: the ring is always on the front card; Up and Down leave it there.
+## Keys and the controller: the ring is always on the front card; Down leaves it there. (Up goes to "Close the game":
+## test_close_game.gd.)
 func only_the_front_card_takes_the_ring() -> void:
 	await reset()
-	await press_key(KEY_UP)
-	for key: Key in [KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_UP, KEY_LEFT]:
+	await press_key(KEY_DOWN)
+	for key: Key in [KEY_RIGHT, KEY_DOWN, KEY_RIGHT, KEY_DOWN, KEY_LEFT]:
 		await press_key(key)
 		check(root.gui_get_focus_owner() == menu().front_card(), "after %s the ring is on the front card (got %s)" % [OS.get_keycode_string(key), root.gui_get_focus_owner()])
 	for card: Button in cards():

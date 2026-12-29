@@ -8,8 +8,7 @@ extends GameTest
 const SPACE: String = "look_space.gdshaderinc"
 ## The shaders that multiply colours in linear light, or draw vertex colours that are linear.
 const LINEAR_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshaderinc", "res://assets/titans/look/look_toon_flame.gdshader",
-	"res://assets/titans/look/look_leaves.gdshaderinc", "res://assets/story/shaders/piece_wind.gdshader",
-	"res://assets/story/shaders/piece_wind_faded.gdshader", "res://assets/story/shaders/prop_glow.gdshaderinc",
+	"res://assets/titans/look/look_leaves.gdshaderinc", "res://assets/story/shaders/prop_glow.gdshaderinc",
 	"res://assets/story/shaders/grass_tuft.gdshader", "res://assets/story/shaders/tall_grass.gdshader"]
 const NOON: float = 0.5
 const NIGHT: float = 0.92

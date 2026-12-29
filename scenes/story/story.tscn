@@ -6,6 +6,7 @@
 [ext_resource type="Shader" path="res://assets/story/shaders/grass_ground.gdshader" id="4_qeq4c"]
 [ext_resource type="Texture2D" path="res://assets/story/ground/earth_paint.png" id="5_hwvwj"]
 [ext_resource type="Texture2D" path="res://assets/story/ground/grass_paint.png" id="6_cvwbp"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/story/ground/paving_paint.png" id="pv_paving"]
 [ext_resource type="Shader" path="res://assets/story/shaders/hedge_leaves.gdshader" id="7_vsmq4"]
 [ext_resource type="Texture2D" path="res://assets/story/ground/leaf_paint.png" id="8_fvbsn"]
 [ext_resource type="Script" path="res://scripts/story/house_life.gd" id="9_171l3"]
@@ -114,6 +115,7 @@ shader_parameter/grass_flowers = null
 shader_parameter/grass_petal = null
 shader_parameter/grass_petal_heart = null
 shader_parameter/earth_paint = ExtResource("5_hwvwj")
+shader_parameter/paving_paint = ExtResource("pv_paving")
 shader_parameter/paths = Array[Vector4]([Vector4(0, -1, 1.5, 17), Vector4(0, -1, 13, 1.5), Vector4(0, 11.2, 12, 1.5), Vector4(-7.3, 9.514999, 0.6, 1.685), Vector4(-7.3, -3.375, 0.6, 2.375), Vector4(8.6, 9.5975, 0.6, 1.6025), Vector4(8.7, -5.1627502, 0.6, 4.1627502)])
 shader_parameter/path_count = 7
 shader_parameter/edge_base = 0.25

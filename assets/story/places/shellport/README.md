@@ -5,8 +5,8 @@ Shellport's own look, built with the world kit (`docs/world-kit.md`).
 
 | Folder | What | Made by |
 |---|---|---|
-| `buildings/` | Mill Gym, River Shop, River Inn, Clinic (with a furnished room inside each, seen when the building is cut away over the tamer; the rooms one enters stay the shared ones) | `blender/build_buildings.py` |
-| `landmarks/` | covered bridge and its roof (a landmark of its own that fades), mill wheel, millrace, bandstand, market, town walls and banks, the trail arch and the rope bridge (landmarks of their own that fade over the tamer), town dressing (lanterns, signs, bunting), Main Street's boardwalk, blockhouse, trestle and its deck (a landmark of its own that fades; its legs always stand), gorge cliffs and falls, gorge dressing, gorge scenes (the fishing dock and rowboat, the step under the falls' pool), the old mill's ruins, the swimming hole (rope swing, beaver lodge), the spring brook and its footbridge, mist and the gorge's night light, the Tide River's paper lanterns, lantern strings and night light, the Tide River's gravel shores, valley | `blender/build_landmarks.py` |
+| `buildings/` | Mill Gym, River Shop, River Inn, Clinic (with a furnished room inside each, `blender/rooms.py`, seen when the building is cut away over the tamer; the rooms one enters stay the shared ones), each with its baked shade (`-light.png`) and lamplight (`-night.png`) | `blender/build_houses.py` |
+| `landmarks/` | covered bridge and its roof (a landmark of its own that fades), mill wheel, millrace, bandstand, market, town walls and banks, the trail arch and the rope bridge (landmarks of their own that fade over the tamer), town dressing (lanterns, signs, bunting), Main Street's boardwalk, blockhouse, trestle and its deck (a landmark of its own that fades; its legs always stand), gorge cliffs and falls, gorge dressing, gorge scenes (the fishing dock and rowboat, the step under the falls' pool), the old mill's ruins, the swimming hole (rope swing, beaver lodge), the spring brook and its footbridge, mist and the gorge's night light, the Tide River's paper lanterns, lantern strings and night light, the Tide River's gravel shores, valley | `blender/build_landmarks.py`; the covered bridge, its roof and the bandstand: `blender/build_house_marks.py` |
 | `landmarks/bank-plants.glb`, `landmarks/valley-forest.glb` | thickets no one walks among: many plants in a few meshes, which cast no shadow | `blender/build_plants.py` |
 | `props/` | benches, canoes, rowboats, crates, millstone, palisade, stepping stones, heron, river rocks, driftwood, mossy boulders, a mushroom stump, a hollow log, trilliums, lily pads, trail markers and lantern posts, foxfire, a creel, hats for the townspeople... and `block.glb` (an empty marker: the blocking box of a post drawn inside a landmark) | `blender/build_props.py` |
 | `plants/` | sycamore (upright and leaning), river birch, hemlock (and a young one), rhododendron, laurel, fern, cattails, meadow flowers, long grass | `blender/build_plants.py` |
@@ -15,6 +15,11 @@ Shellport's own look, built with the world kit (`docs/world-kit.md`).
 
 ## Rebuilding
 
+The four buildings are made as every town's are: from `scripts/story/blender/house_kit.py` and the
+painted sheets all towns share, with `scripts/story/house_import.gd` as their import script. The covered bridge, its roof and the bandstand
+are built from the same parts (`blender/build_house_marks.py`, import script `shell_mark_import.gd`: the houses' import and a
+shadow from the coarse copy). What follows is about the rest.
+
 Each builder's header gives its command (headless Blender, `blender -b --factory-startup ...`); `blender/shell_kit.py` is
 their shared helper (shapes in Godot's axes, vertex colours, where each part lies on the trim sheet, export), and
 `blender/paint_kit.py` the brushes of the two picture builders. `shell_kit.lay` picks a part's band by its colour and shape
@@ -22,7 +27,7 @@ their shared helper (shapes in Godot's axes, vertex colours, where each part lie
 
 1. `godot --headless --path . --audio-driver Dummy --import`
 2. A new model's `.import` file needs its import script (then touch the `.glb` and import again: a model imported
-   without it draws white): `shell_piece_import.gd` for buildings and props (the trim sheet), `shell_import.gd` for
+   without it draws white): `shell_piece_import.gd` for props (the trim sheet), `shell_import.gd` for
    landmarks (the same, and their shadow, light and water), `shell_plant_import.gd` for plants and the two thickets.
 
 `shell_import.gd` does what `shell_piece_import.gd` does, then gives a landmark a cheap shadow: the builder adds a coarse copy
@@ -74,6 +79,8 @@ something out.
   is a mesh of its own with `brook.gdshader`, its flow in the vertex colours (the glTF exporter drops the alpha of a mesh
   whose other materials have none).
 
+- **The gorge's cliffs** (`_cliff`, `_buttress`) wear a painted picture of their own, sandstone with the moss of its ledges
+  (`scripts/story/blender/build_stone_paint.py`; `ROCKS` in `shell_import.gd`), and not the trim sheet.
 - **Hedges:** none are drawn (`"edge": "none"`), but the kit's boxes for them still block: the stone walls, the river wall,
   the rhododendron banks and the gorge's cliffs stand where they would.
 - **The trail** (`wild_path`) ends under the trestle; its spur to the falls' overlook is gravel marks only. The shared

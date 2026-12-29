@@ -464,10 +464,10 @@ def walk_pose(t: float) -> tuple:
     rot, loc, _ = k.biped_walk(t, swing=25, fold=58, bob=0.050, sink=0.050, arm_swing=22, sway=0.095, tail=TAIL_BONES, tail_swing=6.5)
     w = 2 * math.pi * t
     beat = math.cos(2 * w)  # 1 as the body rides highest
-    rot["hips"] = (3, 14 * math.cos(w), 11 * math.sin(w))
-    rot["spine"] = (7, -5 * math.cos(w), -6 * math.sin(w))
-    rot["chest"] = (5 - 2.5 * math.cos(2 * w - 0.5), -5 * math.cos(w - 0.3), -17 * math.sin(w))
-    rot["head"] = (-9 - 5.5 * math.cos(2 * w - 1.1), -6.0 * math.cos(w - 0.7), 10 * math.sin(w - 0.2))
+    rot["hips"] = (3, 14 * math.cos(w), -6 * math.sin(w))
+    rot["spine"] = (7, -5 * math.cos(w), 5 * math.sin(w))
+    rot["chest"] = (5 - 2.5 * math.cos(2 * w - 0.5), -5 * math.cos(w - 0.3), 13 * math.sin(w))
+    rot["head"] = (-9 - 5.5 * math.cos(2 * w - 1.1), -6.0 * math.cos(w - 0.7), -10 * math.sin(w - 0.2))
     for up, side in ((max(0.0, math.cos(w)) ** 2, "L"), (max(0.0, -math.cos(w)) ** 2, "R")):  # each foot well clear of the ground as it comes through
         for bone, more in (("thigh", -31), ("shin", 46), ("foot", -19)):
             turn = rot[f"{bone}.{side}"]
@@ -563,6 +563,11 @@ def check_held(rig, body, held: dict) -> None:
         lead[v.index] = names[max(v.groups, key=lambda g: g.weight).group] if v.groups else ""
     around = {bone: [p.vertices[:] for p in body.data.polygons
                      if not any(lead[i] in (bone, bone.replace("hand", "forearm")) for i in p.vertices)] for bone in held}
+    # Its own arm is left out, so the skin has a cut edge there: what lies past that edge is outside, whichever way the edge faces.
+    edge = {bone: {i for i, name in lead.items() if name in (bone, bone.replace("hand", "forearm"))} for bone in held}
+    for bone in held:
+        rim = {i for p in body.data.polygons if any(j in edge[bone] for j in p.vertices) for i in p.vertices}
+        edge[bone] = {n for n, corners in enumerate(around[bone]) if any(i in rim for i in corners)}
     worst = []
     for move in MOVES:
         rig.animation_data.action = bpy.data.actions[move]
@@ -577,8 +582,8 @@ def check_held(rig, body, held: dict) -> None:
                 for ob in parts:
                     for v in ob.data.vertices:
                         p = pose @ v.co
-                        near, out, _, d = skin.find_nearest(p, 0.2)  # skin further off cannot be round it
-                        deep = d if near is not None and (p - near).dot(out) < 0.0 else 0.0
+                        near, out, face, d = skin.find_nearest(p, 0.2)  # skin further off cannot be round it
+                        deep = d if near is not None and face not in edge[bone] and (p - near).dot(out) < 0.0 else 0.0
                         if deep > SINK or p.z < -0.002:
                             worst.append((max(deep, -p.z), f"{move} frame {frame}: {ob.name} {deep * 100:.1f} cm in the body, {p.z * 100:.1f} cm high"))
     rig.animation_data.action = bpy.data.actions["idle"]

@@ -158,14 +158,15 @@ static func _dressed(own: Mesh, colours: Dictionary, under_hat: Array) -> ArrayM
 	return out
 
 
-## The points with the hair on top of the head pressed down to where a hat holds it.
+## The points with the hair (and a band or a bow in it) on top of the head pressed down to where a hat holds it.
 static func _pressed(points: PackedVector3Array, parts: PackedByteArray, middle: Vector3, size: float) -> PackedVector3Array:
 	var out: PackedVector3Array = points.duplicate()
 	var hair: int = PARTS.find("hair")
 	var trim: int = PARTS.find("trim")
+	var extra: int = PARTS.find("extra")
 	var hold: Vector3 = (SKULL + Vector3.ONE * HAT_OVER) * size
 	for i: int in out.size():
-		if parts[i] != hair and parts[i] != trim:
+		if parts[i] != hair and parts[i] != trim and parts[i] != extra:
 			continue
 		var off: Vector3 = out[i] - middle
 		var share: float = smoothstep(HAT_RIM * size, (HAT_RIM + HAT_EASE) * size, off.y)

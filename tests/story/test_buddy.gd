@@ -23,7 +23,7 @@ func run() -> void:
 		return
 	check(buddy.figure.model.titan_id == "cinderpup", "the first titan's own model")
 	check(buddy.find_children("*", "CollisionObject3D", true, false).is_empty(), "nothing to get stuck on")
-	check(buddy.figure.contact != null, "a soft shadow underfoot")
+	check(buddy.figure.contact == null and has_patch(), "a shared soft shadow underfoot")
 	for part: Node in buddy.find_children("*", "GeometryInstance3D", true, false):
 		check((part as GeometryInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no cast shadow on " + part.name)
 	GameAudio.of(root).sound_played.connect(func(sound: String) -> void: heard.append(sound))
@@ -31,12 +31,22 @@ func run() -> void:
 	await sign_first()
 	await follow_the_trail()
 	await blocked_trail()
+	await carried_by_the_wind()
 	await worn_out()
 	await ride()
 	await change_the_lead()
+	await through_the_door()
 	await out_of_sight()
 	clear()
 	finish()
+
+
+func has_patch() -> bool:
+	var patches := screen().get_node("World/GroundMarks/SoftPatches") as SoftPatches
+	for i: int in patches.count:
+		if patches.spot_of(i).origin.distance_to(buddy.global_position) < 0.1:
+			return true
+	return false
 
 
 func turn_and_talk() -> void:
@@ -126,6 +136,21 @@ func blocked_trail() -> void:
 	wall.queue_free()
 
 
+func carried_by_the_wind() -> void:
+	await stand(Vector3(0.0, 0.0, 6.0))
+	walker.held = true
+	walker.carried_to = walker.global_position + Vector3.UP * 2.0
+	await steps(4)
+	check(not buddy.visible, "the wind carries only the tamer")
+	walker.carried_to = null
+	walker.held = false
+	await steps(3)
+	check(not buddy.visible, "the titan waits for the landing")
+	await steps(60)
+	check(buddy.visible and absf(buddy.global_position.y) < 0.05, "back on the ground after the drop")
+	check(buddy.global_position.distance_to(walker.global_position) > 1.0, "clear of the tamer after landing")
+
+
 func worn_out() -> void:
 	await stand(Vector3(0.0, 0.0, 8.0))
 	var lead: Fighter = party().fighters[0]
@@ -136,7 +161,8 @@ func worn_out() -> void:
 	var at: Vector3 = buddy.global_position
 	Input.action_press(StoryControls.UP)
 	await steps(30)
-	check(buddy.tired and buddy.figure.walking and buddy.global_position.distance_to(at) < 1.0, "worn out, it still follows slowly")
+	var went: float = buddy.global_position.distance_to(at)
+	check(buddy.tired and buddy.figure.walking and went < 1.0, "worn out, it still follows slowly (%.3f m)" % went)
 	party().heal_all()
 	at = buddy.global_position
 	await steps(30)
@@ -178,7 +204,7 @@ func change_the_lead() -> void:
 	await steps(5)
 	var marks := screen().get_node("World/GroundMarks") as GroundMarks
 	check(buddy.figure.model.titan_id == "bubbo" and marks.puffs_alive() > 0, "moving Bubbo to the front brings a puff")
-	check(buddy.figure.position.y > 0.1 and buddy.figure.contact.global_position.y < buddy.figure.global_position.y, "a fish glides over its shadow")
+	check(buddy.figure.position.y > 0.1 and has_patch(), "a fish glides over its shadow")
 	party().fighters[0].hurt = 999
 	await steps(20)
 	check(buddy.figure.model.rotation.x > 0.2, "even the fish can bow its head")
@@ -186,6 +212,38 @@ func change_the_lead() -> void:
 	party().swap(0, 2)
 	await steps(3)
 	check(buddy.figure.height > small and buddy.figure.height < LandTitan.height_of(party().fighters[0].species), "a giant is bigger but fits by the tamer")
+
+
+func through_the_door() -> void:
+	var doors := story().doors
+	var shop: int = doors.houses.buildings.find("shop")
+	var step: Array = doors.step_out_of(shop)
+	var out: Vector3 = doors.houses.door_of(shop)[1]
+	screen().camera().set_style("a")
+	await stand(step[0] + out * 2.6, float(step[1]) + PI)
+	screen().camera().snap()
+	await steps(6)
+	Input.action_press(StoryControls.UP)
+	await until(func() -> bool: return doors.trip == BuildingDoors.Trip.COMING_IN, "walking in", 150)
+	Input.action_release(StoryControls.UP)
+	check(not buddy.visible and not walker.held, "the titan disappears as the room comes into view")
+	await until(func() -> bool: return doors.trip == BuildingDoors.Trip.INSIDE, "the room", 90)
+	check(not buddy.visible and buddy._trail.is_empty(), "no street trail indoors")
+	await talk_through("the shop tip")
+	Input.action_press(StoryControls.DOWN)
+	await until(func() -> bool: return doors.trip == BuildingDoors.Trip.COMING_OUT, "walking out", 150)
+	var at: Vector3 = walker.global_position
+	var hidden: bool = true
+	for i: int in 90:
+		if doors.trip == BuildingDoors.Trip.OUTSIDE:
+			break
+		hidden = hidden and not buddy.visible
+		await steps(1)
+	check(hidden and not walker.held and doors.trip == BuildingDoors.Trip.OUTSIDE, "the room goes away before the titan returns")
+	await steps(24)
+	Input.action_release(StoryControls.DOWN)
+	check(buddy.visible and (buddy.global_position - at).dot(out) >= -0.1, "back on the new trail outside the door")
+	check(buddy.global_position.distance_to(walker.global_position) < 2.5, "still with the tamer")
 
 
 func out_of_sight() -> void:

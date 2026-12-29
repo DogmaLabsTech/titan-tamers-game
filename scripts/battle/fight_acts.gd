@@ -295,6 +295,7 @@ static func _flame_mesh() -> ArrayMesh:
 		var m: StandardMaterial3D = _paint()
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		m.billboard_keep_scale = true
+		m.albedo_color = Color(1.35, 1.25, 1.1)  # its heart is brighter than paint: it glows
 		var mesh: ArrayMesh = st.commit()
 		mesh.surface_set_material(0, m)
 		_made["flame"] = mesh
