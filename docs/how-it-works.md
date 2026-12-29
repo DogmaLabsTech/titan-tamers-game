@@ -404,6 +404,8 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   painted art is made by `scripts/dex/paint_dex_art.py`. Speed profile: `tests/dex/profile_dex_model.gd`;
   screenshots of it with a made-up collection: `tests/dex/capture_dex.gd` (same `xvfb-run` line, `-- --out <folder>
   --shots grid,cinderpup,cinderpup-home`), a film with its sound: `tests/dex/film_page.gd`.
+  Above the cards, pick a type, Caught or Not yet. Up from the first row reaches the buttons. The cards keep
+  their numbers and Before and Next turn through the ones showing. The book opens on All each time.
   Once the player has titans of their own the Titan-dex opens on Glimmerland (`scripts/dex/land/`), the little world
   where all of them live, the team too: a corner for each type (`LandLook`), built from the fights' own fields
   (`FightStage.add_field`), up to ten titans strolling in it at a time (`LandCorner`, `LandTitan`; a crowd gets more
@@ -451,8 +453,10 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   special version you have, "x2" and up for doubles, a dark shape for a missing one, "x of y collected", and a card
   opens big with a button for each version you have. It opens from the pause menu and from "My binder" on the shop's
   end panel (`binder_overlay.gd`). Cards are only for collecting: fights never read them. A pack puts its titans on
-  the save's `cards_new` list in its own write; they show "New!" until their page has been seen. A save without that
-  field shows nothing new, and looking at its binder writes nothing. Stills: `tests/pack/capture_binder.gd`.
+  the save's `cards_new` list in its own write. Down from the last row reaches All, the types, the rarities and New.
+  New shows the cards marked "New!" when the binder opened. Seeing a page takes its cards off the list for next
+  time, when the binder opens on All again. A save without that field shows nothing new, and looking at its
+  binder writes nothing. Stills: `tests/pack/capture_binder.gd`.
   The shop, the gems and the binder are modelled in Blender by `scripts/pack/blender/build_shop_set.py`, `build_gems.py` and
   `build_binder.py` (`pack_pictures.sh` there puts their pictures in the game); the foil is painted by
   `scripts/pack/art/paint_foil.py` and the shopkeeper's stand-in picture drawn by `scripts/pack/art/draw_shopkeeper.py`.

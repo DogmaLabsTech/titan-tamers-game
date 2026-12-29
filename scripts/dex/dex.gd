@@ -8,7 +8,8 @@ extends SectionScreen
 ## Works by touch (drag the grid to scroll, tap a card), mouse (wheel, click) and controller or keys
 ## (move the highlight, A or Enter opens, B or Escape closes the detail view, then goes back).
 
-const CELL_SIZE: Vector2 = Vector2(248.0, 248.0)
+const CELL_SIZE: Vector2 = Vector2(248.0, 224.0)
+const FILTER_ROOM: float = 76.0
 ## Six in a row on a narrower page (the 11-inch iPad and the mini): the cards come down in size, to this at the least.
 const SNUG: float = 196.0
 const SNUG_COLUMNS: int = 6
@@ -21,6 +22,9 @@ const DRAG_START: float = 24.0
 
 ## A card per titan, in grid order.
 var cells: Array[DexCard] = []
+var filters: CollectionFilters
+var _shown: Array[DexCard] = []
+var _empty: Label
 ## How big the cards are now (CELL_SIZE, or down to SNUG).
 var cell_size: Vector2 = CELL_SIZE
 var _caught: Dictionary[String, bool] = {}
@@ -73,6 +77,7 @@ func _ready() -> void:
 		cell.focus_entered.connect(_on_cell_focus.bind(cell))
 		grid.add_child(cell)
 		cells.append(cell)
+		_shown.append(cell)
 		if _caught.has(t.id) and t.fused_from.is_empty():  # nobody catches a fusion
 			caught_count += 1
 	(find_child("Count", true, false) as Label).text = "Caught %d / %d" % [caught_count, titans.count()]
@@ -154,6 +159,7 @@ func show_land() -> void:
 func show_book() -> void:
 	if land != null:
 		land.visible = false
+	filters.reset()
 	_rest_grid()
 	_wake_cards()
 	_deal()
@@ -228,6 +234,24 @@ func _find_in_land(uid: String) -> void:
 
 ## The book's look: cover, page, the bar under the count and the line at the bottom.
 func _dress() -> void:
+	filters = CollectionFilters.make(["caught", "not_yet"])
+	filters.add_theme_constant_override("separation", 18)
+	filters.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	filters.offset_top = DexPageParts.TOP
+	filters.offset_bottom = DexPageParts.TOP + FILTER_ROOM - DexPageParts.GAP
+	filters.picked.connect(_filter)
+	scroll.add_sibling(filters)
+	$Page.offset_top += FILTER_ROOM
+	scroll.offset_top += FILTER_ROOM
+	_empty = MenuLook.ink("Empty", "", 30)
+	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_empty.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_empty.anchor_right = 0.5
+	_empty.offset_top = scroll.offset_top
+	_empty.offset_bottom = scroll.offset_bottom
+	_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_empty.visible = false
+	scroll.add_sibling(_empty)
 	DexLook.wear($Backdrop as Control, DexLook.cover_look())
 	DexLook.wear($Page as Control, DexLook.page_look(0.5))
 	MenuLook.rounded_button($BackButton as Button)
@@ -301,6 +325,8 @@ func _process(_delta: float) -> void:
 ## Under an open page the grid is still there (its highlight, its place) but not drawn: that is most of the drawing.
 func _rest_grid() -> void:
 	var covered: bool = detail.visible or in_land()
+	filters.visible = not covered
+	_empty.visible = not covered and _shown.is_empty()
 	for part: CanvasItem in [$Backdrop, $Page, $Title, $CountPlate, $BackButton, scroll, _rim]:
 		part.modulate.a = 0.0 if covered else 1.0
 	if land == null:
@@ -314,7 +340,7 @@ func _rest_grid() -> void:
 ## Makes the pictures of the cards that are on the page, or nearly.
 func _wake_cards() -> void:
 	var seen: Rect2 = scroll.get_global_rect().grow_individual(0.0, cell_size.y, 0.0, cell_size.y)
-	for cell: DexCard in cells:
+	for cell: DexCard in _shown:
 		if cell.picture == null and seen.intersects(cell.get_global_rect()):
 			cell.wake()
 
@@ -336,6 +362,9 @@ func _show_hints(_kind: String = "") -> void:
 	elif in_land():
 		acts = [["pick", "See it"], ["back", "Back"], ["before", "Before"], ["after", "Next place"]]
 		tip = "Tap a titan to see it. Swipe to go to the next place."
+	elif _shown.is_empty():
+		acts = [["pick", "Pick"], ["back", "Back"]]
+		tip = ""
 	_hints.show_for(GameInput.of(self).last_kind, acts, tip)
 
 
@@ -348,7 +377,7 @@ func _fit_columns() -> void:
 	if DexGrid.most_columns(room, wide) < SNUG_COLUMNS and DexGrid.most_columns(room, SNUG) >= SNUG_COLUMNS:
 		wide = DexGrid.widest_card(room, SNUG_COLUMNS)
 	if wide != cell_size.x:
-		cell_size = Vector2(wide, wide)
+		cell_size = Vector2(wide, minf(wide, CELL_SIZE.y))
 		for card: DexCard in cells:
 			card.take_room(cell_size)
 	grid.columns = DexGrid.most_columns(room, wide)
@@ -384,32 +413,59 @@ func _card_to_keep() -> DexCard:
 	# (Also after the mouse only moved. A click, a wheel or a finger takes the highlight off: GameInput.)
 	if focused != null and cells.has(focused):
 		return focused
-	for card: DexCard in cells:
+	for card: DexCard in _shown:
 		if card.position.y + grid.position.y >= scroll.scroll_vertical - 1.0:
 			return card
 	return null
 
 
 func _regrow_cards() -> void:
-	for card: DexCard in cells:
+	for card: DexCard in _shown:
 		card.regrow()
+	# A filter can bring a card from the last row straight to the first.
+	_wake_cards()
 
 
-## The d-pad's ways between the cards: along the rows and the columns, up from the first row to Back.
+## Keep the cards and their numbers. DexGrid closes the gaps between those still showing.
+func _filter(key: String) -> void:
+	_shown.clear()
+	detail.matches.clear()
+	for card: DexCard in cells:
+		card.visible = key == "all" or card.species.type == key or (key == "caught" and card.caught) \
+				or (key == "not_yet" and not card.caught)
+		if card.visible:
+			_shown.append(card)
+			if key != "all":
+				detail.matches.append(card.species)
+	_empty.text = "You caught them all!" if key == "not_yet" else "Catch a titan to see it here."
+	_empty.visible = _shown.is_empty()
+	_show_hints()
+	_keep = null
+	_last_opened = null
+	if _glide != null:
+		_glide.kill()
+	scroll.scroll_vertical = 0
+	_link_cards()
+
+
+## Up from the first row to the picked filter, then Back.
 func _link_cards() -> void:
 	var wide: int = grid.columns
 	var back: Button = $BackButton
-	for i: int in cells.size():
-		var on: DexCard = cells[i]
+	for i: int in _shown.size():
+		var on: DexCard = _shown[i]
 		var column: int = i % wide
-		on.focus_neighbor_left = on.get_path_to(cells[i - 1] if column > 0 else on)
-		on.focus_neighbor_right = on.get_path_to(cells[i + 1] if column < wide - 1 and i + 1 < cells.size() else on)
-		on.focus_neighbor_top = on.get_path_to(cells[i - wide] if i >= wide else back)
+		on.focus_neighbor_left = on.get_path_to(_shown[i - 1] if column > 0 else on)
+		on.focus_neighbor_right = on.get_path_to(_shown[i + 1] if column < wide - 1 and i + 1 < _shown.size() else on)
+		on.focus_neighbor_top = on.get_path_to(_shown[i - wide] if i >= wide else filters.active)
 		# From the row before a short last one to its last card.
-		var last_row: bool = i / wide == (cells.size() - 1) / wide
-		on.focus_neighbor_bottom = on.get_path_to(on if last_row else cells[mini(i + wide, cells.size() - 1)])
-	if not cells.is_empty():
-		back.focus_neighbor_bottom = back.get_path_to(cells[0])
+		var last_row: bool = i / wide == (_shown.size() - 1) / wide
+		on.focus_neighbor_bottom = on.get_path_to(on if last_row else _shown[mini(i + wide, _shown.size() - 1)])
+	var first: Button = _shown[0] if not _shown.is_empty() else filters.active
+	filters.link(back, first)
+	back.focus_neighbor_bottom = back.get_path_to(first)
+	if _to_land != null:
+		_to_land.focus_neighbor_bottom = _to_land.get_path_to(first)
 
 
 ## Brings a card into sight, with room for its ring. seconds: how long the page takes to get there.
@@ -468,8 +524,8 @@ func _on_input_kind_changed(_kind: String) -> void:
 		ScreenKit.focus_soon(detail.first_wanted())
 	elif _last_opened != null:
 		ScreenKit.focus_soon(_last_opened)
-	elif not cells.is_empty():
-		ScreenKit.focus_soon(cells[0])
+	else:
+		ScreenKit.focus_soon(_shown[0] if not _shown.is_empty() else filters.active)
 
 
 ## Back under the open detail view (reached by Tab, say) closes the view instead of leaving.

@@ -49,7 +49,9 @@ var _tab_buttons: Dictionary[String, Button] = {}
 var _stage_look: ShaderMaterial
 var _light: Tween
 var _shimmer: AudioStreamPlayer
-## The fighters Before and After go through (empty: the whole Titan-dex, in its order).
+## The kinds the book is showing (empty for All). Each keeps its number in the whole book.
+var matches: Array[GameTitans.Titan] = []
+## The fighters Before and After go through over another screen.
 var _among: Array[Fighter] = []
 ## Which of them is shown, or was before a look at another kind (in its line, under Grows): Before and After go on from there.
 var _at: int = 0
@@ -206,6 +208,11 @@ func _show_number(t: GameTitans.Titan, place: int) -> void:
 			_at = _among.find(fighter)
 		at = _at
 		all = _among.size()
+	elif not matches.is_empty():
+		if matches.has(t):
+			_at = matches.find(t)
+		at = _at
+		all = matches.size()
 	$Pager.visible = all > 1
 	_where.text = "%d / %d" % [at + 1, all]
 
@@ -301,6 +308,9 @@ func _keep_highlight() -> void:
 ## The caught titans on the pages before and after this one.
 func _neighbours(place: int) -> PackedStringArray:
 	var all: Array[GameTitans.Titan] = GameTitans.of(self).all_with(_caught)
+	if not matches.is_empty():
+		all = matches
+		place = _at
 	var found: PackedStringArray = []
 	for way: int in [1, -1]:
 		var id: String = all[posmod(place + way, all.size())].id
@@ -325,10 +335,10 @@ func turn_page(way: int) -> void:
 			show_fighter(_among[posmod(_at + way, _among.size())])
 			page_turned.emit(titan_id)
 		return
-	var all: Array[GameTitans.Titan] = GameTitans.of(self).all_with(_caught)
+	var all: Array[GameTitans.Titan] = matches if not matches.is_empty() else GameTitans.of(self).all_with(_caught)
 	if not visible or all.size() < 2:
 		return
-	var next: int = posmod(_place_of(titan_id) + way, all.size())
+	var next: int = posmod((_at if not matches.is_empty() else _place_of(titan_id)) + way, all.size())
 	show_titan(all[next])
 	page_turned.emit(titan_id)
 
