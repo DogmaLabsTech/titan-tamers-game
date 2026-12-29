@@ -103,9 +103,10 @@ func come_in(input: String) -> void:
 	var index: int = doors().houses.buildings.find("gym")
 	var step: Array = doors().step_out_of(index)
 	screen().tamer().place_at(step[0], float(step[1]) + PI)
+	screen().camera().snap()
 	await steps(2)
 	var out: Vector3 = doors().houses.door_of(index)[1]
-	# The camera looks north: pushing up walks north.
+	# The camera looks at the door from behind the tamer: pushing up walks north.
 	await walk_until(input, Vector2(-out.x, -out.z), func() -> bool: return doors().trip != BuildingDoors.Trip.OUTSIDE, "walking in at the gym's door")
 	await until(func() -> bool: return doors().trip == BuildingDoors.Trip.INSIDE, "the gym to open")
 	check(doors().building == "gym", "the gym's door leads into the gym (%s)" % doors().building)
@@ -247,11 +248,15 @@ func a_member(input: String, i: int) -> void:
 	var who: String = member["name"]
 	var figure: StoryFigure = gym().figure_of(i)
 	check(figure != null and figure.id == id, "%s stands in the gym" % who)
+	# Watched from here on: on slow frames the "!" is gone again before the stick is let go.
+	var marks: Array[bool] = []
+	if figure != null:
+		figure.mark.visibility_changed.connect(func() -> void: marks.append(figure.mark.visible))
 	if figure == null or not await walk_until(input, Vector2(0.0, -1.0), func() -> bool: return story().busy(), "walking straight on, %s sees the tamer" % who):
 		return
 	ring_lies_round("Done%d" % (i + 1), who + "'s mat")
 	await steps(8)
-	check(figure.mark.visible, "%s shows a \"!\"" % who)
+	check(marks.has(true), "%s shows a \"!\"" % who)
 	check(GymCheer.of(figure).amount() > 0.0, "%s waves" % who)
 	check(here().z > gym().gate_z(i), "%s stops the tamer before the gate (%s)" % [who, here()])
 	var said: String = await read(input, who + "'s lines")

@@ -3,7 +3,7 @@ extends RefCounted
 ## The hands of a clock model, showing the game's time (DayCycle's): Hearthfield's clock tower
 ## (LandmarkLife) and any place's landmark with "clock" (LandmarkMotion; docs/world-kit.md). The hands
 ## are meshes named HourHand<i> and MinuteHand<i>, one pair per face, face i looking out along +z
-## turned i * 90 degrees about y (scripts/story/blender/build_hearth_landmarks.py makes four); at rest
+## turned i * 90 degrees about y (scripts/story/blender/build_hearth_station.py makes four); at rest
 ## each points at twelve. A face without hands is skipped. The hands turn only when the shown minute
 ## changes. A hand keeps its own rest pose (size, tilt): the turn is put on top of it.
 

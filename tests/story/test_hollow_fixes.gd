@@ -3,9 +3,9 @@ extends PlacesKit
 ## - the Forge Gym's name board sits on the door's lintel: its letters are in the gym model there, and from
 ##   the game's own camera before the gym's door (1366x1024 and 1920x1080) it shows below the HUD's top row
 ##   (Back, Pause and the title), not under it;
-## - Ash Trail climbs in switchbacks (more than one bend), its own ground
-##   (landmarks/trail.glb, at the place's middle, unturned) lies over the whole game strip, the corner discs
-##   too, and above them, and its corners are the builder's (blender/build_landmarks.py TRAIL_CORNERS);
+## - Ash Trail climbs in switchbacks (more than one bend), its leaves, stones and roots
+##   (landmarks/trail.glb, at the place's middle, unturned) leave the game's painted clay in sight, and its corners are
+##   the builder's (blender/build_landmarks.py TRAIL_CORNERS);
 ## - the trail's named scenes (trailhead, camp, Dome View, mossy log) stand in the place, and the ember
 ##   sources (the camp's fire ring and lantern, the lookout's lantern, the anvil, coals, ore cart, the
 ##   mill's stack sparks) carry "Glow" materials, so they light up at night;
@@ -22,7 +22,7 @@ const BOARD_Y: float = 3.05
 const LETTERS_OFF: float = 0.173
 ## The gym's door wall (building.json's door z).
 const GYM_WALL: float = 3.575
-## The game's own strip: its corner discs' top, and how far out the trail must cover (half its width).
+## The game's own strip: its corner discs' top, and how far out the path is painted (half its width).
 const STRIP_TOP: float = 0.025
 const STRIP_HALF: float = 1.3
 const SIZES: Array[Vector2i] = [Vector2i(1366, 1024), Vector2i(1920, 1080)]
@@ -46,7 +46,7 @@ func run() -> void:
 	data = PlaceMaps.of(ID)
 	board_in_the_model()
 	trail_follows_the_path()
-	trail_covers_the_strip()
+	trail_leaves_the_clay_in_sight()
 	scenes_and_embers()
 	map_faces_the_camera()
 	own_music_data()
@@ -145,70 +145,50 @@ func trail_follows_the_path() -> void:
 			and not entry.has("block"), "it lies at the place's middle, unturned, unscaled and walk-through")
 
 
-## The trail model's height over (x, z) (-INF where it has no ground there), from its triangles.
-func ground_at(triangles: Array[PackedVector3Array], spot: Vector2) -> float:
-	var best: float = -INF
-	for tri: PackedVector3Array in triangles:
-		var a := Vector2(tri[0].x, tri[0].z)
-		var b := Vector2(tri[1].x, tri[1].z)
-		var c := Vector2(tri[2].x, tri[2].z)
-		var area: float = (b - a).cross(c - a)
-		if absf(area) < 1e-6:
-			continue
-		var u: float = (b - spot).cross(c - spot) / area
-		var v: float = (c - spot).cross(a - spot) / area
-		var w: float = 1.0 - u - v
-		if u >= -1e-4 and v >= -1e-4 and w >= -1e-4:
-			best = maxf(best, u * tri[0].y + v * tri[1].y + w * tri[2].y)
-	return best
-
-
-func trail_covers_the_strip() -> void:
+## The clay is the game's own painted path (earth_path.gdshader), so the trail model holds only what lies on it: the
+## walked middle of the path stays in sight nearly everywhere, under a scatter of leaves, stones and roots, and every leaf
+## is turned up (the game culls back faces).
+func trail_leaves_the_clay_in_sight() -> void:
 	var triangles: Array[PackedVector3Array] = []
+	var up: int = 0
+	var down: int = 0
 	for surface: Dictionary in surfaces(DIR + "landmarks/trail.glb"):
 		var points: PackedVector3Array = surface["points"]
 		var indices: PackedInt32Array = surface["indices"]
 		for k: int in range(0, indices.size(), 3):
 			var tri: PackedVector3Array = [points[indices[k]], points[indices[k + 1]], points[indices[k + 2]]]
-			# the ground only: its own height band (TRAIL_Y 0.042 +- 0.008) and lying flat, not the leaves on
-			# it nor the sunk bottoms of roots, stones and logs
-			var low: float = minf(tri[0].y, minf(tri[1].y, tri[2].y))
-			var top: float = maxf(tri[0].y, maxf(tri[1].y, tri[2].y))
+			triangles.append(tri)
+			# The leaves: small, near flat, just over the clay.
 			var normal: Vector3 = (tri[1] - tri[0]).cross(tri[2] - tri[0])
-			if low > 0.0335 and top < 0.0505 and absf(normal.y) > 0.9 * normal.length():
-				triangles.append(tri)
-	check(triangles.size() > 1000, "the trail model has its ground (%d triangles)" % triangles.size())
-	# the game culls back faces: every ground triangle is wound the same way (all face up), or the outside of
-	# some bends would be holes
-	var up: int = 0
-	var down: int = 0
-	for tri: PackedVector3Array in triangles:
-		var rise: float = (tri[1] - tri[0]).cross(tri[2] - tri[0]).y
-		if rise > 1e-9:
-			up += 1
-		elif rise < -1e-9:
-			down += 1
-	check(mini(up, down) == 0, "all the trail's ground faces one way (%d one way, %d the other)" % [up, down])
+			if minf(tri[0].y, minf(tri[1].y, tri[2].y)) > STRIP_TOP and maxf(tri[0].y, maxf(tri[1].y, tri[2].y)) < 0.06 and absf(normal.y) > 0.9 * normal.length():
+				# Godot winds its faces clockwise: one that looks up has its cross product down.
+				if normal.y < 0.0:
+					up += 1
+				else:
+					down += 1
+	check(up > 1000 and down < up / 20, "the trail's fallen leaves look up (%d up, %d down)" % [up, down])
 	var corners: Array = data["wild_path"]
-	var spots: Array[Vector2] = []
+	var spots: int = 0
+	var hidden: int = 0
 	for i: int in corners.size() - 1:
 		var a: Vector2 = corners[i]
 		var b: Vector2 = corners[i + 1]
-		var along: Vector2 = (b - a).normalized()
-		var across := Vector2(-along.y, along.x)
+		var across: Vector2 = (b - a).normalized().orthogonal()
 		var count: int = int(a.distance_to(b) / 0.5)
 		for k: int in count + 1:
 			for off: float in [-STRIP_HALF, -0.6, 0.0, 0.6, STRIP_HALF]:
-				spots.append(a.lerp(b, float(k) / count) + across * off)
-	for i: int in range(1, corners.size()):
-		for step: int in 24:
-			spots.append((corners[i] as Vector2) + Vector2.from_angle(TAU * step / 24.0) * STRIP_HALF)
-	var bare: Array[Vector2] = []
-	for spot: Vector2 in spots:
-		if ground_at(triangles, spot) <= STRIP_TOP + 0.003:
-			bare.append(spot)
-	check(bare.is_empty(), "the trail's ground covers the game's strip, over its corner discs (%d of %d spots bare: %s)"
-		% [bare.size(), spots.size(), bare])
+				spots += 1
+				if covered(triangles, a.lerp(b, float(k) / count) + across * off):
+					hidden += 1
+	check(hidden < spots * 0.25, "the painted clay is in sight along the trail (%d of %d spots hidden)" % [hidden, spots])
+
+
+## True when one of `triangles` lies over (x, z).
+func covered(triangles: Array[PackedVector3Array], spot: Vector2) -> bool:
+	for tri: PackedVector3Array in triangles:
+		if Geometry2D.point_is_inside_triangle(spot, Vector2(tri[0].x, tri[0].z), Vector2(tri[1].x, tri[1].z), Vector2(tri[2].x, tri[2].z)):
+			return true
+	return false
 
 
 func scenes_and_embers() -> void:

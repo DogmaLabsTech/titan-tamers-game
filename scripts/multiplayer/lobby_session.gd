@@ -198,7 +198,7 @@ func change_team(team: Array) -> void:
 
 
 ## True when player `id`'s game has the titan with this look_id. An older game does not tell which titans it knows (no
-## "titans" in its entry) and has no fused and no dark one: a titan such a game cannot read is a
+## "titans" in its entry) and has no fused, no new and no dark one: a titan such a game cannot read is a
 ## message it drops without a word, and its player would wait for ever. (Older games leave the list out and skip it when
 ## they get it: no reason to turn them away, so VERSION is the same.)
 func knows_titan(id: int, look_id: String) -> bool:
@@ -211,7 +211,7 @@ func knows_titan(id: int, look_id: String) -> bool:
 	var told: Variant = players.get(id, {}).get("titans")
 	if told is Array:
 		return titan.id in (told as Array)
-	return not titan.dark and titan.fused_from.is_empty()
+	return not titan.dark and not titan.is_new and titan.fused_from.is_empty()
 
 
 ## The ids of all titans this game knows, the fused ones too.

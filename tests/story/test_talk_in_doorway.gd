@@ -3,7 +3,7 @@ extends ChapterKit
 ## Made-up save of its own, never the player's.
 
 ## The tip starts when the tamer is this close to the door (m), so the step it is on takes it past the door's edge.
-const CLOSE: float = 0.3
+const CLOSE: float = 0.4
 
 
 func run() -> void:
@@ -31,6 +31,7 @@ func step_in_as_a_tip_starts(house: int) -> void:
 	var step: Array = doors.step_out_of(house)
 	var door: Array[Vector3] = doors.houses.door_of(house)
 	await stand(step[0], float(step[1]) + PI)
+	screen().camera().snap()
 	await until(func() -> bool: return doors.houses.doorway_open(house), "door %d to open" % house)
 	party().flags.erase("tip_bike")
 	tilt(-door[1].z)

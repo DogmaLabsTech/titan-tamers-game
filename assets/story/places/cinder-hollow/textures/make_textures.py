@@ -46,13 +46,23 @@ def circle(size: int = 1024) -> Image.Image:
     base = np.array(LIMESTONE, np.float32)
     dark = np.array(LIMESTONE_DARK, np.float32)
     colour = base[None, None, :] * (1 - shade[..., None] * 0.6) + dark[None, None, :] * (shade[..., None] * 0.6)
-    radial_gap = np.abs(((r - 1.3) / 0.6) % 1.0 - 0.5) > 0.46
+    # how far in from its joints a point of a flag lies (m), the outline hewn by hand: it wanders a little
     along = (a + math.pi) / (2 * math.pi) * flags_in_ring + ring * 0.37
-    side_gap = np.abs(along % 1.0 - 0.5) > 0.5 - 0.035 * 0.7 / np.maximum(r, 0.5)
-    gap = (radial_gap | side_gap) & (r > 1.3)
-    colour[gap] = MORTAR
-    noise = rng.normal(0, 6, (size, size, 1))
-    colour = colour + noise
+    across = ((r - 1.3) / 0.6) % 1.0
+    long = 2 * math.pi * (1.3 + (ring + 0.5) * 0.6) / flags_in_ring
+    wander = 0.012 * np.sin(xx * 0.11 + yy * 0.05) + 0.009 * np.sin(yy * 0.17 - xx * 0.08 + 1.0)
+    radial_edge = (0.5 - np.abs(across - 0.5)) * 0.6
+    side_edge = (0.5 - np.abs(along % 1.0 - 0.5)) * long
+    edge = np.minimum(radial_edge, side_edge) + wander
+    # lit from the top left: a pale rim there, a dark one at the bottom right
+    near_x, near_y = np.gradient(np.clip(edge, 0.0, 0.07), axis=1), np.gradient(np.clip(edge, 0.0, 0.07), axis=0)
+    lit = np.clip((near_x * 0.6 + near_y * 0.8) / 0.0098, -1.0, 1.0)
+    colour = colour * (1.0 + 0.13 * lit - 0.05 * np.clip(1 - edge / 0.1, 0, 1))[..., None]
+    top = np.clip((edge - 0.016) / 0.016, 0, 1)[..., None]
+    joint = np.array(MORTAR, np.float32) * 0.62
+    colour = np.where((r > 1.3)[..., None], joint * (1 - top) + colour * top, colour)
+    # rubbed pale where people cross, towards the compass
+    colour = colour * (1.0 + 0.07 * np.clip(1 - np.abs(r - 2.2) / 1.6, 0, 1))[..., None]
     img[..., :3] = colour
     img[..., 3] = 255
     # the soot-brick kerb ring at the edge (4.7 to 5 m)
@@ -66,7 +76,7 @@ def circle(size: int = 1024) -> Image.Image:
     img[..., 3] = np.clip((5.0 - r) / 0.05, 0, 1) * 255
     # the compass's stone disc (radius 1.3 m)
     inner = r <= 1.3
-    img[inner, :3] = np.array((222, 208, 180), np.float32) + rng.normal(0, 4, (int(inner.sum()), 1))
+    img[inner, :3] = np.array((222, 208, 180), np.float32)
     out = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGBA")
     draw = ImageDraw.Draw(out)
     px = c / 5.0  # pixels per metre

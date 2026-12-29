@@ -196,8 +196,9 @@ static func model_door_width(path: String) -> float:
 ## drawn at its lowest detail (the import's LODs): the buildings' detailed models drawn into every
 ## shadow pass would cost more triangles than the whole town (165k against 86k on a walk through it), and the
 ## copy's shadow looks the same at the town's distance. Skinned meshes (people, titans) are left as
-## they are: a copy would not move with them. Returns how many meshes it changed.
-static func cheap_shadows(root: Node) -> int:
+## they are: a copy would not move with them. `detail`: the copy's lod_bias, `from`: meshes of fewer triangles are left
+## as they are. Returns how many meshes it changed.
+static func cheap_shadows(root: Node, detail: float = SHADOW_LOD_BIAS, from: int = 0) -> int:
 	var changed: int = 0
 	for found: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var shown: MeshInstance3D = found as MeshInstance3D
@@ -205,12 +206,23 @@ static func cheap_shadows(root: Node) -> int:
 			continue
 		if shown.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			continue
+		if from > 0 and triangles_of(shown.mesh) < from:
+			continue
 		var shadow := MeshInstance3D.new()
 		shadow.name = SHADOW_NODE
 		shadow.mesh = shown.mesh
 		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		shadow.lod_bias = SHADOW_LOD_BIAS
+		shadow.lod_bias = detail
 		shown.add_child(shadow)
 		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		changed += 1
 	return changed
+
+
+static func triangles_of(mesh: Mesh) -> int:
+	var count: int = 0
+	var own: ArrayMesh = mesh as ArrayMesh
+	for i: int in own.get_surface_count() if own != null else 0:
+		var corners: int = own.surface_get_array_index_len(i)
+		count += (corners if corners > 0 else own.surface_get_array_len(i)) / 3
+	return count

@@ -8,6 +8,7 @@ Blender's (x, -south, up); the shapes take Godot centres and sizes.
 
 import math
 import random
+from contextlib import contextmanager
 from itertools import pairwise
 
 import bmesh
@@ -58,6 +59,10 @@ class Kit:
         self.painted = painted
         self.paints: list = []
         self.grains: list = []
+        # How strongly each face shines by itself (room_finish.py: window panes, lamp shades); `shining`
+        # sets it for the parts added inside it.
+        self.lits: list = []
+        self.lit = 0.0
         # The paint for a colour when a part names none; "plain" otherwise.
         self.paint_of = paint_of or {}
         self.rng = random.Random(13)
@@ -82,7 +87,18 @@ class Kit:
             self.colours.append(colour)
             self.glow.append(glow)
             self.paints.append(kind)
+            self.lits.append(self.lit)
         bm.free()
+
+    @contextmanager
+    def shining(self, strength: float):
+        """The painted parts added inside shine by themselves this strongly (0 to 1), on their own
+        material: room_finish.finish paints it into the room's lamplight picture."""
+        before, self.lit = self.lit, strength
+        try:
+            yield
+        finally:
+            self.lit = before
 
     def mesh(self, name: str) -> bpy.types.Object:
         me = bpy.data.meshes.new(name)
@@ -96,6 +112,8 @@ class Kit:
             glows.data.foreach_set("value", [1 if g else 0 for g in self.glow])
             way = me.attributes.new("Grain", "FLOAT_VECTOR", "POINT")
             way.data.foreach_set("vector", [c for g in self.grains for c in g])
+            lit = me.attributes.new("lit", "FLOAT", "FACE")
+            lit.data.foreach_set("value", self.lits)
         else:
             me.materials.append(material("Palette"))
             if any(self.glow):

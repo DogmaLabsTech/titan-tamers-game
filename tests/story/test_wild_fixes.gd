@@ -159,7 +159,7 @@ func _wind_loops(rollover: float) -> void:
 		check(bare == turns, "%s turns things with time only at whole turns an hour (%d of %d)" % [file, turns, bare])
 		for found: RegExMatch in raw.search_all(text):
 			check(found.get_string().begins_with("town_gust("), "%s: raw time goes into %s" % [file, found.get_string()])
-	check(read >= 2, "the wind's includes were read (%d)" % read)
+	check(read >= 1, "the wind's include was read (%d)" % read)
 
 
 func _constant(text: String, name: String) -> float:

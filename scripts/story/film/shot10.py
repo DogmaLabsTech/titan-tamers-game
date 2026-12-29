@@ -56,7 +56,7 @@ def before(f):
         u = ease(-0.5, 2.8, t)
         cam.data.lens = 74
         cam.location = Vector((lerp(0.55, 0.30, u), lerp(-2.95, -2.55, u), 1.92))
-        aim(cam, F + Vector((-0.02, 0, -0.12)))
+        aim(cam, F + Vector((-0.02, 0, -0.095)))
         cam.data.dof.focus_distance = (cam.location - F).length - 0.10
     else:  # down to our height, a hand on the heart, then held out to us
         d = ease(0, 0.9, t)

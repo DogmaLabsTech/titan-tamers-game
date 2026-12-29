@@ -1,12 +1,13 @@
 extends LandTest
 ## The buttons over the book, with a collection from before kinds_had. Page turns stay among the matches.
 
-const CAUGHT: PackedStringArray = ["cinderpup", "driplet", "hackeen"]
+const CAUGHT: PackedStringArray = ["cinderpup", "driplet", "hackeen", "chugbug"]
 
 
 func run() -> void:
 	var dex: TitanDex = await open_dex(CAUGHT)
 	var row: CollectionFilters = dex.filters
+	var last: DexCard = dex.cells[all_ids().find(CAUGHT[-1])]
 	check(row.active.name == "all" and visible_ids(dex) == all_ids(), "the whole book at first")
 	for size: Vector2i in SIZES:
 		root.size = size
@@ -34,25 +35,28 @@ func run() -> void:
 		await wait_frames(3)
 		await tap(row.get_node("caught"))
 		check(visible_ids(dex) == CAUGHT and dex.scroll.scroll_vertical == 0, "Caught starts again at the top")
-		var last: DexCard = dex.cells[-1]
-		check(last.position.y == dex.cells[0].position.y and last.picture != null, "the last titan joins the first row with its picture")
+		check(last.position.y == dex.cells[0].position.y and last.picture != null, "the last match joins the first row with its picture")
 		check(dex.titans_caught() == CAUGHT.size(), "the whole book's count stays")
 	await press_key(KEY_RIGHT)
 	await press_key(KEY_UP)
 	check(root.gui_get_focus_owner() == row.active, "up from the cards finds Caught")
+	check((dex.get_node("Hints/Words0") as Label).text == "Pick", "the hint offers to pick a filter")
 	await press_key(KEY_RIGHT)
 	await press_key(KEY_ENTER)
 	check(row.active.name == "not_yet" and not dex.cells[0].visible, "Enter picks Not yet")
 	await press_button(JOY_BUTTON_DPAD_LEFT)
 	await press_button(JOY_BUTTON_A)
 	await press_button(JOY_BUTTON_DPAD_DOWN)
+	check((dex.get_node("Hints/Words0") as Label).text == "Open", "back on the cards the hint offers to open one")
 	await press_button(JOY_BUTTON_DPAD_RIGHT)
 	await press_button(JOY_BUTTON_A)
 	check(dex.detail.titan_id == "driplet" and not row.is_visible_in_tree(), "right skips hidden cards and A opens Driplet")
 	await press_button(JOY_BUTTON_RIGHT_SHOULDER)
-	check(dex.detail.titan_id == "hackeen", "Next goes to the last match")
+	check(dex.detail.titan_id == "hackeen", "Next skips the titans still to catch")
+	await press_button(JOY_BUTTON_RIGHT_SHOULDER)
+	check(dex.detail.titan_id == last.species.id, "Next goes on into the new titans")
 	await press_button(JOY_BUTTON_B)
-	check(root.gui_get_focus_owner() == dex.cells[-1], "Back finds its card")
+	check(root.gui_get_focus_owner() == last, "Back finds the last match even when more cards follow it")
 	check(GameSave.of(root).get_field(DexBook.HAD_FIELD) == null, "looking adds no history")
 	dex = await open_dex([])
 	check(dex.filters.active.name == "all" and visible_ids(dex) == all_ids(), "opening again starts on All")
@@ -64,6 +68,12 @@ func run() -> void:
 	await press_key(KEY_ENTER)
 	await press_key(KEY_DOWN)
 	check(root.gui_get_focus_owner() is DexCard, "back to the cards from an empty page")
+	dex = await open_dex(["trisnap"])
+	await tap(dex.filters.get_node("caught"))
+	await press_key(KEY_RIGHT)
+	await press_key(KEY_ENTER)
+	check(dex.detail.visible and dex.detail.titan_id == "trisnap", "the only match opens")
+	check(not dex.detail.get_node("Pager").visible and not dex.has_node("Hints/Words2"), "no arrows or page hints for one match")
 	await from_glimmerland()
 
 

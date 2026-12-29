@@ -7,7 +7,7 @@ extends Node3D
 ## (one draw call, assets/story/shaders/ground_mark.gdshader). Each step on dry dirt also kicks up a
 ## small puff of dust (PUFFS at most, a second MultiMesh). Marks lie on the ground as drawn (a ray down
 ## to the town's ground or the wild area's), tipped to its slope. The tamer's own run dust (Look/Dust)
-## is separate. Prints follow the tamer's footstep signal.
+## is separate. Prints follow the tamer's footstep signal. The soft patches under all that moves lie here too (SoftPatches).
 
 const MARK_SHADER: String = "res://assets/story/shaders/ground_mark.gdshader"
 ## Ring sizes: the most prints and pieces of tyre track at once.
@@ -80,6 +80,7 @@ func _ready() -> void:
 	add_child(_marks)
 	_puffs = _make_puffs()
 	add_child(_puffs)
+	add_child(SoftPatches.new())
 	_born.resize(PRINTS + TRACKS)
 	_born.fill(-1.0)
 	_strength.resize(PRINTS + TRACKS)

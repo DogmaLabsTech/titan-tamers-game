@@ -2,9 +2,11 @@ extends GameTest
 ## The town's pieces: every tree spot shows the style's tree (StoryTrees) with its cheap far tree
 ## (the level of detail), each piece draws its vertex colours (scripts/story/piece_import.gd), every
 ## house blocks the tamer from all four sides, trees fade when they stand between the camera and the
-## tamer, trees and bushes sway (bushes only above the ground), and every bush stands clear of the
+## tamer, trees and bushes sway, and every bush stands clear of the
 ## way and blocks if tall.
 
+## The towns' painted leaves (plant_import.gd) draw their vertex colours in a shader of their own.
+const LEAF_SHADER: String = "res://assets/titans/look/look_leaves_tinted.gdshader"
 const LOD_KIT: GDScript = preload("res://tests/titans/look_lod_kit.gd")
 
 const STEPS_PER_SECOND: int = 60
@@ -27,7 +29,6 @@ func run() -> void:
 	pieces_draw_their_colours()
 	pieces_fit_their_boxes()
 	trees_sway_in_the_wind()
-	only_trunks_stand_below_the_sway()
 	bush_numbers_match_the_model()
 	every_bush_stands_clear()
 	await every_tall_bush_blocks()
@@ -202,7 +203,7 @@ func tree_shadows_reach_the_screen_top() -> void:
 ## without that the whole town draws white. A house is the exception, three draw calls: its body has
 ## a second surface for the glowing glass, and its door is a mesh of its own (so it can swing).
 func pieces_draw_their_colours() -> void:
-	var models: Array[String] = ["house-red", "house-blue", TownPieces.GATE, TownPieces.BUSH]
+	var models: Array[String] = ["house-red", "house-blue", TownPieces.GATE]
 	models.append_array(TownPieces.TREE_KINDS)
 	for model: String in models:
 		var packed: PackedScene = load(TownPieces.path(model)) as PackedScene
@@ -249,7 +250,8 @@ func every_house_blocks_from_every_side() -> void:
 			var out: Vector3 = side[0]
 			var reach: float = absf(out.x) * box.size.x / 2.0 + absf(out.z) * box.size.z / 2.0
 			var across := Vector3(out.z, 0.0, out.x)
-			var from: Vector3 = middle + out * (reach + 2.0) - across
+			# On the door's side well beside it: near it the push finds the way in (BuildingDoors).
+			var from: Vector3 = middle + out * (reach + 2.0) - across * (2.0 if out == Vector3.BACK else 1.0)
 			var inside: float = TownLayout.HALF - TownLayout.HEDGE_THICKNESS / 2.0
 			if absf(from.x) > inside or absf(from.z) > inside:
 				# A wall backed against the hedge (the gym's north): no room to stand between them.
@@ -291,36 +293,24 @@ func trees_fade() -> void:
 	check(trunks.get_shader_parameter(&"fade_by_instance") == true, "the trees fade copy by copy (fade_by_instance)")
 
 
-## Every bush draws with its kind's wind material; the trees' crowns sway in their own shader.
+## Every bush draws with the painted leaves, which sway, and shares their one material with its kind; so do the trees' crowns.
 func trees_sway_in_the_wind() -> void:
 	var pieces: Array[Node] = screen().get_node("World/Bushes").get_children()
 	check(screen().get_node("World/Bushes").get_child_count() == TownPieces.BUSHES.size(), "every bush spot has a bush")
+	var first: ShaderMaterial = null
 	for node: Node in pieces:
 		var model: Node = tree_model(node)
 		var kind: String = model.scene_file_path.get_file().get_basename()
 		for found: Node in model.find_children("*", "MeshInstance3D", true, false):
 			var drawn: ShaderMaterial = (found as MeshInstance3D).get_active_material(0) as ShaderMaterial
-			var swaying: bool = drawn != null and drawn.shader.resource_path == TownPieces.WIND_SHADER
-			check(swaying, "%s (%s) draws with the wind shader" % [node.name, kind])
-			if swaying:
-				check(drawn == TownPieces.sway_material(kind), "%s shares its kind's one wind material" % node.name)
+			check(drawn != null and drawn.shader.resource_path == LEAF_SHADER, "%s (%s) draws with the swaying leaves" % [node.name, kind])
+			first = drawn if first == null else first
+			check(drawn == first, "%s shares its kind's one material" % node.name)
 	var rows: StoryTrees = screen().get_node("World/TreeRows") as StoryTrees
 	var crowns := (rows.rows().get_node("FarCrowns0") as MultiMeshInstance3D).material_override as ShaderMaterial
 	var names: Array = crowns.shader.get_shader_uniform_list().map(func(u: Dictionary) -> String: return u["name"])
 	check(crowns.shader.resource_path in [LookProps.LEAVES_SHADER, LookProps.UNSHADOWED_LEAVES_SHADER] and "sway" in names and "sway_turns" in names,
 		"the trees' crowns sway in the leaves shader (%s)" % crowns.shader.resource_path.get_file())
-
-
-## Below the height where a kind starts to bend only its trunk stands (points near the middle), so
-## the whole crown sways and the trunk stays still.
-func only_trunks_stand_below_the_sway() -> void:
-	for kind: String in TownPieces.SWAY:
-		var from: float = float(TownPieces.SWAY[kind][0])
-		if kind == TownPieces.BUSH:
-			check(from <= 0.1, "a bush bends from the ground up (from %.2f m)" % from)
-			continue
-		var reach: float = reach_below(kind, from)
-		check(reach <= 0.4, "below %.2f m the %s is only trunk (reaches %.2f m from the middle)" % [from, kind, reach])
 
 
 ## BUSH_RADIUS and BUSH_HEIGHT (which the clearance and blocking use) are the model's real size.

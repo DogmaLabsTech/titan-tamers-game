@@ -164,15 +164,17 @@ def earth():
     mounds = soft_noise(rng, size, 5, 20, 1.3)
     grain = soft_noise(rng, size, 70, 260, 0.3)
     broad = soft_noise(rng, size, 2, 8, 1.2)
-    height = broad * 0.8 + np.clip(mounds, 0.25, 0.85) * 0.8
+    # Trodden flat: low, worn swells with small clods pressed into them, not dunes.
+    clods = np.round(soft_noise(rng, size, 9, 60, 1.15) * 4.0) / 4.0
+    height = broad * 0.7 + np.clip(mounds, 0.3, 0.8) * 0.34 + np.asarray(Image.fromarray((clods * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.2))).astype(float) / 255.0 * 0.2
     # Crumbs of earth lying loose: tiny lit dots with a dark foot, bunched.
     crumbs = Image.new("L", (size * OVER, size * OVER), 128)
     pen = ImageDraw.Draw(crumbs)
-    for _ in range(2600):
+    for _ in range(6200):
         x, y = rng.uniform(0, size, 2)
         if broad[int(y) % size, int(x) % size] > rng.uniform(0.2, 0.9):
             continue
-        r = rng.uniform(1.2, 3.4) * OVER
+        r = (1.1 + 3.4 * rng.uniform(0, 1) ** 2.2) * OVER
         x, y = x * OVER, y * OVER
         pen.ellipse([x - r + r * 0.35, y - r * 0.8 + r * 0.5, x + r + r * 0.35, y + r * 0.8 + r * 0.5], fill=78)
         pen.ellipse([x - r, y - r * 0.8, x + r, y + r * 0.8], fill=int(rng.uniform(140, 185)))
@@ -182,7 +184,7 @@ def earth():
     shade = np.zeros((size, size))
     pit = np.ones((size, size))
     where = soft_noise(rng, 128, 2, 7, 1.0)
-    sizes = np.sort(np.concatenate([rng.uniform(15, 24, 16), rng.uniform(8, 14, 60), rng.uniform(3.5, 7.0, 330)]))
+    sizes = np.sort(np.concatenate([rng.uniform(15, 24, 16), rng.uniform(8, 14, 74), rng.uniform(3.5, 7.0, 460), rng.uniform(2.0, 3.6, 700)]))
     for r in sizes:
         for _try in range(12):
             x, y = rng.uniform(0, size, 2)
@@ -209,7 +211,7 @@ def earth():
         shade[at] = shade[at] * (1 - cover) + light * cover
         stones[at] = np.maximum(stones[at] * (1 - cover), cover * (1.0 if r > 14 else 0.8 if r > 7 else 0.6))
     slope = (np.roll(height, -3, 0) - np.roll(height, 3, 0)) * 0.8 + (np.roll(height, -3, 1) - np.roll(height, 3, 1)) * 0.6
-    light = 0.5 + slope * 1.6 + (broad - 0.5) * 0.24 + (grain - 0.5) * 0.09 + loose * 0.8
+    light = 0.5 + slope * 1.3 + (broad - 0.5) * 0.2 + (grain - 0.5) * 0.07 + loose * 1.0
     light = (light - light.mean()) * pit + 0.5 * pit
     light = np.clip(light * 0.5 / light.mean(), 0, 1)
     save("earth_paint.png", [light, shade, stones, soft_noise(rng, size, 1, 6, 1.3)])

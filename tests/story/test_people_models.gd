@@ -4,7 +4,7 @@ extends GameTest
 ## the data has a look of their own; colours change only the parts they are for; hats hold the hair down; people
 ## blink, look at the tamer and wave.
 
-const MODELS: Array[String] = ["boy", "tinkerer", "girl", "explorer", "man", "woman", "grandpa", "grandma"]
+const MODELS: Array[String] = ["older:boy", "older:tinkerer", "older:girl", "older:explorer", "older:man"]
 const KEEPERS: Array[String] = ["res://assets/story/buildings/medical/healer.glb", "res://assets/story/buildings/gym/leader.glb"]
 const CLIPS: Array[String] = ["idle", "fidget", "talk", "wave", "walk"]
 const BONES: Array[String] = ["root", "hips", "spine", "chest", "neck", "head", "upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R", "thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R"]

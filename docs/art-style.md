@@ -166,6 +166,13 @@ tint them (`docs/world-kit.md`, "sky and light"). What each hour is for:
 - **Shadows** are 0.86 dark by day and 0.6 by moonlight (`SHADOW_DAY`, `SHADOW_NIGHT`): a full moon shadow cuts black
   slabs through the lamplight. A titan always has a soft dark patch under its feet, and in a fight the sun's own shadow
   too (`TitanFigure.stand_on_ground`).
+- **Nothing that moves floats:** the same patch lies under everything else that moves in Story Mode (`SoftPatches`,
+  `scripts/story/soft_patches.gd`): the tamer on foot, on the bike and carried by the wind, the people, the staff in the
+  rooms, the villains, the animals, the pushed crystals. All of them are one draw call. It leans with the ground, draws in and fades under a leap
+  (gone 1.2 m up), is 0.5 dark where the sun's own shadow lies too and 0.6 without or past it (the low camera's shadows
+  end at 16 m), and its dark blue is darker than the ground at night, or moonlight would lose it. Something new that moves:
+  `SoftPatches.put_under(node, size)` once (`tests/story/test_soft_patches.gd` finds what has none). What stands still for good has its
+  shade baked into its paint instead.
 - **Rooms** keep noon's light with a softer shade (`room_values`): their lamps do the rest.
 - **Shade by direction** (`SKY_SHADE`, outdoors): 0.7 of the shade's light comes from the sky's small light picture:
   cooler from above, warmer from the sun's side, the ground's bounce from below. So a wall, a roof and the ground each
@@ -272,7 +279,7 @@ patches are worked out from it once, at the start, on the CPU; the shaders only 
 **Outdoors in Story Mode and the other places** most of the finish is painted once, as the high camera
 sees it (that one never turns). The low camera, which the game opens with
 (`FollowCamera.START_STYLE`), turns all the way round, so new paint must look right from every side
-and from 1.5 m up. Four small tiling pictures (`assets/story/ground/`), all made by
+and from 1.5 m up. Four small tiling pictures and the paving (`assets/story/ground/`), the four made by
 `scripts/story/paint/make_ground_paint.py` from fixed seeds and handed to the materials by `GroundPaint`
 (`scripts/story/ground_paint.gd`):
 
@@ -280,12 +287,29 @@ and from 1.5 m up. Four small tiling pictures (`assets/story/ground/`), all made
   cool at the root, light and warm at the tip, over swathes of deep and light green. Every ground reads this one
   function, so they meet without a seam. It also gives back how light the blade is at a point: paths, banks and shores
   add it to their edge, so the grass hangs over them blade by blade.
-- **Earth** (`earth_paint.gdshaderinc`): worn mounds, crumbs, and stones pressed in, lit from the top left:
+- **Earth** (`earth_paint.gdshaderinc`): trodden flat, small clods, crumbs, and stones pressed in, lit from the top left:
   Hearthfield's wild path, the river's banks, the pond's shore, the other places' wild paths (`earth_path.gdshader`) and
   second ground.
+- **Paving** (`paving_paint.gdshaderinc`, `assets/story/ground/paving_paint.png`, made by
+  `scripts/story/paint/make_paving_paint.py`): bricks, herringbone, flagstones, boards, gravel and plain stone, six painted
+  tiles in one texture array that hold light and shape, not colour, so every town lays them in its own colours. One read a
+  pixel, on the paths only, through smaller copies (no shimmer). Pieces lean light and dark one by one and in broad
+  stretches, so no repeat shows; the middle of a path is rubbed pale, its joints sandy; moss creeps in along the sides.
+  Keep its import on VRAM compressed with high quality off: high quality (BPTC) took a town up to twice as long to draw in
+  software, with no difference to see.
+- **Edges:** kerbs stand whole with tufts of lawn hanging over them here and there; trails run out in broad soft bites with
+  the blades over them. Earth and pebbles show where the grass gives out, in patches. Never a ruler line, never a dark rim.
+- **Painted marks** (`painted_mark.gdshader`, `GroundPaint.mark()`): a picture laid on the ground holds the colours (a few
+  centimetres a pixel); its `kinds` picture says what each spot is made of, and the shader gives it the paths' own grain.
 - **Leaves** (`leaf_paint.gdshaderinc`): the hedges, in overlapping leaves that turn towards and away from the sun.
 - **Water** (`water_paint.gdshaderinc`): ponds and rivers: a web of light over the shallows, soft swells, thin wave
   lines and broken foam at the shore, sparkles.
+- **The sky on the water** (`water_sky.gdshaderinc`, sums in `look_mirror.gdshaderinc`): every water gives back the hour's sky, a little
+  from above (0.05) and most of it far out (0.86), with the clouds as soft painted patches. Sparkles and a broken path of
+  light lie on the sun's side only (by night the moon's). It is worked out from a few colours, never read off the screen.
+  `WaterSky` hands those over through the project's `shader_globals`, so a new water only includes the file and calls
+  `water_mirror()`, with `specular_disabled` and `SPECULAR = 0.0` (or the engine shines over it a second time).
+  Puddles and shallows are `marks` with `"water": true`; a fight's creek takes its own place's sky (`FightStage`).
 - **Gusts** (`town_grass_gust()`): bands of light that travel with the wind over the painted ground, its tufts and the
   tall grass together.
 - **Tufts** (`GroundCover.tuft_mesh()`, 10 triangles) are only the accent on the painted field: they stand in drifts
@@ -325,11 +349,25 @@ draw call, per kind; trees and flowers one per kind and patch of ground, for the
   range is widened by how far its copies stand from its middle, as Godot measures to the
   patch's box. `tests/titans/look_lod_kit.gd` checks it wherever trees or flowers are drawn. Story Mode's far crowns
   take no cast shadow (`look_leaves_unshadowed`).
+- **The towns' own trees and bushes** (Cinder Hollow, Galecrest, Starfall Summit, Hearthfield's bush and coloured crowns, and the woods on the
+  far hills): `scripts/story/blender/build_trees.py` builds them all from leaf cards over puffs, as above, on the kit Shellport's
+  plants use (`plant_kit.py`). They share one picture, `assets/story/plants/trees.png` (`build_tree_picture.py`, `tree_sheet.py`:
+  leaves, fir boughs, blossom heads and barks, nearly without colour), and each leaf's own colour is its vertex colour, so a new
+  autumn red or a new tree costs no new picture. `plant_import.gd` gives them the swaying leaf shader with that colour
+  (`look_leaves_tinted.gdshader`). Rebuild one with `--only maple`; the colours are the lists at the top of the script.
 - **Rocks:** boulders cut by a few broad flat faces and worn round at the edges, a flat foot sunk into the ground (a
   boulder with a small stone leaning on it, 1052 triangles; a stone, 312), painted in vertex colours: warm grey with
   lighter worn edges, dark creases and foot, moss on top in patches with broken edges. Toon-shaded. Story Mode's wild
   area uses the same rocks lighter (`Rock_BigLow` 304, `Rock_SmallLow` 90). One function makes every stone in the game:
   `stone()` in `scripts/story/blender/nature_kit.py`, which also holds the leaves, blooms and firs of the wild props.
+- **Stone with a place of its own** (behind the star gates, and Shellport's cliffs): a model's vertex colours times one painted
+  picture for the whole place, so a rock is still one draw. `scripts/story/blender/build_stone_paint.py` paints the pictures
+  (`assets/story/paint/stone/`): a height map is carved, then lit from the upper left as a painter would, with quiet parts
+  between the worked ones (`calmed`; without them a wall is a net of cracks). `scripts/story/blender/rock_kit.py` builds the rock and lays every face on its picture:
+  columns for Ember Deep (basalt) and Thunder Shelf (slate), rock the tide has worn for Moonwater Cove, splinters with star
+  dust and veined marble for the Star Garden, dressed stone, bark and leaves for Lantern Hollow, beds of sandstone with moss on their
+  ledges for the gorge. How much sky a point sees is baked into its colours (`open_sky`). `scripts/story/rock_import.gd` puts
+  the picture on when Godot imports the model. Paint what a rock is made of, not noise: a player should tell the place from one stone.
 - **Flowers:** a stem and five petals turned to the sky (17 triangles), the head just over the grass (0.36 m
   tall, sized 0.85 to 1.25). Patches of one colour (pink, white or yellow), bunched towards the middle, one flower
   in eight another colour so patches mix at their edges; about 2000 in the look test. They sway in the grass's
@@ -346,6 +384,10 @@ draw call, per kind; trees and flowers one per kind and patch of ground, for the
 - **Weight:** every move starts with anticipation (a small move the other way first: the tamer leans back before
   starting off; Diamondknite winds the sword back over 6 frames before a 4-frame slash), and ends with overshoot and
   settle (the slash goes past, then eases back over 13 frames).
+- **Every titan gives by its weight** (`scripts/battle/titan_bounce.gd`): it crouches before it springs, is pressed down as it lands
+  (down in 0.07 s, still after 0.44 s) and shoots up a little too tall as it evolves. Small soft ones give 1.2 times as much as drawn, blobs and
+  clouds 1.25, big ones 0.6; stone, shell, metal and armour 0.2 to 0.5, and bend their knees instead. A new titan of stone or in armour
+  goes into `HARD_ONES`, a blob or a cloud into `JELLIES`. It never moves the moment a blow lands (`tests/battle/test_titan_bounce.gd`).
 - **Follow-through:** loose parts lag and settle on damped springs: the tamer's backpack (2.4 Hz, damping 0.3), the
   hair (as a whole a little, the bone `cap`, 3.6 Hz, 0.24; its locks in the game, 2.7 to 3.6 Hz, about 0.46), fingers
   curl more at a run; Diamondknite's tail bones each swing 1.6 frames after the one before, with 70 % of the swing.

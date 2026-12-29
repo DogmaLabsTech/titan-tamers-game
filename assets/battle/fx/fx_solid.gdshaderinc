@@ -8,6 +8,8 @@ uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform float head = 1.0;
 uniform float tail = 0.0;
 uniform float bark = 0.0;
+// Light that runs up it to its tip and stays there while it reaches out.
+uniform float runs = 0.0;
 
 void vertex() {
 	float narrow = (1.0 - smoothstep(head - 0.22, head + 0.001, UV.y)) * smoothstep(tail - 0.001, tail + 0.10, UV.y);
@@ -42,4 +44,9 @@ void fragment() {
 #endif
 	float outline = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = fx_ramp(clamp(tone + outline * 0.35, 0.0, 1.0)) * fade;
+#ifdef VINE
+	float back = head - UV.y;
+	float run = (1.0 - smoothstep(0.02, 0.24, back)) + 0.7 * pow(0.5 + 0.5 * cos(back * 26.0), 4.0) * smoothstep(0.1, 0.3, back);
+	ALBEDO += mix(mid, core, 0.6) * run * runs * (0.55 + 0.45 * lit);
+#endif
 }

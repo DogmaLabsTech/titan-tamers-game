@@ -32,6 +32,8 @@ func old_binder() -> void:
 	var row: CollectionFilters = binder.filters
 	check(row.active.name == "all" and binder.slot_list == slots, "the usual places on opening")
 	await click(binder.next_button)
+	await click(binder.next_button)
+	check(binder.page == 2 and binder.slot_at(0).name == slots[2 * BinderBook.PER_PAGE].id, "the new cards reach a third page")
 	await tap(row.get_node("new"))
 	check(binder.page == 0 and binder.grid.get_child_count() == 0 and not binder.note.text.is_empty(), "New on an old save has a kind line")
 	check(binder.prev_button.disabled and binder.next_button.disabled and binder._leaf == null, "no page left turning and nowhere to turn")
@@ -66,7 +68,7 @@ func old_binder() -> void:
 
 func new_cards() -> void:
 	var first: String = slots[0].id
-	var later: String = slots[BinderBook.PER_PAGE].id
+	var later: String = slots[2 * BinderBook.PER_PAGE].id
 	save.add_titan(first)
 	save.add_titan(later)
 	save.add_titan(first, "", "gold")
@@ -82,7 +84,7 @@ func new_cards() -> void:
 		await press_key(KEY_RIGHT)
 	await press_key(KEY_ENTER)
 	check(binder.filters.active.name == "new" and binder.grid.get_child_count() == 2, "Enter picks the two new cards")
-	check(binder.slot_at(0).name == first and binder.slot_at(1).name == later, "doubles share one pocket and the second page joins the first")
+	check(binder.slot_at(0).name == first and binder.slot_at(1).name == later, "doubles share one pocket and the third page joins the first")
 	check(save.get_field("cards_new") == [], "both have now been seen")
 	await press_key(KEY_UP)
 	await press_key(KEY_ENTER)

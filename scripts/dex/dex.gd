@@ -240,6 +240,9 @@ func _dress() -> void:
 	filters.offset_top = DexPageParts.TOP
 	filters.offset_bottom = DexPageParts.TOP + FILTER_ROOM - DexPageParts.GAP
 	filters.picked.connect(_filter)
+	for chip: Button in filters.get_children():
+		chip.focus_entered.connect(_show_hints)
+		chip.focus_exited.connect(_show_hints)
 	scroll.add_sibling(filters)
 	$Page.offset_top += FILTER_ROOM
 	scroll.offset_top += FILTER_ROOM
@@ -357,14 +360,18 @@ func _show_hints(_kind: String = "") -> void:
 	var acts: Array = [["pick", "Open"], ["back", "Back"]]
 	var tip: String = "Tap a titan to read about it."
 	if detail.visible:
-		acts = [["pick", "Pick"], ["back", "Close"], ["before", "Before"], ["after", "Next"]]
-		tip = "Tap a tab to learn more, or an arrow for the next titan."
+		acts = [["pick", "Pick"], ["back", "Close"]]
+		tip = "Tap Back to see the book."
+		if _shown.size() > 1:
+			acts.append_array([["before", "Before"], ["after", "Next"]])
+			tip = "Tap a tab to learn more, or an arrow for the next titan."
 	elif in_land():
 		acts = [["pick", "See it"], ["back", "Back"], ["before", "Before"], ["after", "Next place"]]
 		tip = "Tap a titan to see it. Swipe to go to the next place."
-	elif _shown.is_empty():
+	elif _shown.is_empty() or filters.get_children().has(get_viewport().gui_get_focus_owner()):
 		acts = [["pick", "Pick"], ["back", "Back"]]
-		tip = ""
+		if _shown.is_empty():
+			tip = ""
 	_hints.show_for(GameInput.of(self).last_kind, acts, tip)
 
 

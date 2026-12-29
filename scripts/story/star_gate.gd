@@ -4,15 +4,16 @@ extends Node3D
 ## of its five crests; once the story is done its stone door sinks into the ground when the tamer comes near, and
 ## walking through takes the tamer there with the travel fade (PlaceTravel.go_through). The gate at the other side
 ## leads back and is never shut. By a shut one a "Look" button says why it is shut.
-## HOMES' gates are added by StoryScreen (attach), the others by their place (PlaceArea, its "gate" key).
+## Hearthfield's is added by StoryScreen (attach, HOMES), every other by its place (PlaceArea, its "gate" key): those of the
+## island's places lead beyond (home), those beyond lead home.
 ## The model: scripts/story/blender/build_star_gate.py. What a place behind a gate is like: docs/after-the-ending.md.
 
 const MODEL: String = "res://assets/story/star-gate/star-gate.glb"
 const LIGHT_SHADER: String = "res://assets/story/star-gate/gate_light.gdshader"
 const POOL_SHADER: String = "res://assets/story/star-gate/floor_light.gdshader"
 const OPEN_SOUND: String = "res://assets/story/audio/gate-open.ogg"
-## The gates of the places on the map: where one's arch stands (x, z), and where it leads. FLOOR_AT south of the arch
-## is the middle of its round floor.
+## Hearthfield's gate: where its arch stands (x, z), and where it leads. FLOOR_AT south of the arch is the middle of its
+## round floor.
 const HOMES: Dictionary[String, Dictionary] = {
 	GamePlaces.HEARTHFIELD: {"at": Vector2(WildLayout.STAR_GATE_FLOOR.x, WildLayout.STAR_GATE_FLOOR.y - FLOOR_AT), "to": "lantern-hollow"},
 }
@@ -43,7 +44,9 @@ const LOOK: String = "Look"
 ## The crests' colours (the five gyms', GameGyms.ORDER): asleep in the stone, and awake.
 const ASLEEP: Color = Color(0.3, 0.31, 0.38)
 const AWAKE_GLOW: float = 1.5
-## Flat stones that lead over the grass to a home gate's floor (x, z in the world).
+## What wakes each crest of the last gate, in the gyms' order: the guardians of the four places, and the ending.
+const LAST_CRESTS: Array[String] = ["hollow_lit", "cove_dry", "deep_calm", "shelf_awake", "game_complete"]
+## Flat stones that lead over the grass to Hearthfield's gate (x, z in the world); a place's are its gate's "steps".
 const STEPS: Dictionary[String, Array] = {
 	GamePlaces.HEARTHFIELD: [Vector2(-0.3, -45.4), Vector2(-1.9, -46.5), Vector2(-3.3, -47.8), Vector2(-4.8, -48.9), Vector2(-6.3, -50.0)],
 }
@@ -92,10 +95,31 @@ static func make(in_place: String, at: Vector3, leads_to: String) -> StarGate:
 	return gate
 
 
-## Where the tamer steps out of home gate `id` (the world): on the middle of its round floor.
+## The gate of the island's place `id` that leads beyond ({"at", "to"}); {} when it has none, or `id` is beyond itself.
+static func home(id: String) -> Dictionary:
+	if HOMES.has(id):
+		return HOMES[id]
+	if not PlaceMaps.has(id) or PlaceMaps.is_pocket(id):
+		return {}
+	return PlaceMaps.of(id).get("gate", {})
+
+
+## Where the tamer steps out of place `id`'s gate, home from beyond (the world): on the middle of its round floor.
 static func way_out(id: String) -> Vector3:
-	var spot: Vector2 = HOMES[id]["at"]
-	return Vector3(spot.x, WildLayout.STAR_GATE_LEVEL + 0.05, spot.y + FLOOR_AT)
+	var spot: Vector2 = home(id)["at"]
+	if id == GamePlaces.HEARTHFIELD:
+		return Vector3(spot.x, WildLayout.STAR_GATE_LEVEL + 0.05, spot.y + FLOOR_AT)
+	return PlaceMaps.world(id, spot) + Vector3(0.0, 0.05, FLOOR_AT)
+
+
+## True for a gate that leads beyond; false for one behind another gate, which leads home.
+func leads_beyond() -> bool:
+	return GamePlaces.BEYOND.has(to)
+
+
+## True for the gate that opens only once the other places' guardians are awake.
+func is_last() -> bool:
+	return leads_beyond() and (GamePlaces.BEYOND[to]["opens"] as Array).size() > 1
 
 
 func _build() -> void:
@@ -104,7 +128,9 @@ func _build() -> void:
 	add_child(model)
 	_arch = model.find_child("Arch", true, false) as Node3D
 	_door = model.find_child("Door", true, false) as Node3D
-	if place != GamePlaces.HEARTHFIELD:
+	# What lies flat on the ground needs no shadow of its own.
+	(model.find_child("Floor", true, false) as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not leads_beyond():
 		# On the far side the star floor lies where the tamer steps out: north of the arch.
 		for part: String in ["Floor", "Mark0", "Mark1", "Mark2", "Mark3", "Mark4"]:
 			(model.find_child(part, true, false) as Node3D).rotation.y = PI
@@ -148,7 +174,7 @@ func _build() -> void:
 	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pane)
 	_pool = pool_material(Color(0.42, 0.55, 1.0), 0.0)
-	var side: float = 1.0 if place == GamePlaces.HEARTHFIELD else -1.0
+	var side: float = 1.0 if leads_beyond() else -1.0
 	var pool: MeshInstance3D = pool_mesh("Pool", _pool, 4.6, Vector3(0.0, 0.1, side * 1.7))
 	add_child(pool)
 	_small.append_array([pane, pool])
@@ -195,7 +221,7 @@ static func pool_mesh(named: String, look: ShaderMaterial, wide: float, at: Vect
 
 ## The flat stones over the grass to a home gate.
 func _add_steps() -> void:
-	var spots: Array = STEPS.get(place, [])
+	var spots: Array = STEPS.get(place, PlaceMaps.of(place).get("gate", {}).get("steps", []))
 	if spots.is_empty():
 		return
 	var rows := ModelRows.new()
@@ -203,7 +229,8 @@ func _add_steps() -> void:
 	rows.shadows = false
 	for i: int in spots.size():
 		var spot: Vector2 = spots[i]
-		var at: Vector3 = Vector3(spot.x, WildLayout.height(spot.x, spot.y) - 0.02, spot.y) - position
+		var at: Vector3 = Vector3(spot.x, WildLayout.height(spot.x, spot.y), spot.y) if STEPS.has(place) else PlaceMaps.world(place, spot)
+		at += Vector3(0.0, -0.02, 0.0) - position
 		rows.copies.append([STEP_MODEL, Transform3D(Basis(Vector3.UP, i * 1.3), at), Color.WHITE])
 	add_child(rows)
 
@@ -296,7 +323,7 @@ func _swing(far: float, delta: float) -> void:
 	var wanted: bool = may_pass() and (far < OPEN_FROM or (_wanted_open and far < SHUT_FROM))
 	if wanted and not _wanted_open:
 		openings += 1
-		if place == GamePlaces.HEARTHFIELD:
+		if leads_beyond():
 			_sound.play()
 	_wanted_open = wanted
 	var before: float = opened
@@ -327,9 +354,10 @@ func _light_crests() -> void:
 	if _screen == null or _life() == null:
 		return
 	var badges: Array[String] = _life().party.badges
+	var flags: Array[String] = _life().party.flags
 	var awake: int = 0
 	for i: int in _crests.size():
-		var won: bool = badges.has(str(GameGyms.of(GameGyms.ORDER[i]).get("badge", "")))
+		var won: bool = flags.has(LAST_CRESTS[i]) if is_last() else badges.has(str(GameGyms.of(GameGyms.ORDER[i]).get("badge", "")))
 		var colour: Color = FightPlaces.GYM_COLOURS[GameGyms.ORDER[i]]
 		awake += 1 if won else 0
 		_crests[i].albedo_color = colour if won else ASLEEP
@@ -371,13 +399,27 @@ static func shut_words(crests: int) -> Array[String]:
 	return out
 
 
+## What the last gate says while it is shut: its crests wake with the guardians of the other four places (LAST_CRESTS).
+static func last_shut_words(crests: int) -> Array[String]:
+	var out: Array[String] = ["The last star gate. Its stone door is shut tight."]
+	match crests:
+		0:
+			out.append("Five crests sleep in the stone. They wait for a champion.")
+		1:
+			out.append("One crest is awake! Every guardian you wake lights another.")
+		_:
+			out.append("%d crests are awake! Every guardian you wake lights another." % crests)
+	out.append("Four star gates, four guardians. Wake them all, and it opens!")
+	return out
+
+
 ## Look by a shut gate: it says why it is shut.
 func look() -> void:
 	if not prompt.visible or _story() == null:
 		return
 	prompt.visible = false
 	var lines: Array[Dictionary] = []
-	for words: String in shut_words(_awake):
+	for words: String in (last_shut_words(_awake) if is_last() else shut_words(_awake)):
 		lines.append({"who": "", "text": words})
 	var story: StoryLife = _story()
 	story.queue_job(func() -> void: await story.tell(lines))

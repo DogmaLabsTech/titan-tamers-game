@@ -28,6 +28,9 @@ func run() -> void:
 	await a_dodge_stays_in_the_picture()
 	await a_flash_is_gentle_and_words_stay_on_the_screen()
 	await rising_words_all_go_when_hushed()
+	a_pulse_is_slow_and_soft()
+	await a_dark_and_a_fused_titan_bring_their_own_light()
+	await the_ball_carries_its_light()
 
 
 func same(got: Variant, want: Variant, what: String) -> void:
@@ -423,4 +426,87 @@ func rising_words_all_go_when_hushed() -> void:
 		check(not is_instance_valid(word) or not word.visible, "hushed, it is gone and does not come back")
 	fx.finish_all()
 	fx.queue_free()
+	await process_frame
+
+
+## Children watch this: a light swells about twice a second, and never goes far down.
+func a_pulse_is_slow_and_soft() -> void:
+	var code: String = FileAccess.get_file_as_string(FxKit.DIR + "fx_ramp.gdshaderinc")
+	var beat: float = float(code.get_slice("FX_BEAT = ", 1).get_slice(";", 0))
+	check(beat > 0.0 and beat / TAU < 3.0, "a pulse swells less than three times a second (%.2f)" % (beat / TAU))
+	var low: float = 9.0
+	var high: float = 0.0
+	var made := FightFx.new()
+	for i: int in 120:
+		made._clock = i / 60.0
+		low = minf(low, made._beat())
+		high = maxf(high, made._beat())
+	check(low > 0.88 and high < 1.32, "from 0.9 to 1.3 of its light (%.2f to %.2f)" % [low, high])
+	made.free()
+	# A mote is round and gone before its card's edge: no square shows.
+	var sheet: Image = FxKit.picture("fx_sheet").get_image()
+	if sheet.is_compressed():
+		sheet.decompress()
+	var cell: int = sheet.get_width() / 4
+	var from := Vector2i(FxKit.CELLS["mote"][0] % 4, FxKit.CELLS["mote"][0] / 4) * cell
+	check(sheet.get_pixelv(from + Vector2i.ONE * (cell / 2)).a > 0.95, "a mote has a heart")
+	var worst: float = 0.0
+	for i: int in cell:
+		for at: Vector2i in [Vector2i(i, 1), Vector2i(i, cell - 2), Vector2i(1, i), Vector2i(cell - 2, i)]:
+			worst = maxf(worst, sheet.get_pixelv(from + at).a)
+	check(worst < 0.02, "and nothing at its card's edge (%.3f)" % worst)
+
+
+## What rides along with a move: purple dust for a dark titan, both halves' colours for a fused one, nothing for any other.
+func a_dark_and_a_fused_titan_bring_their_own_light() -> void:
+	await stage()
+	var titans: GameTitans = GameTitans.of(root)
+	same(fx._riders_of(titans.get_titan("cinderpup"), "fire"), [] as Array[String], "a plain titan brings nothing")
+	same(fx._riders_of(titans.dark_of("cinderpup"), "fire"), ["nightglow"] as Array[String], "a dark one its dust")
+	same(fx._riders_of(titans.get_titan("snolder"), "fire"), ["water"] as Array[String], "a fire and water one its water beside its fire")
+	fx.charge(Vector3(-2.0, 0.8, 0.0), FightScreenFx.TYPE_COLOURS["fire"], 0.4, titans.dark_of("cinderpup"))
+	var landed: Array[float] = [-1.0]
+	var began: float = fx._clock
+	fx.move("fire", Vector3(-2.0, 0.8, 0.0), Vector3(2.0, 0.8, 0.0), FightFx.MOVE_TIME, func() -> void: landed[0] = fx._clock - began)
+	check(fx._riders.is_empty(), "they go with one move only")
+	for i: int in 150:
+		fx.advance(1.0 / 60.0)
+	check(absf(landed[0] - FightFx.MOVE_TIME) < 0.02, "and the move lands on time (%.3f s)" % landed[0])
+	check(not fx.busy(), "nothing of it stays")
+	fx.queue_free()
+	await process_frame
+
+
+## The ball's halo is there while the ball is, golden for a caught one.
+func the_ball_carries_its_light() -> void:
+	var place := Node3D.new()
+	root.add_child(place)
+	var ball := BallThrow.new()
+	ball.name = "BallThrow"
+	place.add_child(ball)
+	fx = FightFx.new()
+	place.add_child(fx)
+	fx.advance(0.1)
+	check(fx.get_node_or_null("BallHalo") == null, "no light without a ball")
+	ball.ball.visible = true
+	ball.stage = "rocking"
+	fx.advance(0.02)
+	fx.advance(0.02)
+	var halo: MeshInstance3D = fx.get_node_or_null("BallHalo") as MeshInstance3D
+	check(halo != null and halo.visible, "a rocking ball glows")
+	if halo == null:
+		return
+	var look: ShaderMaterial = halo.material_override
+	var at_the_rock: float = look.get_shader_parameter(&"fade")
+	check((look.get_shader_parameter(&"mid") as Color).b > 0.8, "blue at first")
+	fx.advance(BallThrow.ROCK_EVERY * 0.8)
+	check(float(look.get_shader_parameter(&"fade")) < at_the_rock - 0.15, "brightest as it rocks, softer while everyone waits")
+	ball.stage = "caught"
+	fx.advance(0.02)
+	fx.advance(0.02)
+	check((look.get_shader_parameter(&"mid") as Color).b < 0.5, "gold once the titan is ours")
+	ball.finish(false)
+	fx.advance(0.02)
+	check(not halo.visible, "and gone with the ball")
+	place.queue_free()
 	await process_frame

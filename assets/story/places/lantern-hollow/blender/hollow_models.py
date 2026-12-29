@@ -20,13 +20,15 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../../scripts/story/blender"))
+import rock_kit  # noqa: E402
 from hearth_kit import GLASS, GLOW, Model, args, at, export, tris  # noqa: E402
 
 BARK = ["4a3b46", "56465a", "3c3040"]
 BARK_LIGHT = "6d5a70"
-LEAF_DEEP = "17404a"
-LEAF = ["1d5458", "246561", "1a4a5c"]
-LEAF_LIGHT = "3b8a7c"
+LEAF_DEEP = "235c6c"
+LEAF_SHADE = "123848"
+LEAF = ["236468", "2c7872", "215a6c"]
+LEAF_LIGHT = "5cb8a8"
 STEM = "3f7d62"
 AMBER = "ffb347"
 AMBER_DEEP = "ff9430"
@@ -38,21 +40,32 @@ MOSS = ["3f7a4e", "559460"]
 
 
 def leafy(m: Model, middle: tuple, size: float, rng: random.Random, count: int = 9, flat: float = 0.7, tufts: float = 2.0) -> None:
-    """A soft crown: a dark heart with lumps round it, lighter where the sky falls on them, and a rough edge of leaves."""
-    m.ball(middle, size * 0.86, LEAF_DEEP, (1.0, flat, 1.0), 8, lumpy=0.08)
+    """A soft crown: a dark heart with clumps of leaves round it, lighter where the sky falls on them, and a rough edge of leaves."""
+    rock_kit.crown(m, middle, (size * 0.9, size * 0.9 * flat, size * 0.9), (LEAF_SHADE, LEAF_DEEP, LEAF[0]), rng.randrange(1 << 30), LEAVES, 2.2, 1, 0.06)
     for k in range(count):
         a = 2.4 * k + rng.uniform(-0.3, 0.3)
         high = (k + 0.5) / count
         out = size * 0.62 * math.sqrt(max(1.0 - high * high, 0.05))
         spot = (middle[0] + math.cos(a) * out, middle[1] + size * flat * (high * 0.95 - 0.12), middle[2] + math.sin(a) * out)
-        tone = LEAF_LIGHT if high > 0.72 else LEAF[k % 3]
-        m.ball(spot, size * rng.uniform(0.38, 0.5), tone, (1.0, 0.72, 1.0), 7, lumpy=0.13)
+        big = size * rng.uniform(0.44, 0.56)
+        rock_kit.crown(m, spot, (big, big * 0.8, big), (LEAF_DEEP, LEAF[k % 3], LEAF_LIGHT if high > 0.4 else LEAF[1]), rng.randrange(1 << 30), LEAVES, 2.0, 2 if size > 1.5 and high > 0.5 else 1, 0.12)
     for k in range(int(count * tufts)):
         a = 2.4 * k + rng.uniform(-0.4, 0.4)
         high = rng.uniform(-0.1, 0.85)
         out = size * math.sqrt(max(1.0 - high * high, 0.1)) * 0.97
         spot = (middle[0] + math.cos(a) * out, middle[1] + size * flat * high, middle[2] + math.sin(a) * out)
         m.leaf_fan(spot, 3, size * 0.24, size * 0.13, LEAF_LIGHT if high > 0.45 else LEAF[k % 3], droop=0.5, seed=k, rise=0.45)
+
+
+# Where the old stone and the bark lie across the painted picture (build_stone_paint.py: old).
+STONE_ACROSS, BARK_ACROSS, LEAVES = (0.0, 0.25), (0.2525, 0.4975), (0.5, 1.0, 0.0, 1.0)
+
+
+def limb(m: Model, line: list, wide: list, tone: int, sides: int = 9, lobes: float = 0.12, twist: float = 0.0, end: bool = False, foot: float = 0.9) -> None:
+    """A trunk, a root or a branch along `line`, round and whole, in the old trees' bark."""
+    r = rock_kit.Rock(int(abs(line[-1][0] * 91 + line[-1][2] * 37 + line[-1][1] * 13) * 100) + tone)
+    r.tube(line, wide, (BARK[2], BARK[tone], BARK_LIGHT), sides, BARK_ACROSS, 2.6, 1, lobes, twist, end, foot)
+    r.into(m)
 
 
 def lantern(m: Model, hang: tuple, drop: float, size: float, colour: str = AMBER) -> None:
@@ -72,39 +85,39 @@ def lantern_tree() -> list:
     rng = random.Random(2)
     # The trunk: three thick strands wound round each other, and roots that spread wide.
     for s in range(3):
-        last = None
+        line, wide = [], []
         for k in range(10):
             t = k / 9.0
             a = 2.1 * s + t * 2.6
             r = 0.62 * (1.0 - t * 0.45)
-            p = (math.cos(a) * r, t * 4.7, math.sin(a) * r)
-            if last is not None:
-                m.rod(last, p, 0.72 - 0.34 * t, BARK[s], 7)
-            m.ball(p, 0.73 - 0.34 * t, BARK[s], (1.0, 1.0, 1.0), 7)
-            last = p
+            line.append((math.cos(a) * r, t * 4.9 - 0.2, math.sin(a) * r))
+            wide.append((0.76 - 0.36 * t) * (1.0 + 0.35 * max(1.0 - t * 5.0, 0.0)))
+        limb(m, line, wide, s, 12, 0.07, 0.35)
     for k in range(9):
         a = 2 * math.pi * k / 9 + rng.uniform(-0.15, 0.15)
         if abs(math.sin(a) - 1.0) < 0.12:
             continue          # the hollow between the roots, facing south
-        far = rng.uniform(2.3, 3.3)
-        last = (math.cos(a) * 0.8, 0.9, math.sin(a) * 0.8)
-        for j in range(1, 5):
-            t = j / 4.0
-            p = (math.cos(a + 0.25 * t) * (0.8 + (far - 0.8) * t), 0.9 * (1.0 - t) ** 1.6 - 0.05, math.sin(a + 0.25 * t) * (0.8 + (far - 0.8) * t))
-            m.rod(last, p, 0.36 * (1.0 - t * 0.62), BARK[k % 3], 6)
-            m.ball(p, 0.35 * (1.0 - t * 0.6), BARK_LIGHT if k % 3 == 0 else BARK[k % 3], (1.0, 0.8, 1.0), 7)
-            last = p
+        far = rng.uniform(2.3, 3.5)
+        line, wide = [(math.cos(a) * 0.45, 1.5, math.sin(a) * 0.45)], [0.42]
+        for j in range(1, 7):
+            t = j / 6.0
+            bend = a + 0.35 * t + 0.16 * math.sin(t * 6.0 + k)
+            out = 0.6 + (far - 0.6) * t
+            line.append((math.cos(bend) * out, 1.15 * (1.0 - t) ** 1.9 + 0.06 * math.sin(t * 7.0 + k) - 0.09 * t, math.sin(bend) * out))
+            wide.append(0.4 * (1.0 - t * 0.74))
+        limb(m, line, wide, k % 3, 8, 0.1, 0.0, True, 0.5)
     m.ball((0.0, 0.75, 1.02), 0.62, "150f1a", (0.8, 1.15, 0.45), 12)
     # Branches out to the crowns, the crowns, and lanterns under their rims.
     crowns = [((0.0, 6.6, -0.6), 2.5), ((-2.7, 5.4, 0.3), 1.8), ((2.8, 5.5, 0.1), 1.85), ((-1.3, 5.6, 1.9), 1.35), ((1.6, 5.7, 1.8), 1.3),
               ((-1.7, 6.1, -2.3), 1.6), ((2.0, 6.2, -2.2), 1.6)]
     for middle, size in crowns:
-        m.rod((middle[0] * 0.1, 4.2, middle[2] * 0.1), (middle[0] * 0.85, middle[1] - size * 0.25, middle[2] * 0.85), 0.2, BARK[1], 7)
+        low, high = (middle[0] * 0.08, 3.9, middle[2] * 0.08), (middle[0] * 0.85, middle[1] - size * 0.25, middle[2] * 0.85)
+        limb(m, [low, ((low[0] + high[0]) * 0.42, low[1] + (high[1] - low[1]) * 0.62, (low[2] + high[2]) * 0.42), high], [0.34, 0.25, 0.15], 1, 8, 0.05, foot=0.0)
         leafy(m, middle, size, rng, 7, 0.62, 1.4)
     spots = [(-3.5, 1.4), (-2.3, 2.3), (-0.9, 3.0), (0.6, 3.1), (2.2, 2.5), (3.6, 1.3), (-4.1, 0.0), (4.3, -0.1)]
     for k, (x, z) in enumerate(spots):
         lantern(m, (x, 4.9 - 0.12 * (k % 3), z), 0.5 + 0.35 * (k % 3), 0.27 + 0.05 * (k % 2), AMBER if k % 3 else AMBER_DEEP)
-    return [m.finish()]
+    return [rock_kit.finish(m, reach=0.8, deep=0.45, rays=14)]
 
 
 def lantern_flower() -> list:
@@ -184,18 +197,14 @@ def night_tree() -> list:
     """The edge wood's tree: a stout trunk under wide dark crowns."""
     m = Model("NightTree", seed=6)
     rng = random.Random(6)
-    last = (0.0, -0.1, 0.0)
-    for k in range(1, 5):
-        p = (0.12 * math.sin(k * 1.3), k * 0.85, 0.1 * math.cos(k * 1.7))
-        m.rod(last, p, 0.4 - 0.05 * k, BARK[0], 8)
-        last = p
+    limb(m, [(0.0, -0.1, 0.0), (0.03, 0.35, 0.02)] + [(0.12 * math.sin(k * 1.3), k * 0.85, 0.1 * math.cos(k * 1.7)) for k in range(1, 5)], [0.62, 0.42, 0.35, 0.3, 0.25, 0.2], 0, 9, 0.12)
     for k in range(5):
         a = 2 * math.pi * k / 5
-        m.rod((0.0, 0.35, 0.0), (math.cos(a) * 0.85, -0.05, math.sin(a) * 0.85), 0.14, BARK[1], 6)
+        limb(m, [(math.cos(a) * 0.12, 0.55, math.sin(a) * 0.12), (math.cos(a) * 0.5, 0.16, math.sin(a) * 0.5), (math.cos(a + 0.2) * 0.98, -0.07, math.sin(a + 0.2) * 0.98)], [0.2, 0.15, 0.06], 1, 6, 0.0, foot=0.5)
     leafy(m, (0.0, 4.5, 0.0), 1.9, rng, 7, 0.72, 0.8)
     leafy(m, (-1.0, 3.6, 0.5), 1.15, rng, 4, 0.66, 0.5)
     leafy(m, (1.0, 3.7, -0.4), 1.2, rng, 4, 0.66, 0.5)
-    return [m.finish()]
+    return [rock_kit.finish(m, reach=0.8, deep=0.45, rays=14)]
 
 
 def thicket() -> list:
@@ -206,7 +215,7 @@ def thicket() -> list:
         leafy(m, (x, size * 0.4, z), size, rng, 3, flat, 0.7)
     for k, (x, z) in enumerate(((-0.75, 0.75), (0.2, 0.7), (1.25, 0.8), (-1.6, -0.7), (0.5, -0.9))):
         m.leaf_fan((x, 0.05, z), 6, 0.7 - 0.05 * k, 0.17, LEAF_LIGHT if k % 3 else MOSS[1], droop=0.55, seed=k, rise=0.85)
-    return [m.finish()]
+    return [rock_kit.finish(m, reach=0.7, deep=0.38, rays=14)]
 
 
 def bush() -> list:
@@ -218,14 +227,34 @@ def bush() -> list:
     for k in range(3):
         a = 2.1 * k + 0.6
         m.leaf_fan((math.cos(a) * 0.8, 0.04, math.sin(a) * 0.8), 5, 0.5, 0.15, LEAF_LIGHT, droop=0.55, seed=k, rise=0.8)
-    return [m.finish()]
+    return [rock_kit.finish(m, reach=0.7, deep=0.38, rays=14)]
 
 
 def step_stone(shines: bool = False) -> list:
     """A flat stone with a star let into it; on some the star still shines."""
     m = Model("StepStone", seed=9)
-    m.cylinder((0.0, -0.1, 0.0), 0.52, 0.15, STONE[1], top=0.46, sides=9)
-    m.cylinder((0.0, 0.03, 0.0), 0.4, 0.03, STONE[0], sides=9)
+    # A flat stone, broken round, a hollow worn in its middle.
+    r = rock_kit.Rock(91)
+    sides = 11
+    reach = [0.5 * r.rng.uniform(0.88, 1.08) for _ in range(sides)]
+    low, body, high = (rock_kit.colour(c) for c in ("454a5e", STONE[1], "a9aec4"))
+
+    def ring(grow: float, up: float) -> list:
+        return [at(math.cos(2 * math.pi * k / sides) * reach[k] * grow, up, math.sin(2 * math.pi * k / sides) * reach[k] * grow) for k in range(sides)]
+    foot, lip, rim, dish = ring(1.04, -0.08), ring(1.0, 0.025), ring(0.86, 0.05), ring(0.72, 0.035)
+
+    def spot(p) -> tuple:
+        return (0.125 + p.x * 0.17, 0.42 + p.y * 0.34)
+    middle = at(0.0, 0.035, 0.0)
+    for k in range(sides):
+        n = (k + 1) % sides
+        out = [(foot[q] - at(0.0, -0.08, 0.0)).normalized() for q in (k, n)]
+        up = at(0.0, 1.0, 0.0)
+        r._out([foot[k], foot[n], lip[n], lip[k]], [low, low, body, body], [out[0], out[1], out[1] + up * 0.3, out[0] + up * 0.3], [(0.02 + 0.015 * k, 0.8), (0.035 + 0.015 * k, 0.8), (0.035 + 0.015 * k, 0.83), (0.02 + 0.015 * k, 0.83)])
+        r._out([lip[k], lip[n], rim[n], rim[k]], [body, body, high, high], [out[0] + up, out[1] + up, up, up], [spot(p) for p in (lip[k], lip[n], rim[n], rim[k])])
+        r._out([rim[k], rim[n], dish[n], dish[k]], [high, high, body, body], [up] * 4, [spot(p) for p in (rim[k], rim[n], dish[n], dish[k])])
+        r._out([dish[k], dish[n], middle], [body, body, body], [up] * 3, [spot(p) for p in (dish[k], dish[n], middle)])
+    r.into(m)
     for k in range(5):
         a0 = 2 * math.pi * k / 5
         tip = (math.sin(a0) * 0.27, math.cos(a0) * 0.27)
@@ -235,7 +264,7 @@ def step_stone(shines: bool = False) -> list:
     for k in range(4):
         a = 1.7 * k + 0.4
         m.ball((math.cos(a) * 0.5, 0.0, math.sin(a) * 0.5), 0.15, MOSS[k % 2], (1.3, 0.45, 1.3), 7, lumpy=0.15)
-    return [m.finish()]
+    return [rock_kit.finish(m, deep=0.45)]
 
 
 def water_lantern() -> list:
@@ -285,20 +314,25 @@ def old_stone() -> list:
     m = Model("OldStone", seed=15)
 
     def body() -> None:
-        m.box((0.0, 0.85, 0.0), (0.8, 1.9, 0.5), STONE[1], 0.12)
-        m.box((0.0, 1.78, 0.0), (0.92, 0.22, 0.6), STONE[2], 0.06)
+        # Its body in three worn drums that do not quite sit true, and the capstone.
+        for k, (y, tall, wide, deep, slip) in enumerate(((0.22, 0.6, 0.86, 0.56, 0.0), (0.82, 0.62, 0.8, 0.5, 0.025), (1.38, 0.52, 0.77, 0.48, -0.015))):
+            m.box((slip, y, slip * 0.6), (wide, tall, deep), ("9aa0ba", "a6acc4", "8c92ac")[k], 0.07)
+        m.box((0.0, 1.76, 0.0), (0.94, 0.24, 0.62), "aeb4cc", 0.06)
     m.tilted(5.0, (0.0, 0.0, 0.0), body, "z")
+    rock_kit.lay(m, 0, None, 15, 2.6, across=STONE_ACROSS, aspect=2.0)
     for k in range(5):
         a = 2 * math.pi * k / 5
         r1, r2 = 0.26, 0.11
         pts = [(0.0, 1.15), (math.sin(a - math.pi / 5) * r2, 1.15 + math.cos(a - math.pi / 5) * r2), (math.sin(a) * r1, 1.15 + math.cos(a) * r1),
                (math.sin(a + math.pi / 5) * r2, 1.15 + math.cos(a + math.pi / 5) * r2)]
         m.plate(pts, 0.2, 0.275, CYAN, GLOW)
+    green = len(m.parts)
     for k in range(6):
         a = 1.1 * k
         m.ball((math.cos(a) * 0.46, 0.0, math.sin(a) * 0.34), 0.24, MOSS[k % 2], (1.2, 0.6, 1.1), 8, lumpy=0.18)
     m.ball((0.1, 1.9, 0.0), 0.26, MOSS[1], (1.5, 0.35, 1.1), 8, lumpy=0.18)
-    return [m.finish()]
+    rock_kit.lay(m, green, None, 16, 1.6, across=(0.5, 1.0), aspect=2.0)      # the moss is painted too: the crowns' small leaves
+    return [rock_kit.finish(m, deep=0.45)]
 
 
 MODELS = {"lantern-tree": (lantern_tree, 16000), "lantern-flower": (lantern_flower, 2600), "moon-cap": (moon_cap, 1700), "rose-cap": (rose_cap, 1500),

@@ -259,6 +259,11 @@ def reset() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+def leafy(ob: bpy.types.Object) -> bool:
+    """True for a mesh of painted leaf cards (scripts/story/blender/build_trees.py)."""
+    return any(m is not None and m.name == "Plants" for m in ob.data.materials)
+
+
 def export(obs: list, path: str) -> int:
     """Exports `obs` (meshes; the first keeps its origin, the others their location as their node's)
     into one GLB. Returns the triangle count."""
@@ -269,7 +274,7 @@ def export(obs: list, path: str) -> int:
         ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True,
                               export_yup=True, export_materials="EXPORT", export_vertex_color="MATERIAL",
-                              export_texcoords=False, export_normals=True)
+                              export_texcoords=any(leafy(ob) for ob in obs), export_normals=True)
     count = sum(tris(ob) for ob in obs)
     lo, hi = bounds(obs)
     print("MODEL %s tris=%d size=%.2fx%.2fx%.2f x=[%.2f,%.2f] z=[%.2f,%.2f] y=[%.2f,%.2f]" % (

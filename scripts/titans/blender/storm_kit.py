@@ -1,5 +1,5 @@
 """Parts and paint for the storm family: lightning bolts, crackling arcs, wind
-swirls, a twisting funnel band, cogs and curly locks. (Lightning veins painted all over a skin read as
+swirls, cogs and curly locks. (Lightning veins painted all over a skin read as
 marble or a map. A few big jagged strokes with a glow round them do not: Stormzilla.)
 
 A storm builder imports both this file and titan_kit.py,
@@ -14,8 +14,6 @@ What each part is for, and what makes it read as itself and not as balls and sti
 - arc(): a crackle of electricity: a thin glowing jagged tube, many short kinks, pointed at both ends.
 - swirl(): a wind curl (Galeforce's): a flat ribbon wound into a spiral, light blue, with a yellow stripe
   down its middle the same nesting way as the bolt.
-- helix_band(): a streak wound round a funnel (Galeforce's tornado bands).
-- wind_blade(): a thick blade of wind peeling off a funnel to a point (Galeforce's layered wisps).
 - cog(): a small toothed wheel (the gears caught up in Galeforce's wind).
 - shell_plate(): a glossy armour plate hugging the skin (for plates that are part of the skin, as smooth
   fields, see build_voltjaw.py): a thick curved slab with a
@@ -170,67 +168,6 @@ def swirl(centre, axis, start, r0: float, r1: float, turns: float, width: float,
     core = _ribbon(pts[1:-4], [w * 0.38 for w in widths[1:-4]], axis, thickness * 1.6, pointed=False)  # ends before the eye
     return [k.part(f"{name}_0", body, mats[outer], smooth=True, label=label, group=group),
             k.part(f"{name}_1", core, mats[stripe], smooth=True, label=label, group=group)]
-
-
-def helix_band(axis_fn, radius_fn, turns: float, width: float, thickness: float, start: float = 0.0,
-               steps: int = 48, phase: float = 0.0) -> bmesh.types.BMesh:
-    """A streak wound round a funnel: axis_fn(t) is the funnel's centre at t in 0..1 (top to bottom),
-    radius_fn(t) its radius there; the band winds `turns` round it from angle `phase`, standing
-    across the funnel's side (`width` up and down it, `thickness` out from it), tapering at both
-    ends. Returns the bmesh (one material: a streak)."""
-    pts, widths, normals = [], [], []
-    for i in range(steps + 1):
-        t = start + (1.0 - start) * i / steps
-        a = phase + 2 * math.pi * turns * i / steps
-        c = Vector(axis_fn(t))
-        r = radius_fn(t)
-        out = Vector((math.cos(a), math.sin(a), 0.0))
-        pts.append(c + out * r)
-        normals.append(out)
-        widths.append(width * max(0.08, math.sin(math.pi * i / steps)) ** 0.6)
-    bm = bmesh.new()
-    rings = []
-    for i, p in enumerate(pts):
-        up = Vector((0, 0, 1))
-        n = normals[i]
-        w, th = widths[i] * 0.5, thickness * 0.5 * max(0.3, widths[i] / width)
-        rings.append([bm.verts.new(p + up * w + n * th), bm.verts.new(p - up * w + n * th),
-                      bm.verts.new(p - up * w - n * th), bm.verts.new(p + up * w - n * th)])
-    for r0, r1 in zip(rings, rings[1:]):
-        for j in range(4):
-            bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
-    bm.faces.new(rings[0][::-1])
-    bm.faces.new(rings[-1])
-    return bm
-
-
-def wind_blade(axis_fn, radius_fn, z0: float, angle: float, sweep: float, drop: float, width: float,
-               thickness: float, flare: float, lift: float = 0.0, steps: int = 10) -> bmesh.types.BMesh:
-    """A flaring blade of wind: it grows out of a funnel's side at height z0 and angle `angle`
-    (radians, out = (cos a, sin a)) and sweeps `sweep` radians round it, dropping `drop`, while it
-    peels away from the side (`flare` out at the tip) and curls up `lift`; widest near its root
-    (sunk into the funnel, so it never floats) and pointed at its tip. axis_fn(z) and radius_fn(z)
-    are the funnel's centre and radius at height z. Layered round a funnel, these are the card's
-    feather-like wisps of wind (a painted streak cannot stick out of the outline)."""
-    bm = bmesh.new()
-    rings = []
-    for i in range(steps + 1):
-        u = i / steps
-        a = angle + sweep * u
-        z = z0 - drop * u + lift * u * u
-        out = Vector((math.cos(a), math.sin(a), 0.0))
-        p = Vector(axis_fn(z)) + out * (radius_fn(z) * (0.9 + 0.1 * min(1.0, u * 4)) + flare * u ** 1.3)
-        w = width * 0.5 * (0.0015 / width + (1.0 - u) ** 0.6 * (0.6 + 0.4 * math.sin(math.pi * min(1.0, u * 2.0))))
-        t = thickness * 0.5 * max(0.3, 1.0 - u)
-        up = Vector((0.0, 0.0, 1.0))
-        rings.append([bm.verts.new(p + up * w + out * t), bm.verts.new(p - up * w + out * t),
-                      bm.verts.new(p - up * w - out * t), bm.verts.new(p + up * w - out * t)])
-    for r0, r1 in zip(rings, rings[1:]):
-        for j in range(4):
-            bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
-    bm.faces.new(rings[0][::-1])
-    bm.faces.new(rings[-1])
-    return bm
 
 
 def cog(centre, axis, radius: float, teeth: int = 8, thickness: float = 0.02, hole: float = 0.35) -> bmesh.types.BMesh:

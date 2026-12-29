@@ -32,12 +32,14 @@ Run everything from this folder.
 | `place.py` | where the game's files and the work folder are |
 | `people.py`, `square.py`, `fx.py` | faces and bodies; the town square; sparks, rings, lightning, the Tamer Ball |
 | `hero.py` | the hero (shots 7, 9 and 11): the game's own model and face shapes, so the hero looks the same as in play; striped pyjamas for bed |
+| `professor.py` | the professor (shots 5 and 10): the game's grown man with a face, hair, beard and glasses of their own |
 | `plants.py`, `land.py`, `air.py`, `crest.py`, `sky.py` | grass and fur; sea and island; clouds and trails; the crests; the night sky |
 | `shot1.py` to `shot4.py` | the falling star, the island, the five crests |
 | `shot5.py`, `shot10.py`, `shot6.py`, `shotg.py` | the graduation, the professor (first and last words), the class, a titan growing |
 | `shot7.py`, `shot8.py`, `shot9.py` | the catch, the four matchups, the gyms and the summit |
 | `shot11.py` | waking up at home |
 | `post.py`, `horizon.py`, `backdrop.py` | glow and colour; the haze where sea meets sky; the ends of the battles' painted sky |
+| `voice.py` | lays spoken lines over the finished sound, line by line, with the music softer under them |
 | `edit.py` | the order and length of the cuts (`CUTS`), the colour of each shot (`LOOK`) |
 
 No two pictures in a row may be exactly the same (a flash of pure white, for one): the encoder leaves the second one out, and the
