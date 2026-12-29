@@ -21,7 +21,7 @@ const BLENDS: Dictionary[String, float] = {"attack": 0.12, "hit": 0.12}
 const SLOWER: Dictionary[String, Dictionary] = {
 	"abyssa": {"attack": 0.25, "hit": 0.18}, "blazehound": {"hit": 0.15}, "bubbo": {"attack": 0.25, "hit": 0.15},
 	"cinderpup": {"attack": 0.3}, "coalcub": {"attack": 0.25}, "frostnip": {"attack": 0.2}, "magmite": {"attack": 0.3, "hit": 0.21},
-	"sizzlet": {"attack": 0.15, "hit": 0.21},
+	"sizzlet": {"attack": 0.15, "hit": 0.21}, "lilybob": {"attack": 0.25, "hit": 0.15},
 	"pebblump": {"attack": 0.18}, "rooktan": {"attack": 0.15}, "voltjaw": {"hit": 0.15},
 }
 ## Seconds a move takes to come in when it cuts another one short (a hit in the middle of an attack): from the pose the titan has

@@ -421,15 +421,18 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   the binder. **The two that went in stay the player's.** One of each mix at a time. The mixes, the price (150
   coins) and the badge that opens the lab (the Sprout Badge) are in `data/fusions.json`; the rules are in
   `FusionRules`, which pays and adds the titan in one write of the save, or does nothing.
+  There are four mixes. Driplet and Magmite make Sizzlet, Frostfang and Voltjaw make Hailjaw, Mossling and Bubbo
+  make Lilybob, and Splashfin and Skarn make Galeshark. Left from the Fuse button goes back to the chosen card.
   A fused titan is a titan like any other (`GameTitans.get_titan`), but not one of the 39 to catch: `all()` and
   `count()` do not have it, `fusions()` does, and the Titan-dex and the binder show one only to a player who has it
   (`all_with`). In the save it is a fighter with one field more, `fused_from`. An older version of the game does not
   know the species and leaves the entry in the file as it is (`Party`), so nothing is lost by going back.
   To add a mix: a builder with `scripts/titans/blender/fuse_kit.py` (`build_sizzlet.py`, `build_hailjaw.py`: it takes
   the parents' finished models, one gives the skeleton and the moves, and paints and joins them; run it again when a
-  parent's model changed), then `tests/titans/import_titan.py <id>`, `scripts/fusion/take_card_shots.gd` and
-  `paint_cards.py` (its cards), `scripts/dex/take_photos.gd -- --only <id>`, `make_music.py --only <id>` (its cry:
-  both parents at once) and an entry in `data/fusions.json`. The room and the house:
+  parent's model changed), then `tests/titans/import_titan.py <id>`. Put the mix in `data/fusions.json` and its
+  two colours in `scripts/fusion/paint_cards.py`. Run `scripts/fusion/take_card_shots.gd -- --out <folder> --titans <id>`,
+  `paint_cards.py --shots <folder> --titans <id>` (both sides and cut-outs), `scripts/dex/take_photos.gd -- --only <id>`
+  and `scripts/game/sound/make_music.py --only <id>` (its cry, both parents at once). The room and the house:
   `scripts/fusion/blender/build_lab.py`. Stills and a film: `tests/fusion/capture_fusion.gd`.
 - Multiplayer: one device hosts and shows a game number, the others type it and meet in a lobby (home Wi-Fi, UDP
   24816, nothing listens until Host).

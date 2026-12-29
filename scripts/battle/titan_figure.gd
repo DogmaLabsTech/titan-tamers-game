@@ -71,7 +71,7 @@ const MOST_RAISE: float = 0.03
 const SETTLES: Dictionary[String, float] = {"tsunamaw": 0.05}
 ## Titans whose arms or tail reach so far that, standing on our side, they would be cut off at the edge of an iPad's screen:
 ## [their share of the height their stage gives them, how far (m) the fight's own view moves aside for them there].
-const FAR_REACHING: Dictionary[String, Array] = {"abyssa": [0.9, 0.45], "thornbeast": [1.0, 0.15]}
+const FAR_REACHING: Dictionary[String, Array] = {"abyssa": [0.9, 0.45], "thornbeast": [1.0, 0.15], "galeshark": [0.9, 0.2]}
 ## How fast a waiting fighter's feet tell how high they stand (a share a second).
 const REST_FOLLOW: float = 1.5
 

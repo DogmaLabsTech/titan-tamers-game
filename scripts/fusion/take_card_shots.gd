@@ -30,7 +30,7 @@ func _run() -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(out)
 	var titans: GameTitans = GameTitans.of(root)
-	for id: String in _arg("--titans", "sizzlet,hailjaw").split(","):
+	for id: String in _arg("--titans", "sizzlet,hailjaw,lilybob,galeshark").split(","):
 		var view := SubViewport.new()
 		view.size = Vector2i(SIDE, SIDE)
 		view.own_world_3d = true

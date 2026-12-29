@@ -20,7 +20,8 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ASSETS = os.path.join(REPO, "assets", "titans")
 PICTURES = ("colour", "normal", "glow", "splash", "surface")
 # A fused titan (scripts/titans/blender/fuse_kit.py) also has the ones of the part that came from its other parent.
-FUSED = ("splashcolour", "splashsurface", "hindcolour", "hindnormal", "hindglow")
+FUSED = ("splashcolour", "splashsurface", "hindcolour", "hindnormal", "hindglow",
+         "hatcolour", "hatnormal", "hatsurface", "wingcolour", "wingnormal")
 EXACT = '_subresources={\n"nodes": {\n"PATH:AnimationPlayer": {\n"optimizer/enabled": false\n}\n}\n}'
 
 
@@ -104,7 +105,7 @@ def main(ids: list) -> int:
                 continue
             if set_line(imp, "compress/mode", "2"):
                 changed.append(f"{pic} compressed")
-            if pic in ("normal", "hindnormal") and set_line(imp, "compress/normal_map", "1"):
+            if pic.endswith("normal") and set_line(imp, "compress/normal_map", "1"):
                 changed.append("normal map")
         os.utime(glb)
         print(f"ok   {tid}: {', '.join(changed) or 'already set'}")

@@ -14,7 +14,8 @@ CARDS = pathlib.Path(__file__).resolve().parents[2] / "assets/cards"
 SIDE = 512
 INK = np.array([14, 16, 30], float)
 # The ground of each card, from its left upper corner to its right lower one: both parents' colours.
-GROUND = {"sizzlet": ("#4aa6ee", "#f0713c"), "hailjaw": ("#6fb4f2", "#5a35c4")}
+GROUND = {"sizzlet": ("#4aa6ee", "#f0713c"), "hailjaw": ("#6fb4f2", "#5a35c4"),
+          "lilybob": ("#b8dd59", "#f39b72"), "galeshark": ("#4fbfe5", "#8750bd")}
 
 
 def colour(text: str) -> np.ndarray:
@@ -49,7 +50,7 @@ def inked(shot: pathlib.Path) -> Image.Image:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--shots", required=True, type=pathlib.Path)
-    ap.add_argument("--titans", default="sizzlet,hailjaw")
+    ap.add_argument("--titans", default=",".join(GROUND))
     args = ap.parse_args()
     for name in args.titans.split(","):
         for side, tail in (("front", ""), ("back", "-back")):

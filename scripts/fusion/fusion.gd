@@ -114,8 +114,8 @@ func _build_cards() -> void:
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = EDGE - 14.0
 	row.offset_right = -EDGE
-	row.offset_top = 54.0
-	row.offset_bottom = -14.0
+	row.offset_top = 48.0
+	row.offset_bottom = -8.0
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 20)
 	_panel.add_child(row)
@@ -129,9 +129,10 @@ func _build_cards() -> void:
 	row.add_child(_scroll)
 	var room := MarginContainer.new()
 	room.name = "Room"
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side: String in ["left", "right", "top", "bottom"]:
-		room.add_theme_constant_override("margin_" + side, 8)
+		room.add_theme_constant_override("margin_" + side, 14)
 	_scroll.add_child(room)
 	var line := HBoxContainer.new()
 	line.name = "Line"
@@ -140,6 +141,7 @@ func _build_cards() -> void:
 	room.add_child(line)
 	for mix: GameTitans.Titan in titans.fusions():
 		var tile: FusionTile = FusionTile.make(titans, mix)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tile.pressed.connect(_on_tile_pressed.bind(mix))
 		tile.focus_entered.connect(_on_tile_focus.bind(mix))
@@ -148,7 +150,7 @@ func _build_cards() -> void:
 	fuse = Button.new()
 	fuse.name = "Fuse"
 	fuse.theme_type_variation = &"SunButton"
-	fuse.custom_minimum_size = Vector2(330.0, 168.0)
+	fuse.custom_minimum_size = Vector2(248.0, 168.0)
 	fuse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fuse.pressed.connect(_on_fuse)
 	row.add_child(fuse)
@@ -179,7 +181,6 @@ func _build_cards() -> void:
 		tiles[i].focus_neighbor_right = tiles[i].get_path_to(tiles[i + 1] if i + 1 < tiles.size() else fuse)
 		tiles[i].focus_neighbor_top = tiles[i].get_path_to($BackButton)
 	if not tiles.is_empty():
-		fuse.focus_neighbor_left = fuse.get_path_to(tiles[-1])
 		($BackButton as Button).focus_neighbor_bottom = $BackButton.get_path_to(tiles[0])
 	fuse.focus_neighbor_top = fuse.get_path_to($BackButton)
 
@@ -244,6 +245,7 @@ func choose(mix: GameTitans.Titan) -> void:
 		return
 	var new_one: bool = chosen == null or chosen.id != mix.id
 	chosen = mix
+	fuse.focus_neighbor_left = fuse.get_path_to(_tile(mix.id))
 	for tile: FusionTile in tiles:
 		tile.chosen = tile.mix.id == mix.id
 	if new_one:

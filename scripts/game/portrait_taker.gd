@@ -21,6 +21,7 @@ const FRAMING: Dictionary[String, Vector2] = {
 	"drageen": Vector2(0.72, 0.06), "darklord": Vector2(0.80, 0.02), "hackeen": Vector2(0.84, 0.0),
 	"diamondhead": Vector2(0.80, 0.0), "gustling": Vector2(0.86, 0.0), "coalcub": Vector2(1.08, 0.0),
 	"magmite": Vector2(0.90, 0.17), "pebblump": Vector2(1.08, 0.0), "sizzlet": Vector2(0.92, 0.10),
+	"galeshark": Vector2(0.65, 0.0),
 }
 
 static var _taken: Dictionary[String, Texture2D] = {}

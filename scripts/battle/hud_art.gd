@@ -43,6 +43,7 @@ const FACES: Dictionary[String, Vector3] = {
 	"stormzilla": Vector3(0.78, 0.46, 0.42), "thornbeast": Vector3(0.28, 0.58, 0.46), "tsunamaw": Vector3(0.60, 0.27, 0.64),
 	"vinelet": Vector3(0.46, 0.29, 0.46), "voltjaw": Vector3(0.26, 0.36, 0.48), "zaplet": Vector3(0.33, 0.54, 0.54),
 	"sizzlet": Vector3(0.40, 0.48, 0.50), "hailjaw": Vector3(0.25, 0.33, 0.46),
+	"lilybob": Vector3(0.39, 0.57, 0.63), "galeshark": Vector3(0.43, 0.34, 0.33),
 }
 ## A close-up's shape (width to height), the team strip's.
 const CLOSE: float = 88.0 / 68.0

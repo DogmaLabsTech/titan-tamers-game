@@ -3,8 +3,7 @@ extends Button
 ## One mix to choose in the Fusion Lab: the faces of the two that go in, a plus, an arrow and what comes out. What the
 ## player does not have shows as a dark outline, and the mix itself has a question mark until it has been made once.
 
-const WIDE: Vector2 = Vector2(430.0, 178.0)
-const FACE: Vector2 = Vector2(112.0, 96.0)
+const WIDE: Vector2 = Vector2(236.0, 178.0)
 
 var mix: GameTitans.Titan
 var faces: Array[MenuPortrait] = []
@@ -35,7 +34,7 @@ func _build(titans: GameTitans) -> void:
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 16)
+		margin.add_theme_constant_override("margin_" + side, 12)
 	margin.add_theme_constant_override("margin_top", 14)
 	margin.add_theme_constant_override("margin_bottom", 12 + MenuLook.LIP)
 	add_child(margin)
@@ -49,17 +48,17 @@ func _build(titans: GameTitans) -> void:
 	row.name = "Row"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 3)
 	column.add_child(row)
 	var three: Array[GameTitans.Titan] = [titans.get_titan(mix.fused_from[0]), titans.get_titan(mix.fused_from[1]), mix]
 	for i: int in 3:
 		if i > 0:
-			var sign: Label = MenuLook.rounded(MenuLook.ink("Sign%d" % i, ["+", "="][i - 1], 40, MenuLook.INK_SOFT))
+			var sign: Label = MenuLook.rounded(MenuLook.ink("Sign%d" % i, ["+", "="][i - 1], 26, MenuLook.INK_SOFT))
 			sign.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			row.add_child(sign)
 		var window := Control.new()
 		window.name = ["Left", "Right", "Mix"][i]
-		window.custom_minimum_size = FACE
+		window.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		window.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(window)
 		_windows.append(window)
@@ -72,10 +71,17 @@ func _build(titans: GameTitans) -> void:
 	name_label = MenuLook.ink("Name", "", 27)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(name_label)
+	resized.connect(_fit_faces)
 	focus_entered.connect(_dress)
 	focus_exited.connect(_dress)
 	mouse_entered.connect(_dress, CONNECT_DEFERRED)
 	mouse_exited.connect(_dress)
+
+
+## Four cards fit beside the button. Keep the faces nearly square on a narrow screen.
+func _fit_faces() -> void:
+	for window: Control in _windows:
+		window.custom_minimum_size.y = minf(96.0, size.x * 0.26)
 
 
 ## `there`: whether the player has the left one, the right one and the mix.
