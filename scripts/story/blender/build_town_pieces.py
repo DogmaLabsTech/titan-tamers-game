@@ -533,7 +533,7 @@ def house(name: str, look: dict) -> list:
 
 def bush(p: Piece, at: tuple, scale: float, seed: int) -> None:
     """A round bush of four leaf clumps, flat on the ground, with a few white flowers (the houses'
-    small bushes; the free-standing bush is bush_piece)."""
+    small bushes; the free-standing bush is build_trees.py's)."""
     x, y, z = at
     clumps = [((0.0, 0.0, 0.34), 0.44, LEAF_DARK), ((0.38, 0.1, 0.26), 0.33, LEAF),
               ((-0.34, -0.06, 0.25), 0.32, LEAF), ((0.06, -0.22, 0.46), 0.3, LEAF_LIGHT)]
@@ -647,67 +647,6 @@ def crown(shape: Shape, seed: int, clumps: list, centre_z: float, reach: float, 
         out = (p - UP * centre_z).normalized()
         shape.normals[i] = (out * 0.69 + shape.normals[i] * 0.31).normalized()
         shape.colours[i] = times(shape.colours[i], 0.68 + 0.32 * soft(centre_z, top, p.z))
-
-
-def soft_puffs(shape: Shape, seed: int, puffs: list, height: float, deep: tuple, mid: tuple, sunny: tuple) -> None:
-    """Rounded leaf masses grown into one another, for a bush whose leaves are painted on by its shader
-    (piece_wind.gdshaderinc): each puff (x, y, z, radius, half height) is a soft ball without the parts buried in its
-    neighbours or the ground; deep and cool in the creases and low down, sunny on the tops; lit partly as its own
-    ball and partly as the whole bush."""
-    offset = Vector((seed * 3.1, seed * 1.7, 4.2))
-
-    def inside(p: Vector, k: int) -> float:
-        """How deep `p` is in puff `k`: 1 at its middle, 0 on its skin, under 0 outside."""
-        x, y, z, r, h = puffs[k]
-        return 1.0 - math.sqrt(((p.x - x) / r) ** 2 + ((p.y - y) / r) ** 2 + ((p.z - z) / h) ** 2)
-
-    for k, (x, y, z, r, h) in enumerate(puffs):
-        ball, faces = nature_kit._round_box(3)
-        points, colours, normals, kept = [], [], [], []
-        for u in ball:
-            grow = 1.0 + 0.12 * noise.noise(u * 1.9 + offset + Vector((k * 5.0, 0.0, 0.0)))
-            p = Vector((x + u.x * r * grow, y + u.y * r * grow, z + u.z * h * grow))
-            points.append(Vector((p.x, p.y, max(p.z, 0.0))))
-        buried = [max(inside(p, j) for j in range(len(puffs)) if j != k) for p in points]
-        for f in faces:
-            if all(buried[i] > 0.04 for i in f) or all(points[i].z <= 0.0 for i in f):
-                continue
-            kept.append(f)
-        used = sorted({i for f in kept for i in f})
-        index = {i: n for n, i in enumerate(used)}
-        for i in used:
-            p, u = points[i], ball[i]
-            whole = Vector((p.x, p.y, (p.z - height * 0.3) * 1.3)).normalized()
-            crease = soft(-0.3, 0.02, buried[i])
-            light = max(0.0, min(1.0, 0.5 * (u.z * 0.5 + 0.5) + 0.62 * p.z / height - 0.02)) * (1.0 - 0.6 * crease)
-            colours.append(mix(deep, mid, light * 2.0) if light < 0.5 else mix(mid, sunny, light * 2.0 - 1.0))
-            normals.append(u * 0.6 + whole * 0.55 + UP * 0.1)
-        shape.add([points[i] for i in used], [tuple(index[i] for i in f) for f in kept], colours, normals)
-
-
-def bush_piece(name: str) -> bpy.types.Object:
-    """The free-standing bush: seven soft leaf masses under painted leaves (soft_puffs), its outline broken by single
-    leaves, with a few flowers."""
-    shape = Shape()
-    puffs = [(0.0, 0.02, 0.4, 0.42, 0.36), (-0.36, -0.12, 0.25, 0.3, 0.27), (0.35, -0.14, 0.24, 0.31, 0.26), (0.02, -0.36, 0.2, 0.3, 0.23),
-             (0.27, 0.3, 0.27, 0.3, 0.27), (-0.27, 0.29, 0.29, 0.3, 0.28), (0.16, -0.1, 0.5, 0.27, 0.235)]
-    deep, mid, sunny = (0.055, 0.17, 0.035), (0.17, 0.4, 0.05), (0.36, 0.62, 0.08)
-    soft_puffs(shape, 39, puffs, 0.77, deep, mid, sunny)
-    rng = random.Random(40)
-    for i in range(17):
-        a = 2.39996 * i + rng.uniform(-0.2, 0.2)
-        high = 0.12 + 0.5 * (i % 5) / 4.0
-        r = 0.5 * math.sqrt(max(1.0 - (high / 0.9) ** 2, 0.0)) + 0.02
-        leaf(shape, (r * math.cos(a), r * math.sin(a), high), a, rng.uniform(0.13, 0.17), 0.085, 0.05, 0.05, mix(deep, mid, 0.7),
-             mix(mid, sunny, 0.4 + high * 0.8))
-    for at, size, turn, colour in [((-0.37, -0.2, 0.53), 0.1, 0.4, WHITE_FLOWER), ((0.2, -0.24, 0.73), 0.105, 0.8, (1.0, 0.58, 0.48)),
-                                    ((0.37, 0.2, 0.56), 0.09, 0.0, WHITE_FLOWER), ((-0.05, -0.55, 0.4), 0.095, 1.1, (1.0, 0.58, 0.48))]:
-        bloom(shape, at, size, 5, colour, (1.0, 0.49, 0.025), turn)
-    # As tall as TownPieces.BUSH_HEIGHT, flowers and all.
-    top = max(p.z for p in shape.points)
-    for p in shape.points:
-        p.z *= 0.78 / top
-    return shape.finish(name, palette())
 
 
 def round_tree(name: str) -> bpy.types.Object:
@@ -831,7 +770,7 @@ def main() -> None:
     os.makedirs(a.blend_dir, exist_ok=True)
     builders = [(n, lambda n=n: house(n, HOUSES[n])) for n in HOUSES]
     builders += [("tree", lambda: round_tree("tree")), ("tree-pine", lambda: pine_tree("tree-pine")),
-                 ("tree-fruit", lambda: fruit_tree("tree-fruit")), ("bush", lambda: bush_piece("bush"))]
+                 ("tree-fruit", lambda: fruit_tree("tree-fruit"))]  # the free-standing bush is build_trees.py's
     for name, build in builders:
         if a.names and name not in a.names:
             continue

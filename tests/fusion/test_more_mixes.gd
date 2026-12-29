@@ -16,6 +16,7 @@ func run() -> void:
 	router = GameRouter.of(root)
 	await missing_one()
 	await both_mixes()
+	await same_skarn()
 	await router.go(GameRouter.MENU)
 	await settle()
 	clear()
@@ -42,10 +43,36 @@ func old_team(ids: Array) -> FusionScreen:
 	return current_scene as FusionScreen
 
 
+## Slide the row by finger until its last two cards are in reach.
+func slide_to_end(lab: FusionScreen) -> void:
+	for swipe: int in 5:
+		if lab._scroll.get_global_rect().encloses(lab.tiles[-1].get_global_rect()):
+			break
+		var at: Vector2 = centre_of(lab._scroll) + Vector2(360, 0)
+		var down := InputEventScreenTouch.new()
+		down.position = at
+		down.pressed = true
+		await send(down)
+		for i: int in 8:
+			var drag := InputEventScreenDrag.new()
+			drag.relative = Vector2(-90, 0)
+			at += drag.relative
+			drag.position = at
+			await send(drag)
+		var up := InputEventScreenTouch.new()
+		up.position = at
+		await send(up)
+	await wait_frames(3)
+	for id: String in PAIRS:
+		check(lab._scroll.get_global_rect().encloses(lab._tile(id).get_global_rect()), id + " is in reach")
+
+
 func missing_one() -> void:
 	var lab: FusionScreen = await old_team(["mossling", "splashfin"])
 	var before: String = FileAccess.get_file_as_string(FILE)
 	check(lab.chosen.id == "sizzlet", "the first mix is still first")
+	await slide_to_end(lab)
+	check(lab.chosen.id == "sizzlet", "a drag does not choose a card")
 	for id: String in PAIRS:
 		var tile: FusionTile = lab._tile(id)
 		check(tile != null and tile.name_label.text == "???", id + " is a surprise")
@@ -72,6 +99,7 @@ func both_mixes() -> void:
 	await press_key(KEY_ENTER)
 	await finish(lab, "lilybob", 9)
 	check(lab.party.coins == 150 and not DexBook.caught_ids(save).has("galeshark"), "one mix, one page and 150 coins left")
+	await slide_to_end(lab)
 	await tap(lab._tile("galeshark"))
 	await click(lab.fuse)
 	await finish(lab, "galeshark", 11)
@@ -86,6 +114,19 @@ func both_mixes() -> void:
 		for parent: String in PAIRS[id]:
 			var kept: Fighter = FusionRules.donor(party, parent)
 			check(kept != null and kept.hurt == 1 and kept.xp == 2, parent + " stayed as it was")
+
+
+func same_skarn() -> void:
+	await router.go(GameRouter.MENU)
+	await settle()
+	var lab: FusionScreen = await old_team(["skarn", "obsidraan", "splashfin"])
+	check(lab.chosen.id == "voidgryph", "Voidgryph still comes first")
+	var skarn: Fighter = FusionRules.donor(lab.party, "skarn")
+	for id: String in ["voidgryph", "galeshark"]:
+		check(FusionRules.make(lab.party, titans.get_titan(id)) != null, "Skarn can help make " + id)
+	save.use_file(FILE)
+	var party: Party = Party.open(save, titans)
+	check(FusionRules.donor(party, "skarn").uid == skarn.uid and party.fighters.size() == 5, "one Skarn and both mixes after loading")
 
 
 func finish(lab: FusionScreen, id: String, level: int) -> void:

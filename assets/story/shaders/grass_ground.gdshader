@@ -7,9 +7,12 @@ shader_type spatial;
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/grass_paint.gdshaderinc"
 #include "res://assets/story/shaders/earth_paint.gdshaderinc"
+#include "res://assets/story/shaders/paving_paint.gdshaderinc"
 #include "res://assets/story/shaders/cobble_path.gdshaderinc"
 // Hearthfield's own paths and marks (off elsewhere: the other places keep the cobbles).
 #include "res://assets/story/shaders/hearth_ground.gdshaderinc"
+// The sky in its puddles.
+#include "res://assets/story/shaders/water_sky.gdshaderinc"
 
 uniform vec3 grass_dark : source_color = vec3(0.2, 0.42, 0.08);
 uniform vec3 grass_light : source_color = vec3(0.6, 0.76, 0.18);
@@ -23,6 +26,8 @@ void vertex() {
 
 void fragment() {
 	vec2 p = world_pos.xz;
+	vec2 dx = dFdx(p);
+	vec2 dy = dFdy(p);
 	// The grass first, for every pixel: its picture is read by pixel size, which needs the neighbouring
 	// pixels to run it too (not inside a branch, not after a discard).
 	float blade;
@@ -36,9 +41,9 @@ void fragment() {
 	float wet = 0.0;
 	vec4 stone;
 	if (hearth_ground) {
-		stone = hearth_paint(p, bare, blade, height, wet);
+		stone = hearth_paint(p, dx, dy, bare, blade, height, wet);
 	} else {
-		stone = cobble_paint(p, height);
+		stone = cobble_paint(p, dx, dy, height);
 	}
 	vec3 c = stone.rgb;
 	if (stone.a < 1.0) {
@@ -59,5 +64,12 @@ void fragment() {
 	ALBEDO = c * town_cloud_shade(p, TIME);
 	float stony = step(0.001, height);
 	ROUGHNESS = mix(mix(0.95, 0.85, stony), 0.15, wet);
-	SPECULAR = mix(mix(0.2, 0.3, stony), 0.6, wet);
+	SPECULAR = mix(mix(0.2, 0.3, stony), 0.0, wet);
+	if (wet > 0.0) {
+		vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
+		float puff = town_soft_noise(p * 0.4 - view.xz / (abs(view.y) + 0.3) * 2.6);
+		vec4 sky = water_mirror(vec3(0.0, 1.0, 0.0), view, puff, 0.0, 0.3, wet);
+		ALBEDO = water_under(ALBEDO, sky.a);
+		EMISSION = LOOK_OUT(sky.rgb);
+	}
 }

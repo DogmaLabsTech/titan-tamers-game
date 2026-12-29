@@ -15,7 +15,7 @@ const NOWHERE: String = "Nobody has seen it in the wild. Keep going on your adve
 ## The painted home (DexLook.HOME) a place's wild area looks like: the place's, whatever titan is asked for.
 const PICTURES: Dictionary[String, String] = {
 	"hearthfield": "nature", "shellport": "water", "cinder-hollow": "fire", "galecrest": "storm", "starfall-summit": "cosmic",
-	"lantern-hollow": "nature",
+	"lantern-hollow": "nature", "moonwater-cove": "water", "thunder-shelf": "storm", "ember-deep": "fire", "star-garden": "cosmic",
 }
 
 ## In words.

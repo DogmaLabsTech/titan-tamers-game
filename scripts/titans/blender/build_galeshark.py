@@ -46,6 +46,12 @@ def wings(eagle: f.Titan, shark: f.Titan, folder: str) -> None:
     feathers.save("galeshark", folder, "wing")
 
 
+def tips(p: np.ndarray, n: np.ndarray, colour: np.ndarray) -> np.ndarray:
+    # The crests and the fins on its arms catch the same gold as the wings.
+    gold = np.maximum(f.step(1.59, 1.70, p[:, 2]), f.step(0.65, 0.73, np.abs(p[:, 0])))[:, None]
+    return colour * (1 - gold) + GOLD * gold
+
+
 def main() -> None:
     a = k.args()
     f.fresh()
@@ -69,10 +75,9 @@ def main() -> None:
     rings = f.step(0.68, 0.82, np.cos(46 * y + 8 * z)) * (y > 0.33) * (z < 0.68)
     skin.colour[:] += rings[..., None] * np.array((0.32, 0.48, 0.44))
     skin.save("galeshark", a.blend_dir)
-    for mat in shark.ob.data.materials:
-        if mat.name == "M_FinTip":
-            shade = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-            shade.inputs["Base Color"].default_value = (1.0, 0.66, 0.01, 1.0)
+    f.paint_points(shark.ob, shark.faces_of("M_Fin"), tips)
+    f.slim(shark.ob, 14000, shark.faces_of("M_Body", "M_Fin"))
+    f.slim(eagle.ob, 7000, eagle.faces_of("M_Body"))
     f.join(shark, eagle.ob)
     f.finish("galeshark", shark, a.out)
 

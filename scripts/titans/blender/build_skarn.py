@@ -724,7 +724,7 @@ def walk_pose(t: float) -> tuple:
     rot["neck"] = (7.0 * math.cos(2 * w - 0.6), 1.0 * c, -2 * s)
     rot["head"] = (-7.0 * math.cos(2 * w - 0.7), 1.0 * c, 2 * s)
     for side_, sg in (("L", 1), ("R", -1)):
-        rot[f"upperarm.{side_}"] = (0, sg * (3.0 * c * sg - 6.0 * math.cos(2 * w - 0.4)), -3.0 * s)
+        rot[f"upperarm.{side_}"] = (0, sg * (3.0 * c * sg - 6.0 * math.cos(2 * w - 0.4)), 4.0 * s)  # each wing goes back as its foot goes forward
         rot[f"forearm.{side_}"] = (0, -sg * 5.5 * math.cos(2 * w - 1.1), 0)
         rot[f"hand.{side_}"] = (0, -sg * 7.0 * math.cos(2 * w - 1.8), 0)
     rot["tail.1"], rot["tail.2"] = (2.0 * math.cos(2 * w - 0.8), 0, -7.0 * math.sin(w - 0.5)), (3.0 * math.cos(2 * w - 1.4), 0, -8.0 * math.sin(w - 1.1))

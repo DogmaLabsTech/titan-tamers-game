@@ -41,8 +41,24 @@ def main() -> None:
     a = k.args()
     f.fresh()
     fish, leaf = f.Titan("bubbo"), f.Titan("mossling")
-    # Leave the acorn bag behind. The hat sits just above the eyes.
-    f.keep(leaf.ob, leaf.faces_of("M_Gear") & (f.of_faces(leaf.ob, leaf.weight("pack")) < 0.5))
+    # Only the first colour layer paints Bubbo's eyes and mouth. Keep it first on export.
+    colours = fish.ob.data.color_attributes
+    for layer in list(colours)[1:]:
+        colours.remove(layer)
+    # The bumps under the hat stay with it when the others poke out.
+    p = fish.points()
+    held = {g.name: fish.weight(g.name) for g in fish.ob.vertex_groups}
+    covered = held["spikes"] * f.step(0.53, 0.63, p[:, 2])
+    held["spikes"] -= covered
+    held["top"] += covered
+    f.set_weights(fish.ob, held)
+    # Shorten the back fin to a ridge that fits under the brim.
+    way = p - np.array((0.0, 0.0, 0.49))
+    r = np.linalg.norm(way, axis=1)
+    p -= way * (held["dorsal"] * 0.94 * np.maximum(r - 0.405, 0.0) / r)[:, None]
+    f.bend(fish.ob, p)
+    # Leave the acorn bag and its straps behind. The hat sits just above the eyes.
+    f.keep(leaf.ob, leaf.faces_of("M_Gear") & (f.of_faces(leaf.ob, leaf.points()[:, 2]) > 0.445))
     place = Matrix.Translation(Vector((0, 0, 0.96))) @ Matrix.Scale(2.18, 4) @ Matrix.Translation(Vector((0, 0, -0.605)))
     tops = {name: "top" for name in ("brim.L", "brim.R", "sprout")}
     f.ride_along(leaf, fish, tops, place)
@@ -58,11 +74,7 @@ def main() -> None:
     skin = f.Paint(fish.ob, "M_Body")
     pond(skin)
     skin.save("lilybob", a.blend_dir)
-    # The body already squashes on a hit. Shrinking the eyes again pulls them inside it.
-    curves = fish.clips["hit"].layers[0].strips[0].channelbags[0].fcurves
-    for curve in list(curves):
-        if curve.data_path in ('pose.bones["eye.L"].scale', 'pose.bones["eye.R"].scale'):
-            curves.remove(curve)
+    f.slim(fish.ob, 18500, fish.faces_of("M_Body"))
     f.join(fish, leaf.ob)
     f.finish("lilybob", fish, a.out)
 

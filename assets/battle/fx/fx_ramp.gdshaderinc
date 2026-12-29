@@ -8,6 +8,14 @@ uniform float gain = 0.6;
 // 0: painted over what is behind it (reads on a bright meadow); 1: pure light added to it.
 uniform float additive : hint_range(0.0, 1.0) = 0.2;
 uniform float fade : hint_range(0.0, 1.0) = 1.0;
+// How far its light swings, slow and soft: 0 still, 1 from 0.9 to 1.3 of its brightness. (Never faster than FX_BEAT:
+// about two swells a second, far under what a flicker is.)
+uniform float pulse : hint_range(0.0, 1.0) = 0.0;
+const float FX_BEAT = 12.6;
+
+float fx_beat(float turn) {
+	return 1.0 + pulse * (0.1 + 0.2 * sin(turn));
+}
 
 vec3 fx_ramp(float heat) {
 	vec3 c = mix(edge, mid, smoothstep(0.05, 0.45, heat));

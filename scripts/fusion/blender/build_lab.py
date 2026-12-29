@@ -1,5 +1,5 @@
-"""The Fusion Lab's models: assets/fusion/lab.glb (inside: the round room, two glass pods, the ring where a fusion comes out, the
-lever) and assets/fusion/lab-house.glb (the little domed house in the town).
+"""The Fusion Lab's room: assets/fusion/lab.glb (inside: the round room, two glass pods, the ring where a fusion comes out, the
+lever). The little domed house in the town is build_lab_house.py's.
   blender -b --factory-startup --python-exit-code 1 -P scripts/fusion/blender/build_lab.py -- --out assets/fusion
 Metres; written in the game's axes (x right, up, south towards the camera) and turned for Blender by `at`. Every part is painted by
 vertex; what glows has a material of its own (Glow*), which the lab's show makes brighter and dimmer.
@@ -340,93 +340,6 @@ def room() -> None:
     lever.done()
 
 
-def house() -> None:
-    p = Part("Lab")
-    o = Vector()
-    r = 1.75
-    # A round brick room with stone foot, brass band and a copper-green dome with ribs.
-    p.lathe([(r + 0.14, 0.0), (r + 0.14, 0.22), (r + 0.04, 0.28)], o, shaded(C("#8d8f97"), C("#c3c4c4"), 0, 0.28), segs=48)
-
-    def bricks(v):
-        row = int(v.z / 0.19)
-        k = int((math.atan2(v.y, v.x) + math.pi) / math.tau * 48 + 0.5 * (row % 2))
-        return mixed(BRICK, MORTAR, 0.5 + 0.5 * math.sin(row * 7.7 + k * 23.1))
-    rows = 11
-    for i in range(rows):
-        h = 0.27 + 0.19 * i
-        bm = bmesh.new()
-        n = 34
-        for k in range(n):
-            a0 = math.tau * (k + 0.5 * (i % 2)) / n + 0.006
-            a1 = math.tau * (k + 1 + 0.5 * (i % 2)) / n - 0.006
-            c = [bm.verts.new(((r + 0.012 * d) * math.cos(a), (r + 0.012 * d) * math.sin(a), z)) for a, z, d in
-                 ((a0, h + 0.008, 1), (a1, h + 0.008, 1), (a1, h + 0.182, 1), (a0, h + 0.182, 1))]
-            bm.faces.new(c)
-        p.add(bm, bricks, smooth=False)
-    p.lathe([(r - 0.004, 0.25), (r - 0.004, 2.4)], o, mixed(MORTAR, CREAM, 0.55), segs=48)
-    p.lathe([(r + 0.02, 2.34), (r + 0.16, 2.38), (r + 0.16, 2.52), (r + 0.02, 2.56)], o, shaded(DARK_BRASS, BRASS, 2.34, 2.5), "Metal", 48)
-    dome = [(r * math.cos(math.radians(a)) + 0.02, 2.55 + 1.25 * math.sin(math.radians(a))) for a in range(0, 91, 9)]
-    p.lathe(dome, o, shaded(DEEP_TEAL, C("#5cc2b8"), 2.55, 3.8), "Metal", 48)
-    for k in range(10):
-        a = math.tau * k / 10 + 0.31
-        p.pipe([Vector((math.cos(a) * (x + 0.01), math.sin(a) * (x + 0.01), z)) for x, z in dome[:-1]], 0.03, BRASS, sides=6, rounds=2)
-    # The mast: copper coils and a ball that glows (Glow, below).
-    p.lathe([(0.30, 3.74), (0.30, 3.92), (0.12, 3.98), (0.10, 4.95)], o, DARK_BRASS, "Metal", 20)
-    for k in range(7):
-        p.ring(0.15 + 0.006 * (6 - k), 0.045, Vector((0, 0, 4.08 + 0.11 * k)), COPPER, segs=20)
-    p.ring(0.30, 0.05, Vector((0, 0, 4.98)), BRASS, segs=24)
-    # Two chimneys of bent pipe up the sides, one with a glass bulb of each colour.
-    for s in (-1, 1):
-        a = math.radians(90 - s * 128)
-        out = Vector((math.cos(a), math.sin(a), 0)) if s > 0 else Vector((-math.cos(math.radians(-38)), math.sin(math.radians(-38)), 0))
-        if s > 0:
-            out = Vector((math.cos(math.radians(-38)), math.sin(math.radians(-38)), 0))
-        base = out * (r + 0.24)
-        p.pipe([base + Vector((0, 0, 0.0)), base + Vector((0, 0, 2.2)), out * (r - 0.15) + Vector((0, 0, 2.95)), out * 0.75 + Vector((0, 0, 3.55))], 0.085, COPPER, bands=BRASS)
-        for h in (0.5, 1.6):
-            p.ring(0.10, 0.03, base + Vector((0, 0, h)), BRASS, segs=16)
-        p.ball(0.25, base + Vector((0, 0, 1.08)), C("#f0793a") if s < 0 else C("#3f97ea"), "GlowBulb", segs=20)
-        for h in (0.80, 1.36):
-            p.lathe([(0.0, -0.04), (0.15, -0.04), (0.15, 0.04), (0.0, 0.04)], base + Vector((0, 0, h)), BRASS, "Metal", 16)
-    # The door, south: a stone arch, a teal door with a round window, a step.
-    south = Vector((0, -1, 0))
-    front = south * (r + 0.02)
-    p.box((1.5, 2.12, 0.34), front + Vector((0, 0.06, 1.06)), shaded(C("#a9a7a2"), C("#d8d5cb"), 0, 2), bevel=0.06)
-    p.lathe([(0.0, 0.0), (0.0, 0.0), (0.75, 0.0), (0.75, 0.34), (0.0, 0.34)], front + Vector((0, 0.23, 2.02)), C("#d8d5cb"), segs=32, turn=UPRIGHT)
-    p.box((1.06, 1.98, 0.10), front + Vector((0, -0.10, 0.99)), shaded(DEEP_TEAL, TEAL, 0, 1.9), bevel=0.02)
-    p.lathe([(0.0, 0.0), (0.53, 0.0), (0.53, 0.10), (0.0, 0.10)], front + Vector((0, -0.05, 1.98)), TEAL, segs=32, turn=UPRIGHT)
-    for x in (-0.30, 0.0, 0.30):
-        p.box((0.025, 1.0, 0.02), front + Vector((x, -0.155, 0.62)), DEEP_TEAL, bevel=0.0)
-    p.ball(0.055, front + Vector((0.40, -0.19, 0.98)), BRASS, "Metal", segs=12)
-    p.ring(0.31, 0.055, front + Vector((0, -0.16, 1.62)), BRASS, turn=UPRIGHT, segs=32)
-    # In its window the lab's sign: two drops that make a round.
-    for s, tint in ((-1, C("#f0793a")), (1, C("#3f97ea"))):
-        bm = bmesh.new()
-        pts = [Vector((0.29 * math.cos(math.radians(90 + s * -1 * a)), 0, 0.29 * math.sin(math.radians(90 + s * -1 * a)))) for a in range(0, 181, 12)]
-        pts += [Vector((s * -0.145 * math.cos(math.radians(a)), 0, -0.145 + 0.145 * math.sin(math.radians(a)))) for a in range(-90, 91, 15)][1:-1]
-        pts += [Vector((s * 0.145 * math.cos(math.radians(a)), 0, 0.145 + 0.145 * math.sin(math.radians(a)))) for a in range(-90, 91, 15)][1:-1]
-        bm.faces.new([bm.verts.new(q + front + Vector((0, -0.165, 1.62))) for q in pts])
-        bmesh.ops.triangulate(bm, faces=bm.faces)
-        for f in bm.faces:
-            f.normal_update()
-            if f.normal.y > 0:
-                f.normal_flip()
-        me_colour = tint
-        p.add(bm, me_colour, "GlowBulb", smooth=False)
-    p.lathe([(0.0, 0.12), (0.92, 0.12), (0.95, 0.09), (0.95, 0.0)], south * (r + 0.25), shaded(C("#8d8f97"), C("#c9c9c6"), 0, 0.12), segs=36)
-    # Windows either side.
-    for deg in (-150, -30):
-        a = math.radians(deg)
-        out = Vector((math.cos(a), math.sin(a), 0))
-        turn = Matrix.Rotation(a + math.pi / 2, 3, "Z") @ UPRIGHT
-        p.lathe([(0.0, 0.05), (0.27, 0.05)], out * r + Vector((0, 0, 1.72)), WHITE_GLOW, "GlowWindow", 28, turn)
-        p.ring(0.30, 0.06, out * (r + 0.04) + Vector((0, 0, 1.72)), BRASS, turn=turn, segs=28)
-    p.done()
-    g = Part("Ball")
-    g.ball(0.26, Vector((0, 0, 5.22)), WHITE_GLOW, "GlowCore", segs=24)
-    g.done()
-
-
 def export(path: str) -> None:
     for ob in bpy.data.objects:
         ob.select_set(ob.type == "MESH")
@@ -439,10 +352,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
-    for name, build in (("lab", room), ("lab-house", house)):
-        bpy.ops.wm.read_factory_settings(use_empty=True)
-        build()
-        export(os.path.join(os.path.abspath(a.out), name + ".glb"))
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    room()
+    export(os.path.join(os.path.abspath(a.out), "lab.glb"))
 
 
-main()
+if __name__ == "__main__":
+    main()

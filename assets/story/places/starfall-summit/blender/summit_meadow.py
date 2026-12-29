@@ -1,8 +1,8 @@
 """Builds Starfall Summit's meadow in headless Blender, as
 assets/story/places/starfall-summit/<name>.glb:
-- trail: the wild trail's own surface over the kit's plain strip: packed earth worn pale in the middle and damp at
-  its broken edge, sunken slate, spruce roots, grass leaning over it. It follows TRAIL, the place's "wild_path"
-  (tests/story/test_summit_meadow.gd checks it covers the strip);
+- trail: what lies on the wild trail: sunken slate, spruce roots, grass leaning over its edge (the earth itself is the
+  game's painted path). It follows TRAIL, the place's "wild_path" (tests/story/test_summit_meadow.gd checks it leaves the
+  painted earth in sight);
 - meadow-town / meadow-wild: the high meadow's small plants, in drifts: heather, oat grass, ferns, blueberry,
   flowers and small stones. Their spots are the place's own (the model's origin is the place's middle); they keep
   off the paths, the buildings, the tall grass (KEEP_TOWN, KEEP_WILD) and everything solid in place.gd (standing());
@@ -35,8 +35,8 @@ BUDGET = {"trail": (1200, 5200), "meadow-town": (1500, 6000), "meadow-wild": (25
 # The place's "wild_path" (scripts/game/place_maps.gd) and the kit's strip's half width.
 TRAIL = [(0.0, -16.0), (0.0, -28.0), (3.0, -42.0), (0.0, -54.0)]
 TRAIL_HALF = 1.3
-# Heights over the ground: the kit's strip lies at 0.02 and its corner discs reach 0.025.
-TRAIL_UP = 0.034
+# Heights over the ground: the game's painted path lies at 0.02 and its corner discs reach 0.025.
+TRAIL_UP = 0.028
 
 # Where no plant grows: (x0, x1, z0, z1). Town: the paths, buildings, yards. Wild: the trail is kept clear by
 # distance; the tall grass, the gardens' loop, the ruins, the shelter, the lookout, the spring.
@@ -159,9 +159,6 @@ def slab(p: Plants, x: float, z: float, r: float, up: float, hex_code: str, side
 
 
 # ================================================================ the trail
-EARTH_WORN = "a98a62"
-EARTH_MID = "826446"
-EARTH_DAMP = "553f2c"
 ROOT = "4a3526"
 ROOT_LIGHT = "77583c"
 SLABS = [SLATE, SLATE_LIGHT, SLATE_DARK, "8c95a1", "8a8378"]
@@ -190,38 +187,9 @@ def wave(x: float, z: float, seed: float = 0.0) -> float:
 
 
 def trail() -> list:
+    """What lies on the trail: the earth under it is the game's own painted path (earth_path.gdshader)."""
     m = Model("Trail", seed=90)
     p = Plants(m)
-    end = trail_length() + TRAIL_HALF + 0.1
-    rows = int(end / 0.42)
-    across = [-1.0, -0.94, -0.55, -0.18, 0.18, 0.55, 0.94, 1.0]     # flat past the strip's rim, then down
-    grid: list = []
-    for r in range(rows + 1):
-        s = end * r / rows
-        x, z, dx, dz = trail_point(s)
-        # past the last corner the strip ends in a round: narrow towards the tip, over the kit's disc
-        past = max(s - trail_length(), 0.0) / (TRAIL_HALF + 0.1)
-        row = []
-        for j, f in enumerate(across):
-            half = TRAIL_HALF + 0.12
-            if abs(f) == 1.0:
-                half += 0.26 * abs(wave(x * 2.3 + f * 9.0, z * 2.3, 1.0)) + m.rng.uniform(0.0, 0.16)
-            half *= math.sqrt(max(1.0 - past * past, 0.0)) if past > 0.0 else 1.0
-            off = f * half
-            px, pz = x - dz * off, z + dx * off
-            worn = 1.0 - min(abs(abs(f) - 0.32) / 0.7, 1.0)     # two worn lines where boots go
-            tone = worn * 0.9 + 0.55 * wave(px * 1.4, pz * 1.4, 4.0)
-            col = mix(EARTH_DAMP, EARTH_MID, 0.55 + tone) if tone < 0.45 else mix(EARTH_MID, EARTH_WORN, (tone - 0.45) * 1.7)
-            if abs(f) == 1.0:
-                col = mix(EARTH_DAMP, "5d6a35", m.rng.uniform(0.2, 0.8))
-            row.append(((px, TRAIL_UP if abs(f) < 1.0 else 0.012, pz), col))
-        grid.append(row)
-    for a, b in zip(grid, grid[1:]):
-        for j in range(len(across) - 1):
-            quad = [a[j], a[j + 1], b[j + 1], b[j]]
-            if math.dist(a[j][0], b[j][0]) + math.dist(a[j + 1][0], b[j + 1][0]) < 0.02:
-                continue
-            p.face([q[0] for q in quad], [q[1] for q in quad])
     # sunken slate: in loose groups (a stretch of rough stone, then bare earth), and along the edges
     s = 1.0
     while s < trail_length():
@@ -235,12 +203,6 @@ def trail() -> list:
         side = m.rng.choice((-1, 1))
         o = side * (TRAIL_HALF + m.rng.uniform(-0.05, 0.3))
         slab(p, x - dz * o, z + dx * o, m.rng.uniform(0.1, 0.24), m.rng.uniform(0.06, 0.11), m.rng.choice(SLABS), sides=5)
-    # grit: pebbles and crumbs of earth, light and dark, thickest along the worn lines
-    for _ in range(300):
-        x, z, dx, dz = trail_point(m.rng.uniform(0.2, trail_length()))
-        o = max(-1.2, min(1.2, m.rng.choice((-0.45, 0.45)) + m.rng.gauss(0.0, 0.42)))
-        p.bloom(x - dz * o, TRAIL_UP + 0.006, z + dx * o, m.rng.uniform(0.018, 0.06),
-                m.rng.choice([EARTH_DAMP, EARTH_DAMP, "c4ad86", SLATE_LIGHT, SLATE_DARK]), petals=m.rng.choice((3, 4)))
     # spruce roots reaching in from one side, forking, half sunk
     for s, side in ((6.2, 1), (10.8, -1), (14.6, 1), (20.6, -1), (23.4, 1), (29.8, -1), (33.6, 1)):
         for fork in range(3):

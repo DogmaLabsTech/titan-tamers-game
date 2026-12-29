@@ -33,6 +33,9 @@ const HANGING: Array[String] = ["tire-swing"]
 const BASE_TRIANGLES: int = 386759
 const BASE_DRAWS: int = 319
 const MOST_GROWTH: float = 1.5
+## The painted houses' leaf cards and lit door panes, one draw each on six buildings, come on top of the
+## 1.5x: they are nine of the 482 draws.
+const HOUSE_DRAWS: int = 9
 ## The tamer's head (a crown must start above it).
 const HEAD: float = 1.6
 ## Lights on the crossbucks: two per crossbuck.
@@ -164,7 +167,7 @@ func town_cost_stays_within_budget() -> void:
 			total += triangles((shape as MeshInstance3D).mesh)
 			draws += (shape as MeshInstance3D).mesh.get_surface_count()
 	print("TOWN COST triangles=%d draws=%d" % [total, draws])
-	check(draws <= int(BASE_DRAWS * MOST_GROWTH), "the outdoors makes at most %.1fx the base draw calls (%d, base %d)" % [MOST_GROWTH, draws, BASE_DRAWS])
+	check(draws <= int(BASE_DRAWS * MOST_GROWTH) + HOUSE_DRAWS, "the outdoors makes at most %.1fx the base draw calls, and the houses' %d (%d, base %d)" % [MOST_GROWTH, HOUSE_DRAWS, draws, BASE_DRAWS])
 	check(total <= int(BASE_TRIANGLES * MOST_GROWTH), "the outdoors draws at most %.1fx the base triangles (%d, base %d)" % [MOST_GROWTH, total, BASE_TRIANGLES])
 
 
@@ -216,7 +219,8 @@ func trees_draw_by_kind() -> void:
 			continue
 		var row: MultiMeshInstance3D = tinted[0]
 		var look := row.material_override as ShaderMaterial
-		check(look.get_shader_parameter(&"outer_tint") == TownLayout.TREE_LOOKS[kind][2], "the %s crown wears its kind's colour" % kind)
+		check(row.multimesh.mesh == ModelRows.parts_of(StoryTrees.KIND_CROWNS % kind)[0][0], "the %s wears its kind's own crown" % kind)
+		check(look.get_shader_parameter(&"fade_by_instance") == true, "the %s crowns fade copy by copy" % kind)
 		# (A headless run keeps no MultiMesh transforms or custom data: count the copies.)
 		var of_kind: int = TownLayout.TREE_KINDS.count(kind)
 		check(row.multimesh.instance_count == of_kind, "every %s has its coloured crown (%d of %d)" % [kind, row.multimesh.instance_count, of_kind])

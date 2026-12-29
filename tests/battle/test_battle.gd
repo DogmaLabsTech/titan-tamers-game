@@ -155,7 +155,7 @@ func the_gym() -> void:
 	var second: Battle = Battle.start(rematch.party, again, true, 1)
 	second.foe().take(second.foe().max_hp() - 1)
 	second.play(0)
-	check(second.outcome == "badge" and rematch.party.coins == BattleRules.WIN_COINS and rematch.party.badges.size() == 1, "a rematch pays like any win")
+	check(second.outcome == "badge" and rematch.party.coins == BattleRules.REMATCH_COINS and rematch.party.badges.size() == 1, "a rematch pays its few coins")
 	check(won >= 8, "dodging beats the first gym (%d of 10)" % won)
 	check(lost >= 8, "never dodging loses it (%d of 10)" % lost)
 

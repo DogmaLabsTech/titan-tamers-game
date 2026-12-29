@@ -14,6 +14,8 @@ const ASK: String = "%s and %s lend their light. Both stay with you!"
 const MADE_TEAM: String = "%s joined your team at level %d!"
 const MADE_HOME: String = "%s, level %d, is waiting for you in %s!"
 const STILL_HERE: String = "%s and %s are still yours."
+## The room the row leaves beside the chosen card, which swells a little.
+const BESIDE: float = 8.0
 const NOT_SAVED: String = "The machine only hiccuped: the game could not be saved. Nothing was paid."
 
 var party: Party
@@ -114,8 +116,8 @@ func _build_cards() -> void:
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = EDGE - 14.0
 	row.offset_right = -EDGE
-	row.offset_top = 48.0
-	row.offset_bottom = -8.0
+	row.offset_top = 54.0
+	row.offset_bottom = -14.0
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 20)
 	_panel.add_child(row)
@@ -129,10 +131,9 @@ func _build_cards() -> void:
 	row.add_child(_scroll)
 	var room := MarginContainer.new()
 	room.name = "Room"
-	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side: String in ["left", "right", "top", "bottom"]:
-		room.add_theme_constant_override("margin_" + side, 14)
+		room.add_theme_constant_override("margin_" + side, 8)
 	_scroll.add_child(room)
 	var line := HBoxContainer.new()
 	line.name = "Line"
@@ -141,7 +142,6 @@ func _build_cards() -> void:
 	room.add_child(line)
 	for mix: GameTitans.Titan in titans.fusions():
 		var tile: FusionTile = FusionTile.make(titans, mix)
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tile.pressed.connect(_on_tile_pressed.bind(mix))
 		tile.focus_entered.connect(_on_tile_focus.bind(mix))
@@ -150,7 +150,7 @@ func _build_cards() -> void:
 	fuse = Button.new()
 	fuse.name = "Fuse"
 	fuse.theme_type_variation = &"SunButton"
-	fuse.custom_minimum_size = Vector2(248.0, 168.0)
+	fuse.custom_minimum_size = Vector2(330.0, 168.0)
 	fuse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fuse.pressed.connect(_on_fuse)
 	row.add_child(fuse)
@@ -181,6 +181,7 @@ func _build_cards() -> void:
 		tiles[i].focus_neighbor_right = tiles[i].get_path_to(tiles[i + 1] if i + 1 < tiles.size() else fuse)
 		tiles[i].focus_neighbor_top = tiles[i].get_path_to($BackButton)
 	if not tiles.is_empty():
+		fuse.focus_neighbor_left = fuse.get_path_to(tiles[-1])
 		($BackButton as Button).focus_neighbor_bottom = $BackButton.get_path_to(tiles[0])
 	fuse.focus_neighbor_top = fuse.get_path_to($BackButton)
 
@@ -206,6 +207,8 @@ func _build_top() -> void:
 
 func _fit() -> void:
 	lab.leave_room(FOOT / maxf(size.y, 1.0) * _lifted, size.x / maxf(size.y, 1.0))
+	if chosen != null:
+		_roll_to(_tile(chosen.id))
 
 
 ## The mix the lab opens on: one that can be made now, else the first that is not there yet, else the first.
@@ -245,12 +248,25 @@ func choose(mix: GameTitans.Titan) -> void:
 		return
 	var new_one: bool = chosen == null or chosen.id != mix.id
 	chosen = mix
-	fuse.focus_neighbor_left = fuse.get_path_to(_tile(mix.id))
 	for tile: FusionTile in tiles:
 		tile.chosen = tile.mix.id == mix.id
+	_roll_to(_tile(mix.id))
 	if new_one:
 		lab.show_mix(titans, mix, _there(mix))
 	_say_state()
+
+
+## The row rolls until the whole card is in it (there are more mixes than fit).
+func _roll_to(tile: FusionTile) -> void:
+	# The row has its sizes two frames after the screen opens or turns.
+	for i: int in 2:
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+	if tile != null and is_inside_tree() and tile.mix == chosen:
+		# By its place in the row, with a little beside it: the chosen card swells, and its size on the screen still changes.
+		var left: float = tile.position.x + (tile.get_parent() as Control).position.x
+		_scroll.scroll_horizontal = clampi(_scroll.scroll_horizontal, ceili(left + tile.size.x + BESIDE - _scroll.size.x), floori(left - BESIDE))
 
 
 ## The line over the cards, and whether the button is bright.

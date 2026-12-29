@@ -1,18 +1,15 @@
-"""Helpers for six titans that began as drawings: Rockcor, Diamond Head, Cristal Lord,
+"""Helpers for five titans that began as drawings: Diamond Head, Cristal Lord,
 Dark Lord, Hacker Lord and Hackeen. Additions to titan_kit.py.
 Front faces -Y, +X is the titan's own left.
 
-- eye(...): titan_kit.cartoon_eye with fewer sides (white= adds an eye white, the iris and pupil then caps over it), for small eyes (Rockcor's face
-  buddies): at 3 cm wide the 24-sided iris is wasted triangles, and eight full eyes would take
-  too much of a titan's triangle budget.
+- eye(...): titan_kit.cartoon_eye with fewer sides (white= adds an eye white, the iris and pupil then caps over it), for small eyes: at 3 cm
+  wide a 24-sided iris is wasted triangles.
 - line_on(...): a dark drawn line laid on the skin (a "v" smile, a scar, a stitch): a thin tube
   through points found by rays from inside the head.
-- moss(...): Rockcor's moss paint (lumpy green domes in the normal map, lighter
-  tips, darker gaps) over a region mask.
 - hair_lock(...): a long tapering lock of hair or fur (Cristal Lord's wisps, Dark Lord's fur tufts):
   a flattened tube that thins to a point and can hang and curl; fullness= and wave= make a ribbon.
-- open_mouth(...), on_ellipsoid(...), rotate_bm(...), spike(...), join_bms(...): an open mouth with a
-  lip, a point on an ellipsoid, a turned mesh, a six-sided k.cone, several meshes in one.
+- open_mouth(...), rotate_bm(...), spike(...), join_bms(...): an open mouth with a
+  lip, a turned mesh, a six-sided k.cone, several meshes in one.
 - ClashGuard: keeps loose locks, spikes and blades from lying level with each other (z-fighting).
 - lowest_skin(...), ground_soles(...): k.ground_soles that, when skin stays under the ground, first
   names the skin furthest under it and the bones holding it.
@@ -147,24 +144,6 @@ def open_mouth(bvh, inside, out, mats: dict, width: float, height: float, label:
         line.append(k.surface(bvh, inside, target - inside)[0])
     parts.append(k.part(f"Smile{tag}", k.tube(line, lip_width, 6), mats[lip], **m))
     return parts
-
-
-def on_ellipsoid(centre, half, theta: float, phi: float, scale: float = 1.0) -> Vector:
-    """A point on an ellipsoid: theta degrees round from the front (-Y, + towards +X), phi up."""
-    t, p = math.radians(theta), math.radians(phi)
-    c, h = Vector(centre), Vector(half)
-    return c + Vector((h.x * math.cos(p) * math.sin(t), -h.y * math.cos(p) * math.cos(t), h.z * math.sin(p))) * scale
-
-
-def moss(sh: k.Shader, mask: int, green: tuple, light: tuple, dark: tuple, size: float = 0.05, depth: float = 0.004) -> None:
-    """Moss over the region of soft mask `mask`: deep green, lighter round tufts (domes of voronoi
-    cells, as the card's cloud-shaped clumps), darker gaps between them, bumpy in the normal map."""
-    w = sh.edge(mask, 0.12)
-    sh.colour = sh.mix(sh.colour, green, w)
-    sh.spots(w, size=size, radius=0.42, colour=light, amount=0.75)
-    sh.scales(w, size=size * 0.9, dark=0.35, depth=depth, jitter=0.1, groove=0.16)
-    sh.spots(w, size=size * 0.45, radius=0.25, colour=dark, amount=0.35, seed_scale=(1.3, 0.8, 1.1))
-    sh.noise(w, size=size * 2.5, amount=0.12)
 
 
 def hair_lock(root, direction, length: float, width: float, thin: float = 0.4, droop: float = 0.0,

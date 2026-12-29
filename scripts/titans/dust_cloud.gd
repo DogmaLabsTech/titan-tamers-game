@@ -8,7 +8,7 @@ const SMOKE: int = 16
 const MOTES: int = 22
 ## How much of a metre (the titan is `height` tall) the cards measure, and how fast the motes rise (m/s).
 const SMOKE_SIZE: float = 0.5
-const MOTE_SIZE: float = 0.05
+const MOTE_SIZE: float = 0.10
 const RISE: Array[float] = [0.10, 0.34]
 ## Under this share of its own size it gives off nothing.
 const SMALLEST: float = 0.6
@@ -58,9 +58,9 @@ static func _smoke(tall: float, wide: float, many: int, life: float) -> CPUParti
 
 
 static func _motes(tall: float, wide: float, many: int, life: float) -> CPUParticles3D:
-	var p: CPUParticles3D = FxKit.puffs("nightglow", {"name": "Motes", "cell": "disc", "amount": many, "life": life, "size": MOTE_SIZE * tall,
+	var p: CPUParticles3D = FxKit.puffs("nightglow", {"name": "Motes", "cell": "mote", "amount": many, "life": life, "size": MOTE_SIZE * tall,
 		"sizes": "hold", "dir": Vector3.UP, "spread": 35.0, "speed": RISE, "gravity": 0.04, "once": false,
-		"look": {"additive": 0.75, "gain": 0.5, "cool": 0.35, "ground": NO_GROUND}})
+		"look": {"additive": 0.6, "gain": 1.2, "cool": 0.35, "ground": NO_GROUND}})
 	_from_box(p, Vector3(wide, tall * 0.42, wide), tall * 0.5)
 	return p
 

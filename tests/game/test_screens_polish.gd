@@ -202,7 +202,7 @@ func coins_show_after_a_win() -> void:
 	check(not purse.visible, "the purse waits while the fight is on")
 	life().fight._finish()
 	await steps(3)
-	check(purse.visible and purse.coins == 55, "back from the win, the purse shows the new coins (%s, %d)" % [purse.visible, purse.coins])
+	check(purse.visible and purse.coins == 75, "back from the win, the purse shows the new coins (%s, %d)" % [purse.visible, purse.coins])
 	var area := Rect2(Vector2.ZERO, screen().size)
 	check(area.encloses(purse.get_global_rect()), "and it is on the screen")
 	var pause: Control = (screen().get_node("PauseMenu") as PauseMenu).button
@@ -211,9 +211,9 @@ func coins_show_after_a_win() -> void:
 	var words: float = title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title.get_theme_font_size("font_size")).x
 	var title_words := Rect2(title.get_global_rect().get_center() - Vector2(words / 2.0, title.size.y / 2.0), Vector2(words, title.size.y))
 	check(not purse.get_global_rect().intersects(pause.get_global_rect()) and not purse.get_global_rect().intersects(title_words), "clear of Pause and the title (%s, %s)" % [purse.get_global_rect(), title_words])
-	check(purse.coins_label.text != "55", "it counts up to them (%s)" % purse.coins_label.text)
+	check(purse.coins_label.text != "75", "it counts up to them (%s)" % purse.coins_label.text)
 	await until(func() -> bool: return not purse.visible, "the purse to go", int(Purse.HOLD * 60.0 * 2.0))
-	check(purse.coins_label.text == "55", "it reached 55 before going")
+	check(purse.coins_label.text == "75", "it reached 75 before going")
 
 
 ## In the shop, "Shop" stands on the row of "Rip a pack", the same size.

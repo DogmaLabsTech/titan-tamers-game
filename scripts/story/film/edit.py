@@ -42,7 +42,8 @@ LOOK = {
     'shot10': dict(exposure=1.3, bloom=0.4),
     'shot11': dict(exposure=1.2, bloom=0.45),
 }
-WORDS = [(l['from'], l['to'], l['text'].replace('{hero}! ', '')) for l in json.load(open(GAME + '/data/story/opening.json'))['film']]
+BOOK = json.load(open(GAME + '/data/story/opening.json'))
+WORDS = [(l['from'], l['to'], l['text'].replace('{hero}! ', '').replace('{professor}', BOOK['professor']['name'])) for l in BOOK['film']]
 FONT = [ASSETS + 'ui/fonts/inter-variable.ttf']
 
 

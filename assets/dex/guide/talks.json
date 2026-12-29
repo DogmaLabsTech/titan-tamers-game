@@ -2701,6 +2701,674 @@
      "line": "coalcub/grows-3"
     }
    ]
+  },
+  "chugbug": {
+   "loves": "Walking in a line, like a train",
+   "fun": "It puffs steam when it is happy",
+   "about": [
+    {
+     "line": "chugbug/about-1"
+    },
+    {
+     "line": "chugbug/about-2"
+    },
+    {
+     "line": "chugbug/about-3"
+    },
+    {
+     "line": "chugbug/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "chugbug/power-1"
+    },
+    {
+     "line": "cinderpup/power-2"
+    },
+    {
+     "line": "chugbug/power-3"
+    },
+    {
+     "line": "chugbug/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "chugbug/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "chugbug/grows-1",
+     "when": [
+      "!caught:boilhorn"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:boilhorn"
+     ]
+    },
+    {
+     "line": "chugbug/grows-3",
+     "when": [
+      "caught:boilhorn"
+     ]
+    }
+   ]
+  },
+  "boilhorn": {
+   "loves": "Pulling heavy things, like a whole train",
+   "fun": "Its red shell opens to let the heat out",
+   "about": [
+    {
+     "line": "boilhorn/about-1"
+    },
+    {
+     "line": "boilhorn/about-2"
+    },
+    {
+     "line": "boilhorn/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "boilhorn/power-1"
+    },
+    {
+     "line": "cinderpup/power-2"
+    },
+    {
+     "line": "chugbug/power-3"
+    },
+    {
+     "line": "chugbug/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "boilhorn/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:cinder-hollow"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:cinder-hollow"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "boilhorn/grows-1",
+     "when": [
+      "caught:chugbug"
+     ]
+    },
+    {
+     "line": "boilhorn/grows-2",
+     "when": [
+      "!caught:chugbug"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "fossiblaze": {
+   "loves": "Being dug out, and looking for more bones",
+   "fun": "A little volcano burns behind its ribs",
+   "about": [
+    {
+     "line": "fossiblaze/about-1"
+    },
+    {
+     "line": "fossiblaze/about-2"
+    },
+    {
+     "line": "fossiblaze/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "fossiblaze/power-1"
+    },
+    {
+     "line": "cinderpup/power-2"
+    },
+    {
+     "line": "fossiblaze/power-3"
+    },
+    {
+     "line": "cinderpup/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "fossiblaze/home-1",
+     "when": [
+      "flag:game_complete"
+     ]
+    },
+    {
+     "line": "fossiblaze/home-2",
+     "when": [
+      "flag:game_complete"
+     ]
+    },
+    {
+     "line": "fossiblaze/home-3",
+     "when": [
+      "!flag:game_complete"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "fossiblaze/grows-1"
+    },
+    {
+     "line": "gnashor/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "fizzfawn": {
+   "loves": "Hopping, and looking at everything",
+   "fun": "Its cloud collar rains a little when it sneezes",
+   "about": [
+    {
+     "line": "fizzfawn/about-1"
+    },
+    {
+     "line": "fizzfawn/about-2"
+    },
+    {
+     "line": "fizzfawn/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "fizzfawn/power-1"
+    },
+    {
+     "line": "sparkit/power-2"
+    },
+    {
+     "line": "fizzfawn/power-3"
+    },
+    {
+     "line": "fizzfawn/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "fizzfawn/home-1"
+    },
+    {
+     "line": "cinderpup/home-2"
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "fizzfawn/grows-1",
+     "when": [
+      "!caught:thundeer"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:thundeer"
+     ]
+    },
+    {
+     "line": "fizzfawn/grows-3",
+     "when": [
+      "caught:thundeer"
+     ]
+    }
+   ]
+  },
+  "thundeer": {
+   "loves": "Flying ahead of a storm",
+   "fun": "Its antlers are real lightning, but they only tickle its friends",
+   "about": [
+    {
+     "line": "thundeer/about-1"
+    },
+    {
+     "line": "thundeer/about-2"
+    },
+    {
+     "line": "thundeer/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "thundeer/power-1"
+    },
+    {
+     "line": "sparkit/power-2"
+    },
+    {
+     "line": "fizzfawn/power-3"
+    },
+    {
+     "line": "fizzfawn/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "thundeer/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:galecrest"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:galecrest"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "thundeer/grows-1",
+     "when": [
+      "caught:fizzfawn"
+     ]
+    },
+    {
+     "line": "thundeer/grows-2",
+     "when": [
+      "!caught:fizzfawn"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "nibula": {
+   "loves": "Chasing shooting stars",
+   "fun": "It hides the stars it finds under its fin",
+   "about": [
+    {
+     "line": "nibula/about-1"
+    },
+    {
+     "line": "nibula/about-2"
+    },
+    {
+     "line": "nibula/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "nibula/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "nibula/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "nibula/home-1",
+     "when": [
+      "flag:game_complete"
+     ]
+    },
+    {
+     "line": "nibula/home-2",
+     "when": [
+      "flag:game_complete"
+     ]
+    },
+    {
+     "line": "nibula/home-3",
+     "when": [
+      "!flag:game_complete"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "nibula/grows-1",
+     "when": [
+      "!caught:cometooth"
+     ]
+    },
+    {
+     "line": "cinderpup/grows-2",
+     "when": [
+      "!caught:cometooth"
+     ]
+    },
+    {
+     "line": "nibula/grows-3",
+     "when": [
+      "caught:cometooth"
+     ]
+    },
+    {
+     "line": "nibula/grows-4",
+     "when": [
+      "caught:cometooth",
+      "!caught:galaxodon"
+     ]
+    },
+    {
+     "line": "nibula/grows-5",
+     "when": [
+      "caught:cometooth",
+      "caught:galaxodon"
+     ]
+    }
+   ]
+  },
+  "cometooth": {
+   "loves": "Racing comets",
+   "fun": "The stars on its sides are a map of where it has been",
+   "about": [
+    {
+     "line": "cometooth/about-1"
+    },
+    {
+     "line": "cometooth/about-2"
+    },
+    {
+     "line": "cometooth/about-3"
+    }
+   ],
+   "power": [
+    {
+     "line": "cometooth/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "nibula/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "cometooth/home-1"
+    },
+    {
+     "line": "cometooth/home-2",
+     "when": [
+      "caught:nibula"
+     ]
+    },
+    {
+     "line": "emberclaw/home-3",
+     "when": [
+      "!caught:nibula"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "cometooth/grows-1",
+     "when": [
+      "caught:nibula"
+     ]
+    },
+    {
+     "line": "cometooth/grows-2",
+     "when": [
+      "!caught:nibula"
+     ]
+    },
+    {
+     "line": "cometooth/grows-3",
+     "when": [
+      "!caught:galaxodon"
+     ]
+    },
+    {
+     "line": "nibula/grows-5",
+     "when": [
+      "caught:galaxodon"
+     ]
+    }
+   ]
+  },
+  "galaxodon": {
+   "loves": "Floating slowly past the moon",
+   "fun": "Rocks and light go round it, the way they go round Saturn",
+   "about": [
+    {
+     "line": "galaxodon/about-1"
+    },
+    {
+     "line": "galaxodon/about-2"
+    },
+    {
+     "line": "galaxodon/about-3"
+    },
+    {
+     "line": "galaxodon/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "galaxodon/power-1"
+    },
+    {
+     "line": "obsidraan/power-2"
+    },
+    {
+     "line": "galaxodon/power-3"
+    },
+    {
+     "line": "emberclaw/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "galaxodon/home-1"
+    },
+    {
+     "line": "galaxodon/home-2",
+     "when": [
+      "caught:cometooth"
+     ]
+    },
+    {
+     "line": "emberclaw/home-3",
+     "when": [
+      "!caught:cometooth"
+     ]
+    }
+   ],
+   "grows": [
+    {
+     "line": "galaxodon/grows-1",
+     "when": [
+      "caught:cometooth"
+     ]
+    },
+    {
+     "line": "galaxodon/grows-2",
+     "when": [
+      "!caught:cometooth"
+     ]
+    },
+    {
+     "line": "emberclaw/grows-3"
+    }
+   ]
+  },
+  "gillagrin": {
+   "loves": "A good joke",
+   "fun": "Its mane fans out when it is happy",
+   "about": [
+    {
+     "line": "gillagrin/about-1"
+    },
+    {
+     "line": "gillagrin/about-2"
+    },
+    {
+     "line": "gillagrin/about-3"
+    },
+    {
+     "line": "gillagrin/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "gillagrin/power-1"
+    },
+    {
+     "line": "driplet/power-2"
+    },
+    {
+     "line": "gillagrin/power-3"
+    },
+    {
+     "line": "gillagrin/power-4"
+    },
+    {
+     "line": "emberclaw/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "gillagrin/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:shellport"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:shellport"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "gillagrin/grows-1"
+    },
+    {
+     "line": "gnashor/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
+  },
+  "trisnap": {
+   "loves": "Lunch, three times",
+   "fun": "Its three heads can never agree on lunch",
+   "about": [
+    {
+     "line": "trisnap/about-1"
+    },
+    {
+     "line": "trisnap/about-2"
+    },
+    {
+     "line": "trisnap/about-3"
+    },
+    {
+     "line": "trisnap/about-4"
+    }
+   ],
+   "power": [
+    {
+     "line": "trisnap/power-1"
+    },
+    {
+     "line": "mossling/power-2"
+    },
+    {
+     "line": "trisnap/power-3"
+    },
+    {
+     "line": "trisnap/power-4"
+    }
+   ],
+   "home": [
+    {
+     "line": "trisnap/home-1"
+    },
+    {
+     "line": "cinderpup/home-2",
+     "when": [
+      "open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-3",
+     "when": [
+      "!open:starfall-summit"
+     ]
+    },
+    {
+     "line": "cinderpup/home-4"
+    }
+   ],
+   "grows": [
+    {
+     "line": "trisnap/grows-1"
+    },
+    {
+     "line": "trisnap/grows-2"
+    },
+    {
+     "line": "coalcub/grows-3"
+    }
+   ]
   }
  },
  "lines": {
@@ -8273,6 +8941,1458 @@
    ],
    "mouth": "11212133111231112212121112101122111100",
    "as": "There is only one kind of hack-keen."
+  },
+  "chugbug/about-1": {
+   "say": "This is Chugbug, a little beetle that runs like a steam train!",
+   "seconds": 3.695,
+   "words": [
+    0.0,
+    0.231,
+    0.349,
+    1.345,
+    1.431,
+    1.762,
+    2.092,
+    2.21,
+    2.391,
+    2.55,
+    2.592,
+    2.753
+   ],
+   "mouth": "11211211011111111110000000022122111112112111112112221111111222111221100000"
+  },
+  "chugbug/about-2": {
+   "say": "It keeps a tiny fire in its tummy.",
+   "seconds": 1.965,
+   "words": [
+    0.0,
+    0.124,
+    0.474,
+    0.545,
+    0.814,
+    1.033,
+    1.091,
+    1.174
+   ],
+   "mouth": "2211221111112221200212211122111222211100"
+  },
+  "chugbug/about-3": {
+   "say": "Puff, puff! That means it is happy.",
+   "seconds": 1.966,
+   "words": [
+    0.0,
+    0.315,
+    0.8,
+    0.994,
+    1.318,
+    1.39,
+    1.454
+   ],
+   "mouth": "1122001112100000112111211111212111111000"
+  },
+  "chugbug/about-4": {
+   "say": "A whole row of them walks in a line, like a train.",
+   "seconds": 2.772,
+   "words": [
+    0.0,
+    0.085,
+    0.354,
+    0.535,
+    0.614,
+    0.761,
+    0.953,
+    1.005,
+    1.041,
+    1.995,
+    2.305,
+    2.361
+   ],
+   "mouth": "22113311133211113111112122222111111000001122211212110000"
+  },
+  "chugbug/power-1": {
+   "say": "Chugbug is a fire titan.",
+   "seconds": 1.73,
+   "words": [
+    0.0,
+    0.589,
+    0.686,
+    0.753,
+    0.961
+   ],
+   "mouth": "11112111121001221022221211221111100"
+  },
+  "chugbug/power-3": {
+   "say": "Steam Charge and Flame Breath are its strongest moves.",
+   "seconds": 3.115,
+   "words": [
+    0.0,
+    0.374,
+    0.812,
+    0.951,
+    1.21,
+    1.401,
+    1.504,
+    1.6,
+    1.903
+   ],
+   "mouth": "111221111122111112110122111211100000111312122222211222211111100"
+  },
+  "chugbug/power-4": {
+   "say": "Boiler Guard makes the next hit hurt less.",
+   "seconds": 2.309,
+   "words": [
+    0.0,
+    0.355,
+    0.655,
+    0.909,
+    0.98,
+    1.184,
+    1.299,
+    1.428
+   ],
+   "mouth": "11322122121111102112111112111111012212221111100"
+  },
+  "chugbug/home-1": {
+   "say": "Wild Chugbugs live on the Ash Trail, near Cinder Hollow.",
+   "seconds": 3.267,
+   "words": [
+    0.0,
+    0.266,
+    0.725,
+    0.891,
+    0.963,
+    1.063,
+    1.153,
+    2.225,
+    2.485,
+    2.778
+   ],
+   "mouth": "222222212222122211122222220222221111111000002222222222112221111100",
+   "as": "Wild Chugbugs liv on the Ash Trail, near Cinder Hollow."
+  },
+  "chugbug/grows-1": {
+   "say": "At level seven, Chugbug can grow into a new titan!",
+   "seconds": 3.086,
+   "words": [
+    0.0,
+    0.13,
+    0.464,
+    1.225,
+    1.669,
+    1.796,
+    1.988,
+    2.152,
+    2.194,
+    2.3
+   ],
+   "mouth": "22112212111121211100000011111112011211332113131211112211111100"
+  },
+  "chugbug/grows-3": {
+   "say": "At level seven, Chugbug can grow into Boilhorn!",
+   "seconds": 2.833,
+   "words": [
+    0.0,
+    0.131,
+    0.467,
+    1.2,
+    1.621,
+    1.738,
+    1.914,
+    2.062
+   ],
+   "mouth": "221122121111212111100000111211120111133213313112212111100"
+  },
+  "boilhorn/about-1": {
+   "say": "This is Boilhorn, a big steam engine on six legs!",
+   "seconds": 3.13,
+   "words": [
+    0.0,
+    0.196,
+    0.301,
+    1.24,
+    1.33,
+    1.558,
+    1.856,
+    2.138,
+    2.232,
+    2.374
+   ],
+   "mouth": "112121103211311111110000121111111121112111131111110112221001100"
+  },
+  "boilhorn/about-2": {
+   "say": "It can pull a whole broken train back to the station, all by itself.",
+   "seconds": 4.035,
+   "words": [
+    0.0,
+    0.114,
+    0.277,
+    0.48,
+    0.549,
+    0.773,
+    1.091,
+    1.288,
+    1.402,
+    1.454,
+    1.504,
+    2.955,
+    3.262,
+    3.427
+   ],
+   "mouth": "221121033121003111331110211112212222111111121111111100000002331111122111211100000"
+  },
+  "boilhorn/about-3": {
+   "say": "When it gets too hot, it opens its red shell. Then you can see the fire inside!",
+   "seconds": 4.805,
+   "words": [
+    0.0,
+    0.216,
+    0.302,
+    0.497,
+    0.613,
+    1.29,
+    1.421,
+    1.834,
+    1.949,
+    2.079,
+    3.015,
+    3.261,
+    3.42,
+    3.563,
+    3.734,
+    3.807,
+    4.013
+   ],
+   "mouth": "3321121111131112221111000121133012111211111111121111000000001122111311211211022211121211211110000"
+  },
+  "boilhorn/power-1": {
+   "say": "Boilhorn is a fire titan.",
+   "seconds": 1.74,
+   "words": [
+    0.0,
+    0.682,
+    0.765,
+    0.823,
+    1.003
+   ],
+   "mouth": "11332111331111210022222211221111100"
+  },
+  "boilhorn/home-1": {
+   "say": "Wild Boilhorns live on the Ash Trail, near Cinder Hollow.",
+   "seconds": 3.364,
+   "words": [
+    0.0,
+    0.272,
+    0.802,
+    0.967,
+    1.039,
+    1.139,
+    1.229,
+    2.335,
+    2.591,
+    2.88
+   ],
+   "mouth": "22222221222221222222122222220222221121111000001222222222212221110100",
+   "as": "Wild Boilhorns liv on the Ash Trail, near Cinder Hollow."
+  },
+  "boilhorn/grows-1": {
+   "say": "Boilhorn grew from Chugbug!",
+   "seconds": 1.57,
+   "words": [
+    0.0,
+    0.58,
+    0.762,
+    0.881
+   ],
+   "mouth": "11321113111111311212121121110000"
+  },
+  "boilhorn/grows-2": {
+   "say": "Boilhorn grew from a smaller titan. Can you find it?",
+   "seconds": 3.119,
+   "words": [
+    0.0,
+    0.535,
+    0.725,
+    0.855,
+    0.898,
+    1.09,
+    2.24,
+    2.428,
+    2.575,
+    2.806
+   ],
+   "mouth": "113211331111131121111112222112211111100000000112110112211101100"
+  },
+  "fossiblaze/about-1": {
+   "say": "This is Fossiblaze, a dinosaur made of stone and bones!",
+   "seconds": 3.442,
+   "words": [
+    0.0,
+    0.201,
+    0.312,
+    1.45,
+    1.537,
+    2.143,
+    2.331,
+    2.396,
+    2.577,
+    2.652
+   ],
+   "mouth": "112111112111111111111110000002211221111331112211113121312122211111100"
+  },
+  "fossiblaze/about-2": {
+   "say": "It slept under the ground for a very, very long time.",
+   "seconds": 2.953,
+   "words": [
+    0.0,
+    0.107,
+    0.357,
+    0.564,
+    0.667,
+    0.853,
+    0.927,
+    0.96,
+    1.855,
+    2.22,
+    2.463
+   ],
+   "mouth": "222222212222212222111221022211110000012222222222221211100000"
+  },
+  "fossiblaze/about-3": {
+   "say": "Look between its ribs. A little volcano burns in there!",
+   "seconds": 3.307,
+   "words": [
+    0.0,
+    0.245,
+    0.637,
+    0.725,
+    1.575,
+    1.66,
+    1.984,
+    2.46,
+    2.626,
+    2.671
+   ],
+   "mouth": "1133011113211211122111111000000222121121111112213321112122211111000"
+  },
+  "fossiblaze/power-1": {
+   "say": "Fossiblaze is a fire titan.",
+   "seconds": 1.888,
+   "words": [
+    0.0,
+    0.823,
+    0.9,
+    0.954,
+    1.123
+   ],
+   "mouth": "01221111211111111210021111111110110000"
+  },
+  "fossiblaze/power-3": {
+   "say": "Its giant hit is Volcano Heart!",
+   "seconds": 2.14,
+   "words": [
+    0.0,
+    0.189,
+    0.648,
+    0.823,
+    0.901,
+    1.302
+   ],
+   "mouth": "2211011222211110100011121331122221222101100"
+  },
+  "fossiblaze/home-1": {
+   "say": "Fossiblaze hides in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.122,
+   "words": [
+    0.0,
+    0.728,
+    0.955,
+    1.016,
+    1.19,
+    2.205,
+    2.449
+   ],
+   "mouth": "012111211112111121111311113112222211111000002122012100111100000"
+  },
+  "fossiblaze/home-2": {
+   "say": "It woke up where people dig for old bones.",
+   "seconds": 2.217,
+   "words": [
+    0.0,
+    0.111,
+    0.374,
+    0.512,
+    0.682,
+    0.95,
+    1.077,
+    1.191,
+    1.319
+   ],
+   "mouth": "221333312113211201212111031311102222111122100"
+  },
+  "fossiblaze/home-3": {
+   "say": "Nobody has seen Fossiblaze in the wild.",
+   "seconds": 2.408,
+   "words": [
+    0.0,
+    0.451,
+    0.634,
+    0.855,
+    1.34,
+    1.406,
+    1.5
+   ],
+   "mouth": "2222222221121112222100221112112111122211111000000"
+  },
+  "fossiblaze/grows-1": {
+   "say": "Fossiblaze will not turn into another titan.",
+   "seconds": 2.596,
+   "words": [
+    0.0,
+    0.724,
+    0.855,
+    1.057,
+    1.236,
+    1.394,
+    1.562
+   ],
+   "mouth": "0121111211111113100211110111211211111212111111110000"
+  },
+  "fizzfawn/about-1": {
+   "say": "This is Fizzfawn, a little fawn with a tiny storm inside!",
+   "seconds": 3.432,
+   "words": [
+    0.0,
+    0.212,
+    0.321,
+    1.235,
+    1.324,
+    1.666,
+    1.904,
+    2.028,
+    2.085,
+    2.303,
+    2.516
+   ],
+   "mouth": "112111112110111111100000222121011113111211112121311112111111221100000"
+  },
+  "fizzfawn/about-2": {
+   "say": "It tries to fly every morning. So far it hops very, very high.",
+   "seconds": 3.968,
+   "words": [
+    0.0,
+    0.109,
+    0.411,
+    0.49,
+    0.674,
+    0.825,
+    1.935,
+    2.158,
+    2.386,
+    2.456,
+    2.648,
+    3.26,
+    3.652
+   ],
+   "mouth": "22111222110122212111122221110100000000111333121121211111222222100111221122110000"
+  },
+  "fizzfawn/about-3": {
+   "say": "When it is curious, its antlers crackle.",
+   "seconds": 2.328,
+   "words": [
+    0.0,
+    0.212,
+    0.293,
+    0.364,
+    1.09,
+    1.308,
+    1.727
+   ],
+   "mouth": "33211211131211111100012111121111221011211111100"
+  },
+  "fizzfawn/power-1": {
+   "say": "Fizzfawn is a storm titan.",
+   "seconds": 1.671,
+   "words": [
+    0.0,
+    0.524,
+    0.614,
+    0.676,
+    0.949
+   ],
+   "mouth": "0121113311111211311121112201111100"
+  },
+  "fizzfawn/power-3": {
+   "say": "Antler Zap is its strongest move.",
+   "seconds": 1.991,
+   "words": [
+    0.0,
+    0.398,
+    0.61,
+    0.702,
+    0.831,
+    1.217
+   ],
+   "mouth": "2211111211210001111131211312112222110000"
+  },
+  "fizzfawn/power-4": {
+   "say": "Cloud Puff makes the next hit hurt less.",
+   "seconds": 2.197,
+   "words": [
+    0.0,
+    0.356,
+    0.555,
+    0.821,
+    0.895,
+    1.106,
+    1.224,
+    1.355
+   ],
+   "mouth": "11122311121110211112111211112112221221111100"
+  },
+  "fizzfawn/home-1": {
+   "say": "Wild Fizzfawns live in Whisper Meadow, near Hearthfield.",
+   "seconds": 3.203,
+   "words": [
+    0.0,
+    0.359,
+    0.8,
+    0.942,
+    1.005,
+    1.181,
+    2.255,
+    2.507
+   ],
+   "mouth": "33222111021131111212121211322122222211110000021221112001111011000",
+   "as": "Wild Fizzfawns liv in Whisper Meadow, near Hearthfield."
+  },
+  "fizzfawn/grows-1": {
+   "say": "At level six, Fizzfawn can grow into a new titan!",
+   "seconds": 3.038,
+   "words": [
+    0.0,
+    0.135,
+    0.479,
+    1.16,
+    1.608,
+    1.736,
+    1.93,
+    2.095,
+    2.137,
+    2.244
+   ],
+   "mouth": "2211121211121101110000021210131111111332112131211112211111100"
+  },
+  "fizzfawn/grows-3": {
+   "say": "At level six, Fizzfawn can grow into Thundeer!",
+   "seconds": 2.758,
+   "words": [
+    0.0,
+    0.136,
+    0.482,
+    1.15,
+    1.593,
+    1.713,
+    1.893,
+    2.041
+   ],
+   "mouth": "22111212111211011100000112101311121113211110222221111000",
+   "as": "At level six, Fizzfawn can grow into thun-deer!"
+  },
+  "thundeer/about-1": {
+   "say": "This is Thundeer, the cloud deer of the storm!",
+   "seconds": 2.638,
+   "words": [
+    0.0,
+    0.264,
+    0.359,
+    1.205,
+    1.4,
+    1.681,
+    1.854,
+    1.925,
+    2.022
+   ],
+   "mouth": "12212110222221111110000020102222211222201111222111100",
+   "as": "This is thun-deer, the cloud deer of the storm!"
+  },
+  "thundeer/about-2": {
+   "say": "It flies ahead of the rain to lead everyone home.",
+   "seconds": 2.741,
+   "words": [
+    0.0,
+    0.141,
+    0.474,
+    0.764,
+    0.866,
+    1.01,
+    1.187,
+    1.267,
+    1.418,
+    1.689
+   ],
+   "mouth": "2200122222222122220222221111100122222212212222122210000"
+  },
+  "thundeer/about-3": {
+   "say": "Its antlers are real lightning, but they only tickle its friends.",
+   "seconds": 3.787,
+   "words": [
+    0.0,
+    0.201,
+    0.617,
+    0.749,
+    0.983,
+    2.15,
+    2.376,
+    2.521,
+    2.783,
+    2.99,
+    3.072
+   ],
+   "mouth": "2211021111211211212112111222221111110000000112211223311211112112022221111110"
+  },
+  "thundeer/power-1": {
+   "say": "Thundeer is a storm titan.",
+   "seconds": 1.576,
+   "words": [
+    0.0,
+    0.494,
+    0.579,
+    0.637,
+    0.895
+   ],
+   "mouth": "01221112212111131111112101111100",
+   "as": "thun-deer is a storm titan."
+  },
+  "thundeer/home-1": {
+   "say": "Wild Thundeers live on Windy Pass, near Galecrest.",
+   "seconds": 3.26,
+   "words": [
+    0.0,
+    0.38,
+    0.842,
+    0.99,
+    1.087,
+    1.263,
+    2.27,
+    2.551
+   ],
+   "mouth": "332221101221122111113132122122211211111110000211211112101110111100",
+   "as": "Wild thun-deers liv on Windy Pass, near Galecrest."
+  },
+  "thundeer/grows-1": {
+   "say": "Thundeer grew from Fizzfawn!",
+   "seconds": 1.531,
+   "words": [
+    0.0,
+    0.49,
+    0.698,
+    0.831
+   ],
+   "mouth": "0022111221013111101111121111100",
+   "as": "thun-deer grew from Fizzfawn!"
+  },
+  "thundeer/grows-2": {
+   "say": "Thundeer grew from a smaller titan. Can you find it?",
+   "seconds": 3.091,
+   "words": [
+    0.0,
+    0.443,
+    0.652,
+    0.793,
+    0.84,
+    1.046,
+    2.19,
+    2.383,
+    2.534,
+    2.773
+   ],
+   "mouth": "00211122111311122111112112112210111100000000112110112211111100",
+   "as": "thun-deer grew from a smaller titan. Can you find it?"
+  },
+  "nibula/about-1": {
+   "say": "This is Nibula, a shark pup from the stars!",
+   "seconds": 2.8,
+   "words": [
+    0.0,
+    0.323,
+    0.431,
+    1.245,
+    1.353,
+    1.688,
+    1.843,
+    2.02,
+    2.128
+   ],
+   "mouth": "12221121222112211111000002212222002200222111122221101100",
+   "as": "This is nib-yula, a shark pup from the stars!"
+  },
+  "nibula/about-2": {
+   "say": "It swims through the air as if the sky were a pond.",
+   "seconds": 2.854,
+   "words": [
+    0.0,
+    0.144,
+    0.555,
+    0.788,
+    0.892,
+    1.041,
+    1.132,
+    1.219,
+    1.302,
+    1.498,
+    1.635,
+    1.681
+   ],
+   "mouth": "2211133211101131112111110000023210121122222222002221111000"
+  },
+  "nibula/about-3": {
+   "say": "When it finds a shooting star, it brings it home.",
+   "seconds": 2.531,
+   "words": [
+    0.0,
+    0.196,
+    0.279,
+    0.551,
+    0.594,
+    0.785,
+    1.615,
+    1.737,
+    2.054,
+    2.118
+   ],
+   "mouth": "332101122111131212111221111000002201112111113111100"
+  },
+  "nibula/power-1": {
+   "say": "Nibula is a cosmic titan.",
+   "seconds": 1.984,
+   "words": [
+    0.0,
+    0.695,
+    0.785,
+    0.848,
+    1.166
+   ],
+   "mouth": "1122111331110001210111212221112221111100",
+   "as": "nib-yula is a cosmic titan."
+  },
+  "nibula/power-3": {
+   "say": "Comet Bite is its strongest move.",
+   "seconds": 1.984,
+   "words": [
+    0.0,
+    0.433,
+    0.675,
+    0.756,
+    0.871,
+    1.218
+   ],
+   "mouth": "1121110211210021111131111312122221110000"
+  },
+  "nibula/home-1": {
+   "say": "Nibulas live on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.356,
+   "words": [
+    0.0,
+    0.467,
+    0.664,
+    0.748,
+    0.865,
+    1.073,
+    2.115,
+    2.391,
+    2.819
+   ],
+   "mouth": "22222222222111222212211112221111111100000022222122211221112221101000",
+   "as": "nib-yulas liv on the Summit Trail, near Starfall Summit."
+  },
+  "nibula/home-2": {
+   "say": "They are rare, so look again and again!",
+   "seconds": 2.129,
+   "words": [
+    0.0,
+    0.206,
+    0.349,
+    0.89,
+    1.125,
+    1.316,
+    1.508,
+    1.596
+   ],
+   "mouth": "1122221121211100001133313312121121122111000"
+  },
+  "nibula/home-3": {
+   "say": "Nobody has seen Nibula in the wild.",
+   "seconds": 2.082,
+   "words": [
+    0.0,
+    0.446,
+    0.621,
+    0.829,
+    1.097,
+    1.167,
+    1.265
+   ],
+   "mouth": "222222222100222222222212222122212221101100",
+   "as": "Nobody has seen nib-yula in the wild."
+  },
+  "nibula/grows-1": {
+   "say": "At level forty four, Nibula can grow into a new titan!",
+   "seconds": 3.393,
+   "words": [
+    0.0,
+    0.112,
+    0.413,
+    0.658,
+    1.445,
+    1.993,
+    2.111,
+    2.291,
+    2.446,
+    2.486,
+    2.588
+   ],
+   "mouth": "22112122111112302211110000000112111311121211132112131222122212110000",
+   "as": "At level forty four, nib-yula can grow into a new titan!"
+  },
+  "nibula/grows-3": {
+   "say": "At level forty four, Nibula can grow into Cometooth!",
+   "seconds": 3.337,
+   "words": [
+    0.0,
+    0.112,
+    0.414,
+    0.661,
+    1.445,
+    1.985,
+    2.101,
+    2.277,
+    2.428
+   ],
+   "mouth": "2211212211111230221111100000011211131112121133213111131202222100000",
+   "as": "At level forty four, nib-yula can grow into comet-tooth!"
+  },
+  "nibula/grows-4": {
+   "say": "And Cometooth can grow, too!",
+   "seconds": 1.66,
+   "words": [
+    0.0,
+    0.184,
+    0.838,
+    0.929,
+    1.063
+   ],
+   "mouth": "2211122110211301111133312222111000",
+   "as": "And comet-tooth can grow, too!"
+  },
+  "nibula/grows-5": {
+   "say": "At level forty eight, Cometooth can grow into Galaxodon!",
+   "seconds": 3.603,
+   "words": [
+    0.0,
+    0.109,
+    0.401,
+    0.635,
+    1.36,
+    2.049,
+    2.169,
+    2.352,
+    2.512
+   ],
+   "mouth": "2211212113112212211110000001121110211300112111331131111311122221221111000",
+   "as": "At level forty eight, comet-tooth can grow into galaxo-don!"
+  },
+  "cometooth/about-1": {
+   "say": "This is Cometooth, the shark with a tail of light!",
+   "seconds": 2.894,
+   "words": [
+    0.0,
+    0.187,
+    0.29,
+    1.44,
+    1.558,
+    1.884,
+    2.008,
+    2.062,
+    2.231,
+    2.285
+   ],
+   "mouth": "1121111101121101121110000000111112110132111211111222110100",
+   "as": "This is comet-tooth, the shark with a tail of light!"
+  },
+  "cometooth/about-2": {
+   "say": "It races comets over the mountain, and it always wins.",
+   "seconds": 3.282,
+   "words": [
+    0.0,
+    0.113,
+    0.484,
+    0.816,
+    0.971,
+    1.024,
+    2.145,
+    2.334,
+    2.439,
+    2.813
+   ],
+   "mouth": "221122111111012113101131122222211111000000022112131133121211111100"
+  },
+  "cometooth/about-3": {
+   "say": "The stars on its sides are a map of every place it has been.",
+   "seconds": 3.455,
+   "words": [
+    0.0,
+    0.223,
+    0.57,
+    0.695,
+    0.873,
+    1.15,
+    1.299,
+    1.369,
+    1.503,
+    1.587,
+    1.788,
+    1.967,
+    2.031,
+    2.123
+   ],
+   "mouth": "1221222222222211121111111000000222222221122102212200221111111111101100"
+  },
+  "cometooth/power-1": {
+   "say": "Cometooth is a cosmic titan.",
+   "seconds": 1.991,
+   "words": [
+    0.0,
+    0.783,
+    0.862,
+    0.918,
+    1.199
+   ],
+   "mouth": "1122110211130001210111121211112221111100",
+   "as": "comet-tooth is a cosmic titan."
+  },
+  "cometooth/home-1": {
+   "say": "You will not find Cometooth in the wild.",
+   "seconds": 2.091,
+   "words": [
+    0.0,
+    0.196,
+    0.433,
+    0.588,
+    0.776,
+    1.145,
+    1.204,
+    1.287
+   ],
+   "mouth": "222222220022221112221122210122212221111100",
+   "as": "You will not find comet-tooth in the wild."
+  },
+  "cometooth/home-2": {
+   "say": "It grows from Nibula!",
+   "seconds": 1.344,
+   "words": [
+    0.0,
+    0.122,
+    0.454,
+    0.615
+   ],
+   "mouth": "220111331112111131122111100",
+   "as": "It grows from nib-yula!"
+  },
+  "cometooth/grows-1": {
+   "say": "Cometooth grew from Nibula!",
+   "seconds": 1.626,
+   "words": [
+    0.0,
+    0.629,
+    0.79,
+    0.897
+   ],
+   "mouth": "112111011331001111121111222111100",
+   "as": "comet-tooth grew from nib-yula!"
+  },
+  "cometooth/grows-2": {
+   "say": "Cometooth grew from a smaller titan. Can you find it?",
+   "seconds": 3.251,
+   "words": [
+    0.0,
+    0.644,
+    0.825,
+    0.949,
+    0.991,
+    1.176,
+    2.35,
+    2.543,
+    2.694,
+    2.933
+   ],
+   "mouth": "112111111131001311221111122221122111111000000001121101122111101000",
+   "as": "comet-tooth grew from a smaller titan. Can you find it?"
+  },
+  "cometooth/grows-3": {
+   "say": "At level forty eight, Cometooth can grow into a new titan!",
+   "seconds": 3.452,
+   "words": [
+    0.0,
+    0.112,
+    0.411,
+    0.65,
+    1.385,
+    2.046,
+    2.158,
+    2.33,
+    2.48,
+    2.518,
+    2.618
+   ],
+   "mouth": "2211212211111211211010000001112110211330112113321311121121122221111000",
+   "as": "At level forty eight, comet-tooth can grow into a new titan!"
+  },
+  "galaxodon/about-1": {
+   "say": "This is Galaxodon, the giant shark of the stars!",
+   "seconds": 3.158,
+   "words": [
+    0.0,
+    0.347,
+    0.474,
+    1.605,
+    1.807,
+    2.1,
+    2.329,
+    2.401,
+    2.5
+   ],
+   "mouth": "1221221022221011221211111100000022122222111221110111221110011100",
+   "as": "This is galaxo-don, the giant shark of the stars!"
+  },
+  "galaxodon/about-2": {
+   "say": "It wears a ring, just like the planet Saturn.",
+   "seconds": 2.547,
+   "words": [
+    0.0,
+    0.142,
+    0.439,
+    0.492,
+    1.17,
+    1.476,
+    1.674,
+    1.738,
+    1.947
+   ],
+   "mouth": "221332111212121111000001112211021111110112121111100"
+  },
+  "galaxodon/about-3": {
+   "say": "Rocks and light go round and round it.",
+   "seconds": 1.889,
+   "words": [
+    0.0,
+    0.323,
+    0.457,
+    0.661,
+    0.801,
+    0.987,
+    1.064,
+    1.205
+   ],
+   "mouth": "11211112111221103231212112222221101200"
+  },
+  "galaxodon/about-4": {
+   "say": "It is never in a hurry. Nobody tells it to go faster!",
+   "seconds": 3.203,
+   "words": [
+    0.0,
+    0.118,
+    0.225,
+    0.511,
+    0.577,
+    0.622,
+    1.53,
+    2.067,
+    2.269,
+    2.336,
+    2.397,
+    2.512
+   ],
+   "mouth": "22121121221121110211111000000021333122111212112113301221111111000"
+  },
+  "galaxodon/power-1": {
+   "say": "Galaxodon is a cosmic titan.",
+   "seconds": 2.285,
+   "words": [
+    0.0,
+    0.984,
+    1.064,
+    1.121,
+    1.407
+   ],
+   "mouth": "1122120111333311111001212111122122011221111000",
+   "as": "galaxo-don is a cosmic titan."
+  },
+  "galaxodon/power-3": {
+   "say": "Its giant hit is Black Hole!",
+   "seconds": 1.695,
+   "words": [
+    0.0,
+    0.188,
+    0.633,
+    0.789,
+    0.856,
+    1.011
+   ],
+   "mouth": "2211111222211110211213321022211100"
+  },
+  "galaxodon/home-1": {
+   "say": "You will not find Galaxodon in the wild.",
+   "seconds": 2.232,
+   "words": [
+    0.0,
+    0.209,
+    0.462,
+    0.627,
+    0.828,
+    1.222,
+    1.285,
+    1.374
+   ],
+   "mouth": "222222220022222122121022222222222211111011100",
+   "as": "You will not find galaxo-don in the wild."
+  },
+  "galaxodon/home-2": {
+   "say": "It grows from Cometooth!",
+   "seconds": 1.524,
+   "words": [
+    0.0,
+    0.127,
+    0.475,
+    0.649
+   ],
+   "mouth": "2211113331112111121111222100000",
+   "as": "It grows from comet-tooth!"
+  },
+  "galaxodon/grows-1": {
+   "say": "Galaxodon grew from Cometooth!",
+   "seconds": 1.985,
+   "words": [
+    0.0,
+    0.794,
+    0.964,
+    1.081
+   ],
+   "mouth": "1121221133312211013112111131201222100000",
+   "as": "galaxo-don grew from comet-tooth!"
+  },
+  "galaxodon/grows-2": {
+   "say": "Galaxodon grew from a smaller titan. Can you find it?",
+   "seconds": 3.54,
+   "words": [
+    0.0,
+    0.809,
+    0.993,
+    1.121,
+    1.164,
+    1.357,
+    2.645,
+    2.837,
+    2.987,
+    3.224
+   ],
+   "mouth": "11211201133112111110111013122112222112211111100000000112110112211111100",
+   "as": "galaxo-don grew from a smaller titan. Can you find it?"
+  },
+  "gillagrin/about-1": {
+   "say": "This is Gillagrin, the river dragon with a goofy grin!",
+   "seconds": 3.323,
+   "words": [
+    0.0,
+    0.211,
+    0.324,
+    1.395,
+    1.526,
+    1.83,
+    2.183,
+    2.299,
+    2.351,
+    2.548
+   ],
+   "mouth": "1121121111121111111110000000112111111112212132113001110210122100000",
+   "as": "This is gilla-grin, the river dragon with a goofy grin!"
+  },
+  "gillagrin/about-2": {
+   "say": "Its red mane is made of gills. It breathes with them under water.",
+   "seconds": 3.841,
+   "words": [
+    0.0,
+    0.215,
+    0.469,
+    0.737,
+    0.824,
+    1.024,
+    1.089,
+    2.26,
+    2.377,
+    2.756,
+    2.877,
+    3.019,
+    3.171
+   ],
+   "mouth": "22111122111222121121121211012221111110000000022011121111201212123122222111000"
+  },
+  "gillagrin/about-3": {
+   "say": "When it is happy, its mane fans out.",
+   "seconds": 2.242,
+   "words": [
+    0.0,
+    0.252,
+    0.34,
+    0.414,
+    1.055,
+    1.264,
+    1.551,
+    1.754
+   ],
+   "mouth": "332211111111111110000221111222111211311110100"
+  },
+  "gillagrin/about-4": {
+   "say": "It comes up from the river when it hears someone laugh.",
+   "seconds": 2.659,
+   "words": [
+    0.0,
+    0.121,
+    0.409,
+    0.511,
+    0.706,
+    0.839,
+    1.045,
+    1.191,
+    1.258,
+    1.417,
+    1.614
+   ],
+   "mouth": "221122222101222122222110000022211222222222222211000000"
+  },
+  "gillagrin/power-1": {
+   "say": "Gillagrin is a water titan.",
+   "seconds": 1.958,
+   "words": [
+    0.0,
+    0.738,
+    0.83,
+    0.893,
+    1.134
+   ],
+   "mouth": "1122111211111100023311112121112111100000",
+   "as": "gilla-grin is a water titan."
+  },
+  "gillagrin/power-3": {
+   "say": "Gill Splash is its strongest move.",
+   "seconds": 1.964,
+   "words": [
+    0.0,
+    0.261,
+    0.601,
+    0.692,
+    0.818,
+    1.199
+   ],
+   "mouth": "1122111111211111111311211311122221100000"
+  },
+  "gillagrin/power-4": {
+   "say": "Goofy Grin helps it feel better.",
+   "seconds": 1.907,
+   "words": [
+    0.0,
+    0.394,
+    0.655,
+    0.913,
+    0.982,
+    1.141
+   ],
+   "mouth": "113311121112111100111211012221222110000"
+  },
+  "gillagrin/home-1": {
+   "say": "Wild Gillagrins live by the Tide Flats, near Shellport.",
+   "seconds": 3.317,
+   "words": [
+    0.0,
+    0.37,
+    0.938,
+    1.083,
+    1.18,
+    1.239,
+    1.38,
+    2.5,
+    2.751
+   ],
+   "mouth": "3322211112112112211121121021121122220022110121000011221121031101100",
+   "as": "Wild gilla-grins liv by the Tide Flats, near Shellport."
+  },
+  "gillagrin/grows-1": {
+   "say": "Gillagrin will not turn into another titan.",
+   "seconds": 2.489,
+   "words": [
+    0.0,
+    0.606,
+    0.744,
+    0.956,
+    1.142,
+    1.306,
+    1.479
+   ],
+   "mouth": "01221211111110002111111211312211112212111212110000",
+   "as": "gilla-grin will not turn into another titan."
+  },
+  "trisnap/about-1": {
+   "say": "This is Trisnap, the plant with three heads!",
+   "seconds": 2.528,
+   "words": [
+    0.0,
+    0.19,
+    0.291,
+    1.275,
+    1.394,
+    1.717,
+    1.833,
+    1.997
+   ],
+   "mouth": "112121111221111111100000021011121110011212121111100",
+   "as": "This is try-snap, the plant with three heads!"
+  },
+  "trisnap/about-2": {
+   "say": "One head is silly, one is fierce, and one is always hungry.",
+   "seconds": 3.432,
+   "words": [
+    0.0,
+    0.259,
+    0.448,
+    0.518,
+    1.235,
+    1.508,
+    1.595,
+    2.185,
+    2.341,
+    2.522,
+    2.598,
+    2.875
+   ],
+   "mouth": "332211121211122111110000133221101211111100012113321131132111122111000"
+  },
+  "trisnap/about-3": {
+   "say": "They can never agree on lunch.",
+   "seconds": 1.645,
+   "words": [
+    0.0,
+    0.182,
+    0.344,
+    0.632,
+    0.856,
+    0.943
+   ],
+   "mouth": "112112111212121021112111221012100"
+  },
+  "trisnap/about-4": {
+   "say": "But they all agree that you are a good friend.",
+   "seconds": 2.157,
+   "words": [
+    0.0,
+    0.23,
+    0.384,
+    0.573,
+    0.826,
+    0.932,
+    1.03,
+    1.12,
+    1.161,
+    1.267
+   ],
+   "mouth": "11021112311111121111111231111221112221112100"
+  },
+  "trisnap/power-1": {
+   "say": "Trisnap is a nature titan.",
+   "seconds": 1.882,
+   "words": [
+    0.0,
+    0.684,
+    0.771,
+    0.831,
+    1.098
+   ],
+   "mouth": "11112211111210012122111112112211111100",
+   "as": "try-snap is a nature titan."
+  },
+  "trisnap/power-3": {
+   "say": "Triple Snap is its strongest move.",
+   "seconds": 2.006,
+   "words": [
+    0.0,
+    0.439,
+    0.683,
+    0.766,
+    0.882,
+    1.233
+   ],
+   "mouth": "11112111111110012111311211111122221110000"
+  },
+  "trisnap/power-4": {
+   "say": "Leaf Skirt makes the next hit hurt less.",
+   "seconds": 2.159,
+   "words": [
+    0.0,
+    0.284,
+    0.579,
+    0.828,
+    0.898,
+    1.096,
+    1.208,
+    1.332
+   ],
+   "mouth": "11211111121101211112111111111122212221111100"
+  },
+  "trisnap/home-1": {
+   "say": "Wild Trisnaps live on the Summit Trail, near Starfall Summit.",
+   "seconds": 3.706,
+   "words": [
+    0.0,
+    0.268,
+    0.737,
+    0.913,
+    0.99,
+    1.099,
+    1.295,
+    2.48,
+    2.752,
+    3.176
+   ],
+   "mouth": "222222221122211221111122222221122221111111100000022222122220222112221101000",
+   "as": "Wild try-snaps liv on the Summit Trail, near Starfall Summit."
+  },
+  "trisnap/grows-1": {
+   "say": "Trisnap will not turn into another titan.",
+   "seconds": 2.426,
+   "words": [
+    0.0,
+    0.591,
+    0.726,
+    0.933,
+    1.115,
+    1.275,
+    1.443
+   ],
+   "mouth": "1112221112213000211121111322112112222112221111100",
+   "as": "try-snap will not turn into another titan."
+  },
+  "trisnap/grows-2": {
+   "say": "It likes being itself. All three of it!",
+   "seconds": 2.226,
+   "words": [
+    0.0,
+    0.106,
+    0.393,
+    0.598,
+    1.365,
+    1.63,
+    1.859,
+    1.915
+   ],
+   "mouth": "221122111212212122110000000233101112211111100"
   }
  }
 }

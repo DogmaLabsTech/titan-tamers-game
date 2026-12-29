@@ -22,6 +22,14 @@ const DAY_GLOW: float = 0.35
 ## alpha-blended at this much cover. The town's one see-through material.
 const GLASS_NAME: String = "Glass"
 const GLASS_ALPHA: float = 0.42
+## Dresses the props' "Palette" in the towns' painted sheet (its header says how).
+const DRESS: GDScript = preload("res://scripts/story/trim_dress.gd")
+const PALETTE_NAME: String = "Palette"
+
+
+## True for a model whose own import paints it (house_import.gd): the props' sheet stays off it.
+func has_own_paint() -> bool:
+	return false
 
 
 func _post_import(scene: Node) -> Object:
@@ -56,6 +64,11 @@ func _post_import(scene: Node) -> Object:
 			var material: BaseMaterial3D = mesh.surface_get_material(i) as BaseMaterial3D
 			if material != null and _named(material, BEAM_NAME):
 				_make_beam(material)
+	if DRESS.wears(get_source_file()) and not has_own_paint():
+		for found: Node in scene.find_children("*", "MeshInstance3D", true, false):
+			var shown := found as MeshInstance3D
+			if shown.mesh != null:
+				shown.mesh = DRESS.dressed(shown.mesh, PALETTE_NAME, DRESS.stands(get_source_file()), false, DRESS.rolls(get_source_file()), DRESS.grew(get_source_file()))
 	if coloured == 0:
 		push_error("piece_import: %s has no vertex-coloured surface, so it will draw white (re-export it with build_town_pieces.py)" % get_source_file())
 	return scene

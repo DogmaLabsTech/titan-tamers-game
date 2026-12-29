@@ -55,6 +55,7 @@ CHECKS = {
     "skarn": [("claw", "M_Claw", "stands", 8, None, None)],
     "crownadon": [("claw", "M_Claw", "stands", 14, None, None)],
     "drageen": [("claw", "M_Claw", "stands", 4, None, None)],
+    "hackerlord": [("claw", "M_Black", "stands", 12, 0.1, None)],  # M_Black higher up is its spikes and whiskers
 }
 NUDGE = (0.0, 1.37e-6, 2.71e-6)  # m: rays start this far off a point, so none runs exactly along the mirror seam (x = 0)
 

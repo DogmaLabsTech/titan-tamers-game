@@ -1,5 +1,5 @@
 {
-	"professor": {"name": "The professor", "model": "healer", "tint": "#2f6f7a"},
+	"professor": {"name": "Professor Benny", "model": "healer", "tint": "#2f6f7a"},
 	"class": [
 		{"tint": "#e8a33d"},
 		{"tint": "#c8504a"},
@@ -7,7 +7,7 @@
 		{"tint": "#4a6fb5"}
 	],
 	"dream": [
-		{"shot": "square", "say": [{"who": "", "text": "Yesterday was graduation day in Hearthfield."},
+		{"shot": "square", "say": [{"who": "", "text": "Yesterday was graduation day on our island."},
 			"Well done, young tamers! Today you finish tamer school.", "Before you go, let's remember the story of our island."]},
 		{"shot": "star", "clip": "star", "say": ["Long ago, a star fell here and broke into five crests."]},
 		{"shot": "crests", "say": ["The crests keep our titans calm, and titans live all over the island."]},
@@ -23,24 +23,24 @@
 	"film": [
 		{"from": 0.5, "to": 3.2, "text": "Long ago, on a quiet night..."},
 		{"from": 3.7, "to": 6.0, "text": "...a star fell on our island."},
-		{"from": 7.6, "to": 10.7, "text": "It broke into five lights."},
-		{"from": 11.9, "to": 13.9, "text": "The five crests."},
+		{"from": 7.6, "to": 10.7, "text": "It broke into five shining crests."},
+		{"from": 11.9, "to": 13.9, "text": "One for each kind of titan."},
 		{"from": 14.3, "to": 16.3, "text": "They keep our titans calm."},
 		{"from": 17.2, "to": 19.6, "text": "Yesterday was graduation day."},
-		{"from": 19.95, "to": 22.1, "text": "\"Welcome, young tamers!\""},
-		{"from": 22.5, "to": 25.3, "text": "Titans are our friends."},
-		{"from": 25.9, "to": 28.6, "text": "We help them grow."},
+		{"from": 19.95, "to": 22.1, "text": "\"I'm {professor}!\""},
+		{"from": 22.5, "to": 25.3, "text": "Titans are our friends, young tamers."},
+		{"from": 25.9, "to": 28.6, "text": "Care for them, and they grow!"},
 		{"from": 29.0, "to": 30.7, "text": "Found a wild one?"},
 		{"from": 31.0, "to": 33.2, "text": "Let your titan tire it out."},
 		{"from": 33.5, "to": 35.4, "text": "Then throw a Tamer Ball!"},
-		{"from": 38.1, "to": 40.2, "text": "Now you're a team!"},
+		{"from": 38.1, "to": 40.2, "text": "A new friend joins your team!"},
 		{"from": 40.5, "to": 41.85, "text": "Water beats fire."},
 		{"from": 42.0, "to": 43.35, "text": "Fire beats nature."},
 		{"from": 43.5, "to": 44.85, "text": "Nature beats storm."},
 		{"from": 45.0, "to": 46.3, "text": "Storm beats water."},
-		{"from": 46.7, "to": 49.1, "text": "Five gyms. Five badges."},
-		{"from": 49.5, "to": 52.7, "text": "One Island Champion."},
-		{"from": 53.3, "to": 56.2, "text": "And it could be you..."},
+		{"from": 46.7, "to": 49.1, "text": "Five gyms, five badges to win."},
+		{"from": 49.5, "to": 52.7, "text": "Win all five to be Island Champion!"},
+		{"from": 53.3, "to": 56.2, "text": "\"I think it could be you...\""},
 		{"from": 57.6, "to": 60.5, "text": "{hero}! Wake up, sleepyhead!"},
 		{"from": 66.6, "to": 68.7, "text": "Today is the big day!"}
 	]
