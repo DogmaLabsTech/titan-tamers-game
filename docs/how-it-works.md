@@ -57,7 +57,7 @@ button (`ThumbPlace`, `scripts/story/thumb_place.gd`), and stay at the bottom on
     crossfades, `sfx(name)`, `jingle(name)` ducks the music; reach it with `GameAudio.of(self)`); it moves every
     other sound player onto the Sfx bus and makes buttons click (not the menu's own buttons, its cards). `GameSettings`
     (`game_settings.gd`): music volume, sound volume, text speed and how the view turns (speed, up and
-    down flipped) in `user://settings.json`, never the save; a broken file gives the defaults.
+    down flipped) and the comfort switches in `user://settings.json`, separate from the save. A broken file gives the defaults.
     `StoryMusic` (`story_music.gd`: town, rooms, wild) and `FightSound`
     (`fight_sound.gd`: the fight's music, which can wait for the VERSUS slam, every titan's own cry, the stings
     for the big moments, hits, heals, dodges, the ball, the jingles), each added by one call.
@@ -156,6 +156,12 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   and the game's own models, `paint_map.py` paints it with brush strokes into `assets/game/map/` (usage at the top of
   each). After moving a place's `map` spot in `GamePlaces`, change `island.py` too and make the art again. Test:
   `tests/game/test_map.gd`; stills: `tests/game/capture_map.gd`.
+- The last row in Settings has four switches. Full screen (`full_screen`, desktop only) changes the window at once
+  and when the game starts. Gentle effects (`gentle_effects`) cuts the camera shake in fights and softens the flashes
+  in fights and card packs. Easy timing (`easy_timing`) gives a quarter more time to dodge, counter and tap on a
+  heartbeat (`BattleRules.EASY_TIMING`). Only Rumble (`rumble`) starts on. A connected controller gives a short
+  pulse at a hit, a counter, each rock of the ball and its click, an evolution, a pack tearing and a legendary
+  card turning up (`scripts/core/rumble.gd`).
 - Travel: besides Hearthfield there are Shellport, Cinder Hollow, Galecrest and Starfall Summit, each a town (home,
   shop, Medical Center, gym; their doors lead into the same rooms as Hearthfield's) with a wild area of its own north
   of it (its own tall grass, titans and levels). A signpost by each town's start (Hearthfield's is the sign at the

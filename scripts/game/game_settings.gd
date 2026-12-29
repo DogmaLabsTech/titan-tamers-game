@@ -1,11 +1,11 @@
 class_name GameSettings
 extends RefCounted
-## The player's settings: music volume, sound volume, text speed and how the view turns, kept in their own small file
+## The player's settings, kept in their own small file
 ## (user://settings.json), never in the save, so a damaged settings file can never cost a titan.
 ## A missing, damaged or odd file gives the defaults (a value of the wrong kind or out of range
 ## gives that one's default). Fields this version does not know are kept and written back.
 ## The Audio autoload (GameAudio) reads it on start; the pause menu's Settings page (PauseSettings) changes it
-## through GameAudio.set_music_volume() and friends, or sets text_speed, view_speed or view_flipped and calls write().
+## through GameAudio.set_music_volume() and friends, or changes a field and calls write().
 
 const DEFAULT_PATH: String = "user://settings.json"
 ## Defaults (the music a little under the sounds, so talking and fight sounds stay clear).
@@ -26,6 +26,10 @@ var text_speed: float = TEXT_SPEED_DEFAULT
 var view_speed: float = VIEW_SPEED_DEFAULT
 ## Pushing or dragging up looks down, and down looks up.
 var view_flipped: bool = false
+var full_screen: bool = false
+var gentle_effects: bool = false
+var easy_timing: bool = false
+var rumble: bool = true
 var _extra: Dictionary = {}
 
 
@@ -46,15 +50,33 @@ static func read_from(file_path: String = DEFAULT_PATH) -> GameSettings:
 	s.sound_volume = _share(data, "sound_volume", SOUND_DEFAULT)
 	s.text_speed = _number(data, "text_speed", TEXT_SPEED_DEFAULT, TEXT_SPEED_RANGE)
 	s.view_speed = _number(data, "view_speed", VIEW_SPEED_DEFAULT, VIEW_SPEED_RANGE)
-	var flipped: Variant = data.get("view_flipped", false)
-	if flipped is bool:
-		s.view_flipped = flipped
-	else:
-		push_warning("GameSettings: view_flipped is not true or false; using false")
+	s.view_flipped = _switch(data, "view_flipped", s.view_flipped)
+	s.full_screen = _switch(data, "full_screen", s.full_screen)
+	s.gentle_effects = _switch(data, "gentle_effects", s.gentle_effects)
+	s.easy_timing = _switch(data, "easy_timing", s.easy_timing)
+	s.rumble = _switch(data, "rumble", s.rumble)
+	var known: Dictionary = s.to_dict()
 	for key: Variant in data:
-		if not key in ["music_volume", "sound_volume", "text_speed", "view_speed", "view_flipped"]:
+		if not known.has(key):
 			s._extra[key] = data[key]
 	return s
+
+
+static func _switch(data: Dictionary, key: String, fallback: bool) -> bool:
+	var value: Variant = data.get(key, fallback)
+	if value is bool:
+		return value
+	push_warning("GameSettings: %s is not true or false; using %s" % [key, fallback])
+	return fallback
+
+
+static func can_full_screen() -> bool:
+	return OS.has_feature("pc") and not OS.has_feature("web") and not OS.has_feature("mobile")
+
+
+func apply_full_screen() -> void:
+	if can_full_screen() and DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if full_screen else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
 static func _share(data: Dictionary, key: String, fallback: float) -> float:
@@ -74,7 +96,8 @@ static func _number(data: Dictionary, key: String, fallback: float, allowed: Vec
 func to_dict() -> Dictionary:
 	var out: Dictionary = _extra.duplicate(true)
 	out.merge({"music_volume": music_volume, "sound_volume": sound_volume, "text_speed": text_speed,
-			"view_speed": view_speed, "view_flipped": view_flipped}, true)
+			"view_speed": view_speed, "view_flipped": view_flipped, "full_screen": full_screen,
+			"gentle_effects": gentle_effects, "easy_timing": easy_timing, "rumble": rumble}, true)
 	return out
 
 

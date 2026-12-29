@@ -38,6 +38,7 @@ const ROOM_ALL: float = 4.0 / 3.0
 const SHAKE_REACH: float = 0.10
 ## How much a shake tilts it at strength 1 (degrees).
 const SHAKE_TILT: float = 0.9
+const GENTLE_SHAKE: float = 0.15
 ## A held camera's sway, in every shot but the fight's own still view: metres and degrees.
 const SWAY: float = 0.014
 const SWAY_TILT: float = 0.22
@@ -50,6 +51,7 @@ const ROOM_FOR_KID: float = 0.40
 signal was_cut
 
 var shots: Dictionary[String, Shot] = {}
+var gentle: bool = false
 ## The shot the camera is at or going to.
 var shot_name: String = "wide"
 ## Whether the shot it cut to has the kid right behind our titan, so that it must stand aside (BEHIND_OURS).
@@ -225,7 +227,7 @@ func orbit(speed: float) -> void:
 
 ## A quick zoom punch: the lens narrows by `amount` degrees and comes back over `time` s.
 func punch(amount: float = 8.0, time: float = 0.25) -> void:
-	_punch = amount
+	_punch = amount * GENTLE_SHAKE if gentle else amount
 	_punch_time = maxf(time, 0.001)
 	_punch_t = 0.0
 
@@ -253,6 +255,8 @@ func _end_lean() -> void:
 
 
 func shake(strength: float, time: float = 0.4) -> void:
+	if gentle:
+		strength *= GENTLE_SHAKE
 	_shake = maxf(_shake if _shake_left > 0.0 else 0.0, strength)
 	_shake_left = maxf(_shake_left, time)
 	_shake_time = maxf(_shake_left, 0.001)

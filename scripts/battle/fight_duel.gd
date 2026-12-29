@@ -160,6 +160,7 @@ func press() -> void:
 	_since = 0.0
 	state = "counter" if left <= battle.counter_window() else ("dodge" if left <= battle.dodge_window() else "close")
 	if state == "counter":
+		Rumble.thump(fight)
 		_draw_out(left)
 	elif state == "dodge":
 		fight.screen_fx.speed_burst(FightFx.DODGE, fight.share_on_screen(fight.chest_of(0)), 0.35, true)

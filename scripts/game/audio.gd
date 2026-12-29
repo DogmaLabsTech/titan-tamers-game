@@ -138,10 +138,11 @@ func _on_screen_changed(section: String) -> void:
 		music(SECTION_MUSIC[section])
 
 
-## Reads the settings from `path` and applies the volumes (tests use their own file).
+## Reads the settings from `path` and applies the volumes and window size (tests use their own file).
 func use_settings_file(path: String) -> void:
 	settings = GameSettings.read_from(path)
 	apply_volumes()
+	settings.apply_full_screen()
 
 
 func apply_volumes() -> void:

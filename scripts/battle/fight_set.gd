@@ -78,6 +78,7 @@ var spotlights: Array[Node3D] = []
 var bolt: MeshInstance3D
 var _cloud_glow: MeshInstance3D
 var flash: DirectionalLight3D
+var gentle: bool = false
 ## The two titans' spots (the ring's middle is between them).
 var mine_at: Vector3
 var foe_at: Vector3
@@ -414,10 +415,12 @@ func _process(delta: float) -> void:
 		return
 	if _strike_t >= 0.0:
 		_strike_t += delta
-		# Two quick flashes, then dark.
+		# Two quick flashes, or one soft glow.
 		var k: float = _strike_t / FLASH_TIME
 		var light: float = 0.0
-		if k < 1.0:
+		if gentle and k < 1.0:
+			light = 0.35 * sin(PI * k)
+		elif k < 1.0:
 			light = maxf(0.0, 1.0 - absf(k * 3.0 - 0.4)) + 0.6 * maxf(0.0, 1.0 - absf(k * 3.0 - 2.0))
 		# On the ground it is gone sooner than in the sky: it washes out the titans' own shadows.
 		flash.light_energy = light * light * FLASH_ENERGY

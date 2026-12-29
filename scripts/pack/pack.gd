@@ -642,6 +642,7 @@ func _start_build_up() -> void:
 	front_fx.focus = back_fx.focus
 	back_fx.rays_color = color
 	_play("rip")
+	Rumble.roll(self)
 	if _build_up.drumroll:
 		_play("drumroll")
 	_show = create_tween()
@@ -655,7 +656,8 @@ func _start_build_up() -> void:
 		var at: float = _build_up.seconds * i / maxf(_build_up.blips - 1, 1)
 		_show.parallel().tween_callback(_play.bind("charge")).set_delay(at)
 	_show.tween_callback(_burst)
-	_show.tween_property(front_fx, "flash", 1.0, 0.08)
+	var gentle: bool = GameAudio.of(self).settings.gentle_effects
+	_show.tween_property(front_fx, "flash", 0.12 if gentle else 1.0, 0.32 if gentle else 0.08)
 	_show.parallel().tween_property(pack_view, "burst", 1.0, PackShow.BURST_SECONDS)
 	# The cards are dealt as the flash fades (_enter_reveal fades it).
 	_show.tween_callback(_enter_reveal)
@@ -685,7 +687,7 @@ func _enter_reveal() -> void:
 		return
 	_stop_show()
 	stage = Stage.REVEAL
-	create_tween().tween_property(front_fx, "flash", 0.0, 0.3)
+	create_tween().tween_property(front_fx, "flash", 0.0, 0.5 if GameAudio.of(self).settings.gentle_effects else 0.3)
 	pack_view.visible = false
 	pack_view.shake_offset = Vector2.ZERO
 	back_fx.rays = 0.0
@@ -837,6 +839,8 @@ func _show_aura_of(index: int) -> void:
 ## The card's show, the moment it is uncovered: banner, sparks, sounds, rays, flash.
 func _flourish(index: int) -> void:
 	var card: CardView = _cards[index]
+	if card.rarity == "legendary":
+		Rumble.thump(self)
 	var tier: int = PackShow.tier(card.version, card.rarity)
 	var show: PackShow.Reveal = PackShow.reveal(card.version, card.rarity)
 	var color: Color = PackShow.TIER_COLORS[tier]
@@ -859,7 +863,11 @@ func _flourish(index: int) -> void:
 		back_fx.rays_color = color
 		_flourish_tween.tween_property(back_fx, "rays", 1.0, 0.4)
 	if show.flash:
-		_flourish_tween.tween_property(front_fx, "flash", 0.0, 0.5).from(0.8)
+		if GameAudio.of(self).settings.gentle_effects:
+			_flourish_tween.tween_property(front_fx, "flash", 0.12, 0.2)
+			_flourish_tween.tween_property(front_fx, "flash", 0.0, 0.5).from(0.12).set_delay(0.2)
+		else:
+			_flourish_tween.tween_property(front_fx, "flash", 0.0, 0.5).from(0.8)
 		var shakes: Tween = card.create_tween()
 		for x: float in [-14.0, 12.0, -9.0, 6.0, -3.0, 0.0]:
 			shakes.tween_property(card, "shake_offset", Vector2(x, -x / 2.0), 0.07)
