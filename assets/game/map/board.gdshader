@@ -18,9 +18,9 @@ uniform float corner = 26.0;
 uniform float inset = 9.0;
 
 const float MARGIN = 0.07;
-const vec3 DEEP = vec3(0.115, 0.380, 0.600);
-const vec3 WATER = vec3(0.175, 0.545, 0.725);
-const vec3 SHOAL = vec3(0.500, 0.835, 0.830);
+const vec3 DEEP = vec3(0.095, 0.295, 0.565);
+const vec3 WATER = vec3(0.095, 0.570, 0.745);
+const vec3 SHOAL = vec3(0.405, 0.885, 0.810);
 const vec3 FOAM = vec3(0.985, 0.985, 0.940);
 const vec3 PAPER = vec3(0.965, 0.905, 0.765);
 const vec3 LEAD = vec3(0.360, 0.270, 0.250);
@@ -78,8 +78,8 @@ void fragment() {
 	float brush = coat.r * 0.6 + over.r * 0.4 - 0.5;
 	float grain = texture(sea, at * 2.6).b;
 	vec3 water = mix(SHOAL, WATER, smoothstep(0.02, 0.34, far + brush * 0.22));
-	water = mix(water, DEEP, smoothstep(0.36, 1.25, far + brush * 0.30));
-	water *= 1.0 + brush * 0.34 + (coat.g - 0.5) * 0.30;
+	water = mix(water, DEEP, smoothstep(0.30, 1.10, far + brush * 0.30));
+	water *= 1.0 + brush * 0.48 + (coat.g - 0.5) * 0.38;
 	// Two broken rings of foam that walk to the coast, brushed on, and fade out at sea.
 	float ring = fract(far * 4.6 + TIME * 0.10 + brush * 1.1);
 	float broken = smoothstep(0.36, 0.60, texture(sea, at * 0.62 + vec2(TIME * 0.004, 0.0)).g + brush * 0.35);
@@ -87,17 +87,17 @@ void fragment() {
 	foam = max(foam, smoothstep(0.050, 0.012, far + brush * 0.05 + 0.010 * sin(TIME * 0.7 + at.x * 9.0)) * 0.85);
 	water = mix(water, FOAM, clamp(foam, 0.0, 1.0) * 0.72);
 	// Small glints on the open water.
-	water += vec3(0.30, 0.34, 0.30) * smoothstep(0.735, 0.80, over.r) * smoothstep(0.55, 0.70, coat.r) * smoothstep(0.2, 0.5, far);
+	water += vec3(0.30, 0.34, 0.30) * smoothstep(0.66, 0.78, over.r) * smoothstep(0.52, 0.65, coat.r) * smoothstep(0.10, 0.36, far);
 
 	vec4 paint = texture(island, near);
 	paint.a *= step(past, 0.0001);
-	vec3 ground = land_colour(at, near, paint, marks, grain);
-	vec3 all = mix(water, ground, paint.a);
-
-	// The shadows of high clouds, drifting; and a painted paper's own unevenness over everything.
+	// Clouds cool the shaded hills and sea. Leave the paper and pencil their own colour.
 	vec2 high = at * 3.1 + vec2(40.0 - TIME * 0.045, 40.0 - TIME * 0.016);
 	float shade = patches(high) * 0.68 + patches(high * 2.7 + 9.0) * 0.32;
-	all *= 1.0 - 0.14 * smoothstep(0.56, 0.74, shade);
+	vec3 sun = mix(vec3(1.055, 1.025, 0.99), vec3(0.78, 0.85, 0.96), smoothstep(0.36, 0.78, shade));
+	paint.rgb *= sun;
+	vec3 ground = land_colour(at, near, paint, marks, grain);
+	vec3 all = mix(water * sun, ground, paint.a);
 	all *= 0.985 + 0.05 * (grain - 0.4);
 
 	// A soft shade inside the edge, and round corners.

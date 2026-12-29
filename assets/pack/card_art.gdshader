@@ -45,9 +45,9 @@ void fragment() {
 			vec2 n = vec2(dx, dy) * 2.4;
 			vec2 uv = spot / card_size - 0.5;
 			float mirror = studio(n * 1.3 + uv * 0.9 + lean * 0.8 + vec2(0.35 * sin(TIME * 0.5), 0.0));
-			vec3 leaf = mix(vec3(0.34, 0.17, 0.03), vec3(1.0, 0.83, 0.40), smoothstep(0.02, 0.75, here));
-			leaf += vec3(1.0, 0.88, 0.55) * mirror * 0.38;
-			c.rgb = mix(c.rgb, leaf, hero ? 0.42 : 1.0);
+			vec3 leaf = mix(vec3(0.20, 0.095, 0.025), vec3(1.0, 0.83, 0.40), smoothstep(0.02, 0.75, here));
+			leaf += vec3(1.0, 0.88, 0.55) * mirror * 0.29;
+			c.rgb = mix(c.rgb, leaf, hero ? 0.32 : 1.0);
 		}
 		if (hero) {
 			// Light round the upper left edge.
@@ -57,15 +57,17 @@ void fragment() {
 			// Soft air: a glow of light behind the titan, the corners deeper.
 			vec2 q = (spot - window.xy) / window.zw - vec2(0.5, 0.45);
 			float middle = exp(-dot(q, q) * 5.0);
-			c.rgb = mix(c.rgb, vec3(1.0, 0.97, 0.88), middle * 0.16);
-			c.rgb *= 1.0 - dot(q, q) * 0.55;
+			c.rgb = mix(c.rgb, vec3(1.0, 0.97, 0.88), middle * 0.20);
+			// A cooler shadow below the feet, a sunlit opening behind the titan.
+			c.rgb *= 1.0 - dot(q, q) * 0.54 - vec3(0.23, 0.17, 0.07) * smoothstep(0.0, 0.55, q.y);
 			float deep = -round_box(spot, window.xy + window.zw * 0.5, window.zw * 0.5, 8.0);
 			float under = -round_box(spot - vec2(3.0, 5.0), window.xy + window.zw * 0.5, window.zw * 0.5, 8.0);
 			c.rgb *= mix(0.55, 1.0, smoothstep(0.0, 13.0, min(deep, under)));
 		}
 		if (foil > 0.0) {
 			vec4 f = card_foil(version, spot, lean, TIME) * foil;
-			c.rgb = c.rgb * (1.0 - f.a) + f.rgb * (0.55 + 0.45 * c.rgb);
+			// Let the foil stand out in the shade without turning pale paint white.
+			c.rgb = c.rgb * (1.0 - f.a) + f.rgb * (0.90 - 0.32 * c.rgb);
 		}
 		COLOR = vec4(c.rgb, shown);
 	}

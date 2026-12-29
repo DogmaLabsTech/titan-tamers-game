@@ -18,6 +18,6 @@ void fragment() {
 	COLOR.rgb *= 1.0 + fibre * 0.055;
 	if (metal) {
 		float mirror = studio(vec2(spot.x / 300.0 - 0.8 + lean.x + spot.y / 700.0, lean.y));
-		COLOR.rgb += COLOR.rgb * mirror * 0.22 * step(0.4, COLOR.r);
+		COLOR.rgb *= 1.0 + (0.29 * mirror - 0.10) * step(0.4, COLOR.r);
 	}
 }

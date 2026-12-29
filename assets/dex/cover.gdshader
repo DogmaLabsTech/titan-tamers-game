@@ -30,6 +30,7 @@ void fragment() {
 	float metal = max(line, plate);
 	float shine = 0.74 + 0.30 * sin((p.x + p.y) * 0.012 + 0.7) + 0.16 * (thread - 0.5) * (1.0 - plate);
 	vec3 g = gold.rgb * shine;
+	g = mix(g, vec3(1.0, 0.94, 0.68), 0.64 * smoothstep(0.89, 1.04, shine));
 	g = mix(g, vec3(1.0, 0.94, 0.70), 0.55 * plate * (1.0 - smoothstep(0.5, 3.5, abs(cut + 4.0))));
 	float boss = length(q - vec2(21.0));
 	g = mix(g, gold.rgb * (0.62 + 0.55 * (1.0 - smoothstep(-5.0, 7.0, (p.x + p.y) - (size.x * step(size.x * 0.5, p.x) + size.y * step(size.y * 0.5, p.y)) - (p.x > size.x * 0.5 ? -21.0 : 21.0) - (p.y > size.y * 0.5 ? -21.0 : 21.0)))), 1.0 - smoothstep(6.0, 7.2, boss));
@@ -39,6 +40,6 @@ void fragment() {
 	c *= mix(1.20, 0.74 + 0.20 * metal, smoothstep(0.0, 1.25, length((UV - vec2(0.20, 0.0)) * vec2(1.0, 0.85))));
 	vec2 way = vec2(sin(TIME * 0.50), cos(TIME * 0.37)) * 0.010;
 	float open_sky = texture(leaves, p / 900.0 + way + vec2(0.05, 0.12)).r * 0.6 + 0.4 * texture(leaves, p.yx / 1300.0 - way * 1.4).r;
-	c = mix(c * vec3(0.62, 0.72, 0.86), c * vec3(1.10, 1.07, 0.98), open_sky);
+	c = mix(c * vec3(0.45, 0.57, 0.74), c * vec3(1.15, 1.09, 0.96), open_sky);
 	COLOR = vec4(c, COLOR.a);
 }

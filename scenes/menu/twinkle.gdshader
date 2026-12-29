@@ -22,6 +22,10 @@ void fragment() {
 	// Most patches glow steadily; about one in four pulses now and then.
 	float pulse = max(sin(TIME * speed * (0.6 + seed) + seed * 40.0), 0.0);
 	pulse *= step(0.75, hash(cell + 7.0));
-	c.rgb *= 1.0 + warm * pulse * strength;
+	// Sunset haze catches the high ridge. Keep the nearer roofs dark round the windows.
+	float high = 1.0 - smoothstep(0.0, 0.34, UV.y);
+	float sunset = high * (1.0 - smoothstep(0.0, 0.52, abs(UV.x - 0.73)));
+	c.rgb += (vec3(0.075, 0.068, 0.155) * (0.45 + high) + vec3(0.24, 0.10, 0.055) * sunset) * (1.0 - c.rgb);
+	c.rgb += vec3(1.0, 0.68, 0.26) * warm * pulse * strength;
 	COLOR = c;
 }

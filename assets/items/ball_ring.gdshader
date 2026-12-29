@@ -20,6 +20,6 @@ void fragment() {
 	// A crisp outer edge, a tail that thins inwards.
 	float band = d > 0.0 ? 1.0 - smoothstep(0.0, 0.35, d) : exp(d * 1.6);
 	float core = exp(-d * d * 6.0);
-	ALBEDO = LOOK_OUT(mix(LOOK_IN(colour), vec3(1.0, 0.98, 0.92), core * 0.55));
-	ALPHA = clamp(band * strength * (1.0 - share * share), 0.0, 1.0);
+	ALBEDO = LOOK_OUT(mix(LOOK_IN(colour), vec3(1.0, 0.98, 0.92), core * 0.80));
+	ALPHA = clamp((band + 0.32 * core) * strength * (1.0 - share * share), 0.0, 1.0);
 }

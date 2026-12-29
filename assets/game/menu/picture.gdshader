@@ -57,7 +57,7 @@ vec4 grass(vec2 uv, float line) {
 		float wide = 0.34 * (1.0 - up * up);
 		float here = step(0.0, up) * step(up, 1.0) * smoothstep(wide, wide - 0.16, abs(fract(across) - 0.5 - lean * 0.5));
 		here *= smoothstep(0.0, 0.45, up) * step(0.006, tall);
-		vec3 c = mix(vec3(0.24, 0.55, 0.16), vec3(0.62, 0.84, 0.32), up * (0.55 + 0.6 * hash(id + 3.0)));
+		vec3 c = mix(vec3(0.13, 0.38, 0.18), vec3(0.78, 0.91, 0.32), up * (0.55 + 0.6 * hash(id + 3.0)));
 		all = mix(all, vec4(c, 1.0), here);
 	}
 	return all;
@@ -83,7 +83,7 @@ void fragment() {
 	c = mix(c, mix(mix(vec3(light), c, 0.38), vec3(0.93, 0.92, 0.90), 0.30), empty);
 	c = mix(c, mix(vec3(light), c, 0.55) * vec3(0.66, 0.72, 0.92), asleep);
 	t.rgb = c * t.a;
-	float under = shadow * smoothstep(1.0, 0.1, length((UV - vec2(slide, 0.0) - shadow_at) / shadow_size));
+	float under = min(0.82, shadow * 1.32) * smoothstep(1.0, 0.16, length((UV - vec2(slide, 0.0) - shadow_at) / shadow_size));
 	vec4 all = vec4(t.rgb + vec3(0.05, 0.05, 0.12) * under * (1.0 - t.a), t.a + under * (1.0 - t.a));
 	float line = shadow_at.y + shadow_size.y * 0.62;
 	// (Only in the band the blades can reach.)

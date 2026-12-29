@@ -61,15 +61,16 @@ void fragment() {
 			vec2 pixels = vec2(off.x * up.y - off.y * up.x, off.y * along.x - off.x * along.y) / area;
 			result = textureLod(screen_texture, SCREEN_UV + pixels * SCREEN_PIXEL_SIZE, 0.0);
 			// Darker as it stands up, with a light where the bend mirrors the lamp.
-			result.rgb *= mix(1.0, 0.62, smoothstep(0.2, 1.5, a));
-			float shine = (a - 0.62) / 0.24;
-			result.rgb += vec3(0.80, 0.88, 1.0) * exp(-shine * shine) * 0.26 * result.a;
+			result.rgb *= mix(vec3(1.0), vec3(0.43, 0.51, 0.72), smoothstep(0.24, 1.5, a));
+			float shine = (a - 0.62) / 0.16;
+			result.rgb += vec3(1.0, 0.96, 0.82) * exp(-shine * shine) * 0.26 * result.a;
 		} else {
 			// The back: plain cloth with the pockets' welded lines.
 			vec2 cell = vec2(fract(hit.x * 5.0), fract(y / page.y * 2.0));
 			vec2 line = min(cell, 1.0 - cell) * vec2(page.x / 5.0, page.y / 2.0);
 			float seam = 1.0 - smoothstep(1.0, 2.6, abs(min(line.x, line.y) - 6.0));
-			float light = mix(0.70, 1.18, smoothstep(1.5, 3.0, a));
+			float light = mix(0.48, 1.24, smoothstep(1.5, 3.0, a));
+			light += 0.42 * (1.0 - smoothstep(0.0, 0.36, abs(a - 2.05)));
 			result = vec4((back_colour.rgb + vec3(0.10, 0.12, 0.18) * seam) * light, 1.0);
 		}
 		// Rounded over the page's own edge.
@@ -82,7 +83,10 @@ void fragment() {
 	if (spot.x > 0.0 && spot.x < page.x && spot.y > 0.0 && spot.y < page.y) {
 		float beside = max(spot.x - outer, 0.0);
 		float dark = exp(-beside / 120.0) * 0.62 * smoothstep(0.0, 0.2, turning);
-		result.a = max(result.a, dark * (1.0 - result.a) + result.a);
+		// Blue light in the shadow on the next page, behind the turning one.
+		float shadow = dark * (1.0 - result.a);
+		result.rgb += vec3(0.045, 0.065, 0.16) * shadow;
+		result.a += shadow;
 	}
 	COLOR = result * COLOR.a * (1.0 - smoothstep(0.56, 0.76, turning));
 }

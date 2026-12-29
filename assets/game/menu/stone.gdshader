@@ -5,6 +5,8 @@ shader_type spatial;
 // shape.
 render_mode unshaded, shadows_disabled;
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
+
 uniform vec4 tone : source_color = vec4(0.80, 0.78, 0.74, 1.0);
 // How far a badge's front goes (metres in its own file): the bottom of its cuts, and its raised parts.
 uniform vec2 cuts = vec2(0.0034, 0.0064);
@@ -47,14 +49,14 @@ void fragment() {
 	n = normalize((MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	float sun = clamp(dot(n, normalize(vec3(-0.55, 0.62, 0.56))), 0.0, 1.0);
 	float sky = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
-	vec3 c = tone.rgb * (vec3(0.30, 0.30, 0.35) + vec3(0.17, 0.19, 0.23) * sky + vec3(0.74, 0.69, 0.60) * sun);
+	vec3 c = LOOK_IN(tone.rgb) * (vec3(0.23, 0.25, 0.33) + vec3(0.17, 0.19, 0.23) * sky + vec3(0.89, 0.80, 0.64) * sun);
 	c *= mix(0.60, 1.0, raised);
 	// Grains: dark and pale ones, and broad stains.
 	float grain = noise(spot * 105.0);
-	c *= 1.0 - 0.30 * smoothstep(0.66, 0.80, grain);
-	c += tone.rgb * 0.16 * smoothstep(0.68, 0.82, noise(spot * 120.0 + 31.0));
+	c *= 1.0 - 0.17 * smoothstep(0.66, 0.80, grain);
+	c += LOOK_IN(tone.rgb) * 0.16 * smoothstep(0.68, 0.82, noise(spot * 120.0 + 31.0));
 	c *= mix(vec3(0.90, 0.92, 0.90), vec3(1.05, 1.03, 1.0), smoothstep(0.30, 0.70, noise(spot * 5.0 + 9.0)));
 	// The dents hold a little shade.
 	c *= 1.0 - 0.16 * smoothstep(0.60, 0.78, noise(spot * 27.0 + 5.0));
-	ALBEDO = c;
+	ALBEDO = LOOK_OUT(c);
 }

@@ -64,7 +64,7 @@ void fragment() {
 	c *= 1.0 - 0.10 * smoothstep(-34.0, 0.0, top) - 0.10 * smoothstep(-5.0, 0.0, top) * smoothstep(0.4, 1.0, u.y);
 	if (fold > 0.0) {
 		float d = (u.x - fold) * (size.x - 2.0 * room);
-		c *= 1.0 - 0.34 * exp(-abs(d) / 16.0) - 0.13 * exp(-abs(d) / 62.0);
+		c *= 1.0 - vec3(0.30, 0.36, 0.39) * exp(-abs(d) / 16.0) - vec3(0.10, 0.15, 0.20) * exp(-abs(d) / 74.0);
 		// (Squared by hand: pow() of a number under 0 is undefined, and black on some machines.)
 		float left = (d + 105.0) / 60.0;
 		float right = (d - 70.0) / 50.0;
@@ -72,7 +72,7 @@ void fragment() {
 		c *= 1.0 - 0.35 * (1.0 - smoothstep(0.2, 1.6, abs(d)));
 	}
 	float open_sky = texture(leaves, p / 1000.0 + vec2(sin(TIME * 0.50), cos(TIME * 0.37)) * 0.009 + 0.31).r;
-	c *= mix(vec3(0.978, 0.980, 0.986), vec3(1.008, 1.004, 0.997), open_sky);
+	c *= mix(vec3(0.915, 0.917, 0.952), vec3(1.022, 1.012, 0.99), open_sky);
 	all = mix(all, vec4(c, 1.0), (1.0 - smoothstep(-0.7, 0.7, top)));
 	COLOR = vec4(all.rgb, all.a * strip * COLOR.a);
 }

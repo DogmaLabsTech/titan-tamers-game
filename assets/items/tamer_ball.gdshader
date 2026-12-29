@@ -95,8 +95,8 @@ void fragment() {
 	}
 	float piece = TONES[int(id + 0.5)];
 	float seam = 1.0 - smoothstep(0.0, 0.07, best - next);
-	vec3 crystal = mix(vec3(0.004, 0.030, 0.21), vec3(0.035, 0.29, 0.80), piece * piece);
-	crystal = mix(crystal, vec3(0.10, 0.50, 0.96), seam * 0.40);
+	vec3 crystal = mix(vec3(0.006, 0.018, 0.15), vec3(0.025, 0.26, 0.86), piece * piece);
+	crystal = mix(crystal, vec3(0.10, 0.50, 0.96), seam * 0.52);
 	crystal = mix(crystal, paint, 0.10) * mix(0.42, 1.55, tone * (1.0 - cut) + 0.5 * cut);
 	// The light that went in on the sun's side comes out opposite: low and to the side, in the lower facets.
 	float through = pow(clamp(dot(mirror, normalize(vec3(-0.35, -0.75, 0.35))) * 0.5 + 0.5, 0.0, 1.0), 4.0);
@@ -108,12 +108,15 @@ void fragment() {
 	// The cuts between the facets: fine lines, bright where they look up.
 	crystal = mix(crystal, vec3(0.42, 0.74, 1.0), cut * mix(0.03, 0.26, smoothstep(0.0, 0.95, high)));
 	// How close the bent view passes by the light in the middle.
+	// A darker belly under the window, with sky light coming through the lower cuts.
+	crystal *= mix(vec3(0.46, 0.60, 0.86), vec3(1.0), smoothstep(-0.46, 0.66, high));
+	crystal += vec3(0.01, 0.20, 0.24) * through * piece;
 	float heart = exp(-(dot(at, at) - b * b) * 7.0);
 	// A light inside takes the daylight's colour off the crystal, so its own shows.
 	crystal *= 1.0 - 0.25 * clamp(glow, 0.0, 1.0) * (1.0 - cut);
 
 	// The bowl inside: deep blue at its sides, bright where it looks at you.
-	vec3 hollow = mix(vec3(0.02, 0.13, 0.46), vec3(0.62, 0.86, 1.0), smoothstep(0.25, 1.0, facing));
+	vec3 hollow = mix(vec3(0.02, 0.13, 0.46), vec3(0.34, 0.72, 1.0), smoothstep(0.25, 1.0, facing));
 	hollow = hollow * mix(0.55, 1.15, piece) + vec3(0.16, 0.42, 0.62) * seam * 0.5;
 	// Light turning slowly in it, towards the middle.
 	float round_it = length(at.xz);
@@ -123,7 +126,7 @@ void fragment() {
 
 	// Gold: a deep warm low side, a clear band of light across the form, a breath of sky in what looks up.
 	float band = dot(mirror, up);
-	vec3 metal = paint * mix(vec3(0.60, 0.36, 0.17), vec3(0.92, 0.72, 0.46), smoothstep(-0.75, 0.25, band));
+	vec3 metal = paint * mix(vec3(0.46, 0.21, 0.09), vec3(0.86, 0.62, 0.31), smoothstep(-0.75, 0.25, band));
 	metal = mix(metal, vec3(1.0, 0.76, 0.26), smoothstep(0.25, 0.40, band) * (1.0 - smoothstep(0.58, 0.78, band)) * 0.60);
 	metal = mix(metal, vec3(0.62, 0.62, 0.56), smoothstep(0.86, 1.0, band) * 0.22);
 	// What the sunny ground sends back up into its low side.
@@ -141,7 +144,7 @@ void fragment() {
 	float cut_star = smoothstep(0.35, 1.0, dot(NORMAL, normalize(vec3(0.55, 0.45, 0.70))));
 	light += core * mix(vec3(0.95, 0.52, 0.10), vec3(1.0, 0.95, 0.74), cut_star) * (0.35 + glow * 0.45);
 	light += plain * LOOK_IN(mark_colour) * mark;
-	light += gold * (glow_c * glow * 0.03 + metal * 0.26);
+	light += gold * (glow_c * glow * 0.03 + metal * 0.19);
 	light += vec3(1.0, 0.97, 0.88) * flash;
 	ALBEDO = LOOK_OUT(clamp(colour, vec3(0.0), vec3(1.0)));
 	EMISSION = LOOK_OUT(light);
@@ -163,7 +166,7 @@ void light() {
 	DIFFUSE_LIGHT += from / PI * lit * shadow * mix(0.82, 1.08, clamp(ndl, 0.0, 1.0));
 	float nh = clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0);
 	// Crystal: a whole facet flashes as it turns through the light. Gold: a small crisp sun with a soft halo.
-	float glint = gem * (smoothstep(0.960, 0.988, nh) * 0.60 + pow(nh, 24.0) * 0.08);
+	float glint = gem * (smoothstep(0.974, 0.994, nh) * 0.48 + pow(nh, 24.0) * 0.08);
 	glint += gold * (smoothstep(0.970, 0.990, nh) * 0.80 + pow(nh, 18.0) * 0.12);
 	SPECULAR_LIGHT += LIGHT_COLOR / PI * glint * shadow * smoothstep(0.0, 0.1, ndl);
 }

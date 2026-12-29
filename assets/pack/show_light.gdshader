@@ -35,7 +35,7 @@ void fragment() {
 		float a = atan(from.y, from.x) + 3.14159265;
 		float beam = beams(mod(a + spin * 0.35, 6.2831853), 13.0, 1.0) + 0.7 * beams(mod(a - spin * 0.22 + 6.2831853, 6.2831853), 9.0, 7.0);
 		beam *= 0.8 + 0.4 * noise2(vec2(a * 9.0, far * 0.006 - spin * 1.6));
-		add += mix(rays_colour.rgb, vec3(1.0, 0.98, 0.92), 0.25) * beam * exp(-far / 620.0) * smoothstep(60.0, 260.0, far) * 0.75 * rays;
+		add += mix(rays_colour.rgb, vec3(1.0, 0.98, 0.92), 0.10) * beam * exp(-far / 620.0) * smoothstep(60.0, 260.0, far) * 0.75 * rays;
 	}
 	if (aura > 0.0) {
 		vec2 half_size = aura_size * 0.5 * 0.68;
@@ -47,5 +47,5 @@ void fragment() {
 		float soft = 14.0 + 46.0 * ring;
 		add += mix(ring_colour.rgb, vec3(1.0), 0.35) * exp(-(far - r) * (far - r) / (soft * soft)) * (1.0 - ring) * 0.95;
 	}
-	COLOR = vec4(add, clamp(dark, 0.0, 1.0)) * COLOR.a;
+	COLOR = vec4(add + vec3(0.05, 0.045, 0.12) * dark, clamp(dark, 0.0, 1.0)) * COLOR.a;
 }

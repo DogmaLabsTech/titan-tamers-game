@@ -20,5 +20,10 @@ void fragment() {
 	float free_end = held_at_top ? UV.y : 1.0 - UV.y;
 	float push = sin(TIME * speed + UV.y * waves) + 0.4 * sin(TIME * speed * 2.3 + UV.x * waves * 1.7);
 	vec2 at = UV + vec2(push * amount * free_end, 0.0);
-	COLOR = texture(TEXTURE, at) * tint;
+	// Last light grazes the tips. The low grass and the path stay in the blue of evening.
+	vec4 c = texture(TEXTURE, at);
+	float tips = free_end * free_end * (0.86 + 0.10 * push);
+	c.rgb = c.rgb * (vec3(0.90, 1.16, 1.15) + vec3(0.96, 0.79, 0.14) * tips)
+			+ vec3(0.032, 0.045, 0.085) + vec3(0.065, 0.029, 0.0) * tips;
+	COLOR = c * tint;
 }

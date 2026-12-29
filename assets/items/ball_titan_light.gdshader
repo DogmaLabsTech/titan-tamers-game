@@ -22,9 +22,9 @@ void vertex() {
 void fragment() {
 	float outline = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	// Deep blue in its middle and at its feet, paler to its head, white round its outline: its form still reads.
-	vec3 light = mix(LOOK_IN(colour), vec3(0.22, 0.66, 1.0), smoothstep(0.1, 1.3, high));
-	light = mix(light, vec3(0.90, 0.98, 1.0), max(0.9 * smoothstep(0.35, 0.95, outline), hot * 0.85));
+	vec3 light = mix(LOOK_IN(colour), vec3(0.085, 0.46, 1.0), smoothstep(0.1, 1.3, high));
+	light = mix(light, vec3(0.90, 0.98, 1.0), max(0.9 * smoothstep(0.35, 0.95, outline), hot * hot * 0.85));
 	ALBEDO = LOOK_OUT(light);
 	// Its own face still shows through, kind as ever, until it is all light.
-	ALPHA = clamp(level * mix(mix(0.56, 1.0, smoothstep(0.35, 0.8, hot)), 1.0, outline), 0.0, 1.0);
+	ALPHA = clamp(level * mix(mix(0.40, 1.0, smoothstep(0.35, 0.8, hot)), 1.0, outline), 0.0, 1.0);
 }

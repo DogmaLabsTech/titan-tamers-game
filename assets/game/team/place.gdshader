@@ -39,7 +39,12 @@ void fragment() {
 	at = clamp(vec2(1.0 - abs(1.0 - abs(at.x)), at.y), vec2(0.002), vec2(0.998));
 	vec4 paint = texture(TEXTURE, at);
 	vec3 c = paint.rgb;
+	// Frame the titan with cool shade under the grass and at the sides of the window.
+	float shade = smoothstep(0.15, 0.56, abs(UV.x - 0.5)) + smoothstep(0.64, 1.0, UV.y);
+	c *= 1.0 - vec3(0.20, 0.15, 0.075) * shade;
 	if (alive > 0.0) {
+		// The light behind it takes the colour of this place.
+		c = mix(c, motes.rgb, 0.15 * alive * (1.0 - smoothstep(0.08, 0.49, length(UV - vec2(0.5, 0.46)))));
 		// Specks of light rising slowly.
 		for (int k = 0; k < 8; k++) {
 			float n = float(k);

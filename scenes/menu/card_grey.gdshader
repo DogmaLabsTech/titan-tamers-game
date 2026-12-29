@@ -11,6 +11,6 @@ void fragment() {
 	// again would draw it darker than it is.
 	vec4 c = COLOR;
 	float light = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-	c.rgb = mix(c.rgb, vec3(light) * dim, grey);
+	c.rgb = mix(c.rgb, vec3(light) * dim + vec3(0.035, 0.024, 0.085) * (1.0 - light), grey);
 	COLOR = c;
 }

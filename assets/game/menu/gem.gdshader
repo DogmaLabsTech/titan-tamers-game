@@ -5,6 +5,8 @@ shader_type spatial;
 // top, so a bottle can be poured out.
 render_mode unshaded, shadows_disabled, cull_disabled;
 
+#include "res://assets/titans/look/look_space.gdshaderinc"
+
 uniform sampler2D paint : source_color, filter_linear_mipmap;
 uniform float level = 100.0;
 // A cut crystal: every facet is flat and sharp, whatever the model's own shading.
@@ -25,7 +27,7 @@ void fragment() {
 	if (height > level) {
 		discard;
 	}
-	vec3 base = texture(paint, UV).rgb;
+	vec3 base = LOOK_IN(texture(paint, UV).rgb);
 	float pale = smoothstep(0.50, 0.75, min(base.r, min(base.g, base.b)));
 	base = mix(base, base * vec3(0.74, 0.87, 1.0), pale);
 	vec3 n = NORMAL;
@@ -37,11 +39,11 @@ void fragment() {
 	vec3 rich = pow(base, vec3(1.22)) * 1.12;
 	if (!FRONT_FACING) {
 		// Seen from above through the cut: the liquid's flat top.
-		ALBEDO = mix(base, vec3(1.0), 0.28);
+		ALBEDO = LOOK_OUT(mix(base, vec3(1.0), 0.28));
 	} else {
 		vec3 sun = normalize(vec3(-0.5, 0.62, 0.62));
 		float lit = clamp(dot(n, sun) * 0.5 + 0.5, 0.0, 1.0);
-		vec3 c = rich * mix(mix(0.46, 0.34, pale), 1.22, lit * lit * 0.55 + lit * 0.45);
+		vec3 c = rich * mix(mix(0.31, 0.27, pale), 1.22, lit * lit * 0.55 + lit * 0.45);
 		if (cut) {
 			// Each facet sends back its own bit of the light inside.
 			vec3 deep = refract(-VIEW, n, 0.62);
@@ -51,7 +53,7 @@ void fragment() {
 		}
 		// Enamel is poured glass: light in its middle, deep towards the gold.
 		float flat_face = smoothstep(0.965, 0.995, front) * (1.0 - pale);
-		c *= mix(1.0, mix(1.34, 0.60, smoothstep(0.02, 0.36, length(plate - vec2(-0.05, 0.06)))), flat_face);
+		c *= mix(1.0, mix(1.37, 0.46, smoothstep(0.02, 0.36, length(plate - vec2(-0.05, 0.06)))), flat_face);
 		// Light that went through comes out low on the right.
 		float through = clamp(dot(NORMAL, normalize(vec3(0.55, -0.62, 0.55))), 0.0, 1.0);
 		c += base * vec3(1.05, 1.0, 1.12) * pow(through, 2.6) * 0.62;
@@ -75,6 +77,6 @@ void fragment() {
 			c = mix(vec3(0.16, 0.30, 0.62), vec3(0.74, 0.88, 1.0), smoothstep(0.05, 0.75, fire));
 			c = mix(c, vec3(1.0), smoothstep(0.80, 0.95, fire));
 		}
-		ALBEDO = c;
+		ALBEDO = LOOK_OUT(c);
 	}
 }

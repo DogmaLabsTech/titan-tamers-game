@@ -51,11 +51,11 @@ void fragment() {
 		float streak = noise2(vec2(p.x * 0.05, up * 9.0 + shift));
 		float stroll = fract(TIME * 0.16 + shift * 0.37) * 1.7 - 0.35;
 		float flash = exp(-(along - stroll) * (along - stroll) * 81.0);
-		lit = dye * (0.62 + 0.55 * streak) + vec3(1.0, 0.98, 0.92) * (flash * 0.75 + 0.12 * smoothstep(0.75, 0.95, streak));
+		lit = dye * (0.65 + 0.70 * streak) + vec3(1.0, 0.98, 0.92) * (flash * 0.75 + 0.12 * smoothstep(0.75, 0.95, streak));
 		float far_off = max(d, 0.0);
-		glowing = dye * (exp(-far_off * 0.13) * 0.42 + exp(-far_off * 0.035) * 0.13) * (0.85 + 0.15 * sin(TIME * 1.7 + shift));
+		glowing = dye * (exp(-far_off * 0.13) * 0.54 + exp(-far_off * 0.035) * 0.15) * (0.85 + 0.15 * sin(TIME * 1.7 + shift));
 	}
-	lit *= mix(1.12, 0.66, smoothstep(0.1, 1.0, up));
+	lit *= mix(1.20, 0.57, smoothstep(0.1, 1.0, up));
 	lit += vec3(1.0, 0.97, 0.9) * (1.0 - smoothstep(0.05, 0.16, up)) * 0.35;
 	lit *= 1.0 - 0.35 * smoothstep(-5.0, 0.0, d);
 	// The shadow it throws on the card below.

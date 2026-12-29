@@ -17,12 +17,12 @@ float hash(float n) {
 void fragment() {
 	vec3 col = mix(top_colour.rgb, low_colour.rgb, smoothstep(0.0, 0.95, UV.y));
 	if (has_world > 0.0) {
-		col = mix(col, texture(world, UV).rgb * vec3(1.06, 1.0, 0.90) + vec3(0.02, 0.03, 0.05), 0.92 * has_world);
+		col = mix(col, texture(world, UV).rgb * vec3(0.86, 0.84, 0.83) + vec3(0.01, 0.015, 0.06), 0.83 * has_world);
 	}
 	// The sun, low on the upper right.
-	col += vec3(0.32, 0.24, 0.10) * smoothstep(1.1, 0.0, length((UV - vec2(0.86, 0.04)) * vec2(wide, 1.0))) * 0.50;
+	col += vec3(0.39, 0.25, 0.09) * smoothstep(1.1, 0.0, length((UV - vec2(0.86, 0.04)) * vec2(wide, 1.0))) * 0.50;
 	// Under the page's name and the bottom line.
-	col *= 1.0 - 0.26 * smoothstep(0.16, 0.0, UV.y);
+	col *= 1.0 - 0.36 * smoothstep(0.19, 0.0, UV.y);
 	col = mix(col, col * vec3(0.40, 0.46, 0.52), smoothstep(0.87, 0.985, UV.y));
 	// Drifting lights, like fireflies over the grass.
 	for (int i = 0; i < 12; i++) {

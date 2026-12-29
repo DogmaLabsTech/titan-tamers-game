@@ -21,7 +21,7 @@ float noise2(vec2 p) {
 
 // The colours of a foil, soft like a soap bubble (no harsh primaries).
 vec3 spectrum(float t) {
-	return 0.62 + 0.38 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67)));
+	return 0.56 + 0.44 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67)));
 }
 
 // A window, a lamp and a bright table, seen in shiny metal: r is where the mirrored look goes.
@@ -90,7 +90,7 @@ vec4 card_foil(int kind, vec2 p, vec2 held, float time) {
 		vec3 dust = near.x * (0.25 + 0.95 * on) * mix(vec3(1.0), spectrum(near.y), 0.35) + far.x * on_far * 0.7 * vec3(0.92, 0.96, 1.0);
 		// Under the stars a thin silver veil that wanders over the card.
 		float veil = (1.0 - smoothstep(0.0, 0.3, abs(slant - 0.7 - held.x * 0.7 - 0.45 * sin(time * 0.5))));
-		return vec4(dust + vec3(0.10, 0.12, 0.17) * veil, 0.0);
+		return vec4(dust + vec3(0.08, 0.14, 0.22) * veil * veil, 0.0);
 	}
 	if (kind == 2) {
 		// Two sheets of long, thin shards, crossing.
@@ -103,14 +103,14 @@ vec4 card_foil(int kind, vec2 p, vec2 held, float time) {
 		vec3 under = spectrum(turn * 0.8 + two.x * 0.16 + 0.35);
 		// A few shards face the lamp just now and flash white.
 		float flash = pow(bright, 7.0) * step(0.35, one.y) + pow(below, 7.0) * step(0.45, two.x);
-		return vec4(tone * bright * 0.58 + under * below * 0.42 + vec3(1.0, 0.98, 0.94) * flash * 0.42 + vec3(0.05, 0.07, 0.11), 0.06 + 0.22 * bright);
+		return vec4(tone * bright * 0.54 + under * below * 0.38 + vec3(1.0, 0.98, 0.94) * flash * 0.42 + vec3(0.05, 0.07, 0.11), 0.14 + 0.30 * bright);
 	}
 	if (kind == 3) {
 		// Fine engraved waves that catch the light where it falls.
 		float wave = sin((p.y + 16.0 * sin(p.x * 0.021 + 1.3) + 9.0 * sin(p.x * 0.047)) * 0.92);
 		float off = (slant - 0.7 - held.x * 0.8 - held.y * 0.4 - 0.4 * sin(time * 0.45)) / 0.24;
 		float where = exp(-off * off);
-		return vec4(mix(vec3(1.0, 0.93, 0.78), spectrum(slant * 1.2 + held.x), 0.45) * (0.03 + 0.55 * where) * (0.5 + 0.5 * wave), 0.0);
+		return vec4(mix(vec3(1.0, 0.93, 0.78), spectrum(slant * 1.2 + held.x), 0.45) * (0.02 + 0.64 * where * where) * (0.5 + 0.5 * wave), 0.0);
 	}
 	if (kind == 4) {
 		float swirl = noise2(p * 0.008 + 3.0) * 0.9 + slant * 1.05;
@@ -118,7 +118,7 @@ vec4 card_foil(int kind, vec2 p, vec2 held, float time) {
 		float rings = sin(length(p - vec2(215.0, 250.0)) * 0.42);
 		float where = 0.65 + 0.35 * sin(slant * 6.0 + held.x * 4.0 + time * 0.6);
 		tone = clamp((tone - 0.5) * 1.5 + 0.5, 0.0, 1.0);
-		return vec4(tone * (0.56 + 0.10 * rings) * where, 0.56 * where);
+		return vec4(tone * (0.55 + 0.075 * rings) * where, 0.56 * where);
 	}
 	return vec4(0.0);
 }

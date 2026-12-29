@@ -25,7 +25,7 @@ void fragment() {
 	float soft = 1.5 * unit;
 
 	vec3 c = mix(vec3(0.055, 0.095, 0.205), vec3(0.030, 0.050, 0.120), smoothstep(0.0, 1.0, UV.y));
-	c += own.rgb * 0.24 * exp(-dot((at + vec2(0.0, 0.42)) * vec2(1.35, 1.7), (at + vec2(0.0, 0.42)) * vec2(1.35, 1.7)) * 3.4);
+	c += own.rgb * 0.38 * exp(-dot((at + vec2(0.0, 0.42)) * vec2(1.35, 1.7), (at + vec2(0.0, 0.42)) * vec2(1.35, 1.7)) * 3.4);
 	// Faint rings behind, like ripples of the light.
 	float back = length(at + vec2(0.0, 0.40));
 	c += beam.rgb * 0.045 * smoothstep(0.012, 0.0, abs(fract(back * 5.0 - TIME * 0.05) - 0.5) * 0.2) * smoothstep(0.75, 0.15, back) * lit;
@@ -35,24 +35,24 @@ void fragment() {
 	vec2 on = vec2(at.x, at.y / FLAT);
 	float r = length(on) / wide;
 	float a = atan(on.y, on.x);
-	c += beam.rgb * 0.20 * exp(-max(r - 1.0, 0.0) * 3.2) * step(1.0, r) * lit;
+	c += beam.rgb * 0.32 * exp(-max(r - 1.0, 0.0) * 3.2) * step(1.0, r) * lit;
 
 	// The cone of light, wider at the top.
 	float up = -at.y;
 	float half_wide = wide * (0.80 + 0.55 * up);
 	float cone = smoothstep(half_wide, half_wide * 0.55, abs(at.x)) * smoothstep(-0.02, 0.06, up) * exp(-up * 2.1);
 	float streak = 0.75 + 0.25 * sin(at.x / max(half_wide, 0.01) * 21.0 + sin(TIME * 0.4) * 2.0);
-	c += beam.rgb * cone * streak * 0.34 * lit;
+	c += beam.rgb * cone * streak * 0.40 * lit;
 
 	// The plate: a brass rim with a dark lip, glass inside with turning rings.
 	float rr = soft / (wide * FLAT);
 	float lip = smoothstep(1.16 + rr, 1.16, length(vec2(at.x, (at.y - 0.016) / FLAT)) / wide);
-	c = mix(c, vec3(0.24, 0.125, 0.035), lip);
+	c = mix(c, mix(vec3(0.24, 0.125, 0.035), vec3(0.64, 0.34, 0.09), smoothstep(-wide, wide, -at.x)), lip);
 	float rim = smoothstep(1.16 + rr, 1.16, r);
 	vec3 brass = mix(vec3(0.55, 0.33, 0.09), vec3(1.0, 0.80, 0.36), 0.5 + 0.5 * sin(a * 2.0 + 0.9)) * (0.92 + 0.18 * smoothstep(1.02, 1.14, r));
 	c = mix(c, brass, rim);
 	float glass = smoothstep(1.0 + rr, 1.0, r);
-	vec3 inside = mix(vec3(0.03, 0.12, 0.18), beam.rgb, (0.30 + 0.45 * smoothstep(1.0, 0.0, r)) * lit);
+	vec3 inside = mix(vec3(0.03, 0.12, 0.18), beam.rgb, (0.15 + 0.82 * smoothstep(1.0, 0.0, r)) * lit);
 	float ring = smoothstep(0.035, 0.0, abs(r - 0.86)) + smoothstep(0.022, 0.0, abs(r - 0.50));
 	float ticks = smoothstep(0.30, 0.42, abs(fract(a / 6.2832 * 28.0 + TIME * 0.16) - 0.5)) * smoothstep(0.055, 0.03, abs(r - 0.70));
 	float arcs = step(0.5, fract(a / 6.2832 * 3.0 - TIME * 0.07)) * smoothstep(0.03, 0.0, abs(r - 0.30));

@@ -46,9 +46,9 @@ void fragment() {
 	c *= air * mix(vec3(1.0), ground, smoothstep(feet - 0.42, feet, UV.y));
 	if (rim.a > 0.0) {
 		float open = 1.0 - (texture(TEXTURE, at + rim_way).a + texture(TEXTURE, at + rim_way * 0.5).a) * 0.5;
-		c = mix(c, 1.0 - (1.0 - c) * (1.0 - rim.rgb), open * rim.a);
+		c = mix(c, 1.0 - (1.0 - c) * (1.0 - rim.rgb), open * min(1.0, rim.a * 1.42));
 	}
-	c = mix(c, haze.rgb, haze.a);
+	c = mix(c, haze.rgb, haze.a * 0.60);
 	float grey = dot(c, vec3(0.3, 0.55, 0.15));
 	c = mix(c, mix(vec3(grey), c, 0.55) * vec3(0.66, 0.72, 0.94), dim);
 	vec4 all = vec4(c * t.a, t.a);

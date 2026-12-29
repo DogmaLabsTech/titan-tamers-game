@@ -31,6 +31,7 @@ void fragment() {
 	vec3 all = mix(drawn, both.rgb * (1.0 - rim * 0.25), wet);
 	vec2 q = abs(px - box * 0.5) - box * 0.5 + corner;
 	float edge = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
-	all *= 1.0 - 0.22 * smoothstep(-16.0, 0.0, edge);
+	all *= mix(vec3(1.06, 1.025, 0.98), vec3(0.80, 0.89, 1.0), smoothstep(0.32, 1.0, px.y / box.y) * wet);
+	all *= 1.0 - 0.22 * smoothstep(-23.0, 0.0, edge);
 	COLOR = vec4(all, smoothstep(0.7, -0.7, edge)) * tint;
 }

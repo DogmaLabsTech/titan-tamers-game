@@ -17,7 +17,7 @@ void fragment() {
 	float strands = 0.6 + 0.4 * sin(UV.x * 21.0 + sin(UV.y * 7.0 + clock * 18.0) * 1.6);
 	float heart = 1.0 - smoothstep(0.0, 0.32, across);
 	float end = 1.0 - smoothstep(mix(0.35, 0.80, rooted), 1.0, UV.y);
-	vec3 light = mix(LOOK_IN(colour), vec3(0.94, 0.99, 1.0), clamp(heart + 0.35 * strands * edge, 0.0, 1.0));
+	vec3 light = mix(LOOK_IN(colour), vec3(0.94, 0.99, 1.0), clamp(heart + 0.18 * strands * edge, 0.0, 1.0));
 	ALBEDO = LOOK_OUT(light);
-	ALPHA = clamp(edge * strands * 0.7 + heart * 0.45, 0.0, 1.0) * strength * mix(end, 1.0, 0.05);
+	ALPHA = clamp(edge * strands * 0.90 + heart * 0.62, 0.0, 1.0) * strength * mix(end, 1.0, 0.05);
 }

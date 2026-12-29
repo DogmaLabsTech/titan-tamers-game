@@ -70,13 +70,14 @@ void fragment() {
 	float light = dot(c, vec3(0.30, 0.55, 0.15));
 	// (Light is added to its colours, never mixed in: orange and blue mixed are mud.)
 	float lines = 0.5 + 0.5 * sin((UV.y * tall / 5.0 + TIME * 1.6) * 6.2832);
-	vec3 shown = c * (0.80 + 0.20 * lines) + beam.rgb * (0.045 + 0.075 * light + 0.035 * lines);
+	vec3 shown = c * (0.86 + 0.14 * lines) + beam.rgb * (0.014 + 0.060 * light + 0.019 * lines);
 	float rim = t.a * (1.0 - close);
-	shown += beam.rgb * rim * 1.15;
+	// Fine bright edge, then a softer band just inside the silhouette.
+	shown += beam.rgb * (rim * 0.92 + (1.0 - far) * 0.26) * (1.0 - 0.42 * light);
 	// The band that passes, from the feet up.
 	float at = mix(span.y + 0.12, span.x - 0.25, fract(TIME * 0.21));
-	shown += beam.rgb * 0.30 * exp(-abs(UV.y - at) * 46.0);
-	float here = t.a * 0.94;
+	shown += beam.rgb * 0.22 * exp(-abs(UV.y - at) * 46.0);
+	float here = t.a * 0.97;
 	float halo = (0.55 * far + 0.25 * close) * (1.0 - t.a) * 0.42;
 	// It is built from the feet up: over the line only sparks, on it the light is brightest.
 	float line = mix(span.y + 0.04, span.x - 0.10, made);

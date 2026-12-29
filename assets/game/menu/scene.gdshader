@@ -60,8 +60,11 @@ void fragment() {
 		col *= mix(vec3(0.66, 0.64, 0.74), vec3(1.30, 1.20, 1.04), lit);
 		col += vec3(0.10, 0.07, 0.02) * lit;
 	} else {
-		col = mix(col, vec3(1.0, 0.97, 0.86), smoothstep(0.62, 0.05, far) * 0.26 * smoothstep(hill + 0.16, hill - 0.12, UV.y));
+		col = mix(col, vec3(1.0, 0.97, 0.86), smoothstep(0.56, 0.06, far) * 0.20 * smoothstep(hill + 0.16, hill - 0.12, UV.y));
 	}
+	// The grass in front is in shade. Leave a patch of sun under the picture.
+	float shade = smoothstep(0.24, 0.76, far) + 0.60 * smoothstep(hill, 1.0, UV.y);
+	col *= 1.0 - vec3(0.19, 0.13, 0.045) * shade;
 	if (big > 0.0) {
 		float beam = smoothstep(0.1, 0.9, 0.5 + 0.5 * sin(atan(g.y, g.x) * 9.0 + TIME * 0.22)) * smoothstep(0.95, 0.12, far);
 		col = mix(col, vec3(1.0, 0.97, 0.84), beam * 0.16 * big * (1.0 - float(step_on)) * smoothstep(hill + 0.05, hill - 0.08, UV.y));
