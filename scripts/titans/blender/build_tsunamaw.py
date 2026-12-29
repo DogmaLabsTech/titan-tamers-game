@@ -389,6 +389,10 @@ def wave(mats):
         lip = 0.954 + 0.191 * crest
         surge = abs(math.sin(a)) ** 5
         r = 1.34 + 0.58 * surge + 0.871 * max(0, -math.cos(a)) ** 4 + 0.118 * math.cos(5 * a + 0.8) + 0.071 * math.sin(9 * a)
+        # Pull the trailing wash in under the tail so it fits the iPad fight view.
+        # Only the outer skirt sweeps round this far. Leave the breaking crest alone.
+        sweep = 0.226
+        r -= 0.65 * max(0, r - 1.25) * STEP(0.22, 0.80, -math.cos(a + sweep))
         lift = 0.46 * surge * (0.62 - 0.38 * math.cos(6 * a - 0.4)) + 0.23 * max(0, -math.cos(a)) ** 6
         streak = max(0, math.cos(17 * a + 1.1 * math.sin(7 * a))) ** 4
         wash = sea.lerp(ice, 0.98 * streak)
@@ -403,7 +407,7 @@ def wave(mats):
             (lip - 0.111, h - 0.109, wash), (0.72, h * 0.44, sea), (0.42, 0.15, dark)]
         row = []
         for j, (radius, z, c) in enumerate(profile):
-            angle = a + 0.226 * STEP(10, 5, j)
+            angle = a + sweep * STEP(10, 5, j)
             p = Vector((math.sin(angle) * radius, 0.12 - math.cos(angle) * radius, z))
             vertex = bm.verts.new(p)
             row.append(vertex)

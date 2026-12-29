@@ -613,18 +613,46 @@ WALK_FRAMES = 42
 
 def walk_pose(t: float) -> tuple:
     """A slow, ground-shaking stride, the long arms swinging, the canopy rocking."""
-    rot, loc, scale = k.biped_walk(t, swing=14, fold=30, bob=0.018, sink=0.035, arm_swing=14, sway=0.045)
+    rot, loc, scale = k.biped_walk(t, swing=0, fold=0, bob=0.018, sink=0.035, arm_swing=14, sway=0.045)
     w = 2 * math.pi * t
     rot["spine"] = (rot["spine"][0] + 2, 3 * math.sin(w), rot["spine"][2])
     rot["neck"] = (2 * math.cos(2 * w - 1.0), 0, 0)
     rot["forearm.L"] = (-6 * math.sin(w - 0.6), 0, 0)
     rot["forearm.R"] = (6 * math.sin(w - 0.6), 0, 0)
+    # Point both knees forward before solving for the feet.
+    rot["thigh.L"] = rot["thigh.R"] = (-18, 0, 0)
     return rot, loc, scale
+
+
+def step_out(rig) -> None:
+    """The shoulders and hips still follow the original walk. A planted foot travels straight back
+    at constant speed, then lifts clear for the whole forward swing."""
+    active = rig.animation_data.action
+    rig.animation_data.action = bpy.data.actions["walk"]
+    bones = rig.pose.bones
+    for frame in range(WALK_FRAMES + 1):
+        bpy.context.scene.frame_set(frame)
+        for upper, lower, name in LEGS:
+            first = name == "foot.L"
+            phase = (2 * frame / WALK_FRAMES + (0.5 if first else 1.5)) % 2
+            swing = phase < 1
+            forward = 2 * k.smoothstep(0, 1, phase) - 1 if swing else 3 - 2 * phase
+            lift = 0.107 * math.sin(math.pi * phase) ** 2 if swing else 0.0
+            foot = bones[name]
+            target = foot.bone.head_local + Vector((0, -0.161 * forward, lift))
+            miss = k._reach(bones[upper], bones[lower], foot, target, foot.bone.matrix_local.to_quaternion())
+            if miss > k.REACH_TOLERANCE:
+                raise RuntimeError(f"walk: {name} out of reach by {miss:.3f} m at frame {frame}")
+        k.key_all(rig, frame)
+    # The kit shades hard parts against the body in its starting pose.
+    rig.animation_data.action = active
+    bpy.context.scene.frame_set(0)
 
 
 def clips(rig, body) -> None:
     k.build_clips(rig, idle_pose, k.sampled(attack_pose, ATTACK_FRAMES), idle_frames=IDLE_FRAMES, idle_step=1,
                   extra={"hit": k.sampled(hit_pose, HIT_FRAMES), "walk": k.sampled(walk_pose, WALK_FRAMES, loop=True)})
+    step_out(rig)
     print("planted feet, out of reach (m):", k.plant_feet(rig, ["attack", "hit", "idle"], LEGS, GROUND, FLOOR, release=5))
     print("feet raised to the ground (m):", k.lift_feet(rig, ["walk", "attack", "hit", "idle"], LEGS, FLOOR))
     print("soles raised to the ground (m):", k.ground_soles(rig, body, ["walk", "attack", "hit", "idle"], LEGS))

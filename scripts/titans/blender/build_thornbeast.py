@@ -23,6 +23,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -30,6 +31,7 @@ from mathutils.kdtree import KDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import titan_kit as k  # noqa: E402  (found next to this script)
+import field_kit as f  # noqa: E402
 import nature_kit as nk  # noqa: E402
 
 TITAN_ID = "thornbeast"
@@ -161,8 +163,20 @@ def build_face(body, mats: dict) -> list:
                              size=(0.061, 0.061), lid_width=0.01, slant=14, segs=32,
                              white=(0.97, 0.68, 0.215), iris_share=(0.65, 0.76), look=(-0.08, 0.003))
         for eye in eyes:
+            if eye.name.startswith("Lid"):
+                # Seen straight on, the two end caps are lines with no UV area.
+                # Wrapping can turn them outwards with a reversed blink direction.
+                bm = bmesh.new()
+                bm.from_mesh(eye.data)
+                bm.normal_update()
+                caps = [face for face in bm.faces if abs(face.normal.y) < 0.001]
+                bmesh.ops.delete(bm, geom=caps, context="FACES")
+                bm.to_mesh(eye.data)
+                bm.free()
             for v in eye.data.vertices:
                 v.co = front(bvh, v.co.x, v.co.z, -v.co.y)
+            # The blink follows the original drawing plane after the wrap.
+            f.light_flat(eye, Vector((0, -1, 0)))
         parts += eyes
         # A continuous raised ridge with a dark underside, low over the inside corner.
         ridge = [(0.03, 0.536), (0.065, 0.55), (0.119, 0.581), (0.18, 0.605),
@@ -231,17 +245,19 @@ def back_point(bvh, u: float, a: float) -> tuple:
     return k.surface(bvh, inside, d)
 
 
+SHOULDER_THORNS = [(0.4, -38, 0.27), (0.43, 40, 0.27)]
 THORNS = [  # (u along the back, angle from the spine, length)
-    (0.04, 0, 0.21), (0.16, -30, 0.25), (0.18, 32, 0.24), (0.3, 0, 0.25), (0.4, -38, 0.27), (0.43, 40, 0.27), (0.55, 0, 0.25),
+    (0.04, 0, 0.21), (0.16, -30, 0.25), (0.18, 32, 0.24), (0.3, 0, 0.25), *SHOULDER_THORNS, (0.55, 0, 0.25),
     (0.6, -62, 0.21), (0.64, 64, 0.21), (0.72, -25, 0.27), (0.75, 26, 0.27), (0.87, 0, 0.25), (0.28, -66, 0.2), (0.32, 68, 0.2),
     (0.95, -40, 0.19), (0.97, 42, 0.18), (0.08, -55, 0.17), (0.1, 58, 0.17), (0.5, -75, 0.184), (0.52, 75, 0.184),
     (0.82, -60, 0.18), (0.84, 62, 0.18),
 ]
 
 
-def build_thorns(body, mats: dict) -> list:
+def build_thorns(body, mats: dict) -> tuple:
     bvh = k.body_bvh(body)
     parts = []
+    shoulders = {}
 
     def spike(origin, direction, length, width, sweep=0.61):
         p, _ = k.surface(bvh, origin, direction)
@@ -259,10 +275,13 @@ def build_thorns(body, mats: dict) -> list:
             c = Vector((0.162, 0.0, 0.047)).lerp(Vector((0.614, 0.0, 0.105)), 0.155 * row + 0.32 * light)
             colours[v] = c.lerp(Vector((0.97, 0.086, 0.143)), light ** 6 * (0.12, 0.17, 0.9, 0.92, 0.45)[row])
         parts.append(k.part(f"Thorn{len(parts)}", bm, mats["M_Thorn"], True, "Thorns", colours=colours))
+        return root
 
     for u, a, length in THORNS:
         rad = math.radians(a)
-        spike((0, -0.4 + 0.95 * u, 0.45), (math.sin(rad), 0, math.cos(rad)), length, length * 0.306)
+        root = spike((0, -0.4 + 0.95 * u, 0.45), (math.sin(rad), 0, math.cos(rad)), length, length * 0.306)
+        if (u, a, length) in SHOULDER_THORNS:
+            shoulders[parts[-1]] = root
     for at, length in zip(TAIL[1:], (0.144, 0.124, 0.095)):
         spike(at, (0, 0.19, 1), length, length * 0.32)
     for s in (1, -1):
@@ -274,7 +293,7 @@ def build_thorns(body, mats: dict) -> list:
                                  (1, -0.08, 0.16, 0.108), (1, -0.12, -0.18, 0.138)]:
             spike(HEAD, (s * x, y, z), length, length * 0.33)
         spike((0, -0.73, 0.375), (s * 0.67, 0, -0.72), 0.092, 0.034, 0.22)
-    return parts
+    return parts, shoulders
 
 
 def build_plates(body, mats: dict) -> list:
@@ -429,14 +448,44 @@ WALK_FRAMES = 30
 
 def walk_pose(t: float) -> tuple:
     """A heavy, rolling trot, the low head swinging a little, the tail swaying."""
-    rot, loc, scale = k.quad_walk(t, swing=16, fold=30, bob=0.012, sink=0.016, tail=TAILS, tail_swing=9, roll=5)
+    rot, loc, scale = k.quad_walk(t, swing=0, fold=0, bob=0.009, sink=0.032, tail=TAILS, tail_swing=9, roll=5)
+    # Start each reach with the wide front elbows forward and the hocks back.
+    for side in "LR":
+        rot["upperarm." + side] = (-16, 0, 0)
+        rot["thigh." + side] = (16, 0, 0)
     rot["head"] = (rot["head"][0], 3 * math.sin(2 * math.pi * t), rot["head"][2] + 3 * math.sin(2 * math.pi * t - 0.5))
     return rot, loc, scale
+
+
+def step_out(rig) -> None:
+    """Diagonal paws step together. A planted foot travels straight back
+    at constant speed, then lifts clear for the whole forward swing."""
+    active = rig.animation_data.action
+    rig.animation_data.action = bpy.data.actions["walk"]
+    bones = rig.pose.bones
+    for frame in range(WALK_FRAMES + 1):
+        bpy.context.scene.frame_set(frame)
+        for upper, lower, name in LEGS:
+            first = name in ("frontpaw.L", "hindpaw.R")
+            phase = (2 * frame / WALK_FRAMES + (0.5 if first else 1.5)) % 2
+            swing = phase < 1
+            forward = 2 * k.smoothstep(0, 1, phase) - 1 if swing else 3 - 2 * phase
+            lift = 0.043 * math.sin(math.pi * phase) ** 2 if swing else 0.0
+            foot = bones[name]
+            target = foot.bone.head_local + Vector((0, -0.073 * forward, lift))
+            miss = k._reach(bones[upper], bones[lower], foot, target, foot.bone.matrix_local.to_quaternion())
+            if miss > k.REACH_TOLERANCE:
+                raise RuntimeError(f"walk: {name} out of reach by {miss:.3f} m at frame {frame}")
+        k.key_all(rig, frame)
+    # The kit shades hard parts against the body in its starting pose.
+    rig.animation_data.action = active
+    bpy.context.scene.frame_set(0)
 
 
 def clips(rig, body) -> None:
     k.build_clips(rig, idle_pose, k.sampled(attack_pose, ATTACK_FRAMES), idle_frames=IDLE_FRAMES, idle_step=1,
                   extra={"hit": k.sampled(hit_pose, HIT_FRAMES), "walk": k.sampled(walk_pose, WALK_FRAMES, loop=True)})
+    step_out(rig)
     print("planted feet, out of reach (m):", k.plant_feet(rig, ["attack", "hit", "idle"], LEGS, GROUND, FLOOR, release=5))
     print("feet raised to the ground (m):", k.lift_feet(rig, ["walk", "attack", "hit", "idle"], LEGS, FLOOR))
     print("soles raised to the ground (m):", k.ground_soles(rig, body, ["walk", "attack", "hit", "idle"], LEGS))
@@ -451,7 +500,7 @@ def main() -> None:
     k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=0.79, ao=0.48, top=0.06, rich=0.36, keep_paint=True)
     k.bake_glow(body, TITAN_ID, shade, a.blend_dir, a.texture_size, strength=0.2)
     face = build_face(body, mats)
-    thorns = build_thorns(body, mats)
+    thorns, shoulders = build_thorns(body, mats)
     plates = build_plates(body, mats)
     flowers = build_flowers(body, mats)
     claws = build_claws(mats)
@@ -474,7 +523,11 @@ def main() -> None:
         weights = k.weights_of(body, kd, root)
         for part in stalk:
             k.ride(part, weights)
-    rigid = nk.ride_heaviest(body, thorns + [pieces[0] for pieces in plates])
+    # The tall shoulder thorns straddle two moving regions. Following the
+    # spine alone pulls their bases clear of the hide as the front paws lift.
+    for thorn, root in shoulders.items():
+        k.ride(thorn, k.weights_of(body, kd, root))
+    rigid = nk.ride_heaviest(body, [t for t in thorns if t not in shoulders] + [pieces[0] for pieces in plates])
     for plate, *chips in plates:
         for chip in chips:
             k.ride(chip, {rigid[plate.name]: 1.0})

@@ -171,8 +171,11 @@ def grin(bvh, mat):
     for a, b in zip(strips, strips[1:]):
         for i in range(len(a)):
             bm.faces.new((a[i - 1], a[i], b[i], b[i - 1]))
-    bm.faces.new(strips[0])
-    bm.faces.new(strips[-1][::-1])
+    # Fan each end from its recessed corner. Three points in a row along
+    # the enamel can be collinear when they land on the same skin face.
+    for end in (strips[0], strips[-1]):
+        for a, b in zip(end[:-2], end[1:-1]):
+            bm.faces.new((end[-1], a, b))
     return k.part("Smile", bm, mat, smooth=True, colours=colours, label="Mouth", facing=Vector((0, -1, 0)))
 
 

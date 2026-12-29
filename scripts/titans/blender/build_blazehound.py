@@ -476,17 +476,19 @@ ATTACK_FRAMES = 48
 ATTACK_KEYS = [  # frame, rotations, locations, scales (the paws are held where they touch: LEGS)
     (0, {}, {}, {}),
     # anticipation: the weight rocks back and down onto the hind legs, head low, the tail tucked
-    (10, {"hips": (-5, 0, 0), "chest": (9, 0, 0), "neck": (16, 0, 0), "head": (-10, 0, 0)},
+    (10, {"hips": (-5, 0, 0), "chest": (9, 0, 0), "neck": (16, 0, 0), "head": (-10, 0, 0),
+          "upperarm.L": (12, 0, 0), "upperarm.R": (12, 0, 0), "forearm.L": (-24, 0, 0), "forearm.R": (-24, 0, 0)},
      {"hips": (0, 0.06, -0.07)}, {"mane": 1.05}),
-    # the pounce: fast, up and forward, the front paws reaching, the hind legs pushing back
+    # Reach with the forearms, keeping the elbows behind the planted paws
+    # until lift-off. Start bringing the hind legs through before the peak.
     (15, {"hips": (8, 0, 0), "chest": (-12, 0, 0), "neck": (-18, 0, 0), "head": (12, 0, 0),
-          "upperarm.L": (-48, 0, 0), "upperarm.R": (-42, 0, 0), "forearm.L": (26, 0, 0), "forearm.R": (20, 0, 0),
-          "thigh.L": (24, 0, 0), "thigh.R": (20, 0, 0), "shin.L": (10, 0, 0), "shin.R": (10, 0, 0)},
+          "upperarm.L": (-9, 0, 0), "upperarm.R": (-7, 0, 0), "forearm.L": (-27, 0, 0), "forearm.R": (-25, 0, 0),
+          "thigh.L": (15, 0, 0), "thigh.R": (15, 0, 0), "shin.L": (-6, 0, 0), "shin.R": (-6, 0, 0)},
      {"hips": (0, -0.12, 0.13)}, {"mane": 1.12, "tail.3": 1.12}),
     # in the air: the hind legs swing forward and tuck, to come down under the body, not behind it
     (17, {"hips": (5, 0, 0), "chest": (-4, 0, 0), "neck": (-10, 0, 0), "head": (5, 0, 0),
-          "upperarm.L": (-28, 0, 0), "upperarm.R": (-24, 0, 0), "forearm.L": (14, 0, 0), "forearm.R": (10, 0, 0),
-          "thigh.L": (-12, 0, 0), "thigh.R": (-12, 0, 0), "shin.L": (-22, 0, 0), "shin.R": (-22, 0, 0)},
+          "upperarm.L": (-17, 0, 0), "upperarm.R": (-16, 0, 0), "forearm.L": (-6, 0, 0), "forearm.R": (-6, 0, 0),
+          "thigh.L": (-5, 0, 0), "thigh.R": (-5, 0, 0), "shin.L": (-14, 0, 0), "shin.R": (-14, 0, 0)},
      {"hips": (0, -0.125, 0.07)}, {"mane": 1.1}),
     # landing: front paws first, then the hind ones, the body sinking past its rest height
     (19, {"hips": (3, 0, 0), "chest": (6, 0, 0), "neck": (-4, 0, 0), "head": (-5, 0, 0),
@@ -532,6 +534,10 @@ HIT_KEYS = [  # struck from the front: the head and chest snap back, the weight 
 def hit_pose(t: float) -> tuple:
     frame = t * HIT_FRAMES
     rot, loc, scale = k.keyed(HIT_KEYS, frame)
+    # Keep the elbows back while the planted paws take the recoil.
+    brace = 12 * k.smoothstep(0, 3, frame) * k.smoothstep(14, 8, frame)
+    rot["upperarm.L"] = rot["upperarm.R"] = (brace, 0, 0)
+    rot["forearm.L"] = rot["forearm.R"] = (-2 * brace, 0, 0)
     return k.follow(rot, HIT_KEYS, frame, "hips", TAIL_FOLLOW), loc, scale
 
 
@@ -543,15 +549,12 @@ def walk_pose(t: float) -> tuple:
     each lifting with the lower joint folding as it comes through, the body riding lowest as a pair
     lands, the head bobbing a beat after the body, the tail swinging against the hips."""
     w = 2 * math.pi * t
-    s, c = math.sin(w), math.cos(w)
-    lift_a, lift_b = max(0.0, c) ** 2, max(0.0, -c) ** 2  # pair A: front L + hind R
+    s = math.sin(w)
+    # Start the reach with both elbows behind the wrists. A positive forearm
+    # rotation used to straighten and then reverse them at the top of each step.
     rot = {
-        "upperarm.L": (-20 * s, 0, 0), "upperarm.R": (20 * s, 0, 0),
-        "forearm.L": (30 * lift_a, 0, 0), "forearm.R": (30 * lift_b, 0, 0),
-        "frontpaw.L": (-15 * lift_a, 0, 0), "frontpaw.R": (-15 * lift_b, 0, 0),
-        "thigh.R": (-18 * s, 0, 0), "thigh.L": (18 * s, 0, 0),
-        "shin.R": (-26 * lift_a, 0, 0), "shin.L": (-26 * lift_b, 0, 0),
-        "hindpaw.R": (20 * lift_a, 0, 0), "hindpaw.L": (20 * lift_b, 0, 0),
+        "upperarm.L": (24, 0, 0), "upperarm.R": (24, 0, 0),
+        "thigh.L": (18, 0, 0), "thigh.R": (18, 0, 0),
         "hips": (0, 3 * s, 4 * s),
         "chest": (1.5 * math.cos(2 * w), 0, -5 * s),
         "neck": (2.5 * math.cos(2 * w - 0.8), 0, 2 * s),
@@ -559,7 +562,7 @@ def walk_pose(t: float) -> tuple:
     }
     for i, bone in enumerate(TAIL_BONES, start=1):
         rot[bone] = (2 * math.sin(2 * w - 0.6 * i), 0, -12 * math.sin(w - 0.6 * i))
-    loc = {"hips": (0, 0, 0.012 * math.cos(2 * w) - 0.014)}
+    loc = {"hips": (0, 0, 0.011 * math.cos(2 * w) - 0.025)}
     scale = {"mane": 1.0 + 0.04 * math.sin(4 * w)}
     return rot, loc, scale
 
@@ -572,9 +575,36 @@ GROUND = 0.055
 FLOOR = 0.03
 
 
+def step_out(rig) -> None:
+    """Diagonal paws step together. A planted foot travels straight back
+    at constant speed, then lifts clear for the whole forward swing."""
+    active = rig.animation_data.action
+    rig.animation_data.action = bpy.data.actions["walk"]
+    bones = rig.pose.bones
+    for frame in range(WALK_FRAMES + 1):
+        bpy.context.scene.frame_set(frame)
+        for upper, lower, name in LEGS:
+            first = name in ("frontpaw.L", "hindpaw.R")
+            phase = (2 * frame / WALK_FRAMES + (0.5 if first else 1.5)) % 2
+            swing = phase < 1
+            forward = 2 * k.smoothstep(0, 1, phase) - 1 if swing else 3 - 2 * phase
+            lift = 0.057 * math.sin(math.pi * phase) ** 2 if swing else 0.0
+            foot = bones[name]
+            centre = -0.047 if name.startswith("hindpaw") else 0.0
+            target = foot.bone.head_local + Vector((0, centre - 0.102 * forward, lift))
+            miss = k._reach(bones[upper], bones[lower], foot, target, foot.bone.matrix_local.to_quaternion())
+            if miss > k.REACH_TOLERANCE:
+                raise RuntimeError(f"walk: {name} out of reach by {miss:.3f} m at frame {frame}")
+        k.key_all(rig, frame)
+    # The kit shades hard parts against the body in its starting pose.
+    rig.animation_data.action = active
+    bpy.context.scene.frame_set(0)
+
+
 def clips(rig) -> None:
     k.build_clips(rig, idle_pose, k.sampled(attack_pose, ATTACK_FRAMES), idle_frames=IDLE_FRAMES, idle_step=1,
                   extra={"hit": k.sampled(hit_pose, HIT_FRAMES), "walk": k.sampled(walk_pose, WALK_FRAMES, loop=True)})
+    step_out(rig)
     print("planted feet, out of reach (m):", k.plant_feet(rig, ["attack", "hit", "idle"], LEGS, GROUND, FLOOR, release=6))
     print("feet raised to the ground (m):", k.lift_feet(rig, ["walk", "attack", "hit", "idle"], LEGS, FLOOR))
 
