@@ -7,9 +7,9 @@ The shape is sparkit_shape.py, the shared steps titan_kit.py, the arcs storm_kit
 
 From the card: a fluffy, long-haired kitten whose fur stands on end with static: a big round head as wide as the whole
 body, a thick ruff of cheek fur, wide low ears, a short body that all but hides in its fringe, big soft paws and a plume of
-a tail that curls over at the top. Warm tan on brow, crown and back, a cream face with a jagged blaze and two brow dots,
+a tail that curls over at the top. Honey orange on brow, crown and back, a cream face with a jagged blaze and two brow dots,
 cream chest and tail tip, lilac shade low down and under every lock. Big dark glossy eyes, a cyan glint of static on their
-outer side and a smiling cheek line under each; two thin lightning bolts a side for whiskers; a few fine crackles.
+outer side and a smiling cheek line under each; gold lightning whiskers with dark edges, pink-lined ears, cyan and gold crackles.
 0.88 m to the ear tips, the plume just under them (the game scales a titan by its whole box); front faces -Y.
 
 Moves with weight, sampled on every frame, paws held where they stand (they only spread a little as the body squashes): `idle` (2 s: breathing, the plume swishing, an ear
@@ -38,25 +38,21 @@ from sparkit_shape import EAR_BASE, EAR_TIP, EYE, EYE_SIZE, FRONT, HEAD, HIND, M
 
 TITAN_ID = "sparkit"
 PALETTE = {  # name: (linear colour, roughness, metallic, emission)
-    "M_Iris": ((0.055, 0.024, 0.04), 0.3, 0.0, 0.0),  # painted dark and violet above, warm brown below
-    "M_Pupil": ((0.008, 0.005, 0.012), 0.3, 0.0, 0.0),
+    "M_Iris": ((0.056, 0.027, 0.104), 0.3, 0.0, 0.0),
+    "M_Pupil": ((0.009, 0.004, 0.019), 0.3, 0.0, 0.0),
     "M_Glint": ((1.0, 1.0, 1.0), 0.2, 0.0, 1.0),
-    "M_Dark": ((0.06, 0.022, 0.02), 0.7, 0.0, 0.0),
-    "M_Nose": ((0.72, 0.17, 0.19), 0.28, 0.0, 0.0),
-    "M_Bolt": ((1.0, 0.68, 0.04), 0.4, 0.0, 0.6),  # a whisker, painted amber to its rim (the card's dark line)
-    "M_BoltCore": ((1.0, 0.86, 0.36), 0.4, 0.0, 0.5),  # a yellow crackle, its rim painted amber (build_static)
-    "M_Arc": ((0.40, 0.82, 1.0), 0.3, 0.0, 0.5),  # a blue one, its rim painted deep blue; stronger glow washes both out to white
+    "M_Dark": ((0.012, 0.002, 0.008), 0.8, 0.0, 0.0),
+    "M_Nose": ((0.73, 0.073, 0.102), 0.52, 0.0, 0.0),
+    "M_Bolt": ((1.0, 1.0, 1.0), 0.8, 0.0, 0.0),
+    "M_BoltCore": ((1.0, 0.52, 0.022), 0.65, 0.0, 1.1),
+    "M_Arc": ((0.002, 0.566, 1.0), 0.65, 0.0, 1.89),
 }
-# Deeper than the card: the game's light lifts them.
-TAN = Vector((0.47, 0.27, 0.155))
-PEACH = Vector((0.57, 0.37, 0.245))
-DUSK = Vector((0.33, 0.26, 0.40))  # the card's cool mauve back, haunches and tail root
-LILAC = Vector((0.24, 0.205, 0.45))
-PAW = Vector((0.32, 0.265, 0.40))
-CREAM = (0.57, 0.43, 0.275)
-EAR_PINK = (0.72, 0.20, 0.22)
-STATIC = (0.42, 0.80, 0.95)  # the light of its own static on the tips of the fur
-EYE_CYAN = (0.16, 0.66, 0.80)
+HONEY = Vector((0.588, 0.168, 0.022))
+VIOLET = Vector((0.164, 0.092, 0.265))
+MAUVE = Vector((0.275, 0.116, 0.196))
+CREAM = (0.945, 0.603, 0.255)
+PAW = Vector((0.463, 0.438, 0.626))
+EYE_CYAN = (0.08, 0.51, 0.73)
 
 TRI_BUDGET_BODY = 15500
 
@@ -76,37 +72,37 @@ def scalloped(co: Vector) -> float:
 
 
 def base_colour(co: Vector, n: Vector) -> tuple:
-    """The card's zones: a tan crown and saddle, a dusky mauve back that turns to peach at the front, a plume that is mauve at its root
-    and tan in its middle, lilac low down and a little on the underside of every lock."""
-    saddle = k.smoothstep(0.15, 0.08, abs(co.x) + 0.02 * math.sin(co.y * 40)) * k.smoothstep(0.30, 0.36, co.z) * k.smoothstep(-0.05, 0.02, co.y)
-    cheek = 0.09 * k.smoothstep(0.17, 0.25, abs(co.x))  # the crown's tan stays above the ruff
-    crown = on_head(co) * k.smoothstep(0.50, 0.64, co.z - cheek + 0.02 * math.sin(co.x * 30))
-    c = PEACH.lerp(DUSK, 0.85 * k.smoothstep(-0.06, 0.12, co.y) * (1.0 - on_head(co)) * (1.0 - on_tail(co)))
-    c = c.lerp(TAN, max(0.45 * saddle, crown) * (1.0 - on_tail(co)))
-    low = k.smoothstep(0.31, 0.12, co.z)
-    under = k.smoothstep(0.1, -0.75, n.z)
-    c = c.lerp(TAN.lerp(PEACH, 0.45), on_tail(co)).lerp(DUSK, 0.85 * on_tail(co) * k.smoothstep(0.48, 0.40, scalloped(co)))
-    c = c.lerp(LILAC, max(low * 0.75, under * 0.2))
-    return tuple(c.lerp(PAW, k.smoothstep(0.15, 0.05, co.z) * 0.8))
+    """Warm brow, violet collar and a pool of cream at the end of the plume."""
+    x, y, z = abs(co.x), co.y, co.z
+    face = k.smoothstep(0.04, -0.26, y) * k.smoothstep(0.37, 0.55, z)
+    saddle = k.smoothstep(0.30, 0.48, z) * k.smoothstep(0.25, 0.04, x)
+    c = VIOLET.lerp(MAUVE, k.smoothstep(0.12, 0.37, z))
+    c = c.lerp(HONEY, max(face * k.smoothstep(0.32, 0.09, x), saddle * 0.74))
+    collar = k.smoothstep(0.47, 0.35, z) * k.smoothstep(0.27, 0.35, z)
+    c = c.lerp(VIOLET, collar * k.smoothstep(0.06, -0.16, y))
+    c = c.lerp(MAUVE, k.smoothstep(0.70, 0.85, z) * k.smoothstep(0.15, 0.04, x))
+    plume = VIOLET.lerp(MAUVE, k.smoothstep(0.44, 0.69, z))
+    plume = plume.lerp(Vector(CREAM), k.smoothstep(0.62, 0.82, scalloped(co) + 0.03 * n.z))
+    c = c.lerp(plume, on_tail(co))
+    return tuple(c.lerp(PAW, k.smoothstep(0.10, 0.038, z)))
 
 
 def masks(co: Vector, n: Vector) -> tuple:
-    """R: the cream face, chest, tail tip and the hem of fringe and ruff; G: the pink insides of the ears; B: the tips of the fur that the static lights."""
-    face = Vector((co.x / 0.17, (co.z - 0.485) / 0.095)).length
-    face = min(1.0, max(0.0, 0.5 + (1.0 - face) * 1.6)) * k.smoothstep(-0.16, -0.24, co.y)
-    chest = k.smoothstep(-0.10, -0.18, co.y) * k.smoothstep(0.44, 0.38, co.z) * k.smoothstep(0.12, 0.2, co.z) * k.smoothstep(0.15, 0.07, abs(co.x))
-    tip = 0.8 * on_tail(co) * k.smoothstep(0.60, 0.68, scalloped(co))
-    back = k.smoothstep(-0.12, -0.02, co.y) * (1.0 - on_tail(co))
-    hem = 0.35 * k.smoothstep(0.25, 0.15, co.z) * k.smoothstep(0.08, 0.13, co.z) * back  # the fringe and the ruff's lower edge
-    hem = max(hem, 0.35 * k.smoothstep(0.46, 0.40, co.z) * on_head(co) * back)
-    p = Vector((abs(co.x), co.y, co.z))
+    """Cream cheek and bib, pink ear lining, cool light on the edges of the coat."""
+    x, y, z = abs(co.x), co.y, co.z
+    cheek = math.hypot((x - 0.083) / 0.188, (z - 0.473) / 0.096)
+    muzzle = k.smoothstep(1.30, 0.76, cheek) * k.smoothstep(-0.04, -0.19, y)
+    bib = k.smoothstep(-0.13, -0.213, y) * k.smoothstep(0.35, 0.29, z) * k.smoothstep(0.116, 0.18, z)
+    bib *= k.smoothstep(0.19, 0.11, x)
     way = EAR_TIP - EAR_BASE
-    along = (p - EAR_BASE).dot(way) / way.length_squared
-    off = (p - EAR_BASE.lerp(EAR_TIP, max(0.0, min(1.0, along)))).length
-    ear = k.smoothstep(-0.25, 0.0, along) * k.smoothstep(0.92, 0.7, along) * k.smoothstep(-0.2, -0.5, n.y) * k.smoothstep(0.075, 0.045, off + 0.03 * max(0.0, along))
-    core = min((co - Vector(a).lerp(Vector(b), t / 3)).length for (a, _), (b, _) in zip(TAIL, TAIL[1:]) for t in range(4))
-    lit = max(on_tail(co) * k.smoothstep(0.12, 0.17, core), on_head(co) * k.smoothstep(0.79, 0.86, co.z))
-    return (max(face, chest, tip, hem) * (1.0 - ear), ear, lit)
+    p = Vector((x, y, z)) - EAR_BASE
+    along = p.dot(way) / way.length_squared
+    width = 0.086 - 0.057 * along
+    inner = k.smoothstep(width + 0.022, width - 0.022, (p - way * along).length)
+    inner *= k.smoothstep(-0.12, 0.15, along) * k.smoothstep(1.0, 0.74, along) * k.smoothstep(-0.12, -0.54, n.y)
+    inner *= k.smoothstep(-0.192, -0.17, y) * k.smoothstep(0.69, 0.715, z)  # leave the tufts in front unpainted
+    rim = max(k.smoothstep(0.155, 0.26, x) * k.smoothstep(0.065, 0.21, z), k.smoothstep(0.415, 0.534, y))
+    return max(muzzle, bib), inner, rim
 
 
 def coat(co: Vector, n: Vector) -> float:
@@ -131,12 +127,12 @@ def comb(co: Vector, n: Vector) -> Vector:
 
 
 MARKS: dict = {}  # where the blaze, the brow dots and the lines between the toes lie on the skin (find_marks, before the bake)
-TOE_LINE = (0.20, 0.13, 0.20)
+TOE_LINE = (0.032, 0.013, 0.053)
 
 
 def find_marks(body) -> None:
     bvh = k.body_bvh(body)
-    for name, way in (("blaze", (0, -1, 0.42)), ("blaze.L", (0.15, -1, 0.36)), ("blaze.R", (-0.15, -1, 0.36)), ("brow.L", (0.46, -1, 0.61)), ("brow.R", (-0.46, -1, 0.61))):
+    for name, way in (("blaze", (0, -1, 0.29)), ("blaze.L", (0.18, -1, 0.30)), ("blaze.R", (-0.18, -1, 0.30)), ("brow.L", (0.48, -1, 0.61)), ("brow.R", (-0.48, -1, 0.61))):
         MARKS[name] = k.surface(bvh, HEAD, Vector(way))
     for paw, toe in (("front", FRONT[3]), ("hind", HIND[3])):
         for s in (1, -1):
@@ -147,22 +143,33 @@ def find_marks(body) -> None:
 
 def shade(sh: k.Shader) -> None:
     sh.fuzz(1.0, amount=0.75)  # full, its halo burns out at noon
-    sh.region(0, CREAM, width=0.55)
-    for name, half, turn in (("blaze", (0.026, 0.085), 0), ("blaze.L", (0.021, 0.065), -16), ("blaze.R", (0.021, 0.065), 16), ("brow.L", (0.024, 0.018), 25), ("brow.R", (0.024, 0.018), -25)):
+    sh.tint(sh.masks[0], CREAM, 0.65)
+    sh.region(0, CREAM, width=0.51)
+    # Stop the projected markings at the face and paws, clear of the plume and fringe behind them.
+    front = sh.ramp(sh.comp(1), -0.16, -0.26)
+    for name, half, turn in (("blaze", (0.036, 0.106), 0), ("blaze.L", (0.021, 0.063), -20), ("blaze.R", (0.021, 0.063), 20),
+                             ("brow.L", (0.017, 0.025), -30), ("brow.R", (0.017, 0.025), 30)):
         at, n = MARKS[name]
-        sh.tint(sh.oval(at, n, half, turn, soft=0.3), CREAM, 0.92)
+        sh.tint(sh.math("MULTIPLY", front, sh.oval(at, n, half, turn, soft=0.19)), CREAM)
+    toes = sh.ramp(sh.comp(2), 0.064, 0.048)
     for name in (name for name in MARKS if name.startswith("toe.")):
         at, n = MARKS[name]
-        sh.tint(sh.oval(at, n, (0.0045, 0.022), soft=0.4), TOE_LINE, 0.7)
-    sh.region(1, EAR_PINK, width=0.4)
+        sh.tint(sh.math("MULTIPLY", toes, sh.oval(at, n, (0.0045, 0.022), soft=0.4)), TOE_LINE, 0.91)
+    sh.tint(sh.edge(1, 0.25), (0.108, 0.016, 0.045))
+    pink = sh.ramp(sh.masks[1], 0.63, 0.875)
+    sh.tint(pink, (0.686, 0.071, 0.09))
+    sh.tint(sh.math("MULTIPLY", pink, sh.ramp(sh.comp(2), 0.73, 0.86)), (0.263, 0.019, 0.051), 0.87)
     sh.plain(sh.edge(1, 0.4), amount=0.7)
     sh.rough(sh.edge(1, 0.4), 0.7)
-    sh.tint(sh.groove(-0.35, -0.95), tuple(LILAC), 0.08)
+    sh.tint(sh.groove(-0.35, -0.95), tuple(VIOLET), 0.08)
     sh.fur(sh.math("SUBTRACT", 1.0, sh.edge(1, 0.4)), length=0.075, width=0.012, dark=0.07, light=0.10, depth=0.0012, patchy=0.3)
     sh.noise(1.0, size=0.15, amount=0.03)
-    lit = sh.math("MULTIPLY", sh.masks[2], sh.ramp(sh.relief, -0.3, 0.7))
-    sh.tint(lit, STATIC, 0.2)
-    sh.add_glow(sh.math("MULTIPLY", lit, 0.22), STATIC)
+    sh.add_glow(sh.masks[2], (0.004, 0.060, 0.149))
+    chin = sh.oval((0, 0, 0.414), (0, -1, 0), (0.009, 0.036), turn=90, soft=0.34, bend=-1.16)
+    sh.tint(sh.math("MULTIPLY", front, chin), (0.311, 0.086, 0.134), 0.76)
+    for s in (-1, 1):
+        charge = sh.oval((s * 0.233, 0, 0.633), (0, -1, 0), (0.094, 0.055), turn=26 * s, soft=0.94)
+        sh.add_glow(sh.math("MULTIPLY", charge, sh.ramp(sh.comp(1), 0, -0.155)), (0, 0.124, 0.253))
 
 
 # ---- 2. hard parts ---------------------------------------------------------------------------
@@ -172,58 +179,42 @@ def build_face(body, mats: dict) -> dict:
     parts, eyes, smiles = [], [], []
     for s in (1, -1):
         way = Vector((EYE.x * s, EYE.y, EYE.z))
-        eyes += k.cartoon_eye(bvh, HEAD, way, mats, s, size=EYE_SIZE, lid_width=0.0026, bulge=0.2, white=EYE_CYAN, iris_share=(0.87, 0.93), look=(-0.1, 0.03))
+        eye = k.cartoon_eye(bvh, HEAD, way, mats, s, size=EYE_SIZE, lid_width=0.0045, slant=-8, bulge=0.2, white=EYE_CYAN, iris_share=(0.87, 0.93), look=(-0.1, 0.03))
         loc, nrm = k.surface(bvh, HEAD, way)
+        eyes += eye
+        # Amber low in a plum iris, with the static reflected along the upper arc.
+        data = eye[0].data
+        paint = data.color_attributes[k.PART_PAINT].data
+        for v in data.vertices:
+            c = Vector(paint[v.index].color[:3])
+            if c.z > 0.025:
+                h = (v.co.z - loc.z) / EYE_SIZE[1]
+                c = c.lerp(Vector((0.42, 0.211, 0.107)), k.smoothstep(0, -0.74, h) * 0.68)
+                c = c.lerp(Vector((0.015, 0.206, 0.324)), k.smoothstep(0.18, 0.91, h) * 0.83)
+                paint[v.index].color = (*c, 1)
         up = (Vector((0, 0, 1)) - nrm * nrm.z).normalized()
         side = (Vector((s, 0, 0)) - nrm * nrm.x * s).normalized()
         line = [loc + side * (EYE_SIZE[0] * a) + up * (EYE_SIZE[1] * (-1.09 + 0.04 * a + 0.17 * a * a)) - HEAD for a in (-0.7 + 1.4 * i / 10 for i in range(11))]
         radii = [0.0032 * max(0.15, math.sin(math.pi * (i + 0.6) / 11.2)) ** 0.6 for i in range(11)]
         eyes.append(k.part(f"CheekLine{s}", k.tube(k.curve_on(bvh, HEAD, line, lift=0.0), radii, 7), mats["M_Dark"], smooth=True, label=f"{k.side(s)} cheek line", group="Cheek lines"))
     loc, nrm = k.surface(bvh, MUZZLE, Vector((0, -1.0, 0.45)))
-    nose = k.ellipsoid(Vector(), Vector((0.027, 0.016, 0.018)), (18, 10))
-    for v in nose.verts:  # a soft triangle, its point down
-        v.co.x *= 0.72 + 0.28 * k.smoothstep(-0.016, 0.008, v.co.z)
-        v.co += loc + nrm * 0.004
-    parts.append(k.part("Nose", nose, mats["M_Nose"], smooth=True, label="Nose"))
+    for mat, lift, w, h in (("M_Dark", 0.003, 0.029, 0.020), ("M_Nose", 0.010, 0.022, 0.014)):
+        nose = k.ellipsoid(Vector(), Vector((w, 0.014, h)), (18, 9))
+        for v in nose.verts:
+            v.co.x *= 1 + 0.41 * v.co.z / h
+            v.co += loc + nrm * lift
+        parts.append(k.part("Nose", nose, mats[mat], smooth=True, label="Nose"))
     m = {"label": "Mouth", "smooth": True}
     centre = MUZZLE + Vector((0, 0.02, -0.005))
     # a cat's "w": one line curling up into each cheek (two lines meeting in the middle z-fight)
     smile = [Vector((0.82 * t, -1.0, -0.10 - 0.34 * math.sin(math.pi * abs(t) ** 0.85) + 0.24 * abs(t) ** 3)) for t in (-1 + i / 10 for i in range(21))]
-    smiles.append(k.part("Smile", k.tube(k.curve_on(bvh, centre, smile, lift=0.0), 0.0038, 7), mats["M_Dark"], **m))
+    curve = k.curve_on(bvh, centre, smile, lift=0.001)
+    smiles.append(k.part("Smile", k.tube(curve, 0.0056, 9), mats["M_Dark"], **m))
+    for p in (curve[0], curve[-1]):
+        smiles.append(k.part("Dimple", k.ellipsoid(p, Vector((0.008, 0.007, 0.008)), (10, 5)), mats["M_Dark"], **m))
     line = k.curve_on(bvh, MUZZLE, [Vector((0, -1.0, 0.25)), Vector((0, -1.0, 0.08)), Vector((0, -1.0, -0.21))], lift=0.0)
-    parts.append(k.part("NoseLine", k.tube(line, 0.0032, 7), mats["M_Dark"], **m))
+    parts.append(k.part("NoseLine", k.tube(line, 0.0045, 8), mats["M_Dark"], **m))
     return {"head": parts, "face.eyes": eyes, "face.smile": smiles}
-
-
-# The card's bolt, root to tip (1 long, across): two slivers with one kink between them, sharp at both ends.
-BOLT = [(0.0, 0.0), (0.57, 0.092), (0.51, 0.004), (1.0, 0.0), (0.38, -0.116), (0.43, -0.020)]
-
-
-def whisker(root: Vector, way: Vector, facing: Vector, length: float, turn: int) -> tuple:
-    """A whisker bolt from `root` along `way`, broad towards `facing`; `turn` -1 mirrors its kink. It is thickest in its middle and
-    slopes down to a sharp rim all round, so it takes the light as a solid thing. Returns (bmesh, colours): amber at the rim and
-    the root, bright in the middle and at the tip."""
-    way = way.normalized()
-    facing = (facing - way * facing.dot(way)).normalized()
-    across = way.cross(facing) * turn
-    bm = bmesh.new()
-
-    def at(along: float, out: float, up: float):
-        return bm.verts.new(root + way * (along * length) + across * (out * length) + facing * up)
-
-    rim = [at(along, out, 0.0) for along, out in BOLT]
-    inner = [(0.47 + (along - 0.47) * 0.66, -0.01 + (out + 0.01) * 0.42) for along, out in BOLT]
-    corners = len(BOLT)
-    colours = {v: (0.32, 0.10, 0.02) for v in rim}
-    for up in (0.0075, -0.0075):
-        middle = [at(along, out, up * (0.45 if along < 0.2 or along > 0.8 else 1.0)) for along, out in inner]
-        colours.update({v: (1.0, 0.80 + 0.2 * along, 0.55 + 0.45 * along) for v, (along, _) in zip(middle, inner)})
-        for face in ((0, 1, 2), (0, 2, 5), (2, 3, 4), (2, 4, 5)):
-            bm.faces.new([middle[i] for i in face])
-        for i in range(corners):
-            j = (i + 1) % corners
-            bm.faces.new((rim[i], rim[j], middle[j], middle[i]))
-    return bm, colours
 
 
 FACE_DEPTH = 0.09  # how deep in the head a face that is not worn waits (m)
@@ -258,27 +249,56 @@ def build_faces(body, mats: dict) -> dict:
 
 
 def build_whiskers(body, mats: dict) -> list:
-    """Two thin lightning bolts a side, one kink each and sharp at both ends, from beside the mouth out past the cheek fur."""
+    """Two flashes per cheek, with the same painted rim on the front and back."""
     bvh = k.body_bvh(body)
     parts = []
+    # The two notches are offset so the stroke through the elbow stays broad.
+    outline = [(0, 0), (0.147, 0.061), (0.143, 0.025), (0.267, 0.061), (0.106, -0.035), (0.109, 0.004)]
+    fill = [(0.038, 0.007), (0.138, 0.048), (0.133, 0.012), (0.219, 0.038), (0.115, -0.02), (0.118, 0.014)]
+    ink = (0.021, 0.005, 0.009)
     for s in (1, -1):
-        label = {"label": f"{k.side(s)} whisker bolt", "group": "Whisker bolts"}
-        for i, (aim, way, length) in enumerate((((s, -0.5, -0.08), (s, 0.48, 0.25), 0.350), ((s, -0.5, -0.36), (s, 0.48, -0.26), 0.340))):
-            root, nrm = k.surface(bvh, MUZZLE, Vector(aim))
-            bolt, colours = whisker(root - nrm * 0.006, Vector(way), Vector((s, -1, 0)), length, 1 if i == 0 else -1)
-            parts.append(k.part(f"Whisker{i}{s}", bolt, mats["M_Bolt"], colours=colours, **label))
+        for high in (True, False):
+            z = 0.483 if high else 0.434
+            p, _ = k.surface(bvh, (0.106 * s, -0.25, z), (0, -1, 0))
+            bm = bmesh.new()
+            colours = {}
+
+            def ring(shrink, depth, colour):
+                verts = []
+                for a, b in zip(outline, fill):
+                    u, v = [i + (j - i) * shrink for i, j in zip(a, b)]
+                    dx, dz = (u, v + 0.064 * u) if high else (0.93 * u, -v - 0.225 * u)
+                    vert = bm.verts.new(p + Vector((s * dx * 1.07, depth + 0.006 + 0.42 * dx, dz)))
+                    colours[vert] = colour
+                    verts.append(vert)
+                return verts
+
+            prev = None
+            for shrink, depth, colour in [(1, -0.009, (1, 0.76, 0.021)), (0.78, -0.008, ink), (0, -0.006, ink),
+                                          (0, 0.006, ink), (0.78, 0.008, ink), (1, 0.009, (1, 0.58, 0.018))]:
+                row = ring(shrink, depth, colour)
+                if prev:
+                    for i in range(6):
+                        bm.faces.new((prev[i - 1], prev[i], row[i], row[i - 1]))
+                if shrink == 1:
+                    for face in [(0, 1, 5), (1, 2, 5), (2, 4, 5), (2, 3, 4)]:
+                        bm.faces.new([row[i] for i in face])
+                prev = row
+            parts.append(k.part("Whisker", bm, mats["M_Bolt"], colours=colours,
+                                label=f"{k.side(s)} whisker bolt", group="Whisker bolts"))
     return parts
 
 
 RIMS = {"M_Arc": (0.06, 0.52, 1.0), "M_BoltCore": (1.0, 0.66, 0.08)}  # times the crackle's own colour
+ARC_SIDES = 8
 
 
 def crackle(points: list, radius: float, away: Vector, mat, name: str) -> bpy.types.Object:
     """A crackle along a jagged path, pointed at both ends: a bright core along the side that faces `away` from the body and a
     rim of deep colour, so by day it is a spark and not a bent wire (st.arc is one flat colour)."""
-    count, sides = len(points), 8
+    count = len(points)
     radii = [radius * max(0.1, math.sin(math.pi * i / (count - 1)) ** 0.6) for i in range(count)]
-    bm = k.tube(points, radii, sides)
+    bm = k.tube(points, radii, ARC_SIDES)
     colours = {}
     for v in bm.verts:
         off = v.co - min(points, key=lambda p: (v.co - p).length)
@@ -298,12 +318,44 @@ def build_static(body, mats: dict) -> dict:
         ("static.back", back, (-1, 0.9, 0.45), (-1, 0.1, -0.1), 0.06, "M_BoltCore"),
         ("static.tail", plume, (1, 0, 0.9), (0.8, 0.3, -1.0), 0.07, "M_Arc"),
         ("static.tail", plume, (-0.8, 0.7, 1.0), (-1, 0.3, -0.8), 0.07, "M_Arc"),
+        ("static.head", HEAD, (-0.45, -0.85, 0.72), (0.08, -0.55, 1.0), 0.060, "M_Arc"),
     ]
+    for s in (-1, 1):
+        spots += [
+            ("static.head", HEAD, (s, -0.62, 0.34), (s, -0.18, 0.57), 0.079, "M_Arc"),
+            ("static.back", back, (s, -0.86, 0.0), (s, -0.45, -0.47), 0.085, "M_Arc"),
+            ("static.tail", plume, (s, -0.26, 0.57), (s, -0.65, -0.39), 0.103, "M_BoltCore"),
+        ]
     for i, (bone, inside, a, b, bow, colour) in enumerate(spots):
         (a, an), (b, bn) = k.surface(bvh, inside, Vector(a)), k.surface(bvh, inside, Vector(b))
-        pts = st.arc_points(a - an * 0.02, b - bn * 0.02, kinks=7, jitter=0.12, bulge=(an + bn).normalized() * bow, seed=i + 1)
-        out[bone].append(crackle(pts, 0.011, (an + bn).normalized(), mats[colour], f"Crackle{i}"))
+        away = (an + bn).normalized()
+        pts = st.arc_points(a - an * 0.02, b - bn * 0.02, kinks=7, jitter=0.12, bulge=away * bow, seed=i + 1)
+        # The arc over the crown sets the model's height. Keep its original outline.
+        if inside is not crown:
+            pts[4] -= away * (bow * 0.25)
+        radius = 0.011 if inside is crown else 0.007
+        out[bone].append(crackle(pts, radius, away, mats[colour], f"Crackle{i}"))
     return out
+
+
+def anchor_static(body, parts: dict) -> None:
+    """The middle of each arc swells on its own bone. Keep both ends in the moving fur, one tube ring at a time."""
+    tree = KDTree(len(body.data.vertices))
+    for v in body.data.vertices:
+        tree.insert(v.co, v.index)
+    tree.balance()
+    for bone in STATIC_BONES:
+        for arc in parts[bone]:
+            verts = arc.data.vertices
+            for start, step in ((0, ARC_SIDES), (len(verts) - ARC_SIDES, -ARC_SIDES)):
+                weights = k.weights_of(body, tree, verts[start].co)
+                for i, share in enumerate((1.0, 0.68, 0.25)):
+                    first = start + i * step
+                    ring = list(range(first, first + ARC_SIDES))
+                    arc.vertex_groups[bone].add(ring, 1.0 - share, "REPLACE")
+                    for name, weight in weights.items():
+                        group = arc.vertex_groups.get(name) or arc.vertex_groups.new(name=name)
+                        group.add(ring, weight * share, "REPLACE")
 
 
 SOFT_LIGHT, SOFT_REACH = 0.78, 0.075  # how far the coat's light leans to the round form under its locks, and how wide it looks (m)
@@ -656,7 +708,7 @@ def main() -> None:
     k.paint_fields(body, base_colour, masks)
     find_marks(body)
     fur = rk.fur_clumps(body, length=0.21, width=0.10, depth=0.004, strands=0.55, where=rk.by_point(coat), comb=comb)
-    k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=0.8, ao=0.03, top=0.03, keep_paint=True, rich=0.2, relief=fur)  # full `rich` paints the creases a deep brown: stains
+    k.bake_body(body, TITAN_ID, shade, a.blend_dir, a.texture_size, roughness=0.8, ao=0.21, top=0.05, keep_paint=True, rich=0.42, relief=fur)  # full `rich` paints the creases a deep brown: stains
     k.bake_glow(body, TITAN_ID, shade, a.blend_dir, a.texture_size // 2)  # a quarter of the colour picture: the glow is faint and soft, so it stays light
     soften_light(body)
     parts = {**build_face(body, mats), **build_faces(body, mats), **build_static(body, mats)}
@@ -668,6 +720,7 @@ def main() -> None:
     fringe_off_legs(body)
     loosen_fur(body)
     k.attach_parts(body, parts)
+    anchor_static(body, parts)
     clips(rig, body)
     k.finish(TITAN_ID, a, body, rig, [p for ps in parts.values() for p in ps])
 
