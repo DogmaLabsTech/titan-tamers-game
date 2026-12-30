@@ -23,7 +23,7 @@ const SLOWER: Dictionary[String, Dictionary] = {
 	"cinderpup": {"attack": 0.3}, "coalcub": {"attack": 0.25}, "frostnip": {"attack": 0.2}, "galeforce": {"attack": 0.25, "hit": 0.18}, "magmite": {"attack": 0.3, "hit": 0.21},
 	"chugbug": {"attack": 0.18, "hit": 0.15}, "boilhorn": {"attack": 0.18, "hit": 0.21}, "fossiblaze": {"hit": 0.15}, "nibula": {"hit": 0.15}, "cometooth": {"hit": 0.15},
 	"galaxodon": {"attack": 0.18, "hit": 0.18},
-	"sizzlet": {"attack": 0.15, "hit": 0.21}, "snolder": {"attack": 0.25}, "krakashell": {"hit": 0.18},
+	"sizzlet": {"attack": 0.15, "hit": 0.21}, "snolder": {"attack": 0.25}, "krakashell": {"hit": 0.18}, "lilybob": {"attack": 0.25, "hit": 0.15},
 	"pebblump": {"attack": 0.18}, "rockcor": {"attack": 0.25, "hit": 0.18}, "rooktan": {"attack": 0.15}, "voltjaw": {"hit": 0.15},
 }
 ## Seconds a move takes to come in when it cuts another one short (a hit in the middle of an attack): from the pose the titan has

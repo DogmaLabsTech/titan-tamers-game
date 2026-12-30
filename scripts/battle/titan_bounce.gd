@@ -13,7 +13,7 @@ const HARD_ONES: Array[String] = ["pebblump", "boulderback", "rockcor", "rockcee
 	"voidgryph", "krakashell", "diamondhead", "diamondknite", "fossiblaze", "chugbug", "boilhorn", "frostfang", "hailjaw", "voltjaw"]
 ## Drops, blobs, puffs and clouds: nothing in them to hold them up.
 const JELLY: float = 1.25
-const JELLIES: Array[String] = ["driplet", "bubbo", "magmite", "sizzlet", "gustling", "zaplet"]
+const JELLIES: Array[String] = ["driplet", "bubbo", "magmite", "sizzlet", "lilybob", "gustling", "zaplet"]
 ## Every body in between where nobody knows its kind.
 const PLAIN: float = 0.85
 ## A crouch all the way down: how much flatter a body that gives 1 gets (a share of its height), and how far its knees fold (0 to 1).

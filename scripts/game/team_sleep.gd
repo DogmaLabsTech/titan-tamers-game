@@ -9,7 +9,7 @@ const BOW: float = 0.5
 const EYES: Array[String] = [LookToon.EYE, LookToon.EYE_STILL]
 const MOUTHS: Array[String] = ["M_Mouth", "M_Tongue"]
 ## Their eyes are lamps, behind glass or many: they only hang their heads.
-const NEVER: Array[String] = ["rockcor", "rockceen", "hackerlord", "hackeen", "diamondknite", "darklord", "splashfin"]
+const NEVER: Array[String] = ["rockcor", "rockceen", "hackerlord", "hackeen", "diamondknite", "darklord", "splashfin", "galeshark"]
 
 ## A sleeping copy of each mesh, kept: it is the same for every copy of a titan.
 static var _shut: Dictionary[Mesh, ArrayMesh] = {}

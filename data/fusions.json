@@ -140,6 +140,52 @@
 			"lore": "When Voidgryph spreads its wings, the stars look like they are shining through it. It flies so quietly that you only hear the thunder afterwards.",
 			"from_drawing": false,
 			"in_packs": false
+		},
+		{
+			"id": "lilybob",
+			"name": "Lilybob",
+			"from": ["mossling", "bubbo"],
+			"type": "nature",
+			"stage": 2,
+			"rarity": "epic",
+			"stats": {"hp": 56, "atk": 15, "def": 17, "spd": 8},
+			"moves": ["vine-lash", "aqua-jet", "mend"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/lilybob.png",
+				"card_back": "res://assets/cards/lilybob-back.png",
+				"cutout": "res://assets/cards/cut/lilybob.webp",
+				"cutout_back": "res://assets/cards/cut/lilybob-back.webp"
+			},
+			"icon": "\ud83e\udeb7",
+			"flavor": "A lily pad with a ticklish tummy.",
+			"lore": "Little frogs ride across the pond on Lilybob's hat. When their toes tickle, it giggles and blows them home in bubbles.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "galeshark",
+			"name": "Galeshark",
+			"from": ["splashfin", "skarn"],
+			"type": "water",
+			"stage": 3,
+			"rarity": "legendary",
+			"stats": {"hp": 98, "atk": 26, "def": 20, "spd": 19},
+			"moves": ["aqua-jet", "thunder-zap", "guard"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/galeshark.png",
+				"card_back": "res://assets/cards/galeshark-back.png",
+				"cutout": "res://assets/cards/cut/galeshark.webp",
+				"cutout_back": "res://assets/cards/cut/galeshark-back.webp"
+			},
+			"icon": "\ud83e\udd88",
+			"flavor": "It can surf a cloud.",
+			"lore": "Galeshark flaps its wings to make waves for little surfers. It always saves the biggest wave for its own belly flop.",
+			"from_drawing": false,
+			"in_packs": false
 		}
 	]
 }

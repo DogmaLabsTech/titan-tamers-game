@@ -439,6 +439,7 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   the binder. **The two that went in stay the player's.** One of each mix at a time. The mixes, the price (150
   coins) and the badge that opens the lab (the Sprout Badge) are in `data/fusions.json`; the rules are in
   `FusionRules`, which pays and adds the titan in one write of the save, or does nothing.
+  Mossling and Bubbo make Lilybob. Splashfin and Skarn make Galeshark.
   A fused titan is a titan like any other (`GameTitans.get_titan`), but not one of those to catch: `all()` and
   `count()` do not have it, `fusions()` does, and the Titan-dex and the binder show one only to a player who has it
   (`all_with`). In the save it is a fighter with one field more, `fused_from`. An older version of the game does not
