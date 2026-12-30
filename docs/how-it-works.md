@@ -164,6 +164,13 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   and the game's own models, `paint_map.py` paints it with brush strokes into `assets/game/map/` (usage at the top of
   each). After moving a place's `map` spot in `GamePlaces`, change `island.py` too and make the art again. Test:
   `tests/game/test_map.gd`; stills: `tests/game/capture_map.gd`.
+- Most hours are clear. The five towns, their wild areas and Lantern Hollow have a chance of a three-hour
+  shower (`scripts/story/weather.gd`). Starfall Summit and Summit Trail get snow instead. The day and the
+  place decide when it falls. Rooms stay dry and the patter fades through the door with the other sounds.
+  Rain softens the sunlight and brings the mist a little nearer. One row draws splashes and rings on water.
+  When the high camera has no room left in its drawing budget, the light and sound alone change.
+  Tests and stills stay clear unless they ask for `Weather.force("rain")`,
+  `Weather.force("snow")` on the summit or `Weather.force("auto")` for the day's weather. `Weather.force("")` resets it.
 - Travel: besides Hearthfield there are Shellport, Cinder Hollow, Galecrest and Starfall Summit, each a town (home,
   shop, Medical Center, gym; their doors lead into the same rooms as Hearthfield's) with a wild area of its own north
   of it (its own tall grass, titans and levels). A signpost by each town's start (Hearthfield's is the sign at the

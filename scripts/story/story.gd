@@ -36,6 +36,7 @@ func _ready() -> void:
 	walker.back_to_start()
 	BattleLife.attach(self)
 	PlaceTravel.attach(self)
+	Weather.attach(self)
 	StarGate.attach(self)
 	(get_node("RoomLife") as RoomLife).come_back()
 	LabDoor.attach(self)
