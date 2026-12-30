@@ -309,6 +309,8 @@ signal landed
 
 ## The on-screen stick, if there is one (StoryScreen connects it).
 var stick: TouchStick
+## StoryLife's walking titan, while there is one.
+var buddy: Buddy
 ## While true the player's input is not read: the tamer walks by `held_push` instead (BuildingDoors
 ## walks it through a doorway while the screen fades) and the bike button is ignored.
 var held: bool = false

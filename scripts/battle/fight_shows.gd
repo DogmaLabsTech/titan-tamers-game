@@ -133,6 +133,7 @@ static func _leader(screen: BattleScreen, show: FightShow) -> float:
 		screen.camera.glide("establish", 1.2)
 		screen.screen_fx.speed_burst(Color(1.0, 0.85, 0.4), Vector2(0.7, 0.35), 0.9)
 		screen.screen_fx.shout(LEADER_LINE % leader, Vector2(s.x * 0.3, s.y * 0.3), Color(1.0, 0.6, 0.25), 1.5, 44)
+		GameAudio.of(screen).voices.say(StoryVoice.key_of(leader, LEADER_LINE % leader))
 		screen.screen_fx.slam("LEADER %s" % leader.to_upper(), colour.lerp(Color(1.0, 0.7, 0.3), 0.5), Vector2(s.x * 0.5, s.y * 0.72), 96, 1.0, -6.0)
 		FightSound.shout()
 		if screen.stage_set != null:
@@ -177,7 +178,8 @@ static func _villain(screen: BattleScreen, show: FightShow) -> float:
 		screen.foe_figure.act("attack")
 		screen.screen_fx.glitch(0.5)
 		screen.screen_fx.speed_burst(colour, screen.share_on_screen(screen.chest_of(1)), 1.0)
-		screen.screen_fx.shout(VILLAIN_LINE, Vector2(s.x * 0.3, s.y * 0.24), colour, 1.5, 42))
+		screen.screen_fx.shout(VILLAIN_LINE, Vector2(s.x * 0.3, s.y * 0.24), colour, 1.5, 42)
+		GameAudio.of(screen).voices.say(StoryVoice.key_of(who, VILLAIN_LINE)))
 	show.at(1.85, func() -> void: FightSound.villain_laugh())
 	show.at(2.05, func() -> void:
 		var s: Vector2 = screen.screen_fx.screen_size()

@@ -57,7 +57,11 @@ func run() -> void:
 	router.back()
 	await settle()
 	check(router.current == GameRouter.MENU, "Back goes to the menu")
-	check(not StoryScreen.shadows_soft, "leaving Story Mode puts the project's shadow settings back")
+	await router.go("dex")
+	await settle()
+	check(StoryScreen.shadows_soft, "other screens keep Story Mode's shadows: switching them throws every program away")
+	await router.go(GameRouter.MENU)
+	await settle()
 
 
 func screen() -> StoryScreen:

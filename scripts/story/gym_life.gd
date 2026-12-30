@@ -418,6 +418,11 @@ func leader() -> Node3D:
 	return story.rooms.keeper_of("Gym") if story.rooms != null else null
 
 
+## The life in the leader (their mouth goes with their voice), or null.
+func leader_life() -> PersonLife:
+	return PersonLife.give(leader()) if leader() != null else null
+
+
 ## The goal line's words while the tamer is in the gym ("" once the badge is won: the story's own).
 func goal() -> String:
 	if not in_gym() or won():
@@ -435,8 +440,21 @@ func in_gym() -> bool:
 
 ## What the leader says to someone who has not beaten the members yet.
 func first_the_members() -> Array[Dictionary]:
-	var names: Array = GameGyms.members_of(gym).slice(passed()).map(func(m: Dictionary) -> String: return str(m["name"]))
-	return [{"who": str(GameGyms.of(gym).get("leader", "")), "text": "First beat %s. Then it's my turn!" % " and ".join(names)}]
+	return members_first(gym, passed())
+
+
+## The same for the gym `of_gym` with `beaten` of its members beaten.
+static func members_first(of_gym: String, beaten: int) -> Array[Dictionary]:
+	var names: Array = GameGyms.members_of(of_gym).slice(beaten).map(func(m: Dictionary) -> String: return str(m["name"]))
+	return [{"who": str(GameGyms.of(of_gym).get("leader", "")), "text": "First beat %s. Then it's my turn!" % " and ".join(names)}]
+
+
+## What the leader of `of_gym` calls out on the first visit.
+static func welcome_lines(of_gym: String) -> Array[Dictionary]:
+	var names: Array = GameGyms.members_of(of_gym).map(func(m: Dictionary) -> String: return str(m["name"]))
+	var leader: String = str(GameGyms.of(of_gym).get("leader", ""))
+	return [{"who": leader, "text": "Welcome to my gym!"},
+			{"who": leader, "text": "First beat %s, then %s. Then it's my turn!" % names}]
 
 
 func _physics_process(delta: float) -> void:
@@ -486,14 +504,10 @@ func _come_in() -> void:
 func _welcome() -> void:
 	if not in_gym() or passed() > 0 or story.life.party.has_flag(HELLO + gym):
 		return
-	var names: Array = GameGyms.members_of(gym).map(func(m: Dictionary) -> String: return str(m["name"]))
-	var leader: String = str(GameGyms.of(gym).get("leader", ""))
-	var lines: Array[Dictionary] = [{"who": leader, "text": "Welcome to my gym!"},
-			{"who": leader, "text": "First beat %s, then %s. Then it's my turn!" % names}]
 	_lean = WELCOME_LEAN
 	GymCheer.play(leader(), GymCheer.Move.WAVE, WELCOME_WAVE)
 	story.tamer.act(Tamer.WAVE)
-	await story.tell_once(lines, HELLO + gym)
+	await story.tell_once(welcome_lines(gym), HELLO + gym)
 	_lean = 0.0
 
 

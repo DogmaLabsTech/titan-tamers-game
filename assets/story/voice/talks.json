@@ -1,0 +1,3989 @@
+{
+ "mouths_a_second": 20,
+ "lines": {
+  "hazel/124e8afb": {
+   "who": "Hazel",
+   "say": "Welcome to my gym!",
+   "as": "Welcome to my gym!",
+   "cast": "6d8f5859",
+   "seconds": 1.239,
+   "mouth": "3998215963365440224210000"
+  },
+  "hazel/2144cb48": {
+   "who": "Hazel",
+   "say": "First beat Fern, then Moss. Then it's my turn!",
+   "as": "First beat Fern, then Moss. Then it's my turn!",
+   "cast": "6d8f5859",
+   "seconds": 3.101,
+   "mouth": "069952004630004554444555532101221000000099991249552204532110000"
+  },
+  "hazel/c3f42348": {
+   "who": "Hazel",
+   "say": "First beat Fern and Moss. Then it's my turn!",
+   "as": "First beat Fern and Moss. Then it's my turn!",
+   "cast": "6d8f5859",
+   "seconds": 2.89,
+   "mouth": "0799520047300066565555321112200000000999138866020653211100"
+  },
+  "hazel/78e14168": {
+   "who": "Hazel",
+   "say": "First beat Moss. Then it's my turn!",
+   "as": "First beat Moss. Then it's my turn!",
+   "cast": "6d8f5859",
+   "seconds": 2.413,
+   "mouth": "0699520046305532111210000002997229755021642211000"
+  },
+  "hazel/da879c43": {
+   "who": "Hazel",
+   "say": "I have 3 titans. No balls in here. Beat them and the Sprout Badge is yours.",
+   "as": "I have 3 titans. No balls in here. Beat them and the Sprout Badge is yours.",
+   "cast": "6d8f5859",
+   "seconds": 5.499,
+   "mouth": "79878100167521553033112200000006999958989996366532311100000003199600175644975330176730065445235422375321002210"
+  },
+  "hazel/099dbe3c": {
+   "who": "Hazel",
+   "say": "You already have this badge. Fight again?",
+   "as": "You already have this badge. Fight again?",
+   "cast": "6d8f5859",
+   "seconds": 2.391,
+   "mouth": "699989756346104411432111021000000098846043211000"
+  },
+  "hazel/8eb76753": {
+   "who": "Hazel",
+   "say": "I'm Hazel! Show me your best!",
+   "as": "I'm Hazel! Show me your best!",
+   "cast": "6d8f5859",
+   "seconds": 1.731,
+   "mouth": "89961756424110002589965404310021000"
+  },
+  "marlo/124e8afb": {
+   "who": "Marlo",
+   "say": "Welcome to my gym!",
+   "as": "Welcome to my gym!",
+   "cast": "129d762e",
+   "seconds": 1.521,
+   "mouth": "2999413965475777654144764322000"
+  },
+  "marlo/5e03e82f": {
+   "who": "Marlo",
+   "say": "First beat Finn, then Pearl. Then it's my turn!",
+   "as": "First beat Finn, then Pearl. Then it's my turn!",
+   "cast": "129d762e",
+   "seconds": 3.066,
+   "mouth": "00999900693000687654377602587643300000089951838764556765332000"
+  },
+  "marlo/92b8ad10": {
+   "who": "Marlo",
+   "say": "First beat Finn and Pearl. Then it's my turn!",
+   "as": "First beat Finn and Pearl. Then it's my turn!",
+   "cast": "129d762e",
+   "seconds": 2.875,
+   "mouth": "0099990069300068776732288754320000089951848764456864333000"
+  },
+  "marlo/ec5cf9c5": {
+   "who": "Marlo",
+   "say": "First beat Pearl. Then it's my turn!",
+   "as": "First beat Pearl. Then it's my turn!",
+   "cast": "129d762e",
+   "seconds": 2.413,
+   "mouth": "0099981039510028775442003988255686642657653321000"
+  },
+  "marlo/11af60e7": {
+   "who": "Marlo",
+   "say": "I have 3 titans. No balls in here. Beat them and the Tide Badge is yours.",
+   "as": "I have 3 titans. No balls in here. Beat them and the Tide Badge is yours.",
+   "cast": "129d762e",
+   "seconds": 5.075,
+   "mouth": "799921019824486223433341000059995099776556652753320000000595002655205650526775109764134433675432133100"
+  },
+  "marlo/099dbe3c": {
+   "who": "Marlo",
+   "say": "You already have this badge. Fight again?",
+   "as": "You already have this badge. Fight again?",
+   "cast": "129d762e",
+   "seconds": 2.456,
+   "mouth": "29998967646621567206765421310000009763432653221000"
+  },
+  "marlo/64ff9d86": {
+   "who": "Marlo",
+   "say": "I'm Marlo! Show me your best!",
+   "as": "I'm Marlo! Show me your best!",
+   "cast": "129d762e",
+   "seconds": 1.835,
+   "mouth": "5999998886644302457675564167423540100"
+  },
+  "bram/124e8afb": {
+   "who": "Bram",
+   "say": "Welcome to my gym!",
+   "as": "Welcome to my gym!",
+   "cast": "35ed774b",
+   "seconds": 1.206,
+   "mouth": "1998019742478541335210000"
+  },
+  "bram/864dd09a": {
+   "who": "Bram",
+   "say": "First beat Rusty, then Saffron. Then it's my turn!",
+   "as": "First beat Rusty, then Saffron. Then it's my turn!",
+   "cast": "35ed774b",
+   "seconds": 3.193,
+   "mouth": "1996300375217972106627552259730042110000009996022776512155310000"
+  },
+  "bram/913513f5": {
+   "who": "Bram",
+   "say": "First beat Rusty and Saffron. Then it's my turn!",
+   "as": "First beat Rusty and Saffron. Then it's my turn!",
+   "cast": "35ed774b",
+   "seconds": 3.081,
+   "mouth": "09994100663114983205664229850033210000019994124765402264210000"
+  },
+  "bram/946e3ab8": {
+   "who": "Bram",
+   "say": "First beat Saffron. Then it's my turn!",
+   "as": "First beat Saffron. Then it's my turn!",
+   "cast": "35ed774b",
+   "seconds": 2.251,
+   "mouth": "1999300463023896204432000588411786502154210000"
+  },
+  "bram/22a64faf": {
+   "who": "Bram",
+   "say": "I have 4 titans. No balls in here. Beat them and the Ember Badge is yours.",
+   "as": "I have 4 titans. No balls in here. Beat them and the Ember Badge is yours.",
+   "cast": "35ed774b",
+   "seconds": 5.334,
+   "mouth": "24349701059980226851021002100000399971199998722554204332100005641006755136551464851576552123221366420002100"
+  },
+  "bram/099dbe3c": {
+   "who": "Bram",
+   "say": "You already have this badge. Fight again?",
+   "as": "You already have this badge. Fight again?",
+   "cast": "35ed774b",
+   "seconds": 2.179,
+   "mouth": "16998995534751532066443113000049762403320000"
+  },
+  "bram/8341f54f": {
+   "who": "Bram",
+   "say": "I'm Bram! Show me your best!",
+   "as": "I'm Bram! Show me your best!",
+   "cast": "35ed774b",
+   "seconds": 1.551,
+   "mouth": "16832999875245867566158410210000"
+  },
+  "wren/124e8afb": {
+   "who": "Wren",
+   "say": "Welcome to my gym!",
+   "as": "Welcome to my gym!",
+   "cast": "bec31182",
+   "seconds": 1.356,
+   "mouth": "3899813775779877366864310000"
+  },
+  "wren/dd68e4e4": {
+   "who": "Wren",
+   "say": "First beat Windy, then Bolt. Then it's my turn!",
+   "as": "First beat Windy, then Bolt. Then it's my turn!",
+   "cast": "bec31182",
+   "seconds": 2.758,
+   "mouth": "00995502622099944334535875202100000399615265514454232000"
+  },
+  "wren/5a89860f": {
+   "who": "Wren",
+   "say": "First beat Windy and Bolt. Then it's my turn!",
+   "as": "First beat Windy and Bolt. Then it's my turn!",
+   "cast": "bec31182",
+   "seconds": 2.669,
+   "mouth": "009955105401699645534775201100000589515465432554322000"
+  },
+  "wren/03238d16": {
+   "who": "Wren",
+   "say": "First beat Bolt. Then it's my turn!",
+   "as": "First beat Bolt. Then it's my turn!",
+   "cast": "bec31182",
+   "seconds": 2.044,
+   "mouth": "00997510661148862010299944466544365333100"
+  },
+  "wren/cf2df062": {
+   "who": "Wren",
+   "say": "I have 4 titans. No balls in here. Beat them and the Gale Badge is yours.",
+   "as": "I have 4 titans. No balls in here. Beat them and the Gale Badge is yours.",
+   "cast": "bec31182",
+   "seconds": 4.375,
+   "mouth": "5966700796426632233232028993499944541454310000000069200566267627888408752443348654213300"
+  },
+  "wren/099dbe3c": {
+   "who": "Wren",
+   "say": "You already have this badge. Fight again?",
+   "as": "You already have this badge. Fight again?",
+   "cast": "bec31182",
+   "seconds": 2.265,
+   "mouth": "1795997936336004514654303300000696142464332000"
+  },
+  "wren/3391ea81": {
+   "who": "Wren",
+   "say": "I'm Wren! Show me your best!",
+   "as": "I'm Wren! Show me your best!",
+   "cast": "bec31182",
+   "seconds": 1.549,
+   "mouth": "1899898765326577658177412312000"
+  },
+  "sol/124e8afb": {
+   "who": "Sol",
+   "say": "Welcome to my gym!",
+   "as": "Welcome to my gym!",
+   "cast": "d7c3064a",
+   "seconds": 1.713,
+   "mouth": "17999017855215444544200114421000000"
+  },
+  "sol/22f28d90": {
+   "who": "Sol",
+   "say": "First beat Stella, then Leo. Then it's my turn!",
+   "as": "First beat Stella, then Leo. Then it's my turn!",
+   "cast": "d7c3064a",
+   "seconds": 3.388,
+   "mouth": "00999510076203209996651444444554432100000005665020455430204532100000"
+  },
+  "sol/71560a88": {
+   "who": "Sol",
+   "say": "First beat Stella and Leo. Then it's my turn!",
+   "as": "First beat Stella and Leo. Then it's my turn!",
+   "cast": "d7c3064a",
+   "seconds": 3.225,
+   "mouth": "05999300495023199989544456665532100000027775021565520216542100000"
+  },
+  "sol/74df7afb": {
+   "who": "Sol",
+   "say": "First beat Leo. Then it's my turn!",
+   "as": "First beat Leo. Then it's my turn!",
+   "cast": "d7c3064a",
+   "seconds": 2.518,
+   "mouth": "039995002962148986765421166651214654402145432100000"
+  },
+  "sol/7db9f124": {
+   "who": "Sol",
+   "say": "I have 4 titans. No balls in here. Beat them and the Star Badge is yours.",
+   "as": "I have 4 titans. No balls in here. Beat them and the Star Badge is yours.",
+   "cast": "d7c3064a",
+   "seconds": 5.505,
+   "mouth": "389992002994023985012210000000489942399986413533032110000000008850006553344434079988317665411321125664210000000"
+  },
+  "sol/099dbe3c": {
+   "who": "Sol",
+   "say": "You already have this badge. Fight again?",
+   "as": "You already have this badge. Fight again?",
+   "cast": "d7c3064a",
+   "seconds": 2.594,
+   "mouth": "2799999787679612641018776432111000008763320453210000"
+  },
+  "sol/38de8fe5": {
+   "who": "Sol",
+   "say": "I'm Sol! Show me your best!",
+   "as": "I'm Sol! Show me your best!",
+   "cast": "d7c3064a",
+   "seconds": 1.866,
+   "mouth": "26751119999642002644433201753100000000"
+  },
+  "healer/0cf6e261": {
+   "who": "Healer",
+   "say": "All your titans are healthy again.",
+   "as": "All your titans are healthy again.",
+   "cast": "ce2b9236",
+   "seconds": 1.902,
+   "mouth": "799775528962343352164159501562453332000"
+  },
+  "healer/624983cb": {
+   "who": "Healer",
+   "say": "All your titans are healthy again.\nHere are 3 Tamer Balls to get you going.",
+   "as": "All your titans are healthy again. Here are 3 Tamer Balls to get you going.",
+   "cast": "ce2b9236",
+   "seconds": 4.459,
+   "mouth": "799875528963354452631595026623433310000000000099995001586345788625766334429124319875432000"
+  },
+  "healer/74664059": {
+   "who": "Healer",
+   "say": "Your titans were already healthy.",
+   "as": "Your titans were already healthy.",
+   "cast": "ce2b9236",
+   "seconds": 1.99,
+   "mouth": "2898537991454435218708979473267300453100"
+  },
+  "healer/6b4b15ff": {
+   "who": "Healer",
+   "say": "Your titans were already healthy.\nHere are 3 Tamer Balls to get you going.",
+   "as": "Your titans were already healthy. Here are 3 Tamer Balls to get you going.",
+   "cast": "ce2b9236",
+   "seconds": 4.568,
+   "mouth": "39935389724554514934997946237720164300000000000069995101586255787625655344419234419775432000"
+  },
+  "grandpa-rowan/4aef666c": {
+   "who": "Grandpa Rowan",
+   "say": "My Island Champion! Come and visit any time.",
+   "as": "My Island Champion! Come and visit any time.",
+   "cast": "31934998",
+   "seconds": 3.246,
+   "mouth": "49994059885654001327762023210000000029999854934415452024653110000"
+  },
+  "grandpa-rowan/5474f910": {
+   "who": "Grandpa Rowan",
+   "say": "Have you found every titan for your Titan-dex?",
+   "as": "Have you found every titan for your Titan-dex?",
+   "cast": "31934998",
+   "seconds": 3.282,
+   "mouth": "096993199887720000993881215982133210000037697202288204524310022100"
+  },
+  "grandpa-rowan/a7dbcc40": {
+   "who": "Grandpa Rowan",
+   "say": "Every badge makes me prouder. Keep going!",
+   "as": "Every badge makes me prouder. Keep going!",
+   "cast": "31934998",
+   "seconds": 3.001,
+   "mouth": "4983995088765432259714187014777423100000000296001987532210000"
+  },
+  "grandpa-rowan/4bcaadc2": {
+   "who": "Grandpa Rowan",
+   "say": "And take a nap now and then. Tamers need sleep too.",
+   "as": "And take a nap now and then. Tamers need sleep too.",
+   "cast": "31934998",
+   "seconds": 3.585,
+   "mouth": "492499188898610026777776665432100000000029998863189640222263001266310000"
+  },
+  "grandpa-rowan/e185a4aa": {
+   "who": "Grandpa Rowan",
+   "say": "The road to Shellport is long. Take care, and come home when you like!",
+   "as": "The road to Shellport is long. Take care, and come home when you like!",
+   "cast": "31934998",
+   "seconds": 4.598,
+   "mouth": "49799982244338860043014325897421000000000029910016886322000000462497525997544444555632100000"
+  },
+  "grandpa-rowan/44db227c": {
+   "who": "Grandpa Rowan",
+   "say": "Is that... the Sprout Badge?",
+   "as": "Is that… the Sprout Badge?",
+   "cast": "31934998",
+   "seconds": 1.917,
+   "mouth": "599449985100000743208986213853221110000"
+  },
+  "grandpa-rowan/25d04609": {
+   "who": "Grandpa Rowan",
+   "say": "There you are! {hero}, you are a titan tamer now!",
+   "as": "There you are! You are a titan tamer now!",
+   "cast": "31934998",
+   "seconds": 2.841,
+   "mouth": "189995499657632100000007998700225631244023774333332100000"
+  },
+  "grandpa-rowan/450d5981": {
+   "who": "Grandpa Rowan",
+   "say": "Here are 5 Tamer Balls and 2 Potions.",
+   "as": "Here are 5 Tamer Balls and 2 Potions.",
+   "cast": "31934998",
+   "seconds": 3.244,
+   "mouth": "09999888620059776720118997423543221100000016503674017742212101100"
+  },
+  "grandpa-rowan/ffd59b03": {
+   "who": "Grandpa Rowan",
+   "say": "Go through the north gate to Whisper Meadow and catch your first titan!",
+   "as": "Go through the north gate to Whisper Meadow and catch your first titan!",
+   "cast": "31934998",
+   "seconds": 4.466,
+   "mouth": "399941199858779997300057420000045694116677433210000000175128920115751028742200157401120000"
+  },
+  "grandpa-rowan/0b59b815": {
+   "who": "Grandpa Rowan",
+   "say": "The north gate leads to Whisper Meadow.",
+   "as": "The north gate leads to Whisper Meadow.",
+   "cast": "31934998",
+   "seconds": 2.621,
+   "mouth": "09999985100564300000000379754120352663105445521110000"
+  },
+  "grandpa-rowan/22bc9136": {
+   "who": "Grandpa Rowan",
+   "say": "Tire a titan out, then throw a Tamer Ball!",
+   "as": "Tire a titan out, then throw a Tamer Ball!",
+   "cast": "31934998",
+   "seconds": 3.06,
+   "mouth": "16988887122575034434320000000007994123999661033787530332211000"
+  },
+  "bramble/a8746546": {
+   "who": "Bramble",
+   "say": "You beat Hazel? Wow!",
+   "as": "You beat Hazel? Wow!",
+   "cast": "ae1edff7",
+   "seconds": 1.454,
+   "mouth": "289489732589846620598864320000"
+  },
+  "bramble/a505c74a": {
+   "who": "Bramble",
+   "say": "My cat will be so happy for you.",
+   "as": "My cat will be so happy for you.",
+   "cast": "ae1edff7",
+   "seconds": 1.876,
+   "mouth": "49996019863566439863674064025565321000"
+  },
+  "bramble/2426d63f": {
+   "who": "Bramble",
+   "say": "Hello! Lovely day for a walk.",
+   "as": "Hello! Lovely day for a walk.",
+   "cast": "ae1edff7",
+   "seconds": 1.905,
+   "mouth": "139889996225852574675400566535652000000"
+  },
+  "bramble/c69b026c": {
+   "who": "Bramble",
+   "say": "Grandpa Rowan has been waiting for this day!",
+   "as": "Grandpa Rowan has been waiting for this day!",
+   "cast": "ae1edff7",
+   "seconds": 2.61,
+   "mouth": "11999821896379975433147520776477665411527441275310000"
+  },
+  "tinker/8a408df9": {
+   "who": "Tinker",
+   "say": "A badge! Now buy a Big Potion. Trust me.",
+   "as": "A badge! Now buy a Big Potion. Trust me.",
+   "cast": "923e6e5d",
+   "seconds": 2.61,
+   "mouth": "57299997522167789376651830029623100000011974303210000"
+  },
+  "tinker/53984e43": {
+   "who": "Tinker",
+   "say": "Win fights to get coins.",
+   "as": "Win fights to get coins.",
+   "cast": "923e6e5d",
+   "seconds": 1.834,
+   "mouth": "1399997400797323031730014875210001000"
+  },
+  "tinker/8262522d": {
+   "who": "Tinker",
+   "say": "Then spend them in Benny's shop. Balls, potions, packs!",
+   "as": "Then spend them in Benny's shop. Balls, potions, packs!",
+   "cast": "923e6e5d",
+   "seconds": 3.597,
+   "mouth": "189952499865445276654232377410000000001999954311005862222210026410001100"
+  },
+  "wisp/542353ce": {
+   "who": "Wisp",
+   "say": "The meadow feels calm again. Thank you!",
+   "as": "The meadow feels calm again. Thank you!",
+   "cast": "b102cdce",
+   "seconds": 2.562,
+   "mouth": "1997998985104764213676451554222000000008961135320000"
+  },
+  "wisp/f73902a8": {
+   "who": "Wisp",
+   "say": "Past this gate is Whisper Meadow.",
+   "as": "Past this gate is Whisper Meadow.",
+   "cast": "b102cdce",
+   "seconds": 2.131,
+   "mouth": "0389972009611497520008532952036557846322100"
+  },
+  "wisp/298bef2b": {
+   "who": "Wisp",
+   "say": "Titans hide in the tall grass. Walk in slowly!",
+   "as": "Titans hide in the tall grass. Walk in slowly!",
+   "cast": "b102cdce",
+   "seconds": 3.399,
+   "mouth": "26992994113888652466036771187542122100000000049991176432279853422000"
+  },
+  "old-thistle/7fbfa6cd": {
+   "who": "Old Thistle",
+   "say": "The harbour lamp shines bright again! Was that you?",
+   "as": "The harbour lamp shines bright again! Was that you?",
+   "cast": "6ce0cba2",
+   "seconds": 3.255,
+   "mouth": "382279966998655113445567750056643506644331000794148410215796320000"
+  },
+  "old-thistle/6e475c4c": {
+   "who": "Old Thistle",
+   "say": "My, my. What a tamer you are.",
+   "as": "My, my. What a tamer you are.",
+   "cast": "6ce0cba2",
+   "seconds": 2.243,
+   "mouth": "159978888886765207345092275799327545654310000"
+  },
+  "old-thistle/fdbccd1d": {
+   "who": "Old Thistle",
+   "say": "Shellport's harbour lamp keeps flickering.",
+   "as": "Shellport's harbour lamp keeps flickering.",
+   "cast": "6ce0cba2",
+   "seconds": 2.387,
+   "mouth": "034999206951316881988866310035113017415674332000"
+  },
+  "old-thistle/0ed72744": {
+   "who": "Old Thistle",
+   "say": "Strange static. I don't like it.",
+   "as": "Strange static. I don't like it.",
+   "cast": "6ce0cba2",
+   "seconds": 2.415,
+   "mouth": "0231599899732316740267400058599526778404741110000"
+  },
+  "old-thistle/52e036b7": {
+   "who": "Old Thistle",
+   "say": "Wild titans are grumpy lately.",
+   "as": "Wild titans are grumpy lately.",
+   "cast": "6ce0cba2",
+   "seconds": 2.404,
+   "mouth": "2699999500428834565575720179761055588821365310000"
+  },
+  "old-thistle/f74026fa": {
+   "who": "Old Thistle",
+   "say": "Some say it is static from the crests. Hmm.",
+   "as": "Some say it is static from the crests. Hmm.",
+   "cast": "6ce0cba2",
+   "seconds": 3.192,
+   "mouth": "0129975229898717821207313900066551168741100010000000002997654200"
+  },
+  "hazel/701f75fe": {
+   "who": "Hazel",
+   "say": "The Island Champion wants a rematch? My titans grew too!",
+   "as": "The Island Champion wants a rematch? My titans grew too!",
+   "cast": "6d8f5859",
+   "seconds": 3.846,
+   "mouth": "58199978995324777133555556345355543210022000000019982149607974006521236210000"
+  },
+  "hazel/f7443eb0": {
+   "who": "Hazel",
+   "say": "Let's see who grew the most!",
+   "as": "Let's see who grew the most!",
+   "cast": "6d8f5859",
+   "seconds": 1.336,
+   "mouth": "791325699318856775411112000"
+  },
+  "hazel/ce9d36f4": {
+   "who": "Hazel",
+   "say": "Back for more? I like that!",
+   "as": "Back for more? I like that!",
+   "cast": "6d8f5859",
+   "seconds": 1.715,
+   "mouth": "88501259995322000029987800232100200"
+  },
+  "hazel/0ecfa15b": {
+   "who": "Hazel",
+   "say": "I'm Hazel, the gym leader.",
+   "as": "I'm Hazel, the gym leader.",
+   "cast": "6d8f5859",
+   "seconds": 1.732,
+   "mouth": "99971576544210000742389975543110000"
+  },
+  "hazel/0584cea8": {
+   "who": "Hazel",
+   "say": "Catching a titan in the meadow first helps.",
+   "as": "Catching a titan in the meadow first helps.",
+   "cast": "6d8f5859",
+   "seconds": 2.22,
+   "mouth": "099714999115861463498887575004752100311012200"
+  },
+  "hazel/e6b069e7": {
+   "who": "Hazel",
+   "say": "But if you are brave, let's go!",
+   "as": "But if you are brave, let's go!",
+   "cast": "6d8f5859",
+   "seconds": 1.683,
+   "mouth": "7991479931677532200165041363210000"
+  },
+  "hazel/461ce985": {
+   "who": "Hazel",
+   "say": "I'm Hazel, and my titans grow strong like oak trees.",
+   "as": "I'm Hazel, and my titans grow strong like oak trees.",
+   "cast": "6d8f5859",
+   "seconds": 3.62,
+   "mouth": "7999277863421000000099999521574079510687533217665544420066000124110012100"
+  },
+  "hazel/87f172de": {
+   "who": "Hazel",
+   "say": "Show me how you and your titans work together!",
+   "as": "Show me how you and your titans work together!",
+   "cast": "6d8f5859",
+   "seconds": 2.531,
+   "mouth": "139999937996349963107754021541175404620033342000000"
+  },
+  "captain-pim/4ec18b78": {
+   "who": "Captain Pim",
+   "say": "The lamp shines bright again!",
+   "as": "The lamp shines bright again!",
+   "cast": "ad272645",
+   "seconds": 1.92,
+   "mouth": "188999730232978765520028773331653110000"
+  },
+  "captain-pim/8d377325": {
+   "who": "Captain Pim",
+   "say": "Now every boat can find its way home.",
+   "as": "Now every boat can find its way home.",
+   "cast": "ad272645",
+   "seconds": 2.486,
+   "mouth": "29998850059439613986110164128785404075533674210000"
+  },
+  "captain-pim/a2417c6a": {
+   "who": "Captain Pim",
+   "say": "You chased that zappy titan away? Hooray!",
+   "as": "You chased that zappy titan away? Hooray!",
+   "cast": "ad272645",
+   "seconds": 2.748,
+   "mouth": "2943499841053139931612587304554777522000000399954321000"
+  },
+  "captain-pim/494840b8": {
+   "who": "Captain Pim",
+   "say": "Marlo will want to hear about it.",
+   "as": "Marlo will want to hear about it.",
+   "cast": "ad272645",
+   "seconds": 1.875,
+   "mouth": "28999975653748522217886530664221101000"
+  },
+  "captain-pim/cf48e744": {
+   "who": "Captain Pim",
+   "say": "Our harbour lamp keeps flickering. Crackle, crackle!",
+   "as": "Our harbour lamp keeps flickering. Crackle, crackle!",
+   "cast": "ad272645",
+   "seconds": 3.185,
+   "mouth": "1983289955778776200271230393176422100000029940165401497301321000"
+  },
+  "captain-pim/76624096": {
+   "who": "Captain Pim",
+   "say": "The static comes from Tide Flats, past the north hedge.",
+   "as": "The static comes from Tide Flats, past the north hedge.",
+   "cast": "ad272645",
+   "seconds": 3.323,
+   "mouth": "1541997182014999512763238897103986200110000188420569963015752101000"
+  },
+  "shelly/f58b0399": {
+   "who": "Shelly",
+   "say": "You won the Tide Badge? Splashy!",
+   "as": "You won the Tide Badge? Splashy!",
+   "cast": "bc23f295",
+   "seconds": 1.904,
+   "mouth": "399999712579318545510010387641143321000"
+  },
+  "shelly/439a90e4": {
+   "who": "Shelly",
+   "say": "I found a shell that sings! Listen... la la la.",
+   "as": "I found a shell that sings! Listen… la la la.",
+   "cast": "bc23f295",
+   "seconds": 2.377,
+   "mouth": "399199893299868201675455100259517867777464321000"
+  },
+  "shelly/e73ddb94": {
+   "who": "Shelly",
+   "say": "Marlo's gym is up by the north hedge.",
+   "as": "Marlo's gym is up by the north hedge.",
+   "cast": "bc23f295",
+   "seconds": 2.069,
+   "mouth": "699996873017865345940187667650035431111000"
+  },
+  "old-nets/345eac44": {
+   "who": "Old Nets",
+   "say": "Off to Cinder Hollow next? It is warm there.",
+   "as": "Off to Cinder Hollow next? It is warm there.",
+   "cast": "7b9513d0",
+   "seconds": 3.271,
+   "mouth": "899300584279869626978777787510120000000069896556899877756543221000"
+  },
+  "old-nets/6180aa07": {
+   "who": "Old Nets",
+   "say": "Bring a snack. Hot springs make you hungry!",
+   "as": "Bring a snack. Hot springs make you hungry!",
+   "cast": "7b9513d0",
+   "seconds": 3.024,
+   "mouth": "1799887322399875100000079013106976665348751067569674443221000"
+  },
+  "old-nets/caa47e86": {
+   "who": "Old Nets",
+   "say": "Welcome to Shellport, little tamer.",
+   "as": "Welcome to Shellport, little tamer.",
+   "cast": "7b9513d0",
+   "seconds": 2.795,
+   "mouth": "48998516977627633298730177630000000594685026977653221100"
+  },
+  "old-nets/59768248": {
+   "who": "Old Nets",
+   "say": "The inn is right here if your feet are tired.",
+   "as": "The inn is right here if your feet are tired.",
+   "cast": "7b9513d0",
+   "seconds": 3.341,
+   "mouth": "2981698873275459997200498765520000183079840009740452022987653221000"
+  },
+  "kip/42f5de4f": {
+   "who": "Kip",
+   "say": "Juno sailed by. She said she will beat you next time!",
+   "as": "Juno sailed by. She said she will beat you next time!",
+   "cast": "a35557ea",
+   "seconds": 2.813,
+   "mouth": "128999973399952798742210016389224775177136650215653210000"
+  },
+  "kip/d54d9bf1": {
+   "who": "Kip",
+   "say": "Water titans love Tide Flats.",
+   "as": "Water titans love Tide Flats.",
+   "cast": "a35557ea",
+   "seconds": 1.948,
+   "mouth": "389996299537753698510157762017741012100"
+  },
+  "kip/d555b2d1": {
+   "who": "Kip",
+   "say": "Look in the tall grass near the ponds!",
+   "as": "Look in the tall grass near the ponds!",
+   "cast": "a35557ea",
+   "seconds": 1.95,
+   "mouth": "2796198712699623876521666431465310121000"
+  },
+  "marlo/be002d73": {
+   "who": "Marlo",
+   "say": "The Island Champion! My titans swam extra laps for this.",
+   "as": "The Island Champion! My titans swam extra laps for this.",
+   "cast": "129d762e",
+   "seconds": 3.799,
+   "mouth": "6929999987254988315444300000489247992267666727877206504138689720320434222100"
+  },
+  "marlo/dfabe6b3": {
+   "who": "Marlo",
+   "say": "Ready for a big splash?",
+   "as": "Ready for a big splash?",
+   "cast": "129d762e",
+   "seconds": 1.711,
+   "mouth": "39996875006874088327606995312100000"
+  },
+  "marlo/fcf8cb9c": {
+   "who": "Marlo",
+   "say": "Back for more? The sea never gets tired!",
+   "as": "Back for more? The sea never gets tired!",
+   "cast": "129d762e",
+   "seconds": 2.317,
+   "mouth": "99600289987653001676679884651651340337654321000"
+  },
+  "marlo/60080b83": {
+   "who": "Marlo",
+   "say": "Ahoy! I'm Marlo, and my titans ride the waves.",
+   "as": "Ahoy! I'm Marlo, and my titans ride the waves.",
+   "cast": "129d762e",
+   "seconds": 3.34,
+   "mouth": "6729999620069989988754330000079987365853365561376661446664321056300"
+  },
+  "marlo/caa9cafd": {
+   "who": "Marlo",
+   "say": "Show me how you float, splash and swim!",
+   "as": "Show me how you float, splash and swim!",
+   "cast": "129d762e",
+   "seconds": 2.388,
+   "mouth": "037999986875610499651000016108973216554276432200"
+  },
+  "auntie-sizzle/b456afde": {
+   "who": "Auntie Sizzle",
+   "say": "The hot springs are toasty again! Ahh, lovely.",
+   "as": "The hot springs are toasty again! Ahh, lovely.",
+   "cast": "39880ddd",
+   "seconds": 2.771,
+   "mouth": "56279822404999666023862147404322100000089998577401210000"
+  },
+  "auntie-sizzle/c7a86922": {
+   "who": "Auntie Sizzle",
+   "say": "The springs are bubbling a little. Keep going!",
+   "as": "The springs are bubbling a little. Keep going!",
+   "cast": "39880ddd",
+   "seconds": 2.456,
+   "mouth": "58420999986930882576543332100000015820089743111000"
+  },
+  "auntie-sizzle/d35d4af9": {
+   "who": "Auntie Sizzle",
+   "say": "Brrr! Our hot springs went cold.",
+   "as": "Burr! Our hot springs went cold.",
+   "cast": "39880ddd",
+   "seconds": 1.73,
+   "mouth": "79999786247233067773372003742110000"
+  },
+  "auntie-sizzle/1df09d0f": {
+   "who": "Auntie Sizzle",
+   "say": "Something zappy is up on the Ash Trail.",
+   "as": "Something zappy is up on the Ash Trail.",
+   "cast": "39880ddd",
+   "seconds": 1.964,
+   "mouth": "0199179957862145625504553145420112100000"
+  },
+  "cole/0555bade": {
+   "who": "Cole",
+   "say": "You beat Bram? His titans are so hot!",
+   "as": "You beat Bram? His titans are so hot!",
+   "cast": "a1e2e1d9",
+   "seconds": 2.464,
+   "mouth": "16719961028886310004941128991354343376401794100000"
+  },
+  "cole/5b316516": {
+   "who": "Cole",
+   "say": "Fire titans love the warm rocks here.",
+   "as": "Fire titans love the warm rocks here.",
+   "cast": "a1e2e1d9",
+   "seconds": 2.378,
+   "mouth": "099999031664023220248940162467554456300312320000"
+  },
+  "cole/dc708f0d": {
+   "who": "Cole",
+   "say": "Water titans are good against them. Just saying!",
+   "as": "Water titans are good against them. Just saying!",
+   "cast": "a1e2e1d9",
+   "seconds": 2.99,
+   "mouth": "149999411576213422320496511552201210000000025942225554210000"
+  },
+  "pip/a0326909": {
+   "who": "Pip",
+   "say": "Juno bought ten Potions. She said it is for you!",
+   "as": "Juno bought ten Potions. She said it is for you!",
+   "cast": "3e453352",
+   "seconds": 2.584,
+   "mouth": "2559896399601776187524322210000473987463056468522000"
+  },
+  "pip/972210c5": {
+   "who": "Pip",
+   "say": "A girl named Juno ran by. She was in a hurry!",
+   "as": "A girl named Juno ran by. She was in a hurry!",
+   "cast": "3e453352",
+   "seconds": 2.615,
+   "mouth": "97399878765149888577773854221000025885686107974211000"
+  },
+  "pip/1ddbd15c": {
+   "who": "Pip",
+   "say": "She said: tell my friend I'm winning!",
+   "as": "She said: tell my friend I'm winning!",
+   "cast": "3e453352",
+   "seconds": 1.812,
+   "mouth": "1469459952026987871097677667863210000"
+  },
+  "grandma-toasty/31fd3504": {
+   "who": "Grandma Toasty",
+   "say": "Galecrest is up in the hills. Hold on to your hat!",
+   "as": "Galecrest is up in the hills. Hold on to your hat!",
+   "cast": "db1ea08b",
+   "seconds": 3.34,
+   "mouth": "0499980138723126398205665237753221121000008998596663235422432001000"
+  },
+  "grandma-toasty/7e5b400f": {
+   "who": "Grandma Toasty",
+   "say": "Hello, dear. Would you like a warm biscuit?",
+   "as": "Hello, dear. Would you like a warm biscuit?",
+   "cast": "db1ea08b",
+   "seconds": 2.567,
+   "mouth": "0399999822676631017323768405423566553352310321011000"
+  },
+  "grandma-toasty/4924958a": {
+   "who": "Grandma Toasty",
+   "say": "Oh, it went cold. Like the springs. Hmm.",
+   "as": "Oh, it went cold. Like the springs. Hmm.",
+   "cast": "db1ea08b",
+   "seconds": 2.189,
+   "mouth": "49999249610158755215510342067555320244331000"
+  },
+  "bram/af3defee": {
+   "who": "Bram",
+   "say": "The champion is back! My titans are fired up!",
+   "as": "The champion is back! My titans are fired up!",
+   "cast": "35ed774b",
+   "seconds": 2.963,
+   "mouth": "205599950499884209973100000178602398416637300686554242100000"
+  },
+  "bram/ff1e09df": {
+   "who": "Bram",
+   "say": "Ready? This one is extra spicy!",
+   "as": "Ready? This one is extra spicy!",
+   "cast": "35ed774b",
+   "seconds": 1.985,
+   "mouth": "2996964317921588521550211522069431110000"
+  },
+  "bram/f375c6f4": {
+   "who": "Bram",
+   "say": "Back for more? Ha! I like your spark!",
+   "as": "Back for more? Ha! I like your spark!",
+   "cast": "35ed774b",
+   "seconds": 2.138,
+   "mouth": "5760016988999742117763147663033510853100000"
+  },
+  "bram/fa3429bd": {
+   "who": "Bram",
+   "say": "I'm Bram! My titans are as warm as a campfire.",
+   "as": "I'm Bram! My titans are as warm as a campfire.",
+   "cast": "35ed774b",
+   "seconds": 2.984,
+   "mouth": "389419999853116760337840474678853124899775330146410043100000"
+  },
+  "bram/073d82a9": {
+   "who": "Bram",
+   "say": "Let's see if your team can take the heat!",
+   "as": "Let's see if your team can take the heat!",
+   "cast": "35ed774b",
+   "seconds": 1.962,
+   "mouth": "2992448951880317998527414960042044100000"
+  },
+  "miller-dot/f91e9306": {
+   "who": "Miller Dot",
+   "say": "The windmills spin the right way again. Whirr!",
+   "as": "The windmills spin the right way again. Whirr!",
+   "cast": "98223104",
+   "seconds": 2.724,
+   "mouth": "7938651778444208567448750076696086543300000029998542000"
+  },
+  "miller-dot/7868831b": {
+   "who": "Miller Dot",
+   "say": "The wind feels nicer already. Thank you!",
+   "as": "The wind feels nicer already. Thank you!",
+   "cast": "98223104",
+   "seconds": 2.689,
+   "mouth": "894596673008984368774349748857954743000009741015764100"
+  },
+  "miller-dot/17c72588": {
+   "who": "Miller Dot",
+   "say": "My windmill spins backwards! Who ever saw that?",
+   "as": "My windmill spins backwards! Who ever saw that?",
+   "cast": "98223104",
+   "seconds": 3.066,
+   "mouth": "49993766777322089776200941016950110009706819422998719754113000"
+  },
+  "miller-dot/298eccdf": {
+   "who": "Miller Dot",
+   "say": "There is a crackle in the wind from Windy Pass.",
+   "as": "There is a crackle in the wind from Windy Pass.",
+   "cast": "98223104",
+   "seconds": 2.781,
+   "mouth": "29999558012492018967767219885431186539875440136652233200"
+  },
+  "breeze/31973fe4": {
+   "who": "Breeze",
+   "say": "Wren gave you the Gale Badge? Wheee!",
+   "as": "Wren gave you the Gale Badge? Wheee!",
+   "cast": "a9c83ff7",
+   "seconds": 1.847,
+   "mouth": "2999949816450687426444201000475321000"
+  },
+  "breeze/631d25d3": {
+   "who": "Breeze",
+   "say": "Storm titans love the wind up here.",
+   "as": "Storm titans love the wind up here.",
+   "cast": "a9c83ff7",
+   "seconds": 2.053,
+   "mouth": "017999912961665202598147355564540004311000"
+  },
+  "breeze/64ffd79e": {
+   "who": "Breeze",
+   "say": "Nature titans are good against them!",
+   "as": "Nature titans are good against them!",
+   "cast": "a9c83ff7",
+   "seconds": 1.913,
+   "mouth": "499922822993476421840298806531034322000"
+  },
+  "tuck/5fe922ab": {
+   "who": "Tuck",
+   "say": "Starfall Summit is the top of the island!",
+   "as": "Starfall Summit is the top of the island!",
+   "cast": "343fea52",
+   "seconds": 2.648,
+   "mouth": "03199990698533587741000363042011786053155135553211000"
+  },
+  "tuck/29208d18": {
+   "who": "Tuck",
+   "say": "You can almost touch the stars there.",
+   "as": "You can almost touch the stars there.",
+   "cast": "343fea52",
+   "seconds": 2.089,
+   "mouth": "168198999962011760110433077764420054211100"
+  },
+  "tuck/45d5f9b8": {
+   "who": "Tuck",
+   "say": "I'm flying my kite. Well... I was.",
+   "as": "I'm flying my kite. Well… I was.",
+   "cast": "343fea52",
+   "seconds": 2.378,
+   "mouth": "279900599875665520146420000007998235425521032000"
+  },
+  "tuck/71442dfb": {
+   "who": "Tuck",
+   "say": "The wind keeps going the wrong way!",
+   "as": "The wind keeps going the wrong way!",
+   "cast": "343fea52",
+   "seconds": 1.982,
+   "mouth": "0955999751003503405976552477533356411000"
+  },
+  "kite/f1701bd3": {
+   "who": "Kite",
+   "say": "You beat Hackerlord? You are a hero!",
+   "as": "You beat Hackerlord? You are a hero!",
+   "cast": "ca5d1d56",
+   "seconds": 1.943,
+   "mouth": "149927723791263566300489841366466432100"
+  },
+  "kite/cdeb059f": {
+   "who": "Kite",
+   "say": "Hello! The Medical Center is just here.",
+   "as": "Hello! The Medical Center is just here.",
+   "cast": "ca5d1d56",
+   "seconds": 2.14,
+   "mouth": "3499799975325486504413632433216411134322100"
+  },
+  "kite/7e5d15ef": {
+   "who": "Kite",
+   "say": "Heal up before you go to Windy Pass!",
+   "as": "Heal up before you go to Windy Pass!",
+   "cast": "ca5d1d56",
+   "seconds": 2.053,
+   "mouth": "446998994026119645187452443301565411111000"
+  },
+  "wren/a24d205e": {
+   "who": "Wren",
+   "say": "The champion! The wind told me you would come.",
+   "as": "The champion! The wind told me you would come.",
+   "cast": "bec31182",
+   "seconds": 2.182,
+   "mouth": "46759950454420057299964337723434341156432100"
+  },
+  "wren/e20f55f5": {
+   "who": "Wren",
+   "say": "Let's make a storm together!",
+   "as": "Let's make a storm together!",
+   "cast": "bec31182",
+   "seconds": 1.53,
+   "mouth": "3995036961534298763425504321000"
+  },
+  "wren/25da52fc": {
+   "who": "Wren",
+   "say": "Back for more? The wind is always ready!",
+   "as": "Back for more? The wind is always ready!",
+   "cast": "bec31182",
+   "seconds": 2.049,
+   "mouth": "79511389875300063998556247736452552332000"
+  },
+  "wren/9474ba02": {
+   "who": "Wren",
+   "say": "I'm Wren. My titans dance in the storm!",
+   "as": "I'm Wren. My titans dance in the storm!",
+   "cast": "bec31182",
+   "seconds": 2.21,
+   "mouth": "399999865420267333861355417641434425265633000"
+  },
+  "wren/c0808552": {
+   "who": "Wren",
+   "say": "Can your team keep up with the wind?",
+   "as": "Can your team keep up with the wind?",
+   "cast": "bec31182",
+   "seconds": 1.813,
+   "mouth": "1599995556764146047004044486433210000"
+  },
+  "stargazer-lumi/fe428d2c": {
+   "who": "Stargazer Lumi",
+   "say": "Two great titans walk the Summit Trail now.",
+   "as": "Two great titans walk the Summit Trail now.",
+   "cast": "7e384ca0",
+   "seconds": 2.801,
+   "mouth": "129951899401267405542200005993006322676301156444431000000"
+  },
+  "stargazer-lumi/7ab298b5": {
+   "who": "Stargazer Lumi",
+   "say": "Obsidraan and Crownadon! Can you find them?",
+   "as": "Obsidraan and crown-a-don! Can you find them?",
+   "cast": "7e384ca0",
+   "seconds": 2.698,
+   "mouth": "552549827999884371137899738643100000159951067774110000"
+  },
+  "stargazer-lumi/b08e532f": {
+   "who": "Stargazer Lumi",
+   "say": "The fifth crest is ready. Now stop Hackerlord!",
+   "as": "The fifth crest is ready. Now stop Hackerlord!",
+   "cast": "7e384ca0",
+   "seconds": 3.084,
+   "mouth": "55009900115994215533699441000000069897331966111364046442110000"
+  },
+  "stargazer-lumi/eb9721db": {
+   "who": "Stargazer Lumi",
+   "say": "Long ago a star fell here and broke into five crests.",
+   "as": "Long ago a star fell here and broke into five crests.",
+   "cast": "7e384ca0",
+   "seconds": 3.502,
+   "mouth": "16899996199964433156565103754113100005843886036230044440012310010011000"
+  },
+  "stargazer-lumi/cac507b2": {
+   "who": "Stargazer Lumi",
+   "say": "Tonight the stars look... fuzzy. Static!",
+   "as": "Tonight the stars look… fuzzy. Static!",
+   "cast": "7e384ca0",
+   "seconds": 2.661,
+   "mouth": "179999406217877742387300004994241100000011576632000000"
+  },
+  "comet/f95c5d7b": {
+   "who": "Comet",
+   "say": "The Island Champion! Can I shake your hand?",
+   "as": "The Island Champion! Can I shake your hand?",
+   "cast": "b47869cd",
+   "seconds": 2.165,
+   "mouth": "08599999532776033211000667534750333543210000"
+  },
+  "comet/ea614a33": {
+   "who": "Comet",
+   "say": "Cosmic titans live up here. They sparkle!",
+   "as": "Cosmic titans liv up here. They sparkle!",
+   "cast": "b47869cd",
+   "seconds": 2.279,
+   "mouth": "0699589026953742594950043210016453089720321000"
+  },
+  "comet/3d4e0858": {
+   "who": "Comet",
+   "say": "Sol's gym is the last one. The very last!",
+   "as": "Sol's gym is the last one. The very last!",
+   "cast": "b47869cd",
+   "seconds": 2.372,
+   "mouth": "029998202976331345664101110000422986545431010000"
+  },
+  "nova/a249dffc": {
+   "who": "Nova",
+   "say": "You and Juno are a great team!",
+   "as": "You and Juno are a great team!",
+   "cast": "2bdec453",
+   "seconds": 1.833,
+   "mouth": "2679787734987885994189820426543221000"
+  },
+  "nova/1ba921f7": {
+   "who": "Nova",
+   "say": "You won the Star Badge? The stars are winking at you!",
+   "as": "You won the Star Badge? The stars are winking at you!",
+   "cast": "2bdec453",
+   "seconds": 2.631,
+   "mouth": "49959866329899276555232000742998884876852556124642300"
+  },
+  "nova/3a89c4fc": {
+   "who": "Nova",
+   "say": "A girl with orange hair went up the trail.",
+   "as": "A girl with orange hair went up the trail.",
+   "cast": "2bdec453",
+   "seconds": 2.116,
+   "mouth": "9948996482068876640266653656053458654332100"
+  },
+  "nova/d2f7883b": {
+   "who": "Nova",
+   "say": "She said she wants to fight you one more time!",
+   "as": "She said she wants to fight you one more time!",
+   "cast": "2bdec453",
+   "seconds": 2.193,
+   "mouth": "14872992355962151099505749656785115553323200"
+  },
+  "old-orbit/6f8a0d19": {
+   "who": "Old Orbit",
+   "say": "The stars are clear again. What a view!",
+   "as": "The stars are clear again. What a view!",
+   "cast": "fbb6a7ab",
+   "seconds": 2.97,
+   "mouth": "197630998987645730213987774367643210000003896954257875210000"
+  },
+  "old-orbit/7f5ca064": {
+   "who": "Old Orbit",
+   "say": "Welcome to the top of the island!",
+   "as": "Welcome to the top of the island!",
+   "cast": "fbb6a7ab",
+   "seconds": 2.585,
+   "mouth": "3899940299777445748154499850000065487226989653110000"
+  },
+  "old-orbit/65c2101c": {
+   "who": "Old Orbit",
+   "say": "Rest at the inn. The trail is steep.",
+   "as": "Rest at the inn. The trail is steep.",
+   "cast": "fbb6a7ab",
+   "seconds": 2.72,
+   "mouth": "2599941462632698643210000008324497766545432203743100000"
+  },
+  "sol/0a790365": {
+   "who": "Sol",
+   "say": "Champion! The stars said you would come back.",
+   "as": "Champion! The stars said you would come back.",
+   "cast": "d7c3064a",
+   "seconds": 2.627,
+   "mouth": "02699930765442232119999862214631232300134332542100000"
+  },
+  "sol/bfc42ba6": {
+   "who": "Sol",
+   "say": "One more shining fight?",
+   "as": "One more shining fight?",
+   "cast": "d7c3064a",
+   "seconds": 1.619,
+   "mouth": "039988899993224765443310057521000"
+  },
+  "sol/9d9f6782": {
+   "who": "Sol",
+   "say": "Back for more? The stars never sleep!",
+   "as": "Back for more? The stars never sleep!",
+   "cast": "d7c3064a",
+   "seconds": 2.397,
+   "mouth": "599300578798764314221499976521454132110143210000"
+  },
+  "sol/6272222a": {
+   "who": "Sol",
+   "say": "I'm Sol. I look after the fifth crest.",
+   "as": "I'm Sol. I look after the fifth crest.",
+   "cast": "d7c3064a",
+   "seconds": 2.557,
+   "mouth": "2798733499997521465671687203433004710000274210000000"
+  },
+  "sol/d97faa19": {
+   "who": "Sol",
+   "say": "Win, and all five crests can shine together!",
+   "as": "Win, and all five crests can shine together!",
+   "cast": "d7c3064a",
+   "seconds": 2.922,
+   "mouth": "15999864203557994008987200086310000243122554441111542110000"
+  },
+  "wick/962c9213": {
+   "who": "Wick",
+   "say": "All five lanterns! I have never seen it so bright.",
+   "as": "All five lanterns! I have never seen it so bright.",
+   "cast": "51bd6f8e",
+   "seconds": 3.423,
+   "mouth": "699992139874037764111211100000001686299926444356320142331036521100000"
+  },
+  "wick/2306fb6b": {
+   "who": "Wick",
+   "say": "Did you see who woke up by the old tree? Walk up and say hello!",
+   "as": "Did you see who woke up by the old tree? Walk up and say hello!",
+   "cast": "51bd6f8e",
+   "seconds": 4.186,
+   "mouth": "495898778748679932792006634568752033375310000000000499913897100034565653135565311000"
+  },
+  "wick/f30564e0": {
+   "who": "Wick",
+   "say": "Walk up to a dark lantern flower. It will light up for you.",
+   "as": "Walk up to a dark lantern flower. It will light up for you.",
+   "cast": "51bd6f8e",
+   "seconds": 3.655,
+   "mouth": "29991696024676129984100467642423211565321100000000062576699725520112221000"
+  },
+  "wick/84b70440": {
+   "who": "Wick",
+   "say": "There are five. Try both sides of the wood!",
+   "as": "There are five. Try both sides of the wood!",
+   "cast": "51bd6f8e",
+   "seconds": 2.875,
+   "mouth": "1599998310386531100000000148871797115554441320232354210000"
+  },
+  "wick/a299d20c": {
+   "who": "Wick",
+   "say": "Visitors! Hardly anyone ever comes through the gate.",
+   "as": "Visitors! Hardly anyone ever comes through the gate.",
+   "cast": "51bd6f8e",
+   "seconds": 3.391,
+   "mouth": "13998972233121000019993596789756541571501275433410057513203752100100"
+  },
+  "wick/d235a3b7": {
+   "who": "Wick",
+   "say": "I'm Wick. I look after the lanterns. But they all went dark!",
+   "as": "I'm Wick. I look after the lanterns. But they all went dark!",
+   "cast": "51bd6f8e",
+   "seconds": 3.771,
+   "mouth": "0599997996000000576924821124456642312213410000000405635987364300265421000000"
+  },
+  "wick/6aa64c65": {
+   "who": "Wick",
+   "say": "Walk up to one. I think they will shine for a champion.",
+   "as": "Walk up to one. I think they will shine for a champion.",
+   "cast": "51bd6f8e",
+   "seconds": 3.446,
+   "mouth": "169992269900343553210000000058409710673534448985442133033565301221000"
+  },
+  "ebb/28941f8b": {
+   "who": "Ebb",
+   "say": "The whole cave is dry! I can walk to the moon pool again.",
+   "as": "The whole cave is dry! I can walk to the moon pool again.",
+   "cast": "3580bcd8",
+   "seconds": 3.694,
+   "mouth": "56449991227786044623587653220000000494179979601524776653006665431543222000"
+  },
+  "ebb/60cef021": {
+   "who": "Ebb",
+   "say": "Tsunamaw came up to see who did it. Go and say hello!",
+   "as": "Tsunamaw came up to see who did it. Go and say hello!",
+   "cast": "3580bcd8",
+   "seconds": 3.687,
+   "mouth": "03399989874115678700223325423505923420020000000189974654356522456653321000"
+  },
+  "ebb/25c03a68": {
+   "who": "Ebb",
+   "say": "Look for a floating pearl. There is a shell under it.",
+   "as": "Look for a floating pearl. There is a shell under it.",
+   "cast": "3580bcd8",
+   "seconds": 3.198,
+   "mouth": "4996010595003997143440255433310000289695545546663568733332002100"
+  },
+  "ebb/6fdc6c03": {
+   "who": "Ebb",
+   "say": "Step on the shell and the sea goes back a little. There are five!",
+   "as": "Step on the shell and the sea goes back a little. There are five!",
+   "cast": "3580bcd8",
+   "seconds": 3.847,
+   "mouth": "14198108999675997766764555871785108820155312541000000029999984007875434100000"
+  },
+  "ebb/6aa37e6c": {
+   "who": "Ebb",
+   "say": "Oh! Mind your shoes. The sea is high in here.",
+   "as": "Oh! Mind your shoes. The sea is high in here.",
+   "cast": "3580bcd8",
+   "seconds": 2.67,
+   "mouth": "599998999992653445643221043336554311775433430355321000"
+  },
+  "ebb/717ea944": {
+   "who": "Ebb",
+   "say": "I'm Ebb. I look after the singing shells, but they don't listen to me!",
+   "as": "I'm Ebb. I look after the singing shells, but they don't listen to me!",
+   "cast": "3580bcd8",
+   "seconds": 3.709,
+   "mouth": "289996478761000000599962750224444799664655544422052363685126342533244322000"
+  },
+  "ebb/cf09e2a9": {
+   "who": "Ebb",
+   "say": "Step on one, champion. Maybe the sea will listen to you.",
+   "as": "Step on one, champion. Maybe the sea will listen to you.",
+   "cast": "3580bcd8",
+   "seconds": 3.576,
+   "mouth": "032992089888999552553994103533300000006999471634376548564334432334432000"
+  },
+  "garnet/9825adc9": {
+   "who": "Garnet",
+   "say": "All three crystals are home. The mountain sleeps well now!",
+   "as": "All three crystals are home. The mountain sleeps well now!",
+   "cast": "f3915ba1",
+   "seconds": 3.198,
+   "mouth": "8999301684018631563674256543200068999833774317612118865544321100"
+  },
+  "garnet/c566a0f7": {
+   "who": "Garnet",
+   "say": "Emberclaw lies by the great crystal. It likes it warm there.",
+   "as": "ember-claw lies by the great crystal. It likes it warm there.",
+   "cast": "f3915ba1",
+   "seconds": 3.514,
+   "mouth": "39989800499984687666320764511776100363313322000064795135235655442111000"
+  },
+  "garnet/69663b49": {
+   "who": "Garnet",
+   "say": "Walk right into a crystal to push it. Follow the arrows!",
+   "as": "Walk right into a crystal to push it. Follow the arrows!",
+   "cast": "f3915ba1",
+   "seconds": 3.337,
+   "mouth": "2899602399979825730173215413105632543000000019988856745655422122100"
+  },
+  "garnet/727a9723": {
+   "who": "Garnet",
+   "say": "When it is home, the lava turns to stone. Then you can cross.",
+   "as": "When it is home, the lava turns to stone. Then you can cross.",
+   "cast": "f3915ba1",
+   "seconds": 3.517,
+   "mouth": "39999931278875529448998380215654213221654322100000778713530179520111000"
+  },
+  "garnet/f537593e": {
+   "who": "Garnet",
+   "say": "Mind your toes! That is real lava.",
+   "as": "Mind your toes! That is real lava.",
+   "cast": "f3915ba1",
+   "seconds": 2.117,
+   "mouth": "3999958135887652106864632157874366550221000"
+  },
+  "garnet/f7a2556c": {
+   "who": "Garnet",
+   "say": "I'm Garnet. I dig for crystals. The three big ones are too heavy for me!",
+   "as": "I'm Garnet. I dig for crystals. The three big ones are too heavy for me!",
+   "cast": "f3915ba1",
+   "seconds": 4.117,
+   "mouth": "59972999987620068722991006103722144322210006401687299326755463041752372520233211000"
+  },
+  "garnet/a0da2327": {
+   "who": "Garnet",
+   "say": "You look strong, champion. Lean on one and push!",
+   "as": "You look strong, champion. Lean on one and push!",
+   "cast": "f3915ba1",
+   "seconds": 2.581,
+   "mouth": "2989223189996521566304443310258989656755300651111000"
+  },
+  "twyla/82074303": {
+   "who": "Twyla",
+   "say": "Look up! There is a new dragon in the sky. You put it there!",
+   "as": "Look up! There is a new dragon in the sky. You put it there!",
+   "cast": "80e457f5",
+   "seconds": 3.871,
+   "mouth": "089558971010667877999982699971444366475265433320000000000007312977405643221000"
+  },
+  "twyla/e48b02ce": {
+   "who": "Twyla",
+   "say": "Crownadon sleeps by the moon now. Isn't it golden?",
+   "as": "crown-a-don sleeps by the moon now. Isn't it golden?",
+   "cast": "80e457f5",
+   "seconds": 3.872,
+   "mouth": "129999938766645534830240453467554444333310000000000000097696542049876423321000"
+  },
+  "twyla/e6257c4f": {
+   "who": "Twyla",
+   "say": "Walk up to the falling star. It will show you the way.",
+   "as": "Walk up to the falling star. It will show you the way.",
+   "cast": "80e457f5",
+   "seconds": 3.494,
+   "mouth": "2999505950244711199976534536543331000000000018247797999445163753222000"
+  },
+  "twyla/8d5a43ee": {
+   "who": "Twyla",
+   "say": "Where it flies, it leaves a road of light. You can walk on it!",
+   "as": "Where it flies, it leaves a road of light. You can walk on it!",
+   "cast": "80e457f5",
+   "seconds": 4.288,
+   "mouth": "49997121199984333253073379765562476674504565310040000000000000083578669603456432103100"
+  },
+  "twyla/953a9963": {
+   "who": "Twyla",
+   "say": "Shh... hear that? That's the stars humming.",
+   "as": "Shush… hear that? That's the stars humming.",
+   "cast": "80e457f5",
+   "seconds": 2.712,
+   "mouth": "1469983540699947652010000008905218444965565227764322000"
+  },
+  "twyla/346bc22a": {
+   "who": "Twyla",
+   "say": "I'm Twyla. I water the star lilies. One little star fell down and got lost.",
+   "as": "I'm Twyla. I water the star lilies. One little star fell down and got lost.",
+   "cast": "80e457f5",
+   "seconds": 5.784,
+   "mouth": "39983506997443100000000059749997605545755433543321133000000000000029999947344475432016552663433342444124543200241300"
+  },
+  "twyla/04ba97a0": {
+   "who": "Twyla",
+   "say": "Will you help it home, champion? It likes to be followed.",
+   "as": "Will you help it home, champion? It likes to be followed.",
+   "cast": "80e457f5",
+   "seconds": 3.862,
+   "mouth": "499794489417221289755431194666312324320000000000019169822516273118653333213000"
+  },
+  "nim/dfd02644": {
+   "who": "Nim",
+   "say": "All five wind stones are turning! Can you feel it?",
+   "as": "All five wind stones are turning! Can you feel it?",
+   "cast": "9c68f70c",
+   "seconds": 2.901,
+   "mouth": "49980079997127765231395443341013553211000002443100345321000"
+  },
+  "nim/e964acf6": {
+   "who": "Nim",
+   "say": "Stormzilla came to ride the wind. It is on the biggest rock!",
+   "as": "storm-zilla came to ride the wind. It is on the biggest rock!",
+   "cast": "9c68f70c",
+   "seconds": 3.968,
+   "mouth": "01099999737979601475124379963043255421100000004565243766551006614320035541000000"
+  },
+  "nim/ef06fd33": {
+   "who": "Nim",
+   "say": "Step into a stone ring. The wind carries you to the next rock.",
+   "as": "Step into a stone ring. The wind carries you to the next rock.",
+   "cast": "9c68f70c",
+   "seconds": 3.803,
+   "mouth": "00599097158933307987655554211000006438998730117997631132022443201003554100000"
+  },
+  "nim/455dcb05": {
+   "who": "Nim",
+   "say": "There are five wind stones. They carry you back, too!",
+   "as": "There are five wind stones. They carry you back, too!",
+   "cast": "9c68f70c",
+   "seconds": 2.891,
+   "mouth": "3899800499981267662311854322100300486643422552000245310000"
+  },
+  "nim/3a064b19": {
+   "who": "Nim",
+   "say": "Whoa, hold on tight! It is a long way down.",
+   "as": "Whoa, hold on tight! It is a long way down.",
+   "cast": "9c68f70c",
+   "seconds": 2.737,
+   "mouth": "1899991059719753224852000013332533466644333320232110000"
+  },
+  "nim/1f58bbc8": {
+   "who": "Nim",
+   "say": "I'm Nim. I look after the wind stones. But the wind fell asleep!",
+   "as": "I'm Nim. I look after the wind stones. But the wind fell asleep!",
+   "cast": "9c68f70c",
+   "seconds": 3.959,
+   "mouth": "39989999975259759159700636436553230764321101000023074278866400067533121132100000"
+  },
+  "nim/89cec874": {
+   "who": "Nim",
+   "say": "Step into a ring, champion. Maybe it wakes up for you.",
+   "as": "Step into a ring, champion. Maybe it wakes up for you.",
+   "cast": "9c68f70c",
+   "seconds": 3.286,
+   "mouth": "010990783499935997554134456402332210001578379625631285000332211000"
+  },
+  "juno/13c5fe9b": {
+   "who": "Juno",
+   "say": "Hey! There you are!",
+   "as": "Hey! There you are!",
+   "cast": "aecd795b",
+   "seconds": 1.07,
+   "mouth": "1599544977586643321000"
+  },
+  "juno/6a2a4ee1": {
+   "who": "Juno",
+   "say": "You got a titan too? Let's see who is better!",
+   "as": "You got a titan too? Let's see who is better!",
+   "cast": "aecd795b",
+   "seconds": 2.106,
+   "mouth": "5969772286166426543200991126699414643322000"
+  },
+  "juno/3031e307": {
+   "who": "Juno",
+   "say": "Aw, you won! Fine, fine.",
+   "as": "Aw, you won! Fine, fine.",
+   "cast": "aecd795b",
+   "seconds": 1.391,
+   "mouth": "9997463865407566406543212200"
+  },
+  "juno/85f83467": {
+   "who": "Juno",
+   "say": "I'll beat you next time. See you at the gym!",
+   "as": "I'll beat you next time. See you at the gym!",
+   "cast": "aecd795b",
+   "seconds": 1.967,
+   "mouth": "9993541686211154334201155596051253212100"
+  },
+  "juno/d5e3aacc": {
+   "who": "Juno",
+   "say": "Next time I'll win!",
+   "as": "Next time I'll win!",
+   "cast": "aecd795b",
+   "seconds": 1.157,
+   "mouth": "899522438888774553223000"
+  },
+  "juno/d365ca3d": {
+   "who": "Juno",
+   "say": "Ha! I win this time.",
+   "as": "Ha! I win this time.",
+   "cast": "aecd795b",
+   "seconds": 1.226,
+   "mouth": "1498827949985213432222000"
+  },
+  "juno/d0102f71": {
+   "who": "Juno",
+   "say": "Heal your titans and try again!",
+   "as": "Heal your titans and try again!",
+   "cast": "aecd795b",
+   "seconds": 1.707,
+   "mouth": "02999677318722666365248666333212200"
+  },
+  "puddle/ec892cab": {
+   "who": "Puddle",
+   "say": "Stop right there! Trainers fight when they see each other!",
+   "as": "Stop right there! Trainers fight when they see each other!",
+   "cast": "014214f6",
+   "seconds": 2.748,
+   "mouth": "0129970498810875430012998873107965036542224440352321000"
+  },
+  "puddle/15651c9e": {
+   "who": "Puddle",
+   "say": "Oh no, my Bubbo! You are good.",
+   "as": "Oh no, my Bubbo! You are good.",
+   "cast": "014214f6",
+   "seconds": 1.484,
+   "mouth": "189999788286275205620484102100"
+  },
+  "puddle/bbbb8a73": {
+   "who": "Puddle",
+   "say": "I'll train my Bubbo in the pond.",
+   "as": "I'll train my Bubbo in the pond.",
+   "cast": "014214f6",
+   "seconds": 1.647,
+   "mouth": "179242999875089289545300454210000"
+  },
+  "puddle/b0090b19": {
+   "who": "Puddle",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "014214f6",
+   "seconds": 2.097,
+   "mouth": "049920499620019975215650344242054345310000"
+  },
+  "clover/0be46617": {
+   "who": "Clover",
+   "say": "The meadow is my home. Let's fight!",
+   "as": "The meadow is my home. Let's fight!",
+   "cast": "8a73c57a",
+   "seconds": 2.167,
+   "mouth": "29989769635345531465432200002982408875303000"
+  },
+  "clover/4a5dc3ea": {
+   "who": "Clover",
+   "say": "You and your titans are a real team.",
+   "as": "You and your titans are a real team.",
+   "cast": "8a73c57a",
+   "seconds": 2.24,
+   "mouth": "258966657137952232233100999415799603354421100"
+  },
+  "clover/cc34e3e7": {
+   "who": "Clover",
+   "say": "Did you see the bridge? I love the river sound.",
+   "as": "Did you see the bridge? I love the river sound.",
+   "cast": "8a73c57a",
+   "seconds": 2.43,
+   "mouth": "4774842465707996312200004996998175884532665422000"
+  },
+  "clover/b0090b19": {
+   "who": "Clover",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "8a73c57a",
+   "seconds": 2.263,
+   "mouth": "4399204998411000698553377244353312542765200000"
+  },
+  "gravel/46ea5e6c": {
+   "who": "Gravel",
+   "say": "My rock titan is the toughest! Ready?",
+   "as": "My rock titan is the toughest! Ready?",
+   "cast": "71f6c52b",
+   "seconds": 2.607,
+   "mouth": "39999699940011587304444204011560032121000038854310000"
+  },
+  "gravel/96d2a0f8": {
+   "who": "Gravel",
+   "say": "Wow. Hazel will like you.",
+   "as": "Wow. Hazel will like you.",
+   "cast": "71f6c52b",
+   "seconds": 1.723,
+   "mouth": "25999996016877465346447850003311000"
+  },
+  "gravel/1bc79e88": {
+   "who": "Gravel",
+   "say": "Hazel's gym is in town, by the north hedge.",
+   "as": "Hazel's gym is in town, by the north hedge.",
+   "cast": "71f6c52b",
+   "seconds": 2.804,
+   "mouth": "069994996200269863426650215877332100984677884002952000000"
+  },
+  "gravel/b0090b19": {
+   "who": "Gravel",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "71f6c52b",
+   "seconds": 2.533,
+   "mouth": "129921039985100039985822168722422234303443375210000"
+  },
+  "coral/c21478b1": {
+   "who": "Coral",
+   "say": "Hi! I fight everyone who walks by. Ready?",
+   "as": "Hi! I fight everyone who walks by. Ready?",
+   "cast": "b09cb405",
+   "seconds": 2.378,
+   "mouth": "019999720482079912928666664841506544320199341000"
+  },
+  "coral/c49bbbd8": {
+   "who": "Coral",
+   "say": "Wow, you are fast! My titans need a nap.",
+   "as": "Wow, you are fast! My titans need a nap.",
+   "cast": "b09cb405",
+   "seconds": 2.314,
+   "mouth": "29999657930386421301003662168345325545554200000"
+  },
+  "coral/92653067": {
+   "who": "Coral",
+   "say": "The ponds here are full of bubbles. I love it.",
+   "as": "The ponds here are full of bubbles. I love it.",
+   "cast": "b09cb405",
+   "seconds": 2.323,
+   "mouth": "82499984387473008892089164322100058869946511100"
+  },
+  "coral/b0090b19": {
+   "who": "Coral",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "b09cb405",
+   "seconds": 2.216,
+   "mouth": "169600899510000599571226614443331244365310000"
+  },
+  "reed/5c29c6b2": {
+   "who": "Reed",
+   "say": "Shh! I was fishing. Oh well, let's fight!",
+   "as": "Shush! I was fishing. Oh well, let's fight!",
+   "cast": "f2d27ca2",
+   "seconds": 2.597,
+   "mouth": "3329995104766200993153221049985787554661210376420000"
+  },
+  "reed/23b941d2": {
+   "who": "Reed",
+   "say": "You scared all my fish away. Good fight!",
+   "as": "You scared all my fish away. Good fight!",
+   "cast": "f2d27ca2",
+   "seconds": 2.713,
+   "mouth": "3799523999843898887600684225567631100008730049842001000"
+  },
+  "reed/9b92dd4d": {
+   "who": "Reed",
+   "say": "Marlo's titans are big. Bring Potions!",
+   "as": "Marlo's titans are big. Bring Potions!",
+   "cast": "f2d27ca2",
+   "seconds": 2.898,
+   "mouth": "3999997986421158622554444207863100000787610376522421001100"
+  },
+  "reed/b0090b19": {
+   "who": "Reed",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "f2d27ca2",
+   "seconds": 2.67,
+   "mouth": "239995105998510000799866403377404333235206664565200000"
+  },
+  "hackeen/b038dcb7": {
+   "who": "Hackeen",
+   "say": "Hee hee! I'm Hackeen!",
+   "as": "Hee-hee! I'm hack-keen!",
+   "cast": "290fe457",
+   "seconds": 1.143,
+   "mouth": "03979988755800054221100"
+  },
+  "hackeen/843a7773": {
+   "who": "Hackeen",
+   "say": "I put static in the harbour lamp. Zap, zap!",
+   "as": "I put static in the harbour lamp. Zap, zap!",
+   "cast": "290fe457",
+   "seconds": 2.094,
+   "mouth": "498291329875566289588554200017960276420000"
+  },
+  "hackeen/2c9760ec": {
+   "who": "Hackeen",
+   "say": "Want to stop me? Try it!",
+   "as": "Want to stop me? Try it!",
+   "cast": "290fe457",
+   "seconds": 1.294,
+   "mouth": "27998219943641496665311100"
+  },
+  "hackeen/86089b09": {
+   "who": "Hackeen",
+   "say": "No fair! My static fizzled out!",
+   "as": "No fair! My static fizzled out!",
+   "cast": "290fe457",
+   "seconds": 1.642,
+   "mouth": "389930987565218750056563453210100"
+  },
+  "hackeen/0c79148a": {
+   "who": "Hackeen",
+   "say": "Hackerlord will be so cross. Bye-bye!",
+   "as": "Hackerlord will be so cross. Bye-bye!",
+   "cast": "290fe457",
+   "seconds": 1.889,
+   "mouth": "13980999862637930197422107686754331000"
+  },
+  "hackeen/fdfbb43c": {
+   "who": "Hackeen",
+   "say": "Hmph!",
+   "as": "Humph!",
+   "cast": "290fe457",
+   "seconds": 0.527,
+   "mouth": "13995401100"
+  },
+  "hackeen/b7854665": {
+   "who": "Hackeen",
+   "say": "Hee hee! Static wins!",
+   "as": "Hee-hee! Static wins!",
+   "cast": "290fe457",
+   "seconds": 1.174,
+   "mouth": "149889616986067532100000"
+  },
+  "hackeen/d7d7a4f7": {
+   "who": "Hackeen",
+   "say": "Heal up and come back, if you dare.",
+   "as": "Heal up and come back, if you dare.",
+   "cast": "290fe457",
+   "seconds": 1.577,
+   "mouth": "01799972633864973031345753211000"
+  },
+  "hackeen/1b54a878": {
+   "who": "Hackeen",
+   "say": "HA-HA-HA! Your titans are MINE!",
+   "as": "Ha, ha, ha! Your titans are Mine!",
+   "cast": "290fe457",
+   "seconds": 1.613,
+   "mouth": "049749816983622943567664421111000"
+  },
+  "flint/df37a19f": {
+   "who": "Flint",
+   "say": "You look warm enough. Let's fight!",
+   "as": "You look warm enough. Let's fight!",
+   "cast": "31bab533",
+   "seconds": 1.624,
+   "mouth": "269792258989775400583314964201000"
+  },
+  "flint/cfc86e19": {
+   "who": "Flint",
+   "say": "Phew! You cooled my titans right down.",
+   "as": "Phew! You cooled my titans right down.",
+   "cast": "31bab533",
+   "seconds": 1.989,
+   "mouth": "0079875721499388523861662697205765321000"
+  },
+  "flint/edf3ec25": {
+   "who": "Flint",
+   "say": "I like to sit on the warm rocks. Comfy!",
+   "as": "I like to sit on the warm rocks. Comfy!",
+   "cast": "31bab533",
+   "seconds": 2.2,
+   "mouth": "299796054379888747987788631121006981374321000"
+  },
+  "flint/b0090b19": {
+   "who": "Flint",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "31bab533",
+   "seconds": 2.15,
+   "mouth": "1399208995100399784317743664552376476310000"
+  },
+  "ashley/b11e3486": {
+   "who": "Ashley",
+   "say": "The Ash Trail is my training spot! Ready?",
+   "as": "The Ash Trail is my training spot! Ready?",
+   "cast": "e139cc02",
+   "seconds": 2.43,
+   "mouth": "2957984512898646486337996540865301000002998742100"
+  },
+  "ashley/d2e55235": {
+   "who": "Ashley",
+   "say": "You win! I need more practice.",
+   "as": "You win! I need more practice.",
+   "cast": "e139cc02",
+   "seconds": 1.747,
+   "mouth": "27977998431003899667601881045234300"
+  },
+  "ashley/930153f8": {
+   "who": "Ashley",
+   "say": "Bram's gym gets hot. Bring water titans!",
+   "as": "Bram's gym gets hot. Bring water titans!",
+   "cast": "e139cc02",
+   "seconds": 2.575,
+   "mouth": "3499665304865372312764110000009986896812376133213200"
+  },
+  "ashley/b0090b19": {
+   "who": "Ashley",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "e139cc02",
+   "seconds": 2.201,
+   "mouth": "329910497521100019967125633445432244564100000"
+  },
+  "hackeen/3ed09580": {
+   "who": "Hackeen",
+   "say": "You again?! Hee hee, I'm ready this time!",
+   "as": "You again?! Hee-hee, I'm ready this time!",
+   "cast": "290fe457",
+   "seconds": 1.693,
+   "mouth": "1699698620253785495536311653211000"
+  },
+  "hackeen/408e16e3": {
+   "who": "Hackeen",
+   "say": "I zapped the hot springs. Brrr! So silly!",
+   "as": "I zapped the hot springs. Burr! So silly!",
+   "cast": "290fe457",
+   "seconds": 2.03,
+   "mouth": "49969802928931127544310887237411744321000"
+  },
+  "hackeen/db178680": {
+   "who": "Hackeen",
+   "say": "Hackerlord gave me new static. Watch this!",
+   "as": "Hackerlord gave me new static. Watch this!",
+   "cast": "290fe457",
+   "seconds": 2.115,
+   "mouth": "1398098961864666621665530002997020641111000"
+  },
+  "hackeen/d4aac008": {
+   "who": "Hackeen",
+   "say": "Not again! My static went poof!",
+   "as": "Not again! My static went poof!",
+   "cast": "290fe457",
+   "seconds": 1.596,
+   "mouth": "37999898646742897505620574200000"
+  },
+  "hackeen/b42e23e3": {
+   "who": "Hackeen",
+   "say": "I'm telling Hackerlord. He'll be very, very cross!",
+   "as": "I'm telling Hackerlord. He'll be very, very cross!",
+   "cast": "290fe457",
+   "seconds": 2.245,
+   "mouth": "389749997537507565500658499875197504962122100"
+  },
+  "hackeen/197038ca": {
+   "who": "Hackeen",
+   "say": "Hee hee! Cold springs forever!",
+   "as": "Hee-hee! Cold springs forever!",
+   "cast": "290fe457",
+   "seconds": 1.424,
+   "mouth": "16888942798215863079955431000"
+  },
+  "hackeen/63d86777": {
+   "who": "Hackeen",
+   "say": "Come back when you are warmer.",
+   "as": "Come back when you are warmer.",
+   "cast": "290fe457",
+   "seconds": 1.259,
+   "mouth": "19869950556862576432211000"
+  },
+  "juno/a1a6437f": {
+   "who": "Juno",
+   "say": "There you are! I chased that silly Hackeen too.",
+   "as": "There you are! I chased that silly hack-keen too.",
+   "cast": "aecd795b",
+   "seconds": 2.426,
+   "mouth": "4999788986520593579720850118686396013765425322200"
+  },
+  "juno/83097ff8": {
+   "who": "Juno",
+   "say": "But first: you and me. Let's fight!",
+   "as": "But first: you and me. Let's fight!",
+   "cast": "aecd795b",
+   "seconds": 1.604,
+   "mouth": "980099831127988866585110943302000"
+  },
+  "juno/4306a8b4": {
+   "who": "Juno",
+   "say": "Aw, again? You are really good.",
+   "as": "Aw, again? You are really good.",
+   "cast": "aecd795b",
+   "seconds": 1.486,
+   "mouth": "999863766431598458562142122100"
+  },
+  "juno/abe23adf": {
+   "who": "Juno",
+   "say": "Fine! See you at the next crest!",
+   "as": "Fine! See you at the next crest!",
+   "cast": "aecd795b",
+   "seconds": 1.591,
+   "mouth": "04999999614699778741120752211100"
+  },
+  "juno/fee59112": {
+   "who": "Juno",
+   "say": "I'm training harder. You'll see!",
+   "as": "I'm training harder. You'll see!",
+   "cast": "aecd795b",
+   "seconds": 1.468,
+   "mouth": "999535668663674442463114211100"
+  },
+  "juno/ccb854cf": {
+   "who": "Juno",
+   "say": "Ha! I win this time!",
+   "as": "Ha! I win this time!",
+   "cast": "aecd795b",
+   "seconds": 1.205,
+   "mouth": "1598748859974134432222000"
+  },
+  "juno/5853d193": {
+   "who": "Juno",
+   "say": "Heal your titans. I'll wait here.",
+   "as": "Heal your titans. I'll wait here.",
+   "cast": "aecd795b",
+   "seconds": 1.628,
+   "mouth": "079966525752444533997596202212200"
+  },
+  "skye/bec0ec2b": {
+   "who": "Skye",
+   "say": "Whoosh! The wind says we should fight!",
+   "as": "Whoosh! The wind says we should fight!",
+   "cast": "c8380acb",
+   "seconds": 1.916,
+   "mouth": "239986211065277643127313223100994100000"
+  },
+  "skye/8755685c": {
+   "who": "Skye",
+   "say": "You blew me away! Good fight!",
+   "as": "You blew me away! Good fight!",
+   "cast": "c8380acb",
+   "seconds": 1.63,
+   "mouth": "148549987675897431044008973101000"
+  },
+  "skye/2b6b7696": {
+   "who": "Skye",
+   "say": "Did you see the flowers dance in the wind?",
+   "as": "Did you see the flowers dance in the wind?",
+   "cast": "c8380acb",
+   "seconds": 2.195,
+   "mouth": "19937722363900189997631066551124442565321100"
+  },
+  "skye/b0090b19": {
+   "who": "Skye",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "c8380acb",
+   "seconds": 2.259,
+   "mouth": "1199105997400006985512673233323203433753100000"
+  },
+  "gusty/d10f5cde": {
+   "who": "Gusty",
+   "say": "Zap! My titans are full of sparks. Ready?",
+   "as": "Zap! My titans are full of sparks. Ready?",
+   "cast": "a6a44a5c",
+   "seconds": 2.313,
+   "mouth": "35986058824982777507672219863022100029955421000"
+  },
+  "gusty/ae0023f0": {
+   "who": "Gusty",
+   "say": "My sparks went pop. You are strong!",
+   "as": "My sparks went pop. You are strong!",
+   "cast": "a6a44a5c",
+   "seconds": 1.782,
+   "mouth": "499841898227821765301677325975321000"
+  },
+  "gusty/3efd5315": {
+   "who": "Gusty",
+   "say": "Wren is the best storm tamer. Good luck!",
+   "as": "Wren is the best storm tamer. Good luck!",
+   "cast": "a6a44a5c",
+   "seconds": 2.275,
+   "mouth": "4798765629397332888652766433100000893696200000"
+  },
+  "gusty/b0090b19": {
+   "who": "Gusty",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "a6a44a5c",
+   "seconds": 2.093,
+   "mouth": "239921797610069968137741444542375376310000"
+  },
+  "hackerlord/22d815cc": {
+   "who": "Hackerlord",
+   "say": "So YOU are the one who beat Hackeen. Twice!",
+   "as": "So You are the one who beat hack-keen. Twice!",
+   "cast": "ca91504a",
+   "seconds": 2.761,
+   "mouth": "02866999949457677612661247600003322211000005773110110000"
+  },
+  "hackerlord/6142b877": {
+   "who": "Hackerlord",
+   "say": "I am Hackerlord. I made the windmills spin backwards.",
+   "as": "I am Hackerlord. I made the windmills spin backwards.",
+   "cast": "ca91504a",
+   "seconds": 3.212,
+   "mouth": "15897434998039757686110369883976999865323310564434763001220001000"
+  },
+  "hackerlord/825cd017": {
+   "who": "Hackerlord",
+   "say": "Soon all the crests will be full of my static!",
+   "as": "Soon all the crests will be full of my static!",
+   "cast": "ca91504a",
+   "seconds": 2.519,
+   "mouth": "019978996801799610002314200377542333211054421000000"
+  },
+  "hackerlord/ee393a19": {
+   "who": "Hackerlord",
+   "say": "Grr! This is not over, little tamer!",
+   "as": "Gurr! This is not over, little tamer!",
+   "cast": "ca91504a",
+   "seconds": 2.211,
+   "mouth": "179999717422331689822687113323220003322100000"
+  },
+  "hackerlord/b59664f0": {
+   "who": "Hackerlord",
+   "say": "Meet me at Starfall Summit... if you dare!",
+   "as": "Meet me at Starfall Summit… if you dare!",
+   "cast": "ca91504a",
+   "seconds": 2.432,
+   "mouth": "2553899211099930576111475332000012012215542110000"
+  },
+  "hackerlord/fdfbb43c": {
+   "who": "Hackerlord",
+   "say": "Hmph!",
+   "as": "Humph!",
+   "cast": "ca91504a",
+   "seconds": 0.583,
+   "mouth": "069976100000"
+  },
+  "hackerlord/be3cd086": {
+   "who": "Hackerlord",
+   "say": "Ha! Static is stronger than you!",
+   "as": "Ha! Static is stronger than you!",
+   "cast": "ca91504a",
+   "seconds": 1.939,
+   "mouth": "069861109996224120077664352233332110000"
+  },
+  "hackerlord/c310e10f": {
+   "who": "Hackerlord",
+   "say": "Go home and have a snack.",
+   "as": "Go home and have a snack.",
+   "cast": "ca91504a",
+   "seconds": 1.566,
+   "mouth": "19992359767655661312123331000000"
+  },
+  "hackerlord/1b54a878": {
+   "who": "Hackerlord",
+   "say": "HA-HA-HA! Your titans are MINE!",
+   "as": "Ha, ha, ha! Your titans are Mine!",
+   "cast": "ca91504a",
+   "seconds": 2.125,
+   "mouth": "3861299512899863142126862143255443332100000"
+  },
+  "astra/1a36b261": {
+   "who": "Astra",
+   "say": "I count the stars every night. Let's fight first!",
+   "as": "I count the stars every night. Let's fight first!",
+   "cast": "1fa5c6be",
+   "seconds": 2.8,
+   "mouth": "49903996631787675247277654420000000795115982006753201000"
+  },
+  "astra/a31691bd": {
+   "who": "Astra",
+   "say": "Wow. You shine brighter than my titans!",
+   "as": "Wow. You shine brighter than my titans!",
+   "cast": "1fa5c6be",
+   "seconds": 2.145,
+   "mouth": "3999996100653779971766837644001451032210100"
+  },
+  "astra/443a3455": {
+   "who": "Astra",
+   "say": "I counted 1,000 stars. Then I fell asleep.",
+   "as": "I counted 1,000 stars. Then I fell asleep.",
+   "cast": "1fa5c6be",
+   "seconds": 3.135,
+   "mouth": "694169949436895365644631365422221000000099959605865411154210000"
+  },
+  "astra/b0090b19": {
+   "who": "Astra",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "1fa5c6be",
+   "seconds": 2.182,
+   "mouth": "11991048762000019977115524442430343342100000"
+  },
+  "vega/389c4f95": {
+   "who": "Vega",
+   "say": "Only strong tamers climb this high. Show me!",
+   "as": "Only strong tamers climb this high. Show me!",
+   "cast": "607f92b2",
+   "seconds": 2.567,
+   "mouth": "3899841999723965543103765544204764210000019754311000"
+  },
+  "vega/4585c8c4": {
+   "who": "Vega",
+   "say": "You are ready for anything now.",
+   "as": "You are ready for anything now.",
+   "cast": "607f92b2",
+   "seconds": 1.624,
+   "mouth": "158993995520230355302222332110000"
+  },
+  "vega/bbc0ed58": {
+   "who": "Vega",
+   "say": "The view from up here is the best, right?",
+   "as": "The view from up here is the best, right?",
+   "cast": "607f92b2",
+   "seconds": 1.893,
+   "mouth": "16399729896116764331320884220255320000"
+  },
+  "vega/b0090b19": {
+   "who": "Vega",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "607f92b2",
+   "seconds": 2.058,
+   "mouth": "099100999400069763246413322310433353200000"
+  },
+  "juno/45910782": {
+   "who": "Juno",
+   "say": "You made it! Before we stop Hackerlord...",
+   "as": "You made it! Before we stop Hackerlord…",
+   "cast": "aecd795b",
+   "seconds": 1.873,
+   "mouth": "49997437401053295731564017304332111100"
+  },
+  "juno/81f9f10f": {
+   "who": "Juno",
+   "say": "One more fight. Just you and me. Ready?",
+   "as": "One more fight. Just you and me. Ready?",
+   "cast": "aecd795b",
+   "seconds": 1.911,
+   "mouth": "699899820774312005931477665435533212100"
+  },
+  "juno/2066fb91": {
+   "who": "Juno",
+   "say": "You win again! OK, OK. You are the best.",
+   "as": "You win again! Okay, Okay. You are the best.",
+   "cast": "aecd795b",
+   "seconds": 2.168,
+   "mouth": "69898839766506961588881045431789254742222300"
+  },
+  "juno/775ccfb7": {
+   "who": "Juno",
+   "say": "Let's go and stop Hackerlord together!",
+   "as": "Let's go and stop Hackerlord together!",
+   "cast": "aecd795b",
+   "seconds": 1.893,
+   "mouth": "69921169988316663017506666534353222300"
+  },
+  "juno/b6a75df0": {
+   "who": "Juno",
+   "say": "Yes! I win! Now heal up and try again.",
+   "as": "Yes! I win! Now heal up and try again.",
+   "cast": "aecd795b",
+   "seconds": 2.054,
+   "mouth": "599631488497543058851497806435555132112100"
+  },
+  "hackerlord/19352f37": {
+   "who": "Hackerlord",
+   "say": "You again! I will fill the last crest with static!",
+   "as": "You again! I will fill the last crest with static!",
+   "cast": "ca91504a",
+   "seconds": 2.776,
+   "mouth": "27991999974410498930076494779752000662101201125331100000"
+  },
+  "hackerlord/11693a82": {
+   "who": "Hackerlord",
+   "say": "Then every titan will be grumpy forever!",
+   "as": "Then every titan will be grumpy forever!",
+   "cast": "ca91504a",
+   "seconds": 2.51,
+   "mouth": "388613991693143976235445223105952023100255540110000"
+  },
+  "hackerlord/df988327": {
+   "who": "Hackerlord",
+   "say": "No, no, NO! My static is all gone!",
+   "as": "No, no, No! My static is all gone!",
+   "cast": "ca91504a",
+   "seconds": 2.315,
+   "mouth": "26999879997597544444232399330212443113432110000"
+  },
+  "hackerlord/a9e11fea": {
+   "who": "Hackerlord",
+   "say": "Master... I need help!",
+   "as": "Master… I need help!",
+   "cast": "ca91504a",
+   "seconds": 1.326,
+   "mouth": "258732099988996311454200000"
+  },
+  "hackerlord/11b14803": {
+   "who": "Hackerlord",
+   "say": "Ha! The summit is mine!",
+   "as": "Ha! The summit is mine!",
+   "cast": "ca91504a",
+   "seconds": 1.571,
+   "mouth": "18997193119958624302553321110000"
+  },
+  "hackerlord/6cc87e59": {
+   "who": "Hackerlord",
+   "say": "Come back when you are stronger.",
+   "as": "Come back when you are stronger.",
+   "cast": "ca91504a",
+   "seconds": 1.708,
+   "mouth": "04965399960058855522205543321210000"
+  },
+  "darklord/454e3fd9": {
+   "who": "Darklord",
+   "say": "So. You beat my helpers.",
+   "as": "So. You beat my helpers.",
+   "cast": "ee62b68d",
+   "seconds": 1.966,
+   "mouth": "0179998869643865104655426985103322000000"
+  },
+  "darklord/b8345738": {
+   "who": "Darklord",
+   "say": "I am Darklord. I want every titan to obey me!",
+   "as": "I am Darklord. I want every titan to obey me!",
+   "cast": "ee62b68d",
+   "seconds": 3.546,
+   "mouth": "27788895499972113756631001587995105943792122896114411344521465532110000"
+  },
+  "darklord/54dbcc90": {
+   "who": "Darklord",
+   "say": "Let's see you beat ME!",
+   "as": "Let's see you beat Me!",
+   "cast": "ee62b68d",
+   "seconds": 1.611,
+   "mouth": "299821218975883249872023321100000"
+  },
+  "darklord/3144c861": {
+   "who": "Darklord",
+   "say": "What?! My titans... they don't want to obey me.",
+   "as": "What?! My titans… they don't want to obey me.",
+   "cast": "ee62b68d",
+   "seconds": 2.936,
+   "mouth": "39992159984228995215444120002638951357411444214565432110000"
+  },
+  "darklord/17fb4c26": {
+   "who": "Darklord",
+   "say": "Oh. Maybe being mean was a silly plan.",
+   "as": "Oh. Maybe being mean was a silly plan.",
+   "cast": "ee62b68d",
+   "seconds": 2.835,
+   "mouth": "399996335786475499787997785423312322224743310035331111000"
+  },
+  "darklord/84151a54": {
+   "who": "Darklord",
+   "say": "I'm trying to be good now. It's hard!",
+   "as": "I'm trying to be good now. It's hard!",
+   "cast": "ee62b68d",
+   "seconds": 2.43,
+   "mouth": "2885329999767842897489754544200411311598644310000"
+  },
+  "darklord/26988ffc": {
+   "who": "Darklord",
+   "say": "Ha ha! Darklord wins!",
+   "as": "Ha ha! Darklord wins!",
+   "cast": "ee62b68d",
+   "seconds": 2.229,
+   "mouth": "049986648988773169993004666322487432210000000"
+  },
+  "darklord/4b745f9e": {
+   "who": "Darklord",
+   "say": "Heal your titans, if you want to try again.",
+   "as": "Heal your titans, if you want to try again.",
+   "cast": "ee62b68d",
+   "seconds": 2.891,
+   "mouth": "4987779931239994124444110031038435633101166554421222111000"
+  },
+  "darklord/1b54a878": {
+   "who": "Darklord",
+   "say": "HA-HA-HA! Your titans are MINE!",
+   "as": "Ha, ha, ha! Your titans are Mine!",
+   "cast": "ee62b68d",
+   "seconds": 2.582,
+   "mouth": "0799644999631788786424512269841353243345444321110000"
+  },
+  "tansy/c5a66346": {
+   "who": "Tansy",
+   "say": "Shh! The titans here are strong and shy.",
+   "as": "Shush! The titans here are strong and shy.",
+   "cast": "67ef8d15",
+   "seconds": 2.304,
+   "mouth": "33399821081399277207888311088975541185432222000"
+  },
+  "tansy/7c9fe564": {
+   "who": "Tansy",
+   "say": "Are you strong too? Show me!",
+   "as": "Are you strong too? Show me!",
+   "cast": "67ef8d15",
+   "seconds": 1.749,
+   "mouth": "57995722099855025654301298443221000"
+  },
+  "tansy/e4be77a5": {
+   "who": "Tansy",
+   "say": "Wow! You really are the Island Champion.",
+   "as": "Wow! You really are the Island Champion.",
+   "cast": "67ef8d15",
+   "seconds": 2.289,
+   "mouth": "1399999723632786656634055644423244401111121100"
+  },
+  "tansy/456b64ef": {
+   "who": "Tansy",
+   "say": "Some titans live only here. Rooktan is one of them!",
+   "as": "Some titans liv only here. rook-tan is one of them!",
+   "cast": "67ef8d15",
+   "seconds": 2.993,
+   "mouth": "126997329922666326935887753365431003950137775441575206323200"
+  },
+  "tansy/b0090b19": {
+   "who": "Tansy",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "67ef8d15",
+   "seconds": 2.4,
+   "mouth": "339930099862000598564212761343334304443643100000"
+  },
+  "flo/60303010": {
+   "who": "Flo",
+   "say": "Did you bring the waves with you?",
+   "as": "Did you bring the waves with you?",
+   "cast": "2c62b187",
+   "seconds": 1.421,
+   "mouth": "57394497896388772316105532100"
+  },
+  "flo/ef4df238": {
+   "who": "Flo",
+   "say": "My titans love deep water. Let's see if you can swim with us!",
+   "as": "My titans love deep water. Let's see if you can swim with us!",
+   "cast": "2c62b187",
+   "seconds": 3.398,
+   "mouth": "59922793587513499931056306985643100000009822784553842159866166211100"
+  },
+  "flo/4121f889": {
+   "who": "Flo",
+   "say": "Splash! You are as strong as the tide.",
+   "as": "Splash! You are as strong as the tide.",
+   "cast": "2c62b187",
+   "seconds": 1.743,
+   "mouth": "01099973128997210887861501555433000"
+  },
+  "flo/74951f40": {
+   "who": "Flo",
+   "say": "When the sea goes out, look by the moon pool. Something big lives there!",
+   "as": "When the sea goes out, look by the moon pool. Something big lives there!",
+   "cast": "2c62b187",
+   "seconds": 3.557,
+   "mouth": "599733957994676620186008957886302765310000000298347829625776622075421000"
+  },
+  "flo/b0090b19": {
+   "who": "Flo",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "2c62b187",
+   "seconds": 2.045,
+   "mouth": "39600898610000997722574455454135466420000"
+  },
+  "dash/6ac5cb93": {
+   "who": "Dash",
+   "say": "You flew here too? Isn't it the best?",
+   "as": "You flew here too? Isn't it the best?",
+   "cast": "4a61af69",
+   "seconds": 1.574,
+   "mouth": "28149769723986307599262982120000"
+  },
+  "dash/865605a0": {
+   "who": "Dash",
+   "say": "My titans love thunder. BOOM! Let's go!",
+   "as": "My titans love thunder. Boom! Let's go!",
+   "cast": "4a61af69",
+   "seconds": 2.032,
+   "mouth": "39622941752693039755310799654824178521000"
+  },
+  "dash/d2ec8df0": {
+   "who": "Dash",
+   "say": "Wow! You are as fast as lightning.",
+   "as": "Wow! You are as fast as lightning.",
+   "cast": "4a61af69",
+   "seconds": 1.457,
+   "mouth": "298875899840875236258822311000"
+  },
+  "dash/dccfd132": {
+   "who": "Dash",
+   "say": "The crystals catch the lightning. That is why they glow!",
+   "as": "The crystals catch the lightning. That is why they glow!",
+   "cast": "4a61af69",
+   "seconds": 2.649,
+   "mouth": "19169418730494317679713321000179694379773851598531100"
+  },
+  "dash/b0090b19": {
+   "who": "Dash",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "4a61af69",
+   "seconds": 1.913,
+   "mouth": "099208984000887724951554451276364200000"
+  },
+  "smudge/cf08f93b": {
+   "who": "Smudge",
+   "say": "Is my face dirty again? I don't care!",
+   "as": "Is my face dirty again? I don't care!",
+   "cast": "ba6abbac",
+   "seconds": 2.162,
+   "mouth": "99499800675210675543133221000078910154211000"
+  },
+  "smudge/01f24046": {
+   "who": "Smudge",
+   "say": "My titans roll in the ashes all day. Watch out!",
+   "as": "My titans roll in the ashes all day. Watch out!",
+   "cast": "ba6abbac",
+   "seconds": 2.949,
+   "mouth": "99911761992298677624564234225451442110000000039741234321010"
+  },
+  "smudge/85df3e20": {
+   "who": "Smudge",
+   "say": "Hot, hot, hot! You are too good.",
+   "as": "Hot, hot, hot! You are too good.",
+   "cast": "ba6abbac",
+   "seconds": 1.771,
+   "mouth": "339980078400564302004994468176321100"
+  },
+  "smudge/82f227ab": {
+   "who": "Smudge",
+   "say": "Blue crystals are cold. Orange ones are warm like soup!",
+   "as": "Blue crystals are cold. Orange ones are warm like soup!",
+   "cast": "ba6abbac",
+   "seconds": 3.353,
+   "mouth": "36995017105423420015421110000000009999961466354225775433111134100000"
+  },
+  "smudge/b0090b19": {
+   "who": "Smudge",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "ba6abbac",
+   "seconds": 2.22,
+   "mouth": "289610676311000009998424633443442154253100000"
+  },
+  "orin/d11d60f1": {
+   "who": "Orin",
+   "say": "You made it all the way out here? Wow!",
+   "as": "You made it all the way out here? Wow!",
+   "cast": "e4baca8c",
+   "seconds": 2.188,
+   "mouth": "15999959447937365574113332100000298765320000"
+  },
+  "orin/2eb289b5": {
+   "who": "Orin",
+   "say": "Then you must be the best. Show me how bright you shine!",
+   "as": "Then you must be the best. Show me how bright you shine!",
+   "cast": "e4baca8c",
+   "seconds": 2.77,
+   "mouth": "13998988730446198512211000013977549813884133336443211000"
+  },
+  "orin/80250904": {
+   "who": "Orin",
+   "say": "You shine brighter than all of them!",
+   "as": "You shine brighter than all of them!",
+   "cast": "e4baca8c",
+   "seconds": 1.845,
+   "mouth": "0498549888762179965651632897601521100"
+  },
+  "orin/e8227b10": {
+   "who": "Orin",
+   "say": "I count the stars every night. I always lose count at nine.",
+   "as": "I count the stars every night. I always lose count at nine.",
+   "cast": "e4baca8c",
+   "seconds": 3.428,
+   "mouth": "199217970432887663166254455320300000089499898426753115544145443211100"
+  },
+  "orin/b0090b19": {
+   "who": "Orin",
+   "say": "Good fight! Heal your titans and come back.",
+   "as": "Good fight! Heal your titans and come back.",
+   "cast": "e4baca8c",
+   "seconds": 2.224,
+   "mouth": "239941099852000049967328623334331232765300000"
+  },
+  "fern/4942d291": {
+   "who": "Fern",
+   "say": "Hi, I'm Fern! My titan loves sunny days.",
+   "as": "Hi, I'm Fern! My titan loves sunny days.",
+   "cast": "f5f6b620",
+   "seconds": 2.389,
+   "mouth": "239987984099765577225952977942157663764433211000"
+  },
+  "fern/1fd648c8": {
+   "who": "Fern",
+   "say": "Let's have a friendly fight!",
+   "as": "Let's have a friendly fight!",
+   "cast": "f5f6b620",
+   "seconds": 1.565,
+   "mouth": "49997124959208867730964442121000"
+  },
+  "fern/c54f3046": {
+   "who": "Fern",
+   "say": "Wow, well played!",
+   "as": "Wow, well played!",
+   "cast": "f5f6b620",
+   "seconds": 1.142,
+   "mouth": "46989974898105644422000"
+  },
+  "fern/66cfc059": {
+   "who": "Fern",
+   "say": "Moss is next. Go on through!",
+   "as": "Moss is next. Go on through!",
+   "cast": "f5f6b620",
+   "seconds": 1.779,
+   "mouth": "599973143576511111987752025543321000"
+  },
+  "fern/d7da0e63": {
+   "who": "Fern",
+   "say": "You were great! I'm cheering for you.",
+   "as": "You were great! I'm cheering for you.",
+   "cast": "f5f6b620",
+   "seconds": 1.806,
+   "mouth": "3898924998720887232778640643543320000"
+  },
+  "fern/baaf9f4a": {
+   "who": "Fern",
+   "say": "Good try! Take a rest, then come back.",
+   "as": "Good try! Take a rest, then come back.",
+   "cast": "f5f6b620",
+   "seconds": 2.089,
+   "mouth": "559833598876329196897420476337648432100000"
+  },
+  "fern/927ededa": {
+   "who": "Fern",
+   "say": "I'll be waiting in the gym.",
+   "as": "I'll be waiting in the gym.",
+   "cast": "f5f6b620",
+   "seconds": 1.592,
+   "mouth": "39992886297856535661246431221000"
+  },
+  "moss/7afd0719": {
+   "who": "Moss",
+   "say": "I'm Moss. My titans are calm and strong.",
+   "as": "I'm Moss. My titans are calm and strong.",
+   "cast": "14aa5578",
+   "seconds": 2.684,
+   "mouth": "399989996323200046612598326455101165645544401876310000"
+  },
+  "moss/0f1d847a": {
+   "who": "Moss",
+   "say": "Beat us, and you can meet Hazel!",
+   "as": "Beat us, and you can meet Hazel!",
+   "cast": "14aa5578",
+   "seconds": 2.0,
+   "mouth": "1199999934302685611755674111567643320000"
+  },
+  "moss/bd6cbed1": {
+   "who": "Moss",
+   "say": "You two make a lovely team!",
+   "as": "You two make a lovely team!",
+   "cast": "14aa5578",
+   "seconds": 1.826,
+   "mouth": "1695162987676118445992254131765310000"
+  },
+  "moss/439ff95d": {
+   "who": "Moss",
+   "say": "Titans tired? Heal them first. I'll keep the gate open.",
+   "as": "Titans tired? Heal them first. I'll keep the gate open.",
+   "cast": "14aa5578",
+   "seconds": 3.442,
+   "mouth": "149943975022688754320005996565300997324100573008400532586401574022000"
+  },
+  "moss/49d22330": {
+   "who": "Moss",
+   "say": "Hazel is waiting for you. You can do it!",
+   "as": "Hazel is waiting for you. You can do it!",
+   "cast": "14aa5578",
+   "seconds": 2.47,
+   "mouth": "02999669634523988565213334321000251186416964100000"
+  },
+  "moss/e893abbb": {
+   "who": "Moss",
+   "say": "So close! Have a rest and try again.",
+   "as": "So close! Have a rest and try again.",
+   "cast": "14aa5578",
+   "seconds": 2.422,
+   "mouth": "0399602079994322002736449863125311555543144210000"
+  },
+  "moss/e7bacc8a": {
+   "who": "Moss",
+   "say": "Fern's gate stays open for you.",
+   "as": "Fern's gate stays open for you.",
+   "cast": "14aa5578",
+   "seconds": 2.086,
+   "mouth": "049999631298512413544325850343113334200000"
+  },
+  "finn/b8983949": {
+   "who": "Finn",
+   "say": "Hey, I'm Finn! Mind the puddles.",
+   "as": "Hey, I'm Finn! Mind the puddles.",
+   "cast": "3317541c",
+   "seconds": 1.524,
+   "mouth": "0999798208976677762296632122000"
+  },
+  "finn/6b305f2b": {
+   "who": "Finn",
+   "say": "My titans love to splash. Ready?",
+   "as": "My titans love to splash. Ready?",
+   "cast": "3317541c",
+   "seconds": 1.905,
+   "mouth": "399149936735971153038853110017855210000"
+  },
+  "finn/a4a78107": {
+   "who": "Finn",
+   "say": "Splash! You got us!",
+   "as": "Splash! You got us!",
+   "cast": "3317541c",
+   "seconds": 1.095,
+   "mouth": "2209987148297743111000"
+  },
+  "finn/d4bf6337": {
+   "who": "Finn",
+   "say": "Pearl is next. Swim on through!",
+   "as": "Pearl is next. Swim on through!",
+   "cast": "3317541c",
+   "seconds": 1.618,
+   "mouth": "189989479850201349996302675210000"
+  },
+  "finn/d9495e68": {
+   "who": "Finn",
+   "say": "Go, go, go! I'm cheering for you.",
+   "as": "Go, go, go! I'm cheering for you.",
+   "cast": "3317541c",
+   "seconds": 1.717,
+   "mouth": "08993599618865146344555402433110000"
+  },
+  "finn/ad4de4d8": {
+   "who": "Finn",
+   "say": "Nice swim! Take a rest, then come back.",
+   "as": "Nice swim! Take a rest, then come back.",
+   "cast": "3317541c",
+   "seconds": 1.914,
+   "mouth": "379954289763276479963205521765664100000"
+  },
+  "finn/927ededa": {
+   "who": "Finn",
+   "say": "I'll be waiting in the gym.",
+   "as": "I'll be waiting in the gym.",
+   "cast": "3317541c",
+   "seconds": 1.265,
+   "mouth": "59899799675455423742101000"
+  },
+  "pearl/ec956bb3": {
+   "who": "Pearl",
+   "say": "I'm Pearl. Cool water, cool head!",
+   "as": "I'm Pearl. Cool water, cool head!",
+   "cast": "8c7dff82",
+   "seconds": 2.189,
+   "mouth": "18997037899710247765296147101778622565413100"
+  },
+  "pearl/c5df8c7c": {
+   "who": "Pearl",
+   "say": "Beat us, and you can meet Marlo!",
+   "as": "Beat us, and you can meet Marlo!",
+   "cast": "8c7dff82",
+   "seconds": 2.004,
+   "mouth": "99714898243378356028779940269899766540000"
+  },
+  "pearl/d78bafbd": {
+   "who": "Pearl",
+   "say": "What a wave! You were wonderful.",
+   "as": "What a wave! You were wonderful.",
+   "cast": "8c7dff82",
+   "seconds": 1.832,
+   "mouth": "2965852988777400366932998550055522000"
+  },
+  "pearl/439ff95d": {
+   "who": "Pearl",
+   "say": "Titans tired? Heal them first. I'll keep the gate open.",
+   "as": "Titans tired? Heal them first. I'll keep the gate open.",
+   "cast": "8c7dff82",
+   "seconds": 3.241,
+   "mouth": "23981287403577789320028993963039874230018911630717960258800543200"
+  },
+  "pearl/97a60700": {
+   "who": "Pearl",
+   "say": "Marlo is waiting for you. Make a splash!",
+   "as": "Marlo is waiting for you. Make a splash!",
+   "cast": "8c7dff82",
+   "seconds": 2.318,
+   "mouth": "38998899776219940354204354216813332078752232100"
+  },
+  "pearl/e893abbb": {
+   "who": "Pearl",
+   "say": "So close! Have a rest and try again.",
+   "as": "So close! Have a rest and try again.",
+   "cast": "8c7dff82",
+   "seconds": 2.352,
+   "mouth": "138993227998612016387396313145234866761854432000"
+  },
+  "pearl/aabde5e3": {
+   "who": "Pearl",
+   "say": "Finn's gate stays open for you.",
+   "as": "Finn's gate stays open for you.",
+   "cast": "8c7dff82",
+   "seconds": 2.058,
+   "mouth": "007999942398502318884389600652054466431000"
+  },
+  "rusty/049f155c": {
+   "who": "Rusty",
+   "say": "I'm Rusty! I keep the campfire going.",
+   "as": "I'm Rusty! I keep the campfire going.",
+   "cast": "5cada5ed",
+   "seconds": 2.182,
+   "mouth": "28988996533530056055141585106766610996411000"
+  },
+  "rusty/41f32dc8": {
+   "who": "Rusty",
+   "say": "My titans are warmed up. Are yours?",
+   "as": "My titans are warmed up. Are yours?",
+   "cast": "5cada5ed",
+   "seconds": 2.371,
+   "mouth": "299923298604545743776659520000004843999632122100"
+  },
+  "rusty/26802c49": {
+   "who": "Rusty",
+   "say": "Ha! You're on fire!",
+   "as": "Ha! You're on fire!",
+   "cast": "5cada5ed",
+   "seconds": 1.069,
+   "mouth": "0399699850296543200000"
+  },
+  "rusty/642238ce": {
+   "who": "Rusty",
+   "say": "Saffron is next. Go on through!",
+   "as": "Saffron is next. Go on through!",
+   "cast": "5cada5ed",
+   "seconds": 1.907,
+   "mouth": "136994087762688510210099987500488421000"
+  },
+  "rusty/d4f2199b": {
+   "who": "Rusty",
+   "say": "You've got spark! I'm cheering for you.",
+   "as": "You've got spark! I'm cheering for you.",
+   "cast": "5cada5ed",
+   "seconds": 1.992,
+   "mouth": "2943992330898640026613369765410554531100"
+  },
+  "rusty/baaf9f4a": {
+   "who": "Rusty",
+   "say": "Good try! Take a rest, then come back.",
+   "as": "Good try! Take a rest, then come back.",
+   "cast": "5cada5ed",
+   "seconds": 2.018,
+   "mouth": "13981429976430565859843205530466375210000"
+  },
+  "rusty/53e63ebc": {
+   "who": "Rusty",
+   "say": "I'll keep the fire warm for you.",
+   "as": "I'll keep the fire warm for you.",
+   "cast": "5cada5ed",
+   "seconds": 1.633,
+   "mouth": "499316708109988853786513645521000"
+  },
+  "saffron/544ec338": {
+   "who": "Saffron",
+   "say": "I'm Saffron. Toasty in here, isn't it?",
+   "as": "I'm Saffron. Toasty in here, isn't it?",
+   "cast": "6bcefdba",
+   "seconds": 2.083,
+   "mouth": "499534984017542007942169752665253554200000"
+  },
+  "saffron/e9a18424": {
+   "who": "Saffron",
+   "say": "Beat us, and you can meet Bram!",
+   "as": "Beat us, and you can meet Bram!",
+   "cast": "6bcefdba",
+   "seconds": 1.708,
+   "mouth": "07997983330697851777862018643210000"
+  },
+  "saffron/6eea22da": {
+   "who": "Saffron",
+   "say": "That was a warm, bright fight!",
+   "as": "That was a warm, bright fight!",
+   "cast": "6bcefdba",
+   "seconds": 1.587,
+   "mouth": "59546894799987428782003642101000"
+  },
+  "saffron/439ff95d": {
+   "who": "Saffron",
+   "say": "Titans tired? Heal them first. I'll keep the gate open.",
+   "as": "Titans tired? Heal them first. I'll keep the gate open.",
+   "cast": "6bcefdba",
+   "seconds": 3.198,
+   "mouth": "0399349631478766500008997971068742310037400840561887205740321100"
+  },
+  "saffron/de2f38d0": {
+   "who": "Saffron",
+   "say": "Bram is waiting for you. Shine bright!",
+   "as": "Bram is waiting for you. Shine bright!",
+   "cast": "6bcefdba",
+   "seconds": 2.131,
+   "mouth": "3998895249977402444321002367787327643100000"
+  },
+  "saffron/e893abbb": {
+   "who": "Saffron",
+   "say": "So close! Have a rest and try again.",
+   "as": "So close! Have a rest and try again.",
+   "cast": "6bcefdba",
+   "seconds": 2.114,
+   "mouth": "0199103998521002536486420451045565223211000"
+  },
+  "saffron/7ca1d813": {
+   "who": "Saffron",
+   "say": "Rusty's gate stays open for you.",
+   "as": "Rusty's gate stays open for you.",
+   "cast": "6bcefdba",
+   "seconds": 1.951,
+   "mouth": "2993117731398501207762169317510433210000"
+  },
+  "windy/3d12cf7b": {
+   "who": "Windy",
+   "say": "Whoosh! I'm Windy. Hold on to your hat!",
+   "as": "Whoosh! I'm Windy. Hold on to your hat!",
+   "cast": "22327aad",
+   "seconds": 1.988,
+   "mouth": "2899722599889645420019858851253246420000"
+  },
+  "windy/c097a685": {
+   "who": "Windy",
+   "say": "My titans ride the breeze. Ready?",
+   "as": "My titans ride the breeze. Ready?",
+   "cast": "22327aad",
+   "seconds": 1.981,
+   "mouth": "3991259617832798442055544311002983421000"
+  },
+  "windy/8819c37a": {
+   "who": "Windy",
+   "say": "You blew us away!",
+   "as": "You blew us away!",
+   "cast": "22327aad",
+   "seconds": 1.125,
+   "mouth": "29538989416468753221000"
+  },
+  "windy/104df20c": {
+   "who": "Windy",
+   "say": "Bolt is next. Go on through!",
+   "as": "Bolt is next. Go on through!",
+   "cast": "22327aad",
+   "seconds": 1.638,
+   "mouth": "699926737896010008898510465322100"
+  },
+  "windy/7ffa1a9d": {
+   "who": "Windy",
+   "say": "The wind is on your side today!",
+   "as": "The wind is on your side today!",
+   "cast": "22327aad",
+   "seconds": 1.699,
+   "mouth": "5939999956288555212976213265321000"
+  },
+  "windy/baaf9f4a": {
+   "who": "Windy",
+   "say": "Good try! Take a rest, then come back.",
+   "as": "Good try! Take a rest, then come back.",
+   "cast": "22327aad",
+   "seconds": 1.921,
+   "mouth": "394219989741753759851105530544653200000"
+  },
+  "windy/927ededa": {
+   "who": "Windy",
+   "say": "I'll be waiting in the gym.",
+   "as": "I'll be waiting in the gym.",
+   "cast": "22327aad",
+   "seconds": 1.372,
+   "mouth": "8978962988776554512364322100"
+  },
+  "bolt/1dc0b198": {
+   "who": "Bolt",
+   "say": "I'm Bolt! Quick, quick, quick!",
+   "as": "I'm Bolt! Quick, quick, quick!",
+   "cast": "13c5cd86",
+   "seconds": 1.563,
+   "mouth": "29998499853200830037200452002000"
+  },
+  "bolt/855db659": {
+   "who": "Bolt",
+   "say": "Beat us, and you can meet Wren!",
+   "as": "Beat us, and you can meet Wren!",
+   "cast": "13c5cd86",
+   "seconds": 1.583,
+   "mouth": "17989943167482487775015863110000"
+  },
+  "bolt/99d37da5": {
+   "who": "Bolt",
+   "say": "Zing! You were faster than me!",
+   "as": "Zing! You were faster than me!",
+   "cast": "13c5cd86",
+   "seconds": 1.587,
+   "mouth": "24898764768208995206455564210000"
+  },
+  "bolt/439ff95d": {
+   "who": "Bolt",
+   "say": "Titans tired? Heal them first. I'll keep the gate open.",
+   "as": "Titans tired? Heal them first. I'll keep the gate open.",
+   "cast": "13c5cd86",
+   "seconds": 2.83,
+   "mouth": "289639732299765220996872088413000019505705357601760311100"
+  },
+  "bolt/20d1444c": {
+   "who": "Bolt",
+   "say": "Wren is waiting for you. Be quick!",
+   "as": "Wren is waiting for you. Be quick!",
+   "cast": "13c5cd86",
+   "seconds": 1.782,
+   "mouth": "379976644986750464432210521195000100"
+  },
+  "bolt/e893abbb": {
+   "who": "Bolt",
+   "say": "So close! Have a rest and try again.",
+   "as": "So close! Have a rest and try again.",
+   "cast": "13c5cd86",
+   "seconds": 2.008,
+   "mouth": "13995119995210667589622036138755243211000"
+  },
+  "bolt/09151136": {
+   "who": "Bolt",
+   "say": "Windy's gate stays open for you.",
+   "as": "Windy's gate stays open for you.",
+   "cast": "13c5cd86",
+   "seconds": 1.835,
+   "mouth": "3699777522973131666329804420433211000"
+  },
+  "stella/f79421cc": {
+   "who": "Stella",
+   "say": "Hello! I'm Stella. I count the stars.",
+   "as": "Hello! I'm Stella. I count the stars.",
+   "cast": "07c90c68",
+   "seconds": 2.365,
+   "mouth": "007989999516752208532200054016522214555311100000"
+  },
+  "stella/8a78f977": {
+   "who": "Stella",
+   "say": "My titans sparkle. Want to see?",
+   "as": "My titans sparkle. Want to see?",
+   "cast": "07c90c68",
+   "seconds": 1.962,
+   "mouth": "2999129925852129720332101693232156420000"
+  },
+  "stella/dd39e15c": {
+   "who": "Stella",
+   "say": "You shine so bright!",
+   "as": "You shine so bright!",
+   "cast": "07c90c68",
+   "seconds": 1.518,
+   "mouth": "1598234999874115651267753200000"
+  },
+  "stella/3666b37e": {
+   "who": "Stella",
+   "say": "Leo is next. Go on through!",
+   "as": "Leo is next. Go on through!",
+   "cast": "07c90c68",
+   "seconds": 1.892,
+   "mouth": "26999987368841012010197587500156521100"
+  },
+  "stella/42c5bedd": {
+   "who": "Stella",
+   "say": "I named a star after your team!",
+   "as": "I named a star after your team!",
+   "cast": "07c90c68",
+   "seconds": 1.959,
+   "mouth": "5999988854330788754225303424202365211000"
+  },
+  "stella/baaf9f4a": {
+   "who": "Stella",
+   "say": "Good try! Take a rest, then come back.",
+   "as": "Good try! Take a rest, then come back.",
+   "cast": "07c90c68",
+   "seconds": 2.241,
+   "mouth": "119933269886430046183996221006640356274200000"
+  },
+  "stella/655222ae": {
+   "who": "Stella",
+   "say": "The stars and I will wait.",
+   "as": "The stars and I will wait.",
+   "cast": "07c90c68",
+   "seconds": 1.761,
+   "mouth": "067220999965421055256444226531000000"
+  },
+  "leo/c390ad62": {
+   "who": "Leo",
+   "say": "I'm Leo. This is the last gate of all.",
+   "as": "I'm Leo. This is the last gate of all.",
+   "cast": "2e8f0d7e",
+   "seconds": 2.218,
+   "mouth": "399999998998534774475296888530098664565311000"
+  },
+  "leo/7b9f4c87": {
+   "who": "Leo",
+   "say": "Beat us, and you can meet Sol!",
+   "as": "Beat us, and you can meet Sol!",
+   "cast": "2e8f0d7e",
+   "seconds": 1.864,
+   "mouth": "34986986311797841976762132887743222000"
+  },
+  "leo/b2b103c8": {
+   "who": "Leo",
+   "say": "What a team! Sol will love this fight.",
+   "as": "What a team! Sol will love this fight.",
+   "cast": "2e8f0d7e",
+   "seconds": 2.097,
+   "mouth": "399942299885532788875766787346530385310000"
+  },
+  "leo/439ff95d": {
+   "who": "Leo",
+   "say": "Titans tired? Heal them first. I'll keep the gate open.",
+   "as": "Titans tired? Heal them first. I'll keep the gate open.",
+   "cast": "2e8f0d7e",
+   "seconds": 2.966,
+   "mouth": "279935972278877753239978750199743001893292656873168603311000"
+  },
+  "leo/dc88a67e": {
+   "who": "Leo",
+   "say": "Sol is waiting for you. Reach for the stars!",
+   "as": "Sol is waiting for you. Reach for the stars!",
+   "cast": "2e8f0d7e",
+   "seconds": 2.454,
+   "mouth": "12999979766989787307776545983313856319987431121000"
+  },
+  "leo/e893abbb": {
+   "who": "Leo",
+   "say": "So close! Have a rest and try again.",
+   "as": "So close! Have a rest and try again.",
+   "cast": "2e8f0d7e",
+   "seconds": 2.234,
+   "mouth": "135995129998631296877985148526977763564222100"
+  },
+  "leo/16e36e33": {
+   "who": "Leo",
+   "say": "Stella's gate stays open for you.",
+   "as": "Stella's gate stays open for you.",
+   "cast": "2e8f0d7e",
+   "seconds": 2.086,
+   "mouth": "120997986449861220877535960763065664222100"
+  },
+  "grandpa-rowan/47554f5f": {
+   "who": "Grandpa Rowan",
+   "say": "Good morning, sleepyhead! Today is the big day.",
+   "as": "Good morning, sleepyhead! Today is the big day.",
+   "cast": "31934998",
+   "seconds": 3.413,
+   "mouth": "199379999854432222374033233310000000018579976313311510683000332100000"
+  },
+  "grandpa-rowan/520928ce": {
+   "who": "Grandpa Rowan",
+   "say": "{hero}, you are a titan tamer now!",
+   "as": "You are a titan tamer now!",
+   "cast": "31934998",
+   "seconds": 1.985,
+   "mouth": "2999997002257601454100168854333332111000"
+  },
+  "grandpa-rowan/76d2ca75": {
+   "who": "Grandpa Rowan",
+   "say": "Wait for me! {hero}, you are a titan tamer now!",
+   "as": "Wait for me! You are a titan tamer now!",
+   "cast": "31934998",
+   "seconds": 2.795,
+   "mouth": "28993011887763100000039999402248612453024885433432111000"
+  },
+  "grandpa-rowan/75230960": {
+   "who": "Grandpa Rowan",
+   "say": "Good morning! Look at all your titans.",
+   "as": "Good morning! Look at all your titans.",
+   "cast": "31934998",
+   "seconds": 2.515,
+   "mouth": "199349999943221000002953768776475201247411121011000"
+  },
+  "grandpa-rowan/f42d62c4": {
+   "who": "Grandpa Rowan",
+   "say": "Now go and win the Sprout Badge at Hazel's gym!",
+   "as": "Now go and win the Sprout Badge at Hazel's gym!",
+   "cast": "31934998",
+   "seconds": 3.26,
+   "mouth": "399897279753200000779976431067630018642210100213763232100145311000"
+  },
+  "grandpa-rowan/8ad560e6": {
+   "who": "Grandpa Rowan",
+   "say": "Welcome back! You already have the Sprout Badge.",
+   "as": "Welcome back! You already have the Sprout Badge.",
+   "cast": "31934998",
+   "seconds": 3.039,
+   "mouth": "2899513865268631000000002999994653661044300654200353211001000"
+  },
+  "grandpa-rowan/30b1777c": {
+   "who": "Grandpa Rowan",
+   "say": "The road to Shellport is waiting for you.",
+   "as": "The road to Shellport is waiting for you.",
+   "cast": "31934998",
+   "seconds": 2.788,
+   "mouth": "39799999621343289610242100000002743388732333003332221000"
+  },
+  "hazel/fea26112": {
+   "who": "Hazel",
+   "say": "What a fight! You earned this.",
+   "as": "What a fight! You earned this.",
+   "cast": "6d8f5859",
+   "seconds": 1.452,
+   "mouth": "599205766200001795997321122000"
+  },
+  "hazel/46b85dce": {
+   "who": "Hazel",
+   "say": "Here is the Sprout Badge!",
+   "as": "Here is the Sprout Badge!",
+   "cast": "6d8f5859",
+   "seconds": 1.333,
+   "mouth": "079998216203642043321101100"
+  },
+  "hazel/d2dd2eb6": {
+   "who": "Hazel",
+   "say": "Go and show Grandpa Rowan. He will be so proud.",
+   "as": "Go and show Grandpa Rowan. He will be so proud.",
+   "cast": "6d8f5859",
+   "seconds": 3.055,
+   "mouth": "29988973268930476674014424432111000000009993844640024321000000"
+  },
+  "grandpa-rowan/6e3d0796": {
+   "who": "Grandpa Rowan",
+   "say": "It is! Oh, I am so proud of you.",
+   "as": "It is! Oh, I am so proud of you.",
+   "cast": "31934998",
+   "seconds": 2.438,
+   "mouth": "5739997311000299864100267653228850017655131021000"
+  },
+  "grandpa-rowan/fd188865": {
+   "who": "Grandpa Rowan",
+   "say": "Now listen. The crests keep our titans calm.",
+   "as": "Now listen. The crests keep our titans calm.",
+   "cast": "31934998",
+   "seconds": 3.248,
+   "mouth": "39999989932333100000006213997310020084476012784035532015653211000"
+  },
+  "grandpa-rowan/6e109bf1": {
+   "who": "Grandpa Rowan",
+   "say": "Someone is filling them with static.",
+   "as": "Someone is filling them with static.",
+   "cast": "31934998",
+   "seconds": 2.406,
+   "mouth": "0299999777420089895544444100002731220783013100000"
+  },
+  "grandpa-rowan/5727687d": {
+   "who": "Grandpa Rowan",
+   "say": "The next crest is in Shellport, by the sea.",
+   "as": "The next crest is in Shellport, by the sea.",
+   "cast": "31934998",
+   "seconds": 2.994,
+   "mouth": "199950200299521000000666985229882034310000006652321164321000"
+  },
+  "grandpa-rowan/a08acfcb": {
+   "who": "Grandpa Rowan",
+   "say": "The road is open now. Go and help them!",
+   "as": "The road is open now. Go and help them!",
+   "cast": "31934998",
+   "seconds": 3.066,
+   "mouth": "29769999742543049800434454221100000000399765444215840002210000"
+  },
+  "grandpa-rowan/47189840": {
+   "who": "Grandpa Rowan",
+   "say": "Welcome back, {hero}! You already have two badges.",
+   "as": "Welcome back, tamer! You already have two badges.",
+   "cast": "31934998",
+   "seconds": 3.284,
+   "mouth": "189951287518751000187643210000000079999746455002176226432111101100"
+  },
+  "grandpa-rowan/3f69e885": {
+   "who": "Grandpa Rowan",
+   "say": "The road to Cinder Hollow is open for you.",
+   "as": "The road to Cinder Hollow is open for you.",
+   "cast": "31934998",
+   "seconds": 2.884,
+   "mouth": "2978999864014323974631397432000000016312993024310322321000"
+  },
+  "grandpa-rowan-message/82d88435": {
+   "who": "Grandpa Rowan (message)",
+   "say": "You made it to Shellport! Smell the sea!",
+   "as": "You made it to Shellport! Smell the sea!",
+   "cast": "8c6e6fb5",
+   "seconds": 2.696,
+   "mouth": "143997161022228960004320000000001049975122000232100000"
+  },
+  "grandpa-rowan-message/3362130d": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Marlo runs the gym here. And watch that harbour lamp...",
+   "as": "Marlo runs the gym here. And watch that harbour lamp…",
+   "cast": "8c6e6fb5",
+   "seconds": 3.813,
+   "mouth": "06999987531199522100300335621023211000000000331998012107312238852512653000000"
+  },
+  "grandpa-rowan-message/b7782b5e": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Hackeen? Then Hackerlord is behind the static.",
+   "as": "hack-keen? Then Hackerlord is behind the static.",
+   "cast": "8c6e6fb5",
+   "seconds": 3.437,
+   "mouth": "169910011543310000009932112793028454420000110093259731211077201210000"
+  },
+  "grandpa-rowan-message/311fab20": {
+   "who": "Grandpa Rowan (message)",
+   "say": "You were very brave. Now go and see Marlo!",
+   "as": "You were very brave. Now go and see Marlo!",
+   "cast": "8c6e6fb5",
+   "seconds": 2.942,
+   "mouth": "13850199662000696411000000000018998029955111222117655121000"
+  },
+  "marlo/76076f29": {
+   "who": "Marlo",
+   "say": "Splash! What a fight!",
+   "as": "Splash! What a fight!",
+   "cast": "129d762e",
+   "seconds": 1.63,
+   "mouth": "161599986322677400887530100000000"
+  },
+  "marlo/46b16c3f": {
+   "who": "Marlo",
+   "say": "Here is the Tide Badge. You earned it!",
+   "as": "Here is the Tide Badge. You earned it!",
+   "cast": "129d762e",
+   "seconds": 2.596,
+   "mouth": "0899997379052725887630887543232000001877999643202100"
+  },
+  "marlo/1c78c38a": {
+   "who": "Marlo",
+   "say": "Look! The harbour lamp shines again. Thank you!",
+   "as": "Look! The harbour lamp shines again. Thank you!",
+   "cast": "129d762e",
+   "seconds": 2.703,
+   "mouth": "4992116739968878863046577778632764440000010986113331000"
+  },
+  "grandpa-rowan-message/43bc3fa7": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Two badges! I am so proud of you.",
+   "as": "Two badges! I am so proud of you.",
+   "cast": "8c6e6fb5",
+   "seconds": 2.473,
+   "mouth": "13530999801232000000002887211499300298861300210000"
+  },
+  "grandpa-rowan-message/b40e1a51": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Now the hot springs in Cinder Hollow went cold.",
+   "as": "Now the hot springs in Cinder Hollow went cold.",
+   "cast": "8c6e6fb5",
+   "seconds": 3.237,
+   "mouth": "18999744518901301962211310015428316954200000005820002289510000000"
+  },
+  "grandpa-rowan-message/2b51072f": {
+   "who": "Grandpa Rowan (message)",
+   "say": "The road there is open. Pack a warm scarf!",
+   "as": "The road there is open. Pack a warm scarf!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.2,
+   "mouth": "5729995007766441125840011000000000299039301688611111206964210000"
+  },
+  "grandpa-rowan/ffa9be72": {
+   "who": "Grandpa Rowan",
+   "say": "Welcome back, {hero}! Three badges already!",
+   "as": "Welcome back, tamer! Three badges already!",
+   "cast": "31934998",
+   "seconds": 3.141,
+   "mouth": "299941598368500027886421000000001499724867412342214554653111000"
+  },
+  "grandpa-rowan/ea48550b": {
+   "who": "Grandpa Rowan",
+   "say": "The road to Galecrest is open for you.",
+   "as": "The road to Galecrest is open for you.",
+   "cast": "31934998",
+   "seconds": 2.803,
+   "mouth": "397999887402523987730154221000000055306970044202322210000"
+  },
+  "grandpa-rowan-message/bdf67cf4": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Cinder Hollow! Can you feel the warm rocks?",
+   "as": "Cinder Hollow! Can you feel the warm rocks?",
+   "cast": "8c6e6fb5",
+   "seconds": 2.921,
+   "mouth": "01694494399964100000000063521027664126103788411496300121000"
+  },
+  "grandpa-rowan-message/79a956f6": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Bram runs the gym. And find out why the springs went cold!",
+   "as": "Bram runs the gym. And find out why the springs went cold!",
+   "cast": "8c6e6fb5",
+   "seconds": 4.375,
+   "mouth": "3998821011298421000120234520000000000003119997398600576530212007511121451000139831000000"
+  },
+  "bram/1603b3d3": {
+   "who": "Bram",
+   "say": "Woo! That was a hot fight!",
+   "as": "Woo! That was a hot fight!",
+   "cast": "35ed774b",
+   "seconds": 1.353,
+   "mouth": "1899869543742586100252100000"
+  },
+  "bram/53bf3a29": {
+   "who": "Bram",
+   "say": "Here is the Ember Badge. It's warm, like a hug!",
+   "as": "Here is the Ember Badge. It's warm, like a hug!",
+   "cast": "35ed774b",
+   "seconds": 2.66,
+   "mouth": "079994043476881775421031000504025899864442031165200000"
+  },
+  "bram/a0ae373b": {
+   "who": "Bram",
+   "say": "Listen! The springs are bubbling again!",
+   "as": "Listen! The springs are bubbling again!",
+   "cast": "35ed774b",
+   "seconds": 1.989,
+   "mouth": "2953287531042202977549408991554420321000"
+  },
+  "grandpa-rowan-message/c42bbd75": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Three badges! Hooray for you!",
+   "as": "Three badges! Hooray for you!",
+   "cast": "8c6e6fb5",
+   "seconds": 2.188,
+   "mouth": "01494202999402232000000000999776310020110000"
+  },
+  "grandpa-rowan-message/bdbb590c": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Galecrest's windmills spin the wrong way now.",
+   "as": "Galecrest's windmills spin the wrong way now.",
+   "cast": "8c6e6fb5",
+   "seconds": 2.963,
+   "mouth": "299960259410010047210210000000020592144189721154310332110000"
+  },
+  "grandpa-rowan-message/0727bdbf": {
+   "who": "Grandpa Rowan (message)",
+   "say": "The road up the hills is open. Hold on to your hat!",
+   "as": "The road up the hills is open. Hold on to your hat!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.595,
+   "mouth": "461999549600231275310011110573001000000000002997379931211355223563100000"
+  },
+  "grandpa-rowan/687ce041": {
+   "who": "Grandpa Rowan",
+   "say": "Welcome back, {hero}! Four badges! Wow!",
+   "as": "Welcome back, tamer! Four badges! Wow!",
+   "cast": "31934998",
+   "seconds": 2.963,
+   "mouth": "299941598367400138874320000000069940866622232120036532110000"
+  },
+  "grandpa-rowan/c2b579d1": {
+   "who": "Grandpa Rowan",
+   "say": "The road to Starfall Summit is open for you.",
+   "as": "The road to Starfall Summit is open for you.",
+   "cast": "31934998",
+   "seconds": 3.127,
+   "mouth": "297999987411432098740155422496420000000006420796014320222321000"
+  },
+  "grandpa-rowan-message/98eb1539": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Galecrest! It is windy up there, isn't it?",
+   "as": "Galecrest! It is windy up there, isn't it?",
+   "cast": "8c6e6fb5",
+   "seconds": 2.831,
+   "mouth": "299994025951000000013432017522489300343221000521210100000"
+  },
+  "grandpa-rowan-message/c3a5e375": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Wren runs the gym. Be careful on Windy Pass!",
+   "as": "Wren runs the gym. Be careful on Windy Pass!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.557,
+   "mouth": "199982211199922110040033630000000000411359920474472205620210026631101000"
+  },
+  "juno-message/c152be71": {
+   "who": "Juno (message)",
+   "say": "Did you just beat HACKERLORD? No way!",
+   "as": "Did you just beat Hackerlord? No way!",
+   "cast": "9dc544a9",
+   "seconds": 1.917,
+   "mouth": "071542800034129506355440001499947211000"
+  },
+  "juno-message/4c7770f9": {
+   "who": "Juno (message)",
+   "say": "I'm going to Starfall Summit. See you at the top!",
+   "as": "I'm going to Starfall Summit. See you at the top!",
+   "cast": "9dc544a9",
+   "seconds": 2.469,
+   "mouth": "99759974430087406530052221000000343695610464330000"
+  },
+  "wren/54d6c04e": {
+   "who": "Wren",
+   "say": "Whoosh! You flew right past me!",
+   "as": "Whoosh! You flew right past me!",
+   "cast": "bec31182",
+   "seconds": 1.62,
+   "mouth": "489974514611894897302783513432000"
+  },
+  "wren/29416847": {
+   "who": "Wren",
+   "say": "Here is the Gale Badge. Hold it tight!",
+   "as": "Here is the Gale Badge. Hold it tight!",
+   "cast": "bec31182",
+   "seconds": 2.165,
+   "mouth": "06999688364888508654204100199864125642021000"
+  },
+  "wren/008582a5": {
+   "who": "Wren",
+   "say": "Look! The windmills spin the right way again!",
+   "as": "Look! The windmills spin the right way again!",
+   "cast": "bec31182",
+   "seconds": 2.167,
+   "mouth": "17993010539993543462176642762114444134222000"
+  },
+  "grandpa-rowan-message/5ba81a34": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Four badges! Only one crest is left.",
+   "as": "Four badges! Only one crest is left.",
+   "cast": "8c6e6fb5",
+   "seconds": 2.96,
+   "mouth": "059990699830211000000000798344138821136930000100245310000000"
+  },
+  "grandpa-rowan-message/6b7780da": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Hackerlord went to Starfall Summit, the top of the island.",
+   "as": "Hackerlord went to Starfall Summit, the top of the island.",
+   "cast": "8c6e6fb5",
+   "seconds": 3.905,
+   "mouth": "1796176987700793011111199820254211595310000000000403399000003204546764121000000"
+  },
+  "grandpa-rowan-message/b330d2ab": {
+   "who": "Grandpa Rowan (message)",
+   "say": "The road is open. Be brave, and be kind!",
+   "as": "The road is open. Be brave, and be kind!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.178,
+   "mouth": "4729999631311398201200000000003102999753320003113002477421000000"
+  },
+  "grandpa-rowan/e15fa3c5": {
+   "who": "Grandpa Rowan",
+   "say": "Welcome back, {hero}! All five badges!",
+   "as": "Welcome back, tamer! All five badges!",
+   "cast": "31934998",
+   "seconds": 2.971,
+   "mouth": "199951598468630002688643200000004996115766620565421122111000"
+  },
+  "grandpa-rowan/187c66c7": {
+   "who": "Grandpa Rowan",
+   "say": "But Hackerlord still hides on the Summit Trail. Go and stop him!",
+   "as": "But Hackerlord still hides on the Summit Trail. Go and stop him!",
+   "cast": "31934998",
+   "seconds": 4.188,
+   "mouth": "556990699874130597412786442146554224975101177422100000000009999753255231095000221000"
+  },
+  "grandpa-rowan-message/de9ca77e": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Starfall Summit! The top of the whole island!",
+   "as": "Starfall Summit! The top of the whole island!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.176,
+   "mouth": "0109996006530119923100000000004045950420852349844413575212000000"
+  },
+  "grandpa-rowan-message/75e9d63b": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Sol keeps the last crest. Hackerlord is near. Be brave!",
+   "as": "Sol keeps the last crest. Hackerlord is near. Be brave!",
+   "cast": "8c6e6fb5",
+   "seconds": 4.269,
+   "mouth": "01899920121110663898210013982000000000000395186987524102265532100000022101797421000000"
+  },
+  "juno/7b0aad25": {
+   "who": "Juno",
+   "say": "Hey, wait! Hackerlord is up here somewhere.",
+   "as": "Hey, wait! Hackerlord is up here somewhere.",
+   "cast": "aecd795b",
+   "seconds": 2.122,
+   "mouth": "0996649762120017923967855650364315543111200"
+  },
+  "juno/1b030940": {
+   "who": "Juno",
+   "say": "Let's stop him together. A team!",
+   "as": "Let's stop him together. A team!",
+   "cast": "aecd795b",
+   "seconds": 1.723,
+   "mouth": "59912249806755463443205623786322200"
+  },
+  "juno/7db35d18": {
+   "who": "Juno",
+   "say": "Take these Big Potions. I'll keep watch on the trail!",
+   "as": "Take these Big Potions. I'll keep watch on the trail!",
+   "cast": "aecd795b",
+   "seconds": 2.782,
+   "mouth": "28940067528931067423333421000399048129993357742375432300"
+  },
+  "juno-message/acb6c033": {
+   "who": "Juno (message)",
+   "say": "You ran off before I could give you something!",
+   "as": "You ran off before I could give you something!",
+   "cast": "9dc544a9",
+   "seconds": 1.913,
+   "mouth": "285997889860035089870509814026103111000"
+  },
+  "juno-message/68f29a9d": {
+   "who": "Juno (message)",
+   "say": "Three Big Potions! I put them in your Bag.",
+   "as": "Three Big Potions! I put them in your Bag.",
+   "cast": "9dc544a9",
+   "seconds": 1.976,
+   "mouth": "1786196002961043121019618197574674321000"
+  },
+  "juno-message/7dcd8194": {
+   "who": "Juno (message)",
+   "say": "We are a team now. Go, go, go!",
+   "as": "We are a team now. Go, go, go!",
+   "cast": "9dc544a9",
+   "seconds": 1.758,
+   "mouth": "169960034323222000499529730543331000"
+  },
+  "sol/562748ae": {
+   "who": "Sol",
+   "say": "You shine like a star! Here is the Star Badge.",
+   "as": "You shine like a star! Here is the Star Badge.",
+   "cast": "d7c3064a",
+   "seconds": 3.034,
+   "mouth": "2773499998666042210799853221000059987203210866541443322100000"
+  },
+  "sol/7d14a6aa": {
+   "who": "Sol",
+   "say": "Now all five crests are ready.",
+   "as": "Now all five crests are ready.",
+   "cast": "d7c3064a",
+   "seconds": 2.212,
+   "mouth": "167899748992008766100177422101233236532100000"
+  },
+  "sol/9de0cd68": {
+   "who": "Sol",
+   "say": "But Hackerlord waits on the Summit Trail. Go!",
+   "as": "But Hackerlord waits on the Summit Trail. Go!",
+   "cast": "d7c3064a",
+   "seconds": 3.246,
+   "mouth": "46559940895998323986112555533356541001266642100000000029986421000"
+  },
+  "juno/e24dd77d": {
+   "who": "Juno",
+   "say": "Look out! Something big is coming!",
+   "as": "Look out! Something big is coming!",
+   "cast": "aecd795b",
+   "seconds": 1.592,
+   "mouth": "59906998211772688692831154222300"
+  },
+  "juno/71e2f8b5": {
+   "who": "Juno",
+   "say": "You did it! You beat Darklord!",
+   "as": "You did it! You beat Darklord!",
+   "cast": "aecd795b",
+   "seconds": 1.502,
+   "mouth": "5994989721177185129920343311000"
+  },
+  "juno/202f66dd": {
+   "who": "Juno",
+   "say": "Look! Look up at the sky!",
+   "as": "Look! Look up at the sky!",
+   "cast": "aecd795b",
+   "seconds": 1.307,
+   "mouth": "499712872916141165432221000"
+  },
+  "darklord/c214a744": {
+   "who": "Darklord",
+   "say": "My titans are free... Fine. I promise to behave. Bye!",
+   "as": "My titans are free… Fine. I promise to behave. Bye!",
+   "cast": "ee62b68d",
+   "seconds": 4.102,
+   "mouth": "38941399973776693100678882001886444321001540089998420224534997532100000035532111000"
+  },
+  "grandpa-rowan/b5a4a142": {
+   "who": "Grandpa Rowan",
+   "say": "Welcome home! Everyone is here to see you!",
+   "as": "Welcome home! Everyone is here to see you!",
+   "cast": "31934998",
+   "seconds": 2.948,
+   "mouth": "19993148631299842210000000298299477565220465311232243211000"
+  },
+  "juno/bcaf69e6": {
+   "who": "Juno",
+   "say": "We did it! Well, YOU did it. I helped!",
+   "as": "We did it! Well, You did it. I helped!",
+   "cast": "aecd795b",
+   "seconds": 1.727,
+   "mouth": "69869494101799787594741764364201200"
+  },
+  "hazel/93c8963e": {
+   "who": "Hazel",
+   "say": "You grew so strong, like an oak tree.",
+   "as": "You grew so strong, like an oak tree.",
+   "cast": "6d8f5859",
+   "seconds": 2.257,
+   "mouth": "6955984286321475443210000396793693002142110000"
+  },
+  "marlo/f843b3c3": {
+   "who": "Marlo",
+   "say": "The harbour lamp shines for you!",
+   "as": "The harbour lamp shines for you!",
+   "cast": "129d762e",
+   "seconds": 1.865,
+   "mouth": "58229992966765200243666776620334321000"
+  },
+  "bram/bad50739": {
+   "who": "Bram",
+   "say": "And the hot springs are toasty!",
+   "as": "And the hot springs are toasty!",
+   "cast": "35ed774b",
+   "seconds": 1.643,
+   "mouth": "269526991210897737501596221131000"
+  },
+  "wren/2b9fa748": {
+   "who": "Wren",
+   "say": "The windmills spin your name!",
+   "as": "The windmills spin your name!",
+   "cast": "bec31182",
+   "seconds": 1.568,
+   "mouth": "09399925653541466534446532210000"
+  },
+  "sol/1cc034f8": {
+   "who": "Sol",
+   "say": "And the stars are clear again.",
+   "as": "And the stars are clear again.",
+   "cast": "d7c3064a",
+   "seconds": 2.1,
+   "mouth": "0577432099999764224310002555432103421000000"
+  },
+  "grandpa-rowan/c57ac655": {
+   "who": "Grandpa Rowan",
+   "say": "From today, you are the Island Champion!",
+   "as": "From today, you are the Island Champion!",
+   "cast": "31934998",
+   "seconds": 2.738,
+   "mouth": "0899239398853210000000699856502687444510133653002210000"
+  },
+  "grandpa-rowan/af7d22a9": {
+   "who": "Grandpa Rowan",
+   "say": "Hooray for our champion!",
+   "as": "Hooray for our champion!",
+   "cast": "31934998",
+   "seconds": 1.706,
+   "mouth": "04999886543005755103347641123210000"
+  },
+  "hazel/c65dc686": {
+   "who": "Hazel",
+   "say": "What a rematch! You really are the champion.",
+   "as": "What a rematch! You really are the champion.",
+   "cast": "6d8f5859",
+   "seconds": 2.372,
+   "mouth": "386568995421022100000693997755432223444000000000"
+  },
+  "hazel/f7d9c314": {
+   "who": "Hazel",
+   "say": "Here, a champion's prize!",
+   "as": "Here, a champion's prize!",
+   "cast": "6d8f5859",
+   "seconds": 1.532,
+   "mouth": "0999991228860455400053210001100"
+  },
+  "marlo/7adf5dcb": {
+   "who": "Marlo",
+   "say": "Splash! You are still the best!",
+   "as": "Splash! You are still the best!",
+   "cast": "129d762e",
+   "seconds": 1.896,
+   "mouth": "04149999622037764319865628853111000000"
+  },
+  "marlo/f7d9c314": {
+   "who": "Marlo",
+   "say": "Here, a champion's prize!",
+   "as": "Here, a champion's prize!",
+   "cast": "129d762e",
+   "seconds": 1.915,
+   "mouth": "089998610522569741566650039875333232000"
+  },
+  "bram/e63812e9": {
+   "who": "Bram",
+   "say": "Ha! Too hot for me again!",
+   "as": "Ha! Too hot for me again!",
+   "cast": "35ed774b",
+   "seconds": 1.355,
+   "mouth": "2990449849930378874164210000"
+  },
+  "bram/f7d9c314": {
+   "who": "Bram",
+   "say": "Here, a champion's prize!",
+   "as": "Here, a champion's prize!",
+   "cast": "35ed774b",
+   "seconds": 1.484,
+   "mouth": "399960449731566200088520001000"
+  },
+  "wren/c9992c28": {
+   "who": "Wren",
+   "say": "You still fly faster than the wind!",
+   "as": "You still fly faster than the wind!",
+   "cast": "bec31182",
+   "seconds": 1.906,
+   "mouth": "189554995028875008943335255528754321000"
+  },
+  "wren/f7d9c314": {
+   "who": "Wren",
+   "say": "Here, a champion's prize!",
+   "as": "Here, a champion's prize!",
+   "cast": "bec31182",
+   "seconds": 1.649,
+   "mouth": "049998360729960455530276534233100"
+  },
+  "sol/03009684": {
+   "who": "Sol",
+   "say": "The brightest star on the island! Well done.",
+   "as": "The brightest star on the island! Well done.",
+   "cast": "d7c3064a",
+   "seconds": 2.789,
+   "mouth": "44189999694540899876556521466522221000000266520664210000"
+  },
+  "sol/f7d9c314": {
+   "who": "Sol",
+   "say": "Here, a champion's prize!",
+   "as": "Here, a champion's prize!",
+   "cast": "d7c3064a",
+   "seconds": 1.962,
+   "mouth": "0599999403376630343320002666421111000000"
+  },
+  "grandpa-rowan-message/2a27d61a": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Champion! The old star gate in Whisper Meadow is glowing!",
+   "as": "Champion! The old star gate in Whisper Meadow is glowing!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.663,
+   "mouth": "15997102320000003699940110999602741000000221641007127623311101037863210000"
+  },
+  "grandpa-rowan-message/ae074dba": {
+   "who": "Grandpa Rowan (message)",
+   "say": "It stands by the cliff at the very top of the meadow.",
+   "as": "It stands by the cliff at the very top of the meadow.",
+   "cast": "8c6e6fb5",
+   "seconds": 3.581,
+   "mouth": "420213999632208995030122971000000000070350089864102396000011052343121000"
+  },
+  "grandpa-rowan-message/823ada0d": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Nobody knows what is behind it. Go and see!",
+   "as": "Nobody knows what is behind it. Go and see!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.249,
+   "mouth": "14995091422189742110371231067229952011000000000099943100112320000"
+  },
+  "wick/3d15fb08": {
+   "who": "Wick",
+   "say": "Grovecolossus! The old guardian of the wood!",
+   "as": "Grovecolossus! The old guardian of the wood!",
+   "cast": "51bd6f8e",
+   "seconds": 2.914,
+   "mouth": "14999920144514310221000002559975101898513322210132244210000"
+  },
+  "wick/5320f888": {
+   "who": "Wick",
+   "say": "Take these, champion. You brought the light back.",
+   "as": "Take these, champion. You brought the light back.",
+   "cast": "51bd6f8e",
+   "seconds": 3.068,
+   "mouth": "45992013986432240246862022221000000066199920445664100663100000"
+  },
+  "grandpa-rowan-message/769aead4": {
+   "who": "Grandpa Rowan (message)",
+   "say": "You lit the lanterns! And now another star gate is glowing!",
+   "as": "You lit the lanterns! And now another star gate is glowing!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.997,
+   "mouth": "24289101734996111100010000000044399998620053790521205988501783001102037975121000"
+  },
+  "grandpa-rowan-message/ff6f2d10": {
+   "who": "Grandpa Rowan (message)",
+   "say": "It is up the river trail from Shellport, right by the waterfall.",
+   "as": "It is up the river trail from Shellport, right by the waterfall.",
+   "cast": "8c6e6fb5",
+   "seconds": 4.026,
+   "mouth": "445518980036179144022896321021234796000321000000000089950009961530265121003211000"
+  },
+  "grandpa-rowan-message/e6d9cd93": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Listen well there. They say you can hear the sea behind it!",
+   "as": "Listen well there. They say you can hear the sea behind it!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.875,
+   "mouth": "159211322100999620674221000000000782119951220152015870310012110672289410100000"
+  },
+  "ebb/f0ae5423": {
+   "who": "Ebb",
+   "say": "Tsunamaw! When it yawns, even the tide goes out to hide!",
+   "as": "Tsunamaw! When it yawns, even the tide goes out to hide!",
+   "cast": "3580bcd8",
+   "seconds": 3.471,
+   "mouth": "1458999898763038840149985443240047717963324775017437650032226642222000"
+  },
+  "ebb/ed16fd2e": {
+   "who": "Ebb",
+   "say": "Take these, champion. The sea listened to you.",
+   "as": "Take these, champion. The sea listened to you.",
+   "cast": "3580bcd8",
+   "seconds": 2.815,
+   "mouth": "249921079977531155994025544300543478766923355144356431000"
+  },
+  "grandpa-rowan-message/5fdc8bb9": {
+   "who": "Grandpa Rowan (message)",
+   "say": "You made the sea go out! And now a third star gate is glowing!",
+   "as": "You made the sea go out! And now a third star gate is glowing!",
+   "cast": "8c6e6fb5",
+   "seconds": 4.331,
+   "mouth": "154996104111221038766742000000000034399986300030000999840120797730176201102026874210000"
+  },
+  "grandpa-rowan-message/6cfd086f": {
+   "who": "Grandpa Rowan (message)",
+   "say": "It stands at the far end of Windy Pass, up above Galecrest.",
+   "as": "It stands at the far end of Windy Pass, up above Galecrest.",
+   "cast": "8c6e6fb5",
+   "seconds": 4.181,
+   "mouth": "421209998313030008999963642430056312100258421010000000290170098400179753001431010000"
+  },
+  "grandpa-rowan-message/a574cd66": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Hold on to your hat. They say it is VERY windy in there!",
+   "as": "Hold on to your hat. They say it is Very windy in there!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.864,
+   "mouth": "179964299921202762349610000000000058221695330110005974410045211111100222110000"
+  },
+  "nim/25ccf1aa": {
+   "who": "Nim",
+   "say": "Stormzilla! It only comes when the wind is awake!",
+   "as": "storm-zilla! It only comes when the wind is awake!",
+   "cast": "9c68f70c",
+   "seconds": 3.094,
+   "mouth": "01099999639978510005557778302386442114443224554231132343100000"
+  },
+  "nim/35ef9d8c": {
+   "who": "Nim",
+   "say": "Take these, champion. The sky is all yours now.",
+   "as": "Take these, champion. The sky is all yours now.",
+   "cast": "9c68f70c",
+   "seconds": 3.237,
+   "mouth": "07990009988620136886025432100142205999977532278753666520332210000"
+  },
+  "grandpa-rowan-message/2bd9172c": {
+   "who": "Grandpa Rowan (message)",
+   "say": "You flew with the wind! And now a fourth star gate is glowing!",
+   "as": "You flew with the wind! And now a fourth star gate is glowing!",
+   "cast": "8c6e6fb5",
+   "seconds": 4.126,
+   "mouth": "05212785215044139840000000000000443999986200400007961012099750175101102026974220000"
+  },
+  "grandpa-rowan-message/b276d908": {
+   "who": "Grandpa Rowan (message)",
+   "say": "It stands on top of the mountain trail, behind Cinder Hollow.",
+   "as": "It stands on top of the mountain trail, behind Cinder Hollow.",
+   "cast": "8c6e6fb5",
+   "seconds": 3.906,
+   "mouth": "3111399724962012891021061287511111021797411000000000855797410001362251198220000"
+  },
+  "grandpa-rowan-message/61d67647": {
+   "who": "Grandpa Rowan (message)",
+   "say": "It leads deep under the mountain. Take a cold drink with you!",
+   "as": "It leads deep under the mountain. Take a cold drink with you!",
+   "cast": "8c6e6fb5",
+   "seconds": 4.161,
+   "mouth": "581497431000004520000002726473899830221000000000009817014399975300129930013002200000"
+  },
+  "garnet/fc036468": {
+   "who": "Garnet",
+   "say": "Emberclaw! It has slept there for a hundred years!",
+   "as": "ember-claw! It has slept there for a hundred years!",
+   "cast": "f3915ba1",
+   "seconds": 2.609,
+   "mouth": "39979500899961165632197002873037621465353134311121000"
+  },
+  "garnet/9cdd2817": {
+   "who": "Garnet",
+   "say": "Here, champion. You earned this. Not even I could push those!",
+   "as": "Here, champion. You earned this. Not even I could push those!",
+   "cast": "f3915ba1",
+   "seconds": 3.184,
+   "mouth": "2999413499933666544752776554122100279978278840510273214642212100"
+  },
+  "grandpa-rowan-message/04f24392": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Four guardians are awake! You really found them all!",
+   "as": "Four guardians are awake! You really found them all!",
+   "cast": "8c6e6fb5",
+   "seconds": 3.316,
+   "mouth": "0199920599951232101016664116521000000000002139723104984131232210000"
+  },
+  "grandpa-rowan-message/346fa010": {
+   "who": "Grandpa Rowan (message)",
+   "say": "And now the LAST star gate shines, on top of Starfall Summit.",
+   "as": "And now the Last star gate shines, on top of Starfall Summit.",
+   "cast": "8c6e6fb5",
+   "seconds": 4.282,
+   "mouth": "45699984283598620000019863058400236864110000000000039303490221110976300431001761100000"
+  },
+  "grandpa-rowan-message/481eeb27": {
+   "who": "Grandpa Rowan (message)",
+   "say": "Nobody has gone through it in a thousand years. You will be the first!",
+   "as": "Nobody has gone through it in a thousand years. You will be the first!",
+   "cast": "8c6e6fb5",
+   "seconds": 4.605,
+   "mouth": "049951924223104992100166332000013540001999731121000233210000000000000033503404000596211000000"
+  },
+  "twyla/ec8910fa": {
+   "who": "Twyla",
+   "say": "Crownadon! The guardian of all the stars!",
+   "as": "crown-a-don! The guardian of all the stars!",
+   "cast": "80e457f5",
+   "seconds": 2.88,
+   "mouth": "1299999457864432000060998983444432220876134535332211033200"
+  },
+  "twyla/162b9870": {
+   "who": "Twyla",
+   "say": "This is for you. No one has ever walked this far!",
+   "as": "This is for you. No one has ever walked this far!",
+   "cast": "80e457f5",
+   "seconds": 3.149,
+   "mouth": "493428945034376420000000499996575325426604338401024340353222000"
+  },
+  "grandpa-rowan-message/085a7f95": {
+   "who": "Grandpa Rowan (message)",
+   "say": "I can see your dragon from my garden! I am so proud of you.",
+   "as": "I can see your dragon from my garden! I am so proud of you.",
+   "cast": "8c6e6fb5",
+   "seconds": 4.037,
+   "mouth": "691364011421587012999215101532555207975101000000000189972212998100149986230011000"
+  },
+  "grandpa-rowan/4cdbe1b9": {
+   "who": "Grandpa Rowan",
+   "say": "{hero}! Wake up, sleepyhead!",
+   "as": "Wake up! Wake up, sleepyhead!",
+   "cast": "31934998",
+   "seconds": 2.086,
+   "mouth": "299923985000005833982001221596123222210000"
+  },
+  "grandpa-rowan/a4f761a8": {
+   "who": "Grandpa Rowan",
+   "say": "Today is the big day!",
+   "as": "Today is the big day!",
+   "cast": "31934998",
+   "seconds": 1.855,
+   "mouth": "19969997542000385207410994100432110000"
+  }
+ }
+}

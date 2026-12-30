@@ -17,6 +17,8 @@ float soft(vec2 p) {
 	return texture(land_noise_map, p / 32.0).r;
 }
 
+#include "res://assets/battle/arena/arena_stones.gdshaderinc"
+
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
@@ -45,12 +47,13 @@ void fragment() {
 	vec3 stone = mix(LOOK_IN(top_colour), LOOK_IN(rim_colour), own * 0.55 + (broad - 0.5) * 0.35);
 	stone *= 0.9 + 0.2 * fine;
 	// Each stone's rim catches light at the top left and sinks into its joint.
-	stone *= 1.0 + 0.16 * smoothstep(0.05, 0.015, gap) * sign(dot(normalize(at + 0.001), vec2(-0.6, -0.6)));
+	stone *= stone_lip(gap, 0.018, pixel);
 	c = mix(LOOK_IN(rim_colour) * 0.45, stone, smoothstep(0.012 - pixel, 0.02 + pixel, gap));
 	float line = 1.0 - smoothstep(0.022, 0.022 + pixel, abs(r - 0.86 * radius));
 	c = mix(c, LOOK_IN(inlay) * (0.75 + 0.4 * fine), line * (0.82 + 0.18 * step(0.3, fine)));
-	c *= mix(1.0, 0.8, smoothstep(0.93 * radius, 1.02 * radius, r));
+	c *= mix(1.04, 0.58, smoothstep(0.88 * radius, 1.02 * radius, r));
 	ALBEDO = LOOK_OUT(c);
-	ROUGHNESS = 0.95;
+	EMISSION = LOOK_OUT(LOOK_IN(inlay) * line * 0.28);
+	ROUGHNESS = 0.95 - line * 0.38;
 	SPECULAR = 0.12;
 }

@@ -1,5 +1,6 @@
 // The toon shading itself (docs/art-style.md, "Toon shading"), shared by look_toon.gdshader (every person and
-// prop), look_toon_titan.gdshader (a titan's own model: LOOK_TITAN, look_titan.gdshaderinc), look_toon_lod.gdshader (the trees' trunks, which also blend from their near
+// prop), look_toon_titan.gdshader (a titan's own model: LOOK_TITAN, look_titan.gdshaderinc), look_toon_surf.gdshader (the moving
+// water a titan stands in: LOOK_SURF, look_surf.gdshaderinc), look_toon_lod.gdshader (the trees' trunks, which also blend from their near
 // to their far model by distance: LOOK_LOD, look_lod.gdshaderinc) and look_toon_faded.gdshader (a
 // faded copy: LOOK_FADED, `alpha` the share of its pixels drawn; Story Mode's props fading out of the tamer's way).
 #ifdef LOOK_FADED
@@ -17,8 +18,14 @@ varying flat float lod_fade;
 #ifdef LOOK_TITAN
 #include "res://assets/titans/look/look_titan.gdshaderinc"
 #endif
+#ifdef LOOK_SURF
+#include "res://assets/titans/look/look_surf.gdshaderinc"
+#endif
 #ifdef LOOK_DUST
 #include "res://assets/titans/look/look_dust.gdshaderinc"
+#endif
+#ifdef LOOK_PERSON
+#include "res://assets/titans/look/look_person.gdshaderinc"
 #endif
 
 uniform sampler2D albedo_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -46,8 +53,14 @@ uniform float shade_level : hint_range(0.0, 1.0) = 0.62;
 uniform vec3 shade_light = vec3(1.0);
 // The shade is not one flat tone: what faces up takes the sky's cool light, what faces down the ground's
 // warm bounce (each multiplies the shade).
+#ifdef LOOK_PERSON
+// A softer turn for people: deep shade under a chin or a brow makes a kind face stern.
 uniform vec3 shade_sky = vec3(0.98, 1.05, 1.14);
 uniform vec3 shade_bounce = vec3(1.0, 0.86, 0.74);
+#else
+uniform vec3 shade_sky = vec3(1.04, 1.18, 1.38);
+uniform vec3 shade_bounce = vec3(0.86, 0.7, 0.64);
+#endif
 // The lit side: how strongly the sun's tone adds, and how much it still follows the form (0 is flat).
 uniform float lit_level = 1.0;
 uniform float form = 0.18;
@@ -80,6 +93,12 @@ void vertex() {
 	if (blink + flame > 0.0) {
 		VERTEX = titan_move(VERTEX, BINORMAL, UV, TIME);
 	}
+#ifdef LOOK_SURF
+	vec3 surf_seen;
+	surf_move(VERTEX, NORMAL, UV, UV2.x, CUSTOM0, TIME, surf_seen);
+	surf_at = surf_seen;
+	spot = VERTEX;
+#endif
 #endif
 	UV = UV * uv_scale.xy + uv_offset.xy;
 #ifdef LOOK_LOD
@@ -116,6 +135,9 @@ void fragment() {
 		}
 		paint *= tint;
 	}
+#ifdef LOOK_SURF
+	paint.rgb = surf_paint(surf_at, TIME) * LOOK_IN(albedo_colour.rgb);
+#endif
 #ifdef LOOK_TITAN
 	made = titan_surface(UV);
 	paint.rgb = titan_paint(paint.rgb, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), UV, TIME);
@@ -135,6 +157,11 @@ void fragment() {
 		dust_shine = dust_glow(UV, drift, dust_edge, dust_up, TIME);
 	}
 #endif
+#ifdef LOOK_PERSON
+	person = person_of(COLOR.a);
+	person_warm = person_turn(COLOR.a, paint.rgb);
+	person_round = NORMAL;
+#endif
 	ALBEDO = LOOK_OUT(paint.rgb);
 	if (use_normal_map) {
 		NORMAL_MAP = texture(normal_texture, UV).rgb;
@@ -152,17 +179,27 @@ void fragment() {
 	vec3 glow = titan_shade(paint.rgb, NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz,
 		LOOK_IN(shade_colour) * shade_level, shade_light, UV, made, depths);
 #else
-	vec3 glow = paint.rgb * LOOK_IN(shade_colour) * shade_level * shade_light * mix(shade_bounce, shade_sky, up);
+	vec3 glow = paint.rgb * LOOK_IN(shade_colour) * shade_level * shade_light;
+#ifdef LOOK_PERSON
+	glow = person_shade(glow * mix(shade_bounce, shade_sky, up), clamp(dot(NORMAL, VIEW), 0.0, 1.0), up);
+#else
+	glow *= mix(shade_bounce, shade_sky, smoothstep(0.12, 0.88, up));
+#endif
+	// Soft light reflected from below keeps warm paint readable by moonlight.
+	glow += paint.rgb * vec3(0.17, 0.09, 0.04) * (1.0 - up) * max(1.0 - shade_light.r, 0.0);
 #endif
 	if (back_light.r + back_light.g + back_light.b > 0.0) {
 		float back_ndl = dot(NORMAL, normalize((VIEW_MATRIX * vec4(back_way, 0.0)).xyz));
 		float back_lit = smoothstep(band_at - band_soft, band_at + band_soft, back_ndl);
-		float back_shape = mix(1.0, clamp(back_ndl * 0.5 + 0.5, 0.0, 1.0) * 1.3, form);
+		float back_shape = mix(1.0, max(back_ndl, 0.0) * 1.3, form);
 		float back_outline = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		float back_rim = smoothstep(1.0 - rim_width, 1.0 - rim_width + 0.06, back_outline) * smoothstep(-0.2, 0.25, back_ndl);
 #ifdef LOOK_TITAN
 		back_lit = titan_lit(back_lit, back_ndl, 1.0, UV, made.y, 1.0);
 		back_rim = titan_rim(back_outline, UV) * smoothstep(-0.2, 0.25, back_ndl);
+#else
+		// The sky catches dark hair too, even when the paint reflects little of it.
+		glow += back_light * back_rim * up * 0.095;
 #endif
 		glow += paint.rgb * back_light / PI * (back_lit * back_shape * lit_level + back_rim * rim_amount);
 	}
@@ -193,7 +230,24 @@ void light() {
 		LIGHT_IS_DIRECTIONAL ? mix(0.55, 1.0, shadow) : shadow, UV, made.y, shadow);
 #endif
 	vec3 light_colour = LIGHT_COLOR / PI;
-	float shape = mix(1.0, clamp(ndl * 0.5 + 0.5, 0.0, 1.0) * 1.3, form);
+#ifdef LOOK_PERSON
+	// The edge of the shade follows the limb's round form, hardly the threads on it: else it breaks into rags.
+	float turn = dot(normalize(mix(person_round, NORMAL, 0.35)), LIGHT);
+	lit = smoothstep(band_at - person.x, band_at + person.x, turn) * shadow;
+	float shape = mix(1.0, clamp(ndl * 0.62 + 0.42, 0.0, 1.0), person.y);
+	DIFFUSE_LIGHT += light_colour * person_warm * smoothstep(band_at - person.x * 1.6, band_at + person.x * 0.6, turn) * (1.0 - smoothstep(band_at + person.x * 0.6, band_at + person.x * 2.6, turn)) * mix(0.35, 1.0, shadow);
+	if (person.z > 0.0) {
+		vec3 way = normalize(LIGHT + VIEW);
+		float gleam = person.w > 0.5 ? person_sheen(NORMAL, LIGHT, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, dot(ALBEDO, vec3(0.34))) : pow(clamp(dot(NORMAL, way), 0.0, 1.0), 26.0);
+		SPECULAR_LIGHT += light_colour * gleam * person.z * lit * mix(vec3(1.0), ALBEDO * 0.9 + 0.13, person.w);
+	}
+#else
+	// Let the light fall away as the surface turns, without another band across the face.
+	float shape = mix(1.0, max(ndl, 0.0) * 1.3, form);
+#ifdef LOOK_TITAN
+	shape = mix(shape, 1.0, eye);
+#endif
+#endif
 	// The sun's tone, added over the shade tone.
 	DIFFUSE_LIGHT += light_colour * lit * shape * lit_level;
 	float edge = lit * (1.0 - smoothstep(band_at + band_soft, band_at + band_soft * 4.0, ndl));

@@ -30,6 +30,9 @@ class Person:
     stripes = None
     diamonds = None  # the ink of the diamonds knitted into a waistcoat
     sock_ink, sock_top = None, 0.330
+    cloths: dict = {}  # {a piece's paint or name: its cloth (folk_fabric.CLOTHS)}, beside folk_paint.CLOTH's
+    motif, motif_ground = "", ""  # what is printed all over their top (folk_paint.motif) and the cloth's colour round it; "top" is the ink then
+    outer = "shirt"  # the paint of what the pockets are sewn on
     badge_ink = (0.10, 0.22, 0.30)
     sole_line = None
     hairline: dict = {}
@@ -109,7 +112,7 @@ FOLK = {p.name: p for p in (
            colours={"skin": "e8b08a", "hair": "a5643c", "top": "f0b63c", "bottom": "34477e", "trim": "fbf1dc", "shoes": "e2604e", "extra": "3fa39a", "under": "fbf3e4", "socks": "3a3f5c", "brow": "8a4f2c"},
            manner={"arms": "front", "flip": True, "habit": "hair", "arms_out": 5.0, "lift": 1.0, "tip": 2.5}),
     Person("bob_girl", wide=1.05, long=0.95, shoes="slip", shoe_high=0.090, face=Face(cheeks=1.24, jaw=0.88, chin=0.6, short=0.0085, blush=1.25, nose=0.78, nose_up=0.0010, eye=(0.0440, -0.0140), eye_up=0.0190, eye_wide=0.0262, eye_tilt=0.0034, mouth_wide=0.0210, smile=0.0062, lash=1.05, wing=1.2, brow_thick=0.95, brow_arch=0.80, brow_tilt=-0.0015, iris=DARK),
-           clothes=lambda: robe.dungarees() + arms(), hair=styles.bob, stripes=(0.034, 0.012, (0.20, 0.34, 0.52)), hair_triangles=6200,
+           clothes=lambda: robe.dungarees() + arms(), hair=styles.bob, stripes=(0.034, 0.012, (0.20, 0.34, 0.52)), hair_triangles=4700,
            colours={"skin": "f0c199", "hair": "2c2328", "top": "f7ecd8", "bottom": "4a6fa5", "trim": "f7ecd8", "shoes": "e9b23f", "extra": "d9574a", "under": "fbf3e4", "socks": "b9cde6", "brow": "2c2328"},
            manner={"arms": "behind", "habit": "look", "arms_out": 5.0, "lift": 0.0, "tip": -2.0}),
     Person("puffs_girl", wide=1.01, jaw_wide=0.92, shoes="strap", face=Face(cheeks=1.12, jaw=0.84, chin=0.7, short=0.0075, blush=0.9, nose=1.16, lips=1.70, eye=(0.0438, -0.0120), eye_up=0.0212, eye_wide=0.0268, eye_tilt=0.0026, mouth_wide=0.0272, smile=0.0098, lash=1.25, wing=1.1, brow_thick=1.0, brow_arch=1.20, brow_tilt=0.0020, iris=DARK),
@@ -121,7 +124,7 @@ FOLK = {p.name: p for p in (
            colours={"skin": "c98f66", "hair": "4b2f25", "top": "4aa39a", "bottom": "4aa39a", "trim": "fbf1dc", "shoes": "8a4f3a", "extra": "e8836b", "under": "fbf3e4", "socks": "fbf3e4", "brow": "3e281f"},
            manner={"arms": "front", "habit": "hair", "arms_out": 6.0, "lift": 1.0, "tip": -2.5}),
     Person("braids_girl", head_scale=1.22, wide=1.03, long=0.96, jaw_wide=0.99, shoes="boot", face=Face(cheeks=1.10, jaw=0.90, chin=0.8, short=0.0060, blush=1.5, nose=0.82, nose_up=0.0012, eye=(0.0452, -0.0135), eye_up=0.0220, eye_wide=0.0270, eye_tilt=0.0016, mouth_wide=0.0285, smile=0.0100, lash=1.0, wing=0.8, brow_thick=0.88, brow_arch=0.95, freckles=0.95, iris=BLUE),
-           clothes=lambda: robe.jacket() + wear.tee() + robe.shorts() + robe.bare_legs() + robe.long_socks() + arms(), hair=styles.braids, head_wear=lambda f, h: styles.braid_ties(h), sock_ink=(0.30, 0.42, 0.62), shoe_high=0.140, hair_triangles=7400,
+           outer="jacket", clothes=lambda: robe.jacket() + wear.tee() + robe.shorts() + robe.bare_legs() + robe.long_socks() + arms(), hair=styles.braids, head_wear=lambda f, h: styles.braid_ties(h), sock_ink=(0.30, 0.42, 0.62), shoe_high=0.140, hair_triangles=6600,
            print_codes=("c9574a", "e9a23f"), print_kind="paw", print_at=1.040, print_size=1.15,
            colours={"skin": "f3c6a2", "hair": "dcae5f", "top": "5f86b8", "bottom": "b98d58", "trim": "f6eedd", "shoes": "d9574a", "extra": "d9574a", "under": "fbf3e4", "socks": "f6eedd", "brow": "b98744"},
            manner={"arms": "ease", "flip": True, "habit": "look", "arms_out": 6.0, "lift": 1.0, "tip": 1.5}),
@@ -153,7 +156,7 @@ FOLK = {p.name: p for p in (
            manner={"arms": "front", "habit": "hair", "arms_out": 6.0, "lift": 0.5, "tip": 1.0}),
     Person("short_lady", head_scale=1.035, wide=0.97, long=1.06, shoes="boot", shoe_high=0.114, grown=Grown(**WOMAN),
            face=Face(cheeks=0.96, jaw=0.94, chin=1.2, short=-0.0020, blush=1.0, nose=1.04, lips=1.30, eye=(0.0430, -0.0108), eye_up=0.0176, eye_wide=0.0266, eye_tilt=0.0036, mouth_wide=0.0272, smile=0.0072, lash=1.20, wing=1.25, rouge=0.45, brow_thick=1.05, brow_arch=1.25, brow_tilt=0.0012, iris=GREEN),
-           clothes=lambda: robe.jacket() + wear.tee() + robe.chinos() + arms(), hair=lambda f: styles.bob(f, 23, False), hair_triangles=6800,
+           outer="jacket", clothes=lambda: robe.jacket() + wear.tee() + robe.chinos() + arms(), hair=lambda f: styles.bob(f, 23, False), hair_triangles=6800,
            colours={"skin": "f0c4a0", "hair": "8a4a2c", "top": "3f7f86", "bottom": "3f4560", "trim": "fbf1dc", "shoes": "7a4a34", "extra": "f0b63c", "under": "fbf1dc", "socks": "fbf3e4", "brow": "6a3820"},
            print_codes=("3f7f86", "f0b63c"), manner={"arms": "hip", "habit": "look", "arms_out": 6.0, "lift": 1.5, "tip": -1.5}),
     Person("wave_lady", head_scale=1.040, wide=0.98, long=1.03, shoes="boot", shoe_high=0.140, grown=Grown(**WOMAN),
@@ -164,7 +167,7 @@ FOLK = {p.name: p for p in (
            manner={"arms": "front", "flip": True, "habit": "hair", "arms_out": 6.0, "lift": 1.0, "tip": 2.0}),
     Person("beard_man", head_scale=1.060, wide=1.04, long=1.05, jaw_wide=1.04, shoes="boot", shoe_high=0.120, grown=Grown(**{**MAN, "belly": 0.012}), stout=0.14, check=True,
            face=Face(cheeks=1.00, jaw=1.26, chin=1.5, short=-0.0020, blush=1.1, nose=1.48, lips=1.05, eye=(0.0436, -0.0112), eye_up=0.0158, eye_wide=0.0250, eye_low=0.0142, eye_tilt=0.0010, mouth_wide=0.0325, smile=0.0110, lash=0.70, wing=0.25, brow_thick=1.65, brow_arch=0.70, brow_at=-0.0020, lines=0.35, iris=HAZEL),
-           clothes=lambda: wear.jeans() + wear.tee() + wear.overshirt() + arms(), hair=lambda f: elders.bearded(elders.parted(f, 117, -28.0, 0.85, 0.0), 0.020, 151, 1.05), hair_triangles=8200,
+           clothes=lambda: wear.jeans() + wear.tee() + wear.overshirt() + arms(), hair=lambda f: elders.bearded(elders.parted(f, 117, -28.0, 0.85, 0.0), 0.020, 151, 1.05), hair_triangles=6500,
            colours={"skin": "c08a62", "hair": "3a2620", "top": "4f7a4a", "bottom": "5a4a3c", "trim": "f6eedd", "shoes": "7a4f32", "extra": "a9492e", "under": "f0e2c4", "socks": "8a7a66", "brow": "2f1f1a"},
            print_codes=("4f7a4a", "e0a23f"), manner={"arms": "ease", "habit": "scratch", "arms_out": 8.0, "lift": 0.5}),
     Person("neat_man", head_scale=1.045, wide=0.97, long=1.08, jaw_wide=0.98, shoes="slip", shoe_high=0.088, grown=Grown(**MAN),
@@ -175,7 +178,7 @@ FOLK = {p.name: p for p in (
     # Older people.
     Person("snow_grandpa", head_scale=1.070, wide=1.03, long=1.05, jaw_wide=1.03, shoes="slip", shoe_high=0.088, grown=Grown(size=1.045, legs=1.02, shoulders=0.010, belly=0.022, neck=0.12, stoop=6.0), stout=0.10,
            face=Face(cheeks=1.10, jaw=1.10, chin=1.2, blush=1.6, nose=1.62, lips=1.0, eye=(0.0432, -0.0118), eye_up=0.0150, eye_wide=0.0244, eye_low=0.0138, eye_tilt=-0.0012, mouth_wide=0.0310, smile=0.0110, lash=0.60, wing=0.15, brow_thick=1.75, brow_arch=0.95, brow_tilt=-0.0030, lines=0.85, iris=BLUE),
-           clothes=lambda: elders.seen_in_front(elders.shirt("under", 1, hem=0.760)) + elders.cardigan() + robe.chinos() + arms(), hair=lambda f: elders.bearded(elders.bald(f), 0.052, 153, 1.15), head_wear=lambda f, h: styles.glasses(f, "extra", 0.75), hair_triangles=8600,
+           outer="jumper", clothes=lambda: elders.seen_in_front(elders.shirt("under", 1, hem=0.760)) + elders.cardigan() + robe.chinos() + arms(), hair=lambda f: elders.bearded(elders.bald(f), 0.052, 153, 1.15), head_wear=lambda f, h: styles.glasses(f, "extra", 0.75), hair_triangles=8600,
            colours={"skin": "ecb48c", "hair": "f0ebe2", "top": "9a6a48", "bottom": "5a5f6a", "trim": "7a4f34", "shoes": "5a3d2e", "extra": "3a3a44", "under": "f6eedd", "socks": "f6eedd", "brow": "e4ddd2"},
            manner={"arms": "behind", "habit": "look", "arms_out": 6.0, "lift": 2.0}),
     Person("knit_grandpa", head_scale=1.060, wide=0.98, long=1.08, shoes="boot", shoe_high=0.118, grown=Grown(size=1.055, legs=1.03, shoulders=0.012, belly=0.008, neck=0.12, stoop=5.0), capped=True,
@@ -185,7 +188,7 @@ FOLK = {p.name: p for p in (
            manner={"arms": "pocket", "habit": "scratch", "arms_out": 6.0, "lift": 1.5}),
     Person("bun_granny", head_scale=1.080, wide=1.03, long=0.98, shoes="slip", shoe_high=0.086, grown=Grown(size=1.010, legs=1.0, waist=0.01, hips=0.07, bust=0.012, belly=0.008, stoop=7.0), stout=0.09,
            face=Face(cheeks=1.16, jaw=0.96, chin=0.8, short=0.0045, blush=1.6, nose=1.16, lips=1.0, eye=(0.0434, -0.0125), eye_up=0.0160, eye_wide=0.0246, eye_low=0.0142, eye_tilt=-0.0004, mouth_wide=0.0265, smile=0.0092, lash=0.95, wing=0.5, brow_thick=0.95, brow_arch=1.15, brow_tilt=-0.0020, lines=0.85, iris=GREY),
-           clothes=lambda: elders.seen_in_front(elders.shirt("under", 0, tuck=0.905, reach=0.70)) + elders.long_skirt() + elders.cardigan(0.720, 2) + wear.leggings("socks") + arms(), hair=lambda f: elders.bun(f, 105, (180.0, 62.0), 0.042, 0.0, False, 1.10), head_wear=lambda f, h: styles.glasses(f, "extra"), hair_triangles=7400,
+           outer="jumper", clothes=lambda: elders.seen_in_front(elders.shirt("under", 0, tuck=0.905, reach=0.70)) + elders.long_skirt() + elders.cardigan(0.720, 2) + wear.leggings("socks") + arms(), hair=lambda f: elders.bun(f, 105, (180.0, 62.0), 0.042, 0.0, False, 1.10), head_wear=lambda f, h: styles.glasses(f, "extra"), hair_triangles=7400,
            colours={"skin": "f2c6a4", "hair": "d6d3d6", "top": "8f7ab0", "bottom": "5a5674", "trim": "6f5c92", "shoes": "6a4a5a", "extra": "a9713f", "under": "fbf1dc", "socks": "d9ccc4", "brow": "bdb8bc"},
            manner={"arms": "front", "habit": "look", "arms_out": 5.0, "lift": 2.0, "tip": 1.5}),
     Person("curl_granny", head_scale=1.075, wide=1.05, long=0.98, shoes="slip", shoe_high=0.086, grown=Grown(size=1.020, legs=1.0, waist=0.03, hips=0.09, bust=0.015, belly=0.014, stoop=4.0), stout=0.17,

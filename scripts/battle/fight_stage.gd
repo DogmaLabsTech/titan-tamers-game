@@ -123,6 +123,14 @@ const FAR_LEAVES: String = "res://assets/titans/look/look_leaves_far.gdshader"
 const GROVE_SHADOW_Z: float = -16.0
 
 var _toon: ShaderMaterial
+## Set while a stage is built beside the game (add_slowly): a frame goes by between its pieces.
+var _beside: SceneTree
+## Says when somebody waits for it after all: the rest is built without pauses.
+var _hurried: Callable
+## Says when nobody wants it any more: the rest is not built.
+var _stopped: Callable
+var _views: Array[Transform3D] = []
+var _fovs: PackedFloat32Array = []
 
 
 ## Adds the stage for `where_at` (FightPlaces.where(); {} is Hearthfield's wild area) and the two
@@ -132,6 +140,25 @@ var _toon: ShaderMaterial
 ## The stage's solid boxes are kept as the "fight_solids" meta of `to`.
 static func add_to(to: Node3D, pad_spots: Array[Vector3], top: float, views: Array[Transform3D] = [], fov: float = 40.0,
 		where_at: Dictionary = {}) -> FightSet:
+	var b: FightStage = _begun(to, pad_spots, top, views, fov, where_at)
+	# In one go: nothing waits in it without _beside.
+	b._build(b._views, b._fovs)
+	to.set_meta(&"fight_solids", b.solids)
+	return b.set_node
+
+
+## The same stage built a piece a frame, for one nobody waits for (FightWarm, beside the main menu).
+static func add_slowly(tree: SceneTree, to: Node3D, pad_spots: Array[Vector3], top: float, where_at: Dictionary,
+		hurried: Callable = Callable(), stopped: Callable = Callable()) -> void:
+	var b: FightStage = _begun(to, pad_spots, top, [], 40.0, where_at)
+	b._beside = tree
+	b._hurried = hurried
+	b._stopped = stopped
+	await b._build(b._views, b._fovs)
+	to.set_meta(&"fight_solids", b.solids)
+
+
+static func _begun(to: Node3D, pad_spots: Array[Vector3], top: float, views: Array[Transform3D], fov: float, where_at: Dictionary) -> FightStage:
 	var b := FightStage.new()
 	b.stage = to
 	b.where = where_at if not where_at.is_empty() else FightPlaces.where(GamePlaces.HEARTHFIELD, true)
@@ -146,9 +173,9 @@ static func add_to(to: Node3D, pad_spots: Array[Vector3], top: float, views: Arr
 		for shot: Array in all_shots(pad_spots[0], pad_spots[1]):
 			all_views.append(shot_view(shot))
 			fovs.append(float(shot[3]))
-	b._build(all_views, fovs)
-	to.set_meta(&"fight_solids", b.solids)
-	return b.set_node
+	b._views = all_views
+	b._fovs = fovs
+	return b
 
 
 ## A field with nobody's fight in it, for a place to look at (the Titan-dex's Glimmerland): place `place`'s kind of ground
@@ -197,12 +224,29 @@ func _build(views: Array[Transform3D], fovs: PackedFloat32Array) -> void:
 		LookLand.set_shape((look.get("path", {}) as Dictionary).merged(square.get("path", {}), true), square.get("water", {}))
 	else:
 		LookLand.set_shape(look.get("path", {}), look.get("water", {}))
-	_build_on_land(views, fovs)
+	await _build_on_land(views, fovs)
 	LookLand.set_shape()
 
 
+## Lets the game draw a frame between two pieces of a stage built beside it. The land's shape is everybody's: it is put
+## back meanwhile. True when the rest is not wanted any more.
+func _breathe() -> bool:
+	if _beside == null or (_hurried.is_valid() and _hurried.call()):
+		return false
+	var shape: Array = LookLand.shape()
+	LookLand.set_shape()
+	# (With the programs of the last piece made: the game's own work waits in the same queue.)
+	await DrawAhead.made(_beside, _hurried)
+	LookLand.set_shape(shape[0], shape[1])
+	return _stopped.is_valid() and _stopped.call()
+
+
 func _build_on_land(views: Array[Transform3D], fovs: PackedFloat32Array) -> void:
+	if await _breathe():
+		return
 	var ground: MeshInstance3D = LookGround.make()
+	if await _breathe():
+		return
 	_paint_ground(ground.mesh.surface_get_material(0) as ShaderMaterial)
 	stage.add_child(ground)
 	if not in_town():
@@ -216,12 +260,18 @@ func _build_on_land(views: Array[Transform3D], fovs: PackedFloat32Array) -> void
 	if not views.is_empty():
 		keep_in_view(grass, views, fovs, holes)
 	stage.add_child(grass)
+	if await _breathe():
+		return
 	if in_town():
 		_build_town(views, fovs)
 	else:
-		_build_wild(views, fovs)
+		await _build_wild(views, fovs)
+	if await _breathe():
+		return
 	_build_backdrop()
 	_no_half_trees()
+	if await _breathe():
+		return
 	if not in_town() and pads.size() >= 2:
 		# The ground between them, bare too: it runs into both spots and over the end of the place's own path.
 		var middle: Vector3 = (pads[0] + pads[1]) / 2.0 + Vector3(0.0, 0.0, WORN_BACK)
@@ -259,11 +309,11 @@ func _make_night() -> void:
 	var sky: ShaderMaterial = env.sky.sky_material as ShaderMaterial
 	for pair: Array in [[&"top_colour", FightPlaces.NIGHT_SKY_TOP], [&"middle_colour", FightPlaces.NIGHT_SKY_MIDDLE],
 			[&"horizon_colour", FightPlaces.NIGHT_SKY_HORIZON], [&"haze_colour", FightPlaces.NIGHT_HAZE], [&"glow_colour", FightPlaces.NIGHT_MOON],
-			[&"cloud_lit", FightPlaces.NIGHT_CLOUD], [&"cloud_shade", FightPlaces.NIGHT_CLOUD_SHADE], [&"cloud_bright", 1.0], [&"cover", 0.75]]:
+			[&"cloud_lit", FightPlaces.NIGHT_CLOUD], [&"cloud_shade", FightPlaces.NIGHT_CLOUD_SHADE], [&"cloud_bright", 1.25], [&"cover", 0.75]]:
 		sky.set_shader_parameter(pair[0], pair[1])
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = FightPlaces.NIGHT_AMBIENT
-	env.ambient_light_energy = 0.46
+	env.ambient_light_energy = 0.53
 	env.fog_light_color = FightPlaces.NIGHT_HAZE
 	env.glow_intensity = 0.9
 	env.adjustment_saturation *= 0.86
@@ -271,13 +321,14 @@ func _make_night() -> void:
 	env.tonemap_exposure = 1.16
 	env.adjustment_color_correction = LookLight.grade_curve(FightPlaces.NIGHT_LIFT, FightPlaces.NIGHT_TINT)
 	sun.light_color = FightPlaces.NIGHT_MOON
+	sun.shadow_opacity = DayCycle.SHADOW_NIGHT
 	sun.light_energy = LookLight.sun_share() * FightPlaces.NIGHT_MOON_SHARE
 	# From the left and a little before them, past the houses (from behind them the whole square would lie in a
 	# house's shade): each titan throws its shadow on the open floor between the two.
 	sun.rotation_degrees = Vector3(-44.0, -64.0, 0.0)
 	var rim: DirectionalLight3D = stage.get_node_or_null("RimLight") as DirectionalLight3D
 	if rim != null:
-		rim.light_color = Color(0.62, 0.52, 1.0)
+		rim.light_color = Color(0.66, 0.67, 1.0)
 		rim.light_energy = 0.7
 
 
@@ -427,6 +478,8 @@ func ring_colour() -> Color:
 func _build_wild(views: Array[Transform3D], fovs: PackedFloat32Array) -> void:
 	var trees: Array[Vector4] = FightPlaces.trees_of(look)
 	var props: Node3D = LookProps.place(SEED, clear_spots(pads), trees)
+	if await _breathe():
+		return
 	# Rocks where the fight needs room, or in the path or the creek, go.
 	var holes: Array[Vector3] = field_holes(pads)
 	for spot: Vector4 in trees:
@@ -442,6 +495,8 @@ func _build_wild(views: Array[Transform3D], fovs: PackedFloat32Array) -> void:
 	resize(props.get_node("TallGrass"), TALL_GRASS_SIZE)
 	_paint_grass(props)
 	stage.add_child(props)
+	if await _breathe():
+		return
 	if bool(look.get("bare", false)):
 		(props.get_node("TallGrass") as Node3D).visible = false
 		(stage.get_node("Grass") as Node3D).visible = false
@@ -468,7 +523,11 @@ func _build_wild(views: Array[Transform3D], fovs: PackedFloat32Array) -> void:
 				var size: Vector3 = (block[0] as Vector3) * float(item[4])
 				var longest: float = maxf(size.x, size.z)
 				_solid_box(at, Vector3(longest, size.y, longest))
+	if await _breathe():
+		return
 	_plant_groves()
+	if await _breathe():
+		return
 	FightArena.field(str(where["place"]), stage, pads, solids)
 
 
@@ -918,7 +977,10 @@ func _night_shade() -> void:
 	stage.child_entered_tree.connect(func(newcomer: Node) -> void:
 		# (A level-up's or an evolution's scene brings its titans with it.)
 		for one: Node in [newcomer] + newcomer.find_children("*", "", true, false):
-			if one is TitanFigure or one is FightTamer:
+			if one is FightTamer:
+				# Warm reflected light on the tamer, as on the walk. The moon still lights the hair.
+				TitanFigure.light_at_night(one, Vector3(0.76, 0.65, 0.78), FightPlaces.NIGHT_BACK, Color(0.95, 0.9, 0.9))
+			elif one is TitanFigure:
 				TitanFigure.light_at_night(one, FightPlaces.NIGHT_SHADE, FightPlaces.NIGHT_BACK, FightPlaces.NIGHT_TITAN))
 
 

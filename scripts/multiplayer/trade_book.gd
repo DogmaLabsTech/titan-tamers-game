@@ -192,6 +192,7 @@ func end_hold(id: String, finished: bool) -> Error:
 ## A traded fighter as it joins: a uid of this save's own (two saves can both have a "starter"),
 ## rested, level, xp and nickname as they came.
 func _arrived(get: Dictionary) -> Fighter:
+	party.album.earn("trade")
 	var f: Fighter = Fighter.from_dict(party.titans, get)
 	f.uid = "%x%08x" % [int(Time.get_unix_time_from_system()), randi()]
 	f.hurt = 0

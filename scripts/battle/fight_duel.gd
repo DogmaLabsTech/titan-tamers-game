@@ -160,6 +160,7 @@ func press() -> void:
 	_since = 0.0
 	state = "counter" if left <= battle.counter_window() else ("dodge" if left <= battle.dodge_window() else "close")
 	if state == "counter":
+		Rumble.thump(fight)
 		_draw_out(left)
 	elif state == "dodge":
 		fight.screen_fx.speed_burst(FightFx.DODGE, fight.share_on_screen(fight.chest_of(0)), 0.35, true)
@@ -397,11 +398,12 @@ func _evade(side: int, rush: float, wait: float = 0.0) -> void:
 		return
 	_play(side, moves.evade, way, TitanClips.length(moves.evade) - TitanClips.CLEAR + rush, func(t: float) -> float:
 		return TitanClips.CLEAR * t / rush if t < rush else TitanClips.CLEAR + t - rush, wait)
-	_swoosh(figure, moves.evade, way, ahead, wait)
+	_swoosh(moves, way, ahead, wait)
 
 
-## A painted breath of wind along the way it went, dust where it left and where it lands.
-func _swoosh(figure: TitanFigure, clip: String, way: float, ahead: Vector3, wait: float) -> void:
+## A painted breath of wind along the way it went, dust or spray where it left and where it lands.
+func _swoosh(moves: TitanMoves, way: float, ahead: Vector3, wait: float) -> void:
+	var figure: TitanFigure = moves.figure
 	var home: Vector3 = _home(figure)
 	var size: float = clampf(figure.height / 1.75, 0.75, 1.15)
 	var aside: Vector3 = Vector3.UP.cross(ahead) * way
@@ -409,7 +411,7 @@ func _swoosh(figure: TitanFigure, clip: String, way: float, ahead: Vector3, wait
 	var radii := PackedFloat32Array()
 	for i: int in 17:
 		var v: float = i / 16.0
-		var pose: PackedFloat32Array = TitanClips.pose(clip, 0.05 + 0.37 * v)
+		var pose: PackedFloat32Array = TitanClips.pose(moves.evade, 0.05 + 0.37 * v)
 		points.append(home + (aside * pose[0] + Vector3.UP * pose[1] + ahead * pose[2]) * size + Vector3(0.0, figure.height * 0.42, 0.0))
 		radii.append(0.15 * size * sin(PI * clampf(v * 0.92 + 0.04, 0.0, 1.0)) + 0.005)
 	var breath: MeshInstance3D = fight.fx._tube("Swoosh", points, radii, "guard", {"additive": 0.55, "gain": 1.1, "soft": 0.35, "body": 0.7})
@@ -418,8 +420,19 @@ func _swoosh(figure: TitanFigure, clip: String, way: float, ahead: Vector3, wait
 		FightFx._tune(breath, &"tail", clampf(u * 1.6 - 0.6, 0.0, 1.0))
 	, wait, func() -> void: breath.queue_free())
 	fight.fx._shine(figure, FightFx.DODGE, 0.5, func(m: ShaderMaterial, u: float) -> void: m.set_shader_parameter(&"rim", 1.0 - u), wait)
-	fight.fx._kick_dust(home, -aside, 10, wait)
-	fight.fx._kick_dust(home + aside * 1.4 * size, aside, 8, wait + 0.36)
+	_kick_up(moves.surf, home, -aside, 10, wait)
+	_kick_up(moves.surf, home + aside * 1.4 * size, aside, 8, wait + 0.36)
+
+
+## Spray takes the place of dust on Tsunamaw's way out and back. The drops stay
+## where they broke off the wave as the fighter moves on.
+func _kick_up(surf: TitanSurf, at: Vector3, way: Vector3, amount: int, wait: float) -> void:
+	if surf == null:
+		fight.fx._kick_dust(at, way, amount, wait)
+		return
+	fight.fx._puff("water", at + Vector3.UP * 0.44, {"name": "Spray", "shape": "droplet", "amount": amount,
+		"ring": 0.95, "life": 0.56, "size": 0.18, "along": true, "dir": Vector3.UP + way * 0.7,
+		"spread": 48.0, "speed": [2.3, 4.1], "gravity": -10.0, "sizes": "hold"}, wait)
 
 
 ## Side `side` goes for the other one, `then` runs as it gets there (`at`: where that is).
@@ -443,10 +456,10 @@ func _strike(side: int, wait: float, then: Callable, at: Vector3) -> void:
 		fight.fx._flying -= 1
 		fight.fx._lands("", FightFx.chest(figure) if is_instance_valid(figure) else from, then))
 	var way: Vector3 = far.normalized()
-	fight.fx._kick_dust(from, -way, 10, wait + 0.09)
+	_kick_up(moves.surf, from, -way, 10, wait + 0.09)
 	fight.fx._puff("", from + Vector3(0.0, figure.height * 0.5, 0.0), {"name": "Streak", "cell": "streak", "amount": 14, "life": 0.26, "size": 0.14, "long": 6.0,
 		"along": true, "dir": way, "spread": 5.0, "speed": [5.0, 9.0], "reach": figure.height * 0.34, "sizes": "shrink", "look": {"additive": 0.5}}, wait + 0.12)
-	fight.fx._kick_dust(from, way, 6, wait + 0.80)
+	_kick_up(moves.surf, from, way, 6, wait + 0.80)
 
 
 ## Runs `clip` on side `side`'s titan, in place of what it was doing. `at` turns the seconds since into the

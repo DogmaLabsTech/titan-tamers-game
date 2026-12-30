@@ -36,6 +36,8 @@ var _at: Array = []
 var _loading: bool = false
 ## How many frames the game had drawn when the studio was set up. (A minimised window draws none.)
 var _since: int = 0
+## The model is seen in its studio: from when its programs are made (the game does not stand still for them).
+var _shown: bool = false
 var _rest: int = 0
 
 
@@ -108,7 +110,7 @@ func _process(_delta: float) -> void:
 		if how != ResourceLoader.THREAD_LOAD_LOADED or not _set_up(_at[0], _at[1], ResourceLoader.load_threaded_get(TitanModel.path_for(_model_id(_at[0])))):
 			_fail()
 		return
-	if Engine.get_frames_drawn() - _since < 3:
+	if not _shown or Engine.get_frames_drawn() - _since < 3:
 		return
 	var image: Image = _view.get_texture().get_image()
 	if image == null or image.is_empty():
@@ -165,8 +167,17 @@ func _set_up(look_id: String, cut: Cut, _held: Resource) -> bool:
 	stand.add_child(model)
 	_aim(model, id, cut == Cut.WHOLE)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_since = Engine.get_frames_drawn()
+	_show_when_made(stand)
 	return true
+
+
+func _show_when_made(stand: Node3D) -> void:
+	_shown = false
+	stand.visible = false
+	await DrawAhead.made(get_tree())
+	stand.visible = true
+	_since = Engine.get_frames_drawn()
+	_shown = true
 
 
 ## Head and shoulders for a titan with a head; all of it for a round one without, or when `whole`.

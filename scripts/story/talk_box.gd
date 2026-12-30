@@ -4,6 +4,7 @@ extends CanvasLayer
 ## player's text speed (GameSettings.text_speed, through the Audio autoload). A tap or click
 ## anywhere, the accept button (Enter, Space, A) or cancel (Escape, Backspace, B) shows the whole
 ## line at once, then goes on to the next; after the last it closes and says `finished`.
+## A line with a "voice" (StoryVoice's recording of it) is said aloud too; going on to the next stops it.
 ## While it is open it takes every key and button press, so nothing else (Back, the bike, the
 ## counters) reacts; StoryLife holds the tamer and the wild titans still meanwhile.
 
@@ -17,7 +18,7 @@ const LETTERS_PER_SECOND: float = 40.0
 const HEIGHT: float = 250.0
 const GAP: float = 40.0
 
-## [{who, text}] still to show, the current one first.
+## [{who, text, voice}] still to show, the current one first.
 var queue: Array[Dictionary] = []
 ## Letters of the current line shown so far.
 var shown: float = 0.0
@@ -92,6 +93,11 @@ func say(lines: Array[Dictionary]) -> void:
 		_close()
 		return
 	visible = true
+	if voices() != null:
+		var said: Array[String] = []
+		for line: Dictionary in queue:
+			said.append(str(line.get("voice", "")))
+		voices().ahead(said)
 	_show_line()
 
 
@@ -103,6 +109,8 @@ func _show_line() -> void:
 	shown = 0.0
 	text_label.visible_characters = 0
 	hint.visible = false
+	if voices() != null:
+		voices().say(str(line.get("voice", "")))
 	line_shown.emit(_index)
 	_index += 1
 
@@ -131,7 +139,19 @@ func advance() -> void:
 func _close() -> void:
 	visible = false
 	queue.clear()
+	if voices() != null:
+		voices().hush()
 	finished.emit()
+
+
+func voices() -> GameVoices:
+	var audio: GameAudio = GameAudio.of(self) if is_inside_tree() else null
+	return audio.voices if audio != null else null
+
+
+## The recording the line on the screen has ("" when it is only read).
+func voice() -> String:
+	return str(queue[0].get("voice", "")) if visible and not queue.is_empty() else ""
 
 
 func text_speed() -> float:

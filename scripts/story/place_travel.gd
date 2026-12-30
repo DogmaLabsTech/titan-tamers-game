@@ -5,8 +5,8 @@ extends Node
 ## shows "Travel" (tap or click it, or press Enter, Space or the controller's A), which opens a panel
 ## of every other place, each open one with its miles (GamePlaces.MILES), over a line for the road's
 ## far end, Fernwick, and the place's own signpost words (road_lines). An open one (GamePlaces.is_open: its road flag, or the badge before it)
-## takes the tamer there: the screen fades, the place is built (PlaceArea) and Hearthfield's
-## outdoors is hidden, and it fades up with the tamer at the place's start. A closed one says why
+## takes the tamer there: a circle closes, the place is built (PlaceArea) and Hearthfield's
+## outdoors is hidden, and the circle opens with the tamer at the place's start. A closed one says why
 ## ("The road is closed. Win the Tide Badge first."). Back, B, Escape or Start closes the panel.
 ## Added by StoryScreen before StoryPlace (which puts a saved tamer back in its place) and before
 ## RoomLife.come_back: coming back from the pack screen into a shop, the place that shop stands in is
@@ -51,6 +51,8 @@ var _veil: ColorRect
 var _going: String = ""
 var _time: float = 0.0
 var _coming: bool = false
+## The new place is being drawn for the first time behind the veil (DrawAhead): it stays down until that is done.
+var _drawing: bool = false
 var _hidden: Array[Node3D] = []
 ## The trip under way is through a star gate (go_through): it comes out at the gate, not at the place's start.
 var _by_gate: bool = false
@@ -148,12 +150,7 @@ func _build_ui() -> void:
 	fade.name = "Fade"
 	fade.layer = 50
 	add_child(fade)
-	_veil = ColorRect.new()
-	_veil.name = "Veil"
-	_veil.color = Color(BuildingDoors.VEIL, 0.0)
-	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_veil.visible = false
+	_veil = ScreenKit.veil()
 	fade.add_child(_veil)
 
 
@@ -269,7 +266,7 @@ func pick(id: String) -> void:
 	go(id)
 
 
-## Travels to place `id` with the fade. False when it cannot (not a place, closed, or already going).
+## Travels to place `id` as the circle closes and opens. False when it cannot (not a place, closed, or already going).
 func go(id: String) -> bool:
 	if not _going.is_empty() or not GamePlaces.has(id):
 		return false
@@ -292,13 +289,16 @@ func go_through(id: String) -> bool:
 	return true
 
 
-## Is the screen fading for a trip now (tests read this).
+## Is the circle closing or opening for a trip now (tests read this).
 func travelling() -> bool:
 	return not _going.is_empty()
 
 
 func _fade_on(delta: float) -> void:
-	_time += delta
+	if _drawing:
+		return
+	# The frame after a place is built is a long one: counted whole, the circle would be open before it was drawn.
+	_time += minf(delta, GameRouter.SLOWEST)
 	var share: float = clampf(_time / FADE_TIME, 0.0, 1.0)
 	_veil.color.a = 1.0 - share if _coming else share
 	if share < 1.0:
@@ -307,11 +307,19 @@ func _fade_on(delta: float) -> void:
 	if not _coming:
 		go_now(_going)
 		_coming = true
+		if DrawAhead.wanted():
+			_draw_ahead()
 		return
 	_veil.visible = false
 	_veil.color.a = 0.0
 	_going = ""
 	tamer.held = false
+
+
+func _draw_ahead() -> void:
+	_drawing = true
+	await DrawAhead.once(screen.get_node("World"))
+	_drawing = false
 
 
 ## Puts the tamer in place `id` at once (no fade): its start, its area built and shown, Hearthfield's

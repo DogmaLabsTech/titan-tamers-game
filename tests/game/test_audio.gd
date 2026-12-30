@@ -55,7 +55,7 @@ func every_file_loads() -> void:
 
 
 func buses_exist() -> void:
-	for bus: StringName in [GameAudio.MUSIC_BUS, GameAudio.SFX_BUS]:
+	for bus: StringName in [GameAudio.MUSIC_BUS, GameAudio.SFX_BUS, GameAudio.VOICE_BUS]:
 		var index: int = AudioServer.get_bus_index(bus)
 		check(index > 0 and AudioServer.get_bus_send(index) == &"Master", "the %s bus feeds Master" % bus)
 	check(audio.music_player() == null or audio.music_player().bus == GameAudio.MUSIC_BUS, "music plays on Music")
@@ -68,14 +68,14 @@ func write_text(text: String) -> void:
 
 
 func is_default(s: GameSettings) -> bool:
-	return s.music_volume == GameSettings.MUSIC_DEFAULT and s.sound_volume == GameSettings.SOUND_DEFAULT \
+	return s.music_volume == GameSettings.MUSIC_DEFAULT and s.sound_volume == GameSettings.SOUND_DEFAULT and s.voice_volume == GameSettings.VOICE_DEFAULT \
 			and s.text_speed == GameSettings.TEXT_SPEED_DEFAULT and s.view_speed == GameSettings.VIEW_SPEED_DEFAULT and not s.view_flipped
 
 
 func settings_defaults_and_broken_files() -> void:
 	clear()
 	check(is_default(GameSettings.read_from(file)), "no settings file: the defaults")
-	for broken: String in ["{ not json", "", "[1, 2]", "\"music\"", "{\"music_volume\": \"loud\", \"sound_volume\": null, \"text_speed\": [3], \"view_speed\": \"fast\", \"view_flipped\": 3}"]:
+	for broken: String in ["{ not json", "", "[1, 2]", "\"music\"", "{\"music_volume\": \"loud\", \"sound_volume\": null, \"voice_volume\": [1], \"text_speed\": [3], \"view_speed\": \"fast\", \"view_flipped\": 3}"]:
 		write_text(broken)
 		check(is_default(GameSettings.read_from(file)), "a broken settings file gives the defaults: %s" % broken)
 	write_text("{ not json")

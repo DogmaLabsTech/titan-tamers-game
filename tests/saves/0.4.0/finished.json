@@ -1,0 +1,125 @@
+{
+	"badges": [
+		"first",
+		"tide",
+		"ember",
+		"gale",
+		"star"
+	],
+	"bag": {
+		"potion": 3
+	},
+	"balls": 8,
+	"coins": 321,
+	"fighters": [
+		{
+			"hurt": 2,
+			"id": "crownadon",
+			"level": 50,
+			"nickname": "Zed cro",
+			"uid": "6b31a16f0b87b445",
+			"xp": 7
+		},
+		{
+			"hurt": 2,
+			"id": "stormzilla",
+			"level": 50,
+			"nickname": "Zed sto",
+			"uid": "6b31a16fb1c29ca1",
+			"xp": 7
+		},
+		{
+			"hurt": 2,
+			"id": "drageen",
+			"level": 50,
+			"nickname": "Zed dra",
+			"uid": "6b31a16f09069049",
+			"xp": 7
+		},
+		{
+			"hurt": 2,
+			"id": "hackeen",
+			"level": 50,
+			"nickname": "Zed hac",
+			"uid": "6b31a16f6b2d1cfb",
+			"xp": 7
+		},
+		{
+			"hurt": 2,
+			"id": "skarn",
+			"level": 48,
+			"nickname": "Zed ska",
+			"uid": "6b31a16f939a73bf",
+			"xp": 7
+		},
+		{
+			"hurt": 2,
+			"id": "abyssa",
+			"level": 47,
+			"nickname": "Zed aby",
+			"uid": "6b31a16f1f58940d",
+			"xp": 7
+		},
+		{
+			"hurt": 2,
+			"id": "bubbo",
+			"level": 3,
+			"nickname": "Zed bub",
+			"uid": "6b31a16fde5b9371",
+			"xp": 7
+		}
+	],
+	"flags": [
+		"got_star"
+	],
+	"from_a_later_game": {
+		"kept": [
+			1,
+			"two"
+		]
+	},
+	"hero_name": "Zedwin",
+	"kinds_had": [
+		"crownadon",
+		"stormzilla",
+		"drageen",
+		"hackeen",
+		"skarn",
+		"abyssa",
+		"bubbo"
+	],
+	"place": {
+		"area": "starfall-summit"
+	},
+	"titans": [
+		{
+			"id": "crownadon",
+			"nickname": "Zed cro"
+		},
+		{
+			"id": "stormzilla",
+			"nickname": "Zed sto"
+		},
+		{
+			"id": "drageen",
+			"nickname": "Zed dra"
+		},
+		{
+			"id": "hackeen",
+			"nickname": "Zed hac"
+		},
+		{
+			"id": "skarn",
+			"nickname": "Zed ska"
+		},
+		{
+			"id": "abyssa",
+			"nickname": "Zed aby"
+		},
+		{
+			"id": "bubbo",
+			"nickname": "Zed bub"
+		}
+	],
+	"version": 1
+}

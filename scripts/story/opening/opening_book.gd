@@ -39,14 +39,14 @@ static func open(path: String = PATH) -> OpeningBook:
 	return book
 
 
-## The lines of a beat as the talking box wants them, [{who, text}], said by `speaker` unless a line names
+## The lines of a beat as the talking box wants them, [{who, text, voice}], said by `speaker` unless a line names
 ## somebody else ("" for nobody), with the hero's name put in.
 static func lines(said: Array, speaker: String, hero: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for line: Variant in said:
 		var who: String = str(line.get("who", speaker)) if line is Dictionary else speaker
 		var text: String = str(line.get("text", "")) if line is Dictionary else str(line)
-		out.append({"who": who, "text": text.replace(HeroName.HERO, hero)})
+		out.append({"who": who, "text": text.replace(HeroName.HERO, hero), "voice": StoryVoice.key_of(who, text)})
 	return out
 
 

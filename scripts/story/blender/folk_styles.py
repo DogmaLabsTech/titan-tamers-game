@@ -454,7 +454,7 @@ def hair_band(face: Face, region: str = "extra", turn: float = 82.0, wide: float
     return [piece]
 
 
-def glasses(face: Face, region: str = "extra", round_: float = 1.0) -> list:
+def glasses(face: Face, region: str = "extra", round_: float = 1.0, thick: float = 1.0) -> list:
     """Big round glasses that rest on the nose, their arms over the ears."""
     out = []
     ex, ez = face.eye
@@ -466,9 +466,32 @@ def glasses(face: Face, region: str = "extra", round_: float = 1.0) -> list:
     rx = 0.0345 * np.abs(c) ** (2 / p) * np.sign(c)
     rz = 0.0305 * np.abs(si) ** (2 / p) * np.sign(si)
     ring = np.stack([ex + 0.0015 + rx, y - 0.0065 * ((rx / 0.0345) * 0.5 + 0.5) ** 2 * 1.6, ez + 0.0010 + rz], -1)
-    rim = stick("glasses.R", ring, [0.00195] * n, 6, region, "frame", closed=True)
+    rim = stick("glasses.R", ring, [0.00195 * thick] * n, 6, region, "frame", closed=True)
     out += [rim, rim.mirrored("glasses.L")]
-    out.append(stick("glasses", np.array([vec(-0.0115, y + 0.0002, ez + 0.0045), vec(-0.005, y + 0.0022, ez + 0.0078), vec(0.005, y + 0.0022, ez + 0.0078), vec(0.0115, y + 0.0002, ez + 0.0045)]), [0.0019] * 4, 6, region, "frame"))
-    arm = stick("glasses.R", np.array([vec(ex + 0.0355, y - 0.0100, ez + 0.0060), vec(0.0915, 0.092, ez + 0.0085), vec(0.1050, 0.045, ez + 0.0090), vec(0.1090, 0.000, ez + 0.0080), vec(0.1080, -0.022, ez + 0.0020)]), [0.0019] * 5, 6, region, "frame")
+    out.append(stick("glasses", np.array([vec(-0.0115, y + 0.0002, ez + 0.0045), vec(-0.005, y + 0.0022, ez + 0.0078), vec(0.005, y + 0.0022, ez + 0.0078), vec(0.0115, y + 0.0002, ez + 0.0045)]), [0.0019 * thick] * 4, 6, region, "frame"))
+    arm = stick("glasses.R", np.array([vec(ex + 0.0355, y - 0.0100, ez + 0.0060), vec(0.0915, 0.092, ez + 0.0085), vec(0.1050, 0.045, ez + 0.0090), vec(0.1090, 0.000, ez + 0.0080), vec(0.1080, -0.022, ez + 0.0020)]), [0.0019 * (0.5 + 0.5 * thick)] * 5, 6, region, "frame")
     out += [arm, arm.mirrored("glasses.L")]
+    return out
+
+
+def goggles(face: Face, region: str = "extra", glass: str = "trim") -> list:
+    """A flyer's goggles pushed up into the hair: two thick rims with their glasses, a strap round the head."""
+    s = Scalp(face)
+    out = []
+    turns = np.linspace(-180.0, 180.0, 30, endpoint=False)
+    path = np.array([s.at(t, 47.0 - 40.0 * (abs(t) / 180.0) ** 0.8, 0.0500 - 0.026 * min(abs(t) / 80.0, 1.0)) for t in turns])
+    out.append(stick("strap_goggles", path, [0.0062] * 30, 6, region, "scrunchie", closed=True, flat=0.5))
+    for side in (1.0, -1.0):
+        at = s.at(side * 17.5, 45.0, 0.0570)
+        out_ = unit((at - vec(0, -0.012, 0.012))[None])[0]
+        u = unit(np.cross(out_, vec(0, 0, 1.0))[None])[0]
+        v = np.cross(u, out_)
+        a = np.linspace(0, 2 * math.pi, 22, endpoint=False)
+        ring = at + np.cos(a)[:, None] * u * 0.0270 + np.sin(a)[:, None] * v * 0.0225
+        out.append(stick("goggle", ring, [0.0056] * 22, 7, region, "frame", closed=True))
+        disc = Piece("goggle_glass", np.concatenate([[at + out_ * 0.0040], ring + out_ * 0.0010]), [(0, 1 + k, 1 + (k + 1) % 22) for k in range(22)], None, glass, None, 1.0, "glass")
+        if (disc.normals @ out_).sum() < 0:
+            disc.faces, disc.normals = disc.faces[:, ::-1].copy(), -disc.normals
+        disc.uv = np.concatenate([[[0.0, 0.0]], np.stack([np.cos(a) * 0.027, np.sin(a) * 0.0225], -1)])
+        out.append(disc)
     return out

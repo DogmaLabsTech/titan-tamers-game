@@ -11,6 +11,8 @@ extends Node
 ## With the high camera, in fights and in talks with no camera of its own it does nothing: everything is put back.
 
 const HOLE_SHADER: String = "res://assets/story/shaders/see_through.gdshaderinc"
+## Between two kinds whose hole is made beside the game (ms).
+const BETWEEN: int = 150
 ## How near the line a thing's box must come to be drawn by its twin (m): over the hole's 1.2 m.
 const NEAR_LINE: float = 1.4
 const LOW: float = 0.7
@@ -58,6 +60,12 @@ static var _uniforms: Dictionary[Shader, Array] = {}
 var _was_on: bool = false
 static var _shaders: Dictionary[String, Shader] = {}
 static var _hole: String = ""
+## The kinds whose hole is being made beside the game: a thing of one stays whole until it is there.
+var _coming: Dictionary[String, bool] = {}
+## The kinds drawn with the hole once already in this run.
+static var _tried: Dictionary[String, bool] = {}
+## The twins' shaders, kept when Story Mode is left: the graphics card's programs go with them, and _tried would be untrue.
+static var _hole_shaders: Dictionary[Shader, bool] = {}
 
 
 func _ready() -> void:
@@ -148,6 +156,8 @@ func _process(_delta: float) -> void:
 			continue
 		var thing: Thing = _things[id]
 		var hides: bool = thing.node.is_visible_in_tree() and _in_the_way(thing, eye, middle, feet.y + LOW)
+		if hides and not thing.open and not _coming.is_empty():
+			hides = not _coming.has(_kind_of(thing.node))
 		if hides != thing.open:
 			if hides:
 				_open(thing)
@@ -173,6 +183,119 @@ func _in_the_way(thing: Thing, eye: Vector3, middle: Vector3, low: float) -> boo
 		if box.end.y > low and box.grow(NEAR_LINE).intersects_segment(eye, middle):
 			return true
 	return false
+
+
+## Has the hole's programs made for one thing of every kind not opened before, beside the game: the first wall and the
+## first tree to come between the camera and the tamer each stopped the walk for 0.2 to 0.5 s. Until a kind's are there
+## (some seconds, and only the first time after an update) such a thing stays whole. Godot makes a thing's programs as
+## soon as it is in a 3D world, shown or not: so a hidden copy of each stands here meanwhile. Returns how many kinds.
+func open_each_kind_beside() -> int:
+	if camera == null or camera.rig == null:
+		return 0
+	var kinds: Dictionary[String, int] = {}
+	for id: int in _order:
+		# (One that is open now has its programs, and wears another look.)
+		if not is_instance_id_valid(id) or not _things[id].node.is_inside_tree() or _things[id].open:
+			continue
+		var kind: String = _kind_of(_things[id].node)
+		if not kind.is_empty() and not _tried.has(kind) and not _coming.has(kind):
+			_coming[kind] = true
+			kinds[kind] = id
+	if not kinds.is_empty():
+		_make_beside(kinds)
+	return kinds.size()
+
+
+func _make_beside(kinds: Dictionary[String, int]) -> void:
+	var tree: SceneTree = get_tree()
+	# The shaders first, one a frame and with nothing else in the queue (FightWarm.finish says why).
+	await DrawAhead.made(tree)
+	for kind: String in kinds:
+		var thing: Thing = _things.get(kinds[kind])
+		if thing != null and is_instance_valid(thing.node):
+			for look: Material in _looks_of(thing.node):
+				var twin: ShaderMaterial = _twin(look) as ShaderMaterial
+				if twin != null:
+					twin.shader.get_rid()
+		await tree.process_frame
+	await DrawAhead.made(tree)
+	# One after another: the physics of every frame waits for one of the same threads, and stood still for three seconds
+	# with all of them at work on this.
+	for kind: String in kinds:
+		var thing: Thing = _things.get(kinds[kind])
+		var copy: GeometryInstance3D = _holed_copy(thing.node) if thing != null and is_instance_valid(thing.node) else null
+		if copy != null:
+			add_child(copy)
+			await DrawAhead.made(tree, Callable(), BETWEEN)
+			copy.queue_free()
+		_tried[kind] = true
+		_coming.erase(kind)
+
+
+## The materials `node` is drawn with.
+static func _looks_of(node: GeometryInstance3D) -> Array[Material]:
+	var out: Array[Material] = [node.material_overlay]
+	if node.material_override != null:
+		out.append(node.material_override)
+		return out
+	var many: MultiMesh = (node as MultiMeshInstance3D).multimesh if node is MultiMeshInstance3D else null
+	var mesh: Mesh = many.mesh if many != null else (node as MeshInstance3D).mesh if node is MeshInstance3D else null
+	for i: int in mesh.get_surface_count() if mesh != null else 0:
+		out.append(mesh.surface_get_material(i) if many != null else (node as MeshInstance3D).get_active_material(i))
+	return out
+
+
+## A hidden thing that needs the same programs as `node` with the hole.
+func _holed_copy(node: GeometryInstance3D) -> GeometryInstance3D:
+	var out: GeometryInstance3D
+	if node is MultiMeshInstance3D:
+		var own: MultiMesh = (node as MultiMeshInstance3D).multimesh
+		var one := MultiMesh.new()
+		one.transform_format = own.transform_format
+		one.use_colors = own.use_colors
+		one.use_custom_data = own.use_custom_data
+		one.mesh = own.mesh if node.material_override != null else _holed_mesh(own.mesh)
+		one.instance_count = 1
+		out = MultiMeshInstance3D.new()
+		(out as MultiMeshInstance3D).multimesh = one
+	else:
+		var shape: MeshInstance3D = node as MeshInstance3D
+		out = MeshInstance3D.new()
+		(out as MeshInstance3D).mesh = shape.mesh
+		for i: int in shape.mesh.get_surface_count():
+			(out as MeshInstance3D).set_surface_override_material(i, _twin(shape.get_active_material(i)))
+	out.material_override = _twin(node.material_override)
+	out.material_overlay = _twin(node.material_overlay)
+	out.cast_shadow = node.cast_shadow
+	out.visible = false
+	return out
+
+
+## What decides which programs the graphics card needs for `node` with the hole: its materials' shaders, what its mesh
+## holds, and whether it is a row of copies. "" for one that draws nothing.
+static func _kind_of(node: GeometryInstance3D) -> String:
+	var many: bool = node is MultiMeshInstance3D
+	var mesh: Mesh = (node as MeshInstance3D).mesh if not many else null
+	if many and (node as MultiMeshInstance3D).multimesh != null:
+		mesh = (node as MultiMeshInstance3D).multimesh.mesh
+	if mesh == null:
+		return ""
+	var out: PackedStringArray = ["row" if many else "one", _look_kind(node.material_overlay)]
+	for i: int in mesh.get_surface_count():
+		var look: Material = node.material_override
+		if look == null:
+			look = mesh.surface_get_material(i) if many else (node as MeshInstance3D).get_active_material(i)
+		out.append("%s %d" % [_look_kind(look), (mesh as ArrayMesh).surface_get_format(i) if mesh is ArrayMesh else 0])
+	return "|".join(out)
+
+
+static func _look_kind(look: Material) -> String:
+	if look is ShaderMaterial and (look as ShaderMaterial).shader != null:
+		return (look as ShaderMaterial).shader.resource_path
+	if look is BaseMaterial3D:
+		var plain := look as BaseMaterial3D
+		return "%d %d %d %d" % [plain.transparency, plain.cull_mode, plain.blend_mode, plain.shading_mode]
+	return ""
 
 
 ## Whether `node` is drawn with the hole now (tests).
@@ -203,14 +326,7 @@ func _open_look(thing: Thing, node: GeometryInstance3D) -> void:
 	if thing.many:
 		var multi: MultiMesh = (node as MultiMeshInstance3D).multimesh
 		thing.own = multi.mesh
-		var mesh: Mesh = _holed_meshes.get(multi.mesh)
-		if mesh == null:
-			mesh = multi.mesh.duplicate() as Mesh
-			for i: int in mesh.get_surface_count():
-				var twin: Material = _twin(mesh.surface_get_material(i))
-				if twin != null:
-					mesh.surface_set_material(i, twin)
-			_holed_meshes[multi.mesh] = mesh
+		var mesh: Mesh = _holed_mesh(multi.mesh)
 		for i: int in mesh.get_surface_count():
 			thing.twins.append(_twin((thing.own as Mesh).surface_get_material(i)))
 		multi.mesh = mesh
@@ -225,6 +341,17 @@ func _open_look(thing: Thing, node: GeometryInstance3D) -> void:
 			if twin != null:
 				shape.set_surface_override_material(i, twin)
 	thing.own = own
+
+
+func _holed_mesh(own: Mesh) -> Mesh:
+	if not _holed_meshes.has(own):
+		var mesh: Mesh = own.duplicate() as Mesh
+		for i: int in mesh.get_surface_count():
+			var twin: Material = _twin(mesh.surface_get_material(i))
+			if twin != null:
+				mesh.surface_set_material(i, twin)
+		_holed_meshes[own] = mesh
+	return _holed_meshes[own]
 
 
 func _put_back(thing: Thing) -> void:
@@ -268,6 +395,9 @@ func _twin(own: Material) -> Material:
 		return null
 	if _twins.has(own):
 		return _twins[own]
+	if own is ShaderMaterial and _hole_shaders.has((own as ShaderMaterial).shader):
+		# One already: its thing is open now.
+		return own
 	var made: Material = null
 	if own is BaseMaterial3D and (own as BaseMaterial3D).blend_mode == BaseMaterial3D.BLEND_MODE_MIX \
 			and (own as BaseMaterial3D).shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED:
@@ -282,6 +412,7 @@ func _twin(own: Material) -> Material:
 		# No roof cut away: the hole alone.
 		(made as ShaderMaterial).set_shader_parameter(&"cut_height", 1000.0)
 		(made as ShaderMaterial).set_shader_parameter(&"fade", 1.0)
+		_hole_shaders[(made as ShaderMaterial).shader] = true
 	_twins[own] = made
 	return made
 

@@ -5,7 +5,8 @@ extends GameTest
 
 const DIR: String = "res://assets/story/folk/"
 const FOLK: Array[String] = ["girl", "bob_girl", "puffs_girl", "waves_girl", "braids_girl", "boy", "curls_boy", "crop_boy", "curtains_boy", "cap_boy",
-		"bun_lady", "short_lady", "wave_lady", "beard_man", "neat_man", "snow_grandpa", "knit_grandpa", "bun_granny", "curl_granny"]
+		"bun_lady", "short_lady", "wave_lady", "beard_man", "neat_man", "snow_grandpa", "knit_grandpa", "bun_granny", "curl_granny",
+		"hazel", "marlo", "bram", "wren", "sol", "healer", "benny"]
 const CLIPS: Array[String] = ["idle", "fidget", "talk", "wave", "walk"]
 const SHAPES: Array[StringName] = [&"blink", &"talk", &"smile"]
 const BONES: Array[String] = ["root", "hips", "spine", "chest", "neck", "head", "upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R", "thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R"]
@@ -58,7 +59,8 @@ func is_a_person(who: String) -> void:
 		check(how.load(path + ".import") == OK and how.get_value("params", "compress/mode") == 2 and how.get_value("params", "mipmaps/generate") == true, "%s is kept small in memory, with mipmaps" % path.get_file())
 	check(paint.cull_mode == BaseMaterial3D.CULL_BACK, "%s takes the toon light (one-sided)" % who)
 	LookToon.apply(model)
-	check(body.get_surface_override_material(0) is ShaderMaterial, "and is drawn with it")
+	var drawn := body.get_surface_override_material(0) as ShaderMaterial
+	check(drawn != null and drawn.shader.resource_path == LookToon.PERSON_SHADER, "and is drawn with it, the way skin, hair and cloth take light")
 	for shape: StringName in SHAPES:
 		check(body.find_blend_shape_by_name(shape) >= 0, "%s has the face %s" % [who, shape])
 	var bones := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D

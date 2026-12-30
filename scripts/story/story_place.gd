@@ -5,8 +5,8 @@ extends Node
 ## (it shares that party).
 ##
 ## Kept when the player leaves Story Mode, closes the game or the iPad sends it to the background, and
-## when the pause menu opens; only when the tamer stands somewhere else than the save says (for a save
-## with no place: away from the town's start), so a visit that walks nowhere writes nothing; or when the
+## when the pause menu opens; only when the tamer moved or took steps (even back to the same spot),
+## so a visit that walks nowhere writes nothing; or when the
 ## last save failed (GameSave.unsaved), so the change that is not in the file yet is tried again.
 ## Put back on the first physics step (the world's collision is ready then), unless the tamer came
 ## back into the shop from the pack screen (RoomLife.come_back). A spot with no floor under it or no
@@ -65,7 +65,13 @@ func _ready() -> void:
 	tamer = screen.tamer()
 	doors = screen.get_node("Doors") as BuildingDoors
 	party = (screen.get_node("BattleLife") as BattleLife).party
+	tamer.footstep.connect(_on_step)
 	travel = screen.get_node_or_null("PlaceTravel") as PlaceTravel
+
+
+func _on_step(_foot: int, _at: Vector3) -> void:
+	if not tamer.held:
+		party.album.counts["steps"] += 1
 
 
 func _physics_process(_delta: float) -> void:
@@ -104,7 +110,7 @@ func keep() -> Error:
 			or GamePlaces.feet(_kept).distance_to(GamePlaces.feet(_last_good)) > MOVED
 	if moved:
 		moved = party.set_place(_last_good)
-	if not moved and not party.save.unsaved:
+	if not moved and not party.save.unsaved and not party.album.walked():
 		return OK
 	var result: Error = party.persist()
 	if result == OK and moved:

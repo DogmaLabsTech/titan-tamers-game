@@ -14,7 +14,8 @@ extends Control
 ## click, key, controller button) skips both and does nothing else. Coming back from a section plays
 ## only a short fade-up of the cards, with the mode you came from in front.
 ##
-## On a computer or the ROG "Close the game" stands at the top right (CloseGame): up from the front card.
+## At the top right a button says whose game is open and leads to the players and "New game" (PlayerPicker): up from the
+## front card. On a computer or the ROG "Close the game" (CloseGame) stands over it: up once more.
 
 signal intro_finished
 
@@ -121,6 +122,8 @@ var _mouse_moved: bool = false
 ## go: a button acts on Enter or A when it is released, and that release must not open a card.
 var _swallow_id: String = ""
 var _cards_moving: bool = false
+## Frames until the cards fade up on coming back from a section (0: not waiting).
+var _return_in: int = 0
 ## How many cards are still popping or fading in.
 var _cards_left: int = 0
 ## The intro's glide (0 at its start, 1 settled) and how far the scene leans in to open a card.
@@ -129,6 +132,8 @@ var _push: float = 0.0
 ## Fingers and mouse buttons held down now (touch index, or 1000 + mouse button).
 var _pointers_down: Dictionary[int, bool] = {}
 var _opening_card: Button = null
+## The game has just started: who is playing is asked as soon as the intro is over, and its press let go.
+var _ask_who: bool = false
 ## Per card: how far below its place it is (the intro's pop), and its size on top of its place.
 var _rise: Dictionary[Button, float] = {}
 var _boost: Dictionary[Button, float] = {}
@@ -160,6 +165,8 @@ var _greys: Dictionary[Button, ShaderMaterial] = {}
 var _name_labels: Dictionary[Button, Label] = {}
 ## The way out of the game (null where the device closes games itself).
 var way_out: CloseGame
+## Whose game is open, and the way to another one or a new one.
+var picker: PlayerPicker
 @onready var _scene: Control = $Scene
 @onready var _heroes: TextureRect = $Scene/Heroes
 @onready var _sparkles: Node2D = $Scene/Heroes/Sparkles
@@ -175,6 +182,7 @@ var way_out: CloseGame
 ## Forgets that the opening played this game start, as if the game had just started (for tests).
 static func forget_session() -> void:
 	_opened_once = false
+	PlayerPicker.forget_session()
 
 
 ## The rectangle the 16:9 painting covers on a screen of `view` size, at rest.
@@ -246,9 +254,17 @@ func _ready() -> void:
 	_scroll = float(_target)
 	if CloseGame.offered():
 		way_out = CloseGame.make()
-		way_out.may_ask = func() -> bool: return _takes_presses() and _opening_card == null
+		way_out.may_ask = func() -> bool: return _takes_presses() and _opening_card == null and not _asking()
 		_catcher.add_sibling(way_out)
 		_catcher.get_parent().move_child(way_out, _catcher.get_index())
+	picker = PlayerPicker.make()
+	picker.may_ask = func() -> bool: return _takes_presses() and _opening_card == null and not _asking()
+	picker.new_game.connect(_open_new_game)
+	picker.changed.connect(_highlight_if_wanted.call_deferred)
+	if way_out != null:
+		picker.stand_under(way_out.button)
+	_catcher.add_sibling(picker)
+	_catcher.get_parent().move_child(picker, _catcher.get_index())
 	_mark_front()
 	GameInput.of(self).kind_changed.connect(_on_kind_changed)
 	# Under the intro's catcher no card is pointed at: once it goes, the resting mouse points again.
@@ -259,6 +275,7 @@ func _ready() -> void:
 	_layout_scene()
 	_layout_cards()
 	if came_from.is_empty():
+		_ask_who = not _opened_once
 		play_intro(not _opened_once)
 		_opened_once = true
 	else:
@@ -266,13 +283,25 @@ func _ready() -> void:
 		_show_way_out(true)
 		_highlight_if_wanted.call_deferred()
 	if ReadAhead.wanted():
-		GameRouter.of(self).ahead.read(StoryAhead.files())
+		var party: Party = Party.open(GameSave.of(self), GameTitans.of(self))
+		GameRouter.of(self).ahead.read(StoryAhead.files() + FightWarm.files(party))
+		if DrawAhead.wanted():
+			var asking: Callable = func() -> bool: return _ask_who or _asking()
+			FightWarm.begin(get_tree(), GameRouter.of(self).ahead, asking)
+			picker.changed.connect(func() -> void: FightWarm.player_changed(get_tree(), GameRouter.of(self).ahead, asking))
 	# tests/check.sh looks for this line to know the game reached its first screen.
 	print(READY_MARK)
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _return_in > 0:
+		_return_in -= 1
+		if _return_in == 0:
+			_move_cards_in(false)
+	if _ask_who and _takes_presses() and _pointers_down.is_empty():
+		_ask_who = false
+		picker.ask_at_start()
 	if _opening_left > 0.0:
 		# The same frame time the logo and card tweens use, so all of them stay in step even when a
 		# first frame is slow: the opening then skips ahead with them.
@@ -488,6 +517,7 @@ func skip_intro() -> void:
 func _show_way_out(on: bool) -> void:
 	if way_out != null:
 		way_out.show_button(on)
+	picker.show_button(on)
 
 
 func _highlight_if_wanted() -> void:
@@ -500,12 +530,11 @@ func _highlight_if_wanted() -> void:
 func _play_return() -> void:
 	_catcher.hide()
 	_loop_shine(false)
-	# Hidden now, fading up from the next frame on, when the new screen is showing (a one-shot
-	# connection, not await: it goes away with the menu if the player leaves first).
+	# Hidden now, fading up once the new screen's first, slow frames are over and the router's circle opens (_process).
 	_cards_moving = true
 	for card: Button in _cards:
 		card.modulate.a = 0.0
-	get_tree().process_frame.connect(_move_cards_in.bind(false), CONNECT_ONE_SHOT)
+	_return_in = GameRouter.FIRST_FRAMES
 
 
 ## The cards pop up from below one after another (the intro), or fade up together (the return).
@@ -630,9 +659,9 @@ func _input(event: InputEvent) -> void:
 	_steer(event)
 
 
-## True while the question whether to close the game is up: the cards wait.
+## True while the question whether to close the game, or who is playing, is up: the cards wait.
 func _asking() -> bool:
-	return way_out != null and way_out.is_asking()
+	return (way_out != null and way_out.is_asking()) or (picker != null and picker.is_asking())
 
 
 ## During the intro: any press skips it, and is remembered so its release does nothing either.
@@ -717,9 +746,9 @@ func _stick_direction(event: InputEvent) -> int:
 	return 1 if along > 0.0 else -1
 
 
-## Left or right on "Close the game" only brings the highlight back down to the cards.
+## Left or right on the buttons at the top right only brings the highlight back down to the cards.
 func _come_down() -> bool:
-	if way_out == null or not way_out.button.has_focus():
+	if not picker.button.has_focus() and (way_out == null or not way_out.button.has_focus()):
 		return false
 	front_card().grab_focus()
 	return true
@@ -757,8 +786,7 @@ func _mark_front() -> void:
 	var front: Button = front_card()
 	for card: Button in _cards:
 		card.focus_mode = Control.FOCUS_ALL if card == front else Control.FOCUS_NONE
-	if way_out != null:
-		way_out.stand_over(front)
+	picker.stand_over(front, way_out.button if way_out != null else null)
 
 
 ## The row only takes a swipe that starts on it (low on the screen), not on the sky.
@@ -862,6 +890,14 @@ func _on_card_pressed(card: Button) -> void:
 	_play_press_sound()
 	_play_open(card)
 	router.go(str(card.get_meta("section")))
+
+
+## Another player's new game goes straight to Story Mode, which asks the name and plays the film.
+func _open_new_game() -> void:
+	choose(0)
+	_play_press_sound()
+	_play_open(front_card())
+	GameRouter.of(self).go(str(front_card().get_meta("section")))
 
 
 func _blip() -> void:

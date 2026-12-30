@@ -22,8 +22,8 @@ uniform float turned = 0.0;
 void sky() {
 	vec3 d = EYEDIR;
 	float h = max(d.y, 0.0);
-	vec3 colour = mix(horizon_colour, middle_colour, smoothstep(0.0, 0.26, h));
-	colour = mix(colour, top_colour, smoothstep(0.16, 0.95, h));
+	vec3 colour = mix(horizon_colour, middle_colour, smoothstep(0.0, 0.22, h));
+	colour = mix(colour, top_colour, smoothstep(0.13, 0.8, h));
 	vec3 sun = LIGHT0_ENABLED ? LIGHT0_DIRECTION : vec3(0.0, 1.0, 0.0);
 	// The sun's warm glow: broad and faint, then a small bright core.
 	if (LIGHT0_ENABLED) {

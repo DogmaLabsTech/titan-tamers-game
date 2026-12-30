@@ -27,9 +27,11 @@ vec4 tube(vec4 under, vec2 p, float size, float half_width, vec3 colour, float c
 	float d = heart_distance(p / size) * size;
 	float across = abs(d) / half_width;
 	under = over(under, INK, clear * ink * (1.0 - smoothstep(half_width + ink * 4.0 - 1.0, half_width + ink * 4.0 + 1.0, abs(d))));
-	vec3 body = colour * mix(1.0, 0.70, smoothstep(0.35, 1.0, across));
+	vec3 body = colour * mix(vec3(1.0), vec3(0.86, 0.54, 0.7), smoothstep(0.35, 1.0, across));
 	float lit = smoothstep(-0.9, 1.0, dot(normalize(p + 0.001), vec2(-0.55, 0.83)));
 	body = mix(body, vec3(1.0, 0.97, 0.94), (1.0 - smoothstep(0.10, 0.42, abs(d + half_width * 0.25) / half_width)) * mix(0.25, 0.95, lit));
+	// A softer return of light on the opposite side of the tube.
+	body += vec3(0.22, 0.21, 0.29) * (1.0 - lit) * (1.0 - smoothstep(0.04, 0.32, abs(d / half_width - 0.48)));
 	return over(under, body, clear * (1.0 - smoothstep(half_width - 1.0, half_width + 0.8, abs(d))));
 }
 
@@ -42,7 +44,7 @@ void fragment() {
 	vec4 made = vec4(0.0);
 	// The glow round the frame, and the wash inside it: thick at the edge, clear in the middle.
 	float outside = clamp(d / (frame * (0.42 + 0.35 * beat)), 0.0, 1.0);
-	made = over(made, frame_colour, step(0.0, d) * pow(1.0 - outside, 2.5) * (0.50 + 0.35 * beat + 0.25 * now));
+	made = over(made, frame_colour, step(0.0, d) * pow(1.0 - outside, 2.0) * (0.64 + 0.18 * beat + 0.18 * now));
 	float inside = clamp(-d / (frame * 0.55), 0.0, 1.0);
 	made = over(made, mix(mix(pink.rgb, calm.rgb, calmed), gold.rgb, now * 0.7), step(d, 0.0) * mix(0.50 + 0.2 * beat, 0.05, sqrt(inside)));
 	// A tap on the beat: a wave of gold runs out from the frame.

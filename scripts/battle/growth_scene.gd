@@ -48,6 +48,7 @@ void fragment() {
 
 var event: Dictionary
 var evolving: bool = false
+var gentle: bool = false
 var old_figure: TitanFigure
 var new_figure: TitanFigure
 var title: String = ""
@@ -251,6 +252,8 @@ func pose(t: float) -> void:
 		near.origin = middle + (near.origin - middle).rotated(Vector3.UP, turn) * (1.24 - 0.10 * push)
 		near = near.looking_at(middle, Vector3.UP)
 		var rumble: float = 0.012 * push * push + 0.07 * exp(-maxf(t - FLASH_AT, 0.0) * 6.0) * float(t >= FLASH_AT)
+		if gentle:
+			rumble *= FightCamera.GENTLE_SHAKE
 		near.origin += near.basis * Vector3(sin(t * 57.0), cos(t * 43.0), 0.0) * rumble
 	_camera.transform = _camera_home.interpolate_with(near, w)
 	for m: ShaderMaterial in [_ring_paint, _ribbons[0].material_override, _ribbons[1].material_override]:
@@ -346,7 +349,7 @@ func _evolve_pose(t: float) -> void:
 	var heart_at: Vector3 = _feet + Vector3(0.0, tall_now * 0.5, 0.0)
 	_flare.position = heart_at + (_camera.position - heart_at).normalized() * maxf(h0, h1) * 1.15
 	_flare.scale = Vector3.ONE * tall_now * (1.15 + 0.4 * change)
-	_flare_paint.set_shader_parameter(&"fade", 0.62 * change)
+	_flare_paint.set_shader_parameter(&"fade", (0.14 if gentle else 0.62) * change)
 	_rays.scale = Vector3.ONE * h1 * lerpf(1.6, 4.8, 1.0 - pow(1.0 - minf(after * 1.6, 1.0), 3.0))
 	_rays_paint.set_shader_parameter(&"own_turn", 0.35 * after)
 	_rays_paint.set_shader_parameter(&"fade", 0.0 if held else minf(after * 14.0, 1.0) * (1.0 - smoothstep(0.25, 0.75, after)))

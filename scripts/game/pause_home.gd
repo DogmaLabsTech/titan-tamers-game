@@ -1,12 +1,12 @@
 class_name PauseHome
 extends HBoxContainer
 ## The pause menu's first page: the pages as cards with their pictures (two across, PauseMenu.MAIN_PAGES
-## in reading order, Quit to menu a low card under them) and, beside them, the titan in front of the team in 3D
+## in reading order, Quit to menu and Settings below) and, beside them, the titan in front of the team in 3D
 ## on a patch of grass, where the tamer is, what to do next, and the five badges.
 
 const LINES: Dictionary[String, String] = {
 	"Dex": "Where your titans live", "Binder": "The cards you own", "Settings": "Sound and buttons",
-	"MainMenu": "Your game is saved",
+	"MainMenu": "Game saved", "Album": "Your stickers",
 }
 const PICTURES: Dictionary[String, String] = {
 	"Team": "team", "Bag": "pack", "Map": "map", "Dex": "dex", "Binder": "binder",
@@ -17,7 +17,7 @@ const LOW: float = 104.0
 const BESIDE: Dictionary[String, Array] = {"Bag": ["potion", "wake-up-berry"]}
 const SCENES: Dictionary[String, MenuScene.Kind] = {
 	"Team": MenuScene.Kind.MEADOW, "Bag": MenuScene.Kind.MEADOW, "Map": MenuScene.Kind.STUDY, "Dex": MenuScene.Kind.LIBRARY,
-	"Binder": MenuScene.Kind.HOBBY, "Settings": MenuScene.Kind.WORKSHOP, "MainMenu": MenuScene.Kind.MEADOW,
+	"Binder": MenuScene.Kind.HOBBY, "Album": MenuScene.Kind.SKY, "Settings": MenuScene.Kind.WORKSHOP, "MainMenu": MenuScene.Kind.MEADOW,
 }
 ## The cards are this wide together at most: on a wide screen the titan's picture gets the rest.
 const CARDS_WIDE: float = 760.0
@@ -67,11 +67,14 @@ func _build() -> void:
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 18)
 	left.add_child(grid)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 18)
+	left.add_child(bottom)
 	for entry: Array in PauseMenu.MAIN_PAGES:
 		var id: String = entry[0]
-		var low: bool = id == "MainMenu"
+		var low: bool = id in ["Settings", "MainMenu"]
 		var tile: MenuTile = MenuTile.make(id, PICTURES.get(id, ""), MenuLook.PAGE_COLOURS.get(id, MenuLook.CATCHING), entry[1],
-				LINES.get(id, " "), low, 110 if low else 180)
+				LINES.get(id, " "), low, 64 if low else 180)
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		MenuLook.rounded(tile.name_label)
 		tile.show_name(tile.name_label.text, 28 if low else 32)
@@ -80,12 +83,18 @@ func _build() -> void:
 		_add_beside(tile, BESIDE.get(id, []))
 		if low:
 			tile.custom_minimum_size = Vector2(0.0, LOW)
-			left.add_child(tile)
+			tile.line_label.add_theme_font_size_override("font_size", MenuLook.SMALLEST)
+			bottom.add_child(tile)
 		else:
 			tile.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			tile.stand_out(34.0)
 			if id == "Team":
 				tile.pin(PICTURES[id])
+			if id == "Album":
+				var sticker := PauseAlbum.cover()
+				sticker.set_anchors_preset(Control.PRESET_FULL_RECT)
+				sticker.offset_top = -18.0
+				tile.window.add_child(sticker)
 			grid.add_child(tile)
 		tiles[id] = tile
 	_link()
@@ -142,15 +151,14 @@ func _ready() -> void:
 		dealt += 2
 
 
-## The highlight's way: two across, Quit to menu under both columns.
+## The highlight's way: two across, even in the bottom row.
 func _link() -> void:
 	var ids: Array = PauseMenu.MAIN_PAGES.map(func(e: Array) -> String: return e[0])
 	for i: int in ids.size():
 		var tile: MenuTile = tiles[ids[i]]
-		var low: bool = i == ids.size() - 1
 		var ways: Dictionary[Side, int] = {
-			SIDE_LEFT: i - 1 if i % 2 == 1 else i, SIDE_RIGHT: i + 1 if i % 2 == 0 and not low else (i - 1 if low else i),
-			SIDE_TOP: i - 2, SIDE_BOTTOM: mini(i + 2, ids.size() - 1),
+			SIDE_LEFT: i - 1 if i % 2 == 1 else i, SIDE_RIGHT: i + 1 if i % 2 == 0 else i,
+			SIDE_TOP: i - 2, SIDE_BOTTOM: i + 2 if i + 2 < ids.size() else i,
 		}
 		for side: Side in ways:
 			if ways[side] >= 0:
@@ -228,8 +236,13 @@ func refresh() -> void:
 		in_bag += party.item_count(item)
 	tiles["Team"].say("%d titan%s" % [party.fighters.size(), "" if party.fighters.size() == 1 else "s"])
 	_show_heads()
-	tiles["MainMenu"].say(LINES["MainMenu"] if menu.saved else "This game could not be saved")
+	tiles["MainMenu"].say(LINES["MainMenu"] if menu.saved else "I could not save")
 	tiles["Bag"].say("%d thing%s inside" % [in_bag, "" if in_bag == 1 else "s"])
+	var earned: int = 0
+	for entry: Array in PauseAlbum.STICKERS:
+		if party.album.stickers.has(entry[0]):
+			earned += 1
+	tiles["Album"].say("%d of %d stickers" % [earned, PauseAlbum.STICKERS.size()])
 	var place: Dictionary = menu.keeper.here() if menu.keeper != null else {}
 	var area: String = str(place.get("area", GamePlaces.HEARTHFIELD))
 	tiles["Map"].say(GamePlaces.title(area))

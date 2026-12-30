@@ -1,6 +1,7 @@
 extends GameTest
 ## "Close the game" on the main menu (CloseGame): it stands at the top right, clear of the logo and the cards, in every
-## shape of screen; tap, mouse, keyboard and controller reach it and come back to the cards; it asks before it ends the
+## shape of screen; tap, mouse, keyboard and controller reach it (past the players' button under it: test_player_picker.gd)
+## and come back to the cards; it asks before it ends the
 ## game, "Keep playing" is what a hurried second press lands on, B and Escape say the same; a save that failed is tried
 ## once more and the player is told when it fails again. Nothing here ends the test: the end is only noted.
 
@@ -108,14 +109,19 @@ func by_controller() -> void:
 	check(focused() == menu().front_card(), "the front card has the highlight")
 	var card: Button = menu().front_card()
 	await press_button(JOY_BUTTON_DPAD_UP)
-	check(focused() == way().button, "up goes to Close the game")
+	check(focused() == menu().picker.button, "up goes to the players' button")
+	await press_button(JOY_BUTTON_DPAD_UP)
+	check(focused() == way().button, "up again to Close the game")
 	await press_button(JOY_BUTTON_DPAD_DOWN)
-	check(focused() == card, "down goes back to the card")
+	await press_button(JOY_BUTTON_DPAD_DOWN)
+	check(focused() == card, "down twice goes back to the card")
+	await press_button(JOY_BUTTON_DPAD_UP)
 	await press_button(JOY_BUTTON_DPAD_UP)
 	await press_button(JOY_BUTTON_DPAD_RIGHT)
 	check(focused() == card and menu().front_card() == card, "right comes back down without turning the cards")
 	await press_button(JOY_BUTTON_DPAD_RIGHT)
 	check(menu().front_card() != card and focused() == menu().front_card(), "then it turns them as ever")
+	await press_button(JOY_BUTTON_DPAD_UP)
 	await press_button(JOY_BUTTON_DPAD_UP)
 	check(focused() == way().button, "up works from the next card too")
 	await press_button(JOY_BUTTON_A)
@@ -140,6 +146,7 @@ func by_controller() -> void:
 
 func by_keyboard() -> void:
 	note_the_end()
+	await press_key(KEY_UP)
 	await press_key(KEY_UP)
 	check(focused() == way().button, "the up arrow goes to it")
 	await press_key(KEY_ENTER)

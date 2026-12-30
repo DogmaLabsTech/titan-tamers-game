@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Story Mode's pause menu: the Pause button (top left, only while a finger was used last), Escape or the controller's Start
 ## open it. The world stands still while it is open (the tree is paused; this layer keeps running) and
 ## is not drawn behind it (MenuBackdrop).
-## Its first page (PauseHome): Team, Bag, Map, Titan-dex, Card binder (CardBinder), Settings and
+## Its first page (PauseHome): Team, Bag, Map, Titan-dex, Card binder (CardBinder), Album, Settings and
 ## Quit to menu (the main menu; the only way there by keys or controller, B never leaves Story Mode).
 ## Each opens a page over it; cancel (B, Escape, Backspace) or a page's Back button steps back one page (or
 ## out of a page's own step, such as picking where a titan moves), and closes the menu from the first page.
@@ -34,13 +34,13 @@ const COVERED: float = MenuBackdrop.COVER_TIME + 0.03
 const TRAVEL_TIME: float = 0.28
 const MAIN_PAGES: Array[Array] = [
 	["Team", "Team"], ["Bag", "Bag"], ["Map", "Map"], ["Dex", "Titan-dex"], ["Binder", "Card binder"],
-	["Settings", "Settings"], ["MainMenu", "Quit to menu"],
+	["Album", "Album"], ["MainMenu", "Quit to menu"], ["Settings", "Settings"],
 ]
 ## The pages with a tab: the ones inside the menu.
-const TABS: Array[String] = ["Team", "Bag", "Map", "Binder", "Settings"]
+const TABS: Array[String] = ["Team", "Bag", "Map", "Binder", "Album", "Settings"]
 ## All the tabs, in the first page's order. The Titan-dex is a screen of its own: its tab leaves the menu, and the
 ## buttons that turn the pages go past it.
-const SHOWN_TABS: Array[String] = ["Team", "Bag", "Map", "Dex", "Binder", "Settings"]
+const SHOWN_TABS: Array[String] = ["Team", "Bag", "Map", "Dex", "Binder", "Album", "Settings"]
 const DEFAULT_ACTS: Array[Array] = [["pick", "Pick"], ["back", "Back"]]
 
 ## The menu opened or closed (tests listen).
@@ -85,8 +85,8 @@ var _count: Tween
 ## The sheet's way in (it fades in) or out (the pages are seen as they drop away; the menu itself is closed by then).
 var _going: Tween
 ## A page's picture on its way from its card to its tab or back, and the one it will be when it is there.
-var _traveller: TextureRect
-var _arrival: MenuIcon
+var _traveller: Control
+var _arrival: Control
 var _travelling: Tween
 var shelf: MenuShelf
 ## How many titans the portraits were asked for (_prepare_portraits).
@@ -230,7 +230,7 @@ func _top_bar() -> HBoxContainer:
 		tab.add_theme_stylebox_override("hover", MenuLook.plate(0.7, 20))
 		for state: String in ["pressed", "hover_pressed"]:
 			tab.add_theme_stylebox_override(state, MenuLook.paper("bright"))
-		var icon: MenuIcon = MenuIcon.make(PauseHome.PICTURES[id], 60, 0.0)
+		var icon: Control = PauseAlbum.cover() if id == "Album" else MenuIcon.make(PauseHome.PICTURES[id], 60, 0.0)
 		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 		tab.add_child(icon)
 		tab.pressed.connect(go_to_tab.bind(id) if TABS.has(id) else _open_page.bind(id))
@@ -440,19 +440,28 @@ func _slide_in(page: Control, from: float) -> void:
 func _travel(id: String, to_tab: bool) -> void:
 	_end_travel()
 	var card := main_button(id) as MenuTile
-	if card == null or card.model == null or not TABS.has(id):
+	if card == null or not TABS.has(id):
 		return
-	var small: MenuIcon = tabs[id].get_node("Icon") as MenuIcon
-	var big: MenuIcon = card.pinned if card.pinned != null else card.model
+	var small: Control = tabs[id].get_node("Icon") as Control
+	var big: Control = card.pinned if card.pinned != null else card.model
+	if id == "Album":
+		big = card.window.get_node("Icon") as Control
+	if big == null:
+		return
 	_arrival = small if to_tab else big
 	_arrival.self_modulate.a = 0.28  # Its pale outline keeps the place.
-	var flyer := TextureRect.new()
+	var flyer: Control
+	if id == "Album":
+		flyer = PauseAlbum.cover()
+	else:
+		var picture := TextureRect.new()
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.texture = (big as MenuIcon).texture
+		picture.material = MenuIcon.picture_look(0.0)
+		flyer = picture
 	flyer.name = "Traveller"
 	flyer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flyer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	flyer.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	flyer.texture = big.texture
-	flyer.material = MenuIcon.picture_look(0.0)
 	flyer.z_index = 9
 	sheet.add_child(flyer)
 	_traveller = flyer
@@ -476,8 +485,8 @@ func _end_travel() -> void:
 	_traveller = null
 	if is_instance_valid(_arrival):
 		_arrival.self_modulate.a = 1.0
-		if is_open():
-			_arrival.pop(1.25)
+		if is_open() and _arrival is MenuIcon:
+			(_arrival as MenuIcon).pop(1.25)
 	_arrival = null
 
 
@@ -724,6 +733,8 @@ func _open_page(id: String, from: float = 1.0) -> void:
 			push(PauseMap.make(self), "Map", from)
 		"Binder":
 			push(CardBinder.make(GameSave.of(self), GameTitans.of(self), back_button), "Card binder", from)
+		"Album":
+			push(PauseAlbum.make(self), "Album", from)
 		"Settings":
 			push(PauseSettings.make(self), "Settings", from)
 		"Dex":

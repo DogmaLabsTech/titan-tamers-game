@@ -2,8 +2,8 @@ class_name CloseGame
 extends Control
 ## The main menu's way out of the game: a button at the top right, "Close the game", and the question behind it, so
 ## one wrong press never ends the game. The menu adds it (CloseGame.make) under its intro's catcher and asks
-## is_asking() before it moves its cards. From the front card, up goes to the button and down goes back; in the
-## question "Keep playing" holds the highlight first, and B or Escape says the same.
+## is_asking() before it moves its cards. From the front card, up twice goes to the button (PlayerPicker's stands
+## between them, and says where the highlight goes); in the question "Keep playing" holds the highlight first, and B or Escape says the same.
 ## Not on an iPad or phone, where a game never closes itself (Apple's rule): there it is left by going home.
 
 const WORDS: String = "Close the game"
@@ -126,17 +126,6 @@ func show_button(on: bool) -> void:
 		button.modulate.a = 0.0
 		_fade = create_tween()
 		_fade.tween_property(button, "modulate:a", 1.0, FADE)
-
-
-## Down from the button goes to `card`, the menu's front one, and the menu's cards go up to the button.
-func stand_over(card: Control) -> void:
-	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT]:
-		button.set_focus_neighbor(side, button.get_path_to(button))
-	button.set_focus_neighbor(SIDE_BOTTOM, button.get_path_to(card))
-	for step: String in ["focus_next", "focus_previous"]:
-		button.set(step, button.get_path_to(card))
-		card.set(step, card.get_path_to(button))
-	card.set_focus_neighbor(SIDE_TOP, card.get_path_to(button))
 
 
 func is_asking() -> bool:

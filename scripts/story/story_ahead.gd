@@ -15,6 +15,7 @@ const LOOKS: Array[String] = [
 	"res://assets/titans/look/look_leaves.png",
 	"res://assets/titans/look/look_bark.png",
 	"res://assets/titans/look/look_toon.gdshader",
+	"res://assets/titans/look/look_toon_person.gdshader",
 	"res://assets/titans/look/look_toon_lod.gdshader",
 	"res://assets/titans/look/look_leaves.gdshader",
 	"res://assets/pack/benny.webp",

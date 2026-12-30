@@ -117,41 +117,61 @@ static func outline_distance(at: Vector2, middle: Vector2, half: Vector2) -> flo
 	return Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length() + minf(maxf(d.x, d.y), 0.0) - r
 
 
-## Eight blades round one root, each in two bends so the bend and sway curve it; dark at the root,
-## light yellow-green at the tip. Colour alpha is how far up the blade a point is (0 to 1).
+## Eight blades round one root, each in two curved segments so the bend and sway arch naturally;
+## deep cool emerald at the root, lush meadow green in the body, warm sunlit tips with subtle
+## per-blade variety. Colour alpha is how far up the blade a point is (0 to 1); UV.x is across the
+## blade (0 left edge, 1 right edge) and UV.y is per-blade depth/warmth for shader shading.
 static func clump_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var root := Color(0.08, 0.24, 0.04).srgb_to_linear()
-	var tip := Color(0.66, 0.82, 0.2).srgb_to_linear()
+	var root := Color(0.055, 0.18, 0.05)
+	var mid := Color(0.18, 0.41, 0.085)
+	var tip := Color(0.46, 0.64, 0.16)
+	var warm_tip := Color(0.58, 0.66, 0.2)
 	for i: int in 8:
-		var angle: float = TAU * i / 8.0 + 0.5 * sin(i * 2.7)
+		var angle: float = TAU * i / 8.0 + 0.45 * sin(i * 2.7)
 		var out := Vector3(cos(angle), 0.0, sin(angle))
 		var side := Vector3(-out.z, 0.0, out.x)
-		var tall: float = 0.72 + 0.22 * sin(i * 1.9 + 0.3)
-		var rings: Array[Vector3] = []
-		var widths: Array[float] = [0.06, 0.04, 0.0]
-		for k: int in 3:
-			var up: float = float(k) / 2.0
-			rings.append(out * (0.06 + 0.22 * up * up) + Vector3(0.0, tall * up, 0.0))
+		var inner: bool = i % 2 == 0
+		var tall: float = (0.76 + 0.18 * sin(i * 1.9 + 0.3)) if inner else (0.58 + 0.16 * cos(i * 2.3 + 0.8))
+		var arch: float = (0.24 + 0.06 * sin(i * 3.1)) if inner else (0.34 + 0.08 * cos(i * 1.7))
+		var twist: float = 0.07 * sin(i * 4.3 + 0.5)
+		var blade_tip: Color = warm_tip if i % 4 == 1 else tip
+		var tone: float = 0.88 + 0.24 * fposmod(float(i) * 0.37 + 0.15, 1.0)
+		var rings: Array[Vector3] = [
+			out * (0.04 if inner else 0.07),
+			out * (0.04 + arch * 0.46) + side * (twist * 0.45) + Vector3(0.0, tall * 0.56, 0.0),
+			out * (0.04 + arch) + side * twist + Vector3(0.0, tall * (0.97 if inner else 0.91), 0.0),
+		]
+		var heights: Array[float] = [0.0, 0.54, 1.0]
+		var widths: Array[float] = [0.068 if inner else 0.06, 0.042, 0.0]
+		var shades: Array[Color] = [root, mid, blade_tip]
+		var normals: Array[Vector3] = [
+			(Vector3.UP * 0.82 + out * 0.57).normalized(),
+			(Vector3.UP * 0.72 + out * 0.69).normalized(),
+			(Vector3.UP * 0.55 + out * 0.83).normalized(),
+		]
 		for k: int in 2:
 			var a: Vector3 = rings[k]
 			var b: Vector3 = rings[k + 1]
-			var low := root.lerp(tip, float(k) / 2.0)
-			low.a = float(k) / 2.0
-			var high := root.lerp(tip, float(k + 1) / 2.0)
-			high.a = float(k + 1) / 2.0
-			_vertex(tool, a - side * widths[k], low)
-			_vertex(tool, a + side * widths[k], low)
-			_vertex(tool, b + side * widths[k + 1], high)
+			var low: Color = shades[k].srgb_to_linear()
+			low.a = heights[k]
+			var high: Color = shades[k + 1].srgb_to_linear()
+			high.a = heights[k + 1]
+			var u_top_l: float = 0.5 if k == 1 else 0.0
+			var u_top_r: float = 0.5 if k == 1 else 1.0
+			_vertex(tool, a - side * widths[k], low, normals[k], Vector2(0.0, tone))
+			_vertex(tool, a + side * widths[k], low, normals[k], Vector2(1.0, tone))
+			_vertex(tool, b + side * widths[k + 1], high, normals[k + 1], Vector2(u_top_r, tone))
 			if k < 1:
-				_vertex(tool, a - side * widths[k], low)
-				_vertex(tool, b + side * widths[k + 1], high)
-				_vertex(tool, b - side * widths[k + 1], high)
+				_vertex(tool, a - side * widths[k], low, normals[k], Vector2(0.0, tone))
+				_vertex(tool, b + side * widths[k + 1], high, normals[k + 1], Vector2(u_top_r, tone))
+				_vertex(tool, b - side * widths[k + 1], high, normals[k + 1], Vector2(u_top_l, tone))
 	return tool.commit()
 
 
-static func _vertex(tool: SurfaceTool, at: Vector3, colour: Color) -> void:
+static func _vertex(tool: SurfaceTool, at: Vector3, colour: Color, normal: Vector3, uv: Vector2) -> void:
 	tool.set_color(colour)
-	tool.set_normal(Vector3.UP)
+	tool.set_normal(normal)
+	tool.set_uv(uv)
 	tool.add_vertex(at)

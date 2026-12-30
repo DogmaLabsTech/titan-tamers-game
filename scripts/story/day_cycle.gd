@@ -48,7 +48,7 @@ const LAMP_GLOW: float = 1.2
 ## from NIGHT_LIGHT_FROM of a night (about sunset), its strength growing from 0, so it never pops.
 const NIGHT_LIGHT_HEIGHT: float = 2.4
 const NIGHT_LIGHT_RANGE: float = 7.0
-const NIGHT_LIGHT_ENERGY: float = 0.9
+const NIGHT_LIGHT_ENERGY: float = 1.25
 const NIGHT_LIGHT_COLOUR: Color = Color(1.0, 0.82, 0.6)
 const NIGHT_LIGHT_FROM: float = 0.5
 ## The light on a flat path at any time of day, after exposure, is at least this share of noon's
@@ -94,11 +94,11 @@ const BEAM_NIGHT: float = 0.07
 const GLOW_FROM: float = 0.05
 ## The sky's colour under the horizon by day (town_sky.gdshader's default): the land past the world's edge.
 const SKY_GROUND: Color = Color(0.36, 0.5, 0.3)
-const BLOOM_INTENSITY: float = 1.1
+const BLOOM_INTENSITY: float = 1.28
 ## What shines brighter than this gets a halo: from the day's end (dusk's sunlit ground must not) to the
 ## full night, when only lamps, windows and neon are as bright as that.
 const BLOOM_THRESHOLD_DUSK: float = 1.0
-const BLOOM_THRESHOLD: float = 0.4
+const BLOOM_THRESHOLD: float = 0.36
 ## The parts of World with no lamps of Hearthfield's own (the other places, the rooms).
 const NO_POOLS: Array[StringName] = [&"Places", &"Rooms", &"LampPools"]
 ## The sky is redrawn in this many steps a day (once a second of play), not every frame: each change
@@ -107,15 +107,17 @@ const NO_POOLS: Array[StringName] = [&"Places", &"Rooms", &"LampPools"]
 const SKY_STEPS: int = 720
 
 ## The shaders whose shade tone follows the time of day (shade_light): the toon shading and the leaves.
-const SHADE_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
+const SHADE_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_person.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
 	"res://assets/titans/look/look_toon_titan_dust.gdshader", "res://assets/titans/look/look_toon_flame.gdshader",
+	"res://assets/titans/look/look_toon_surf.gdshader", "res://assets/titans/look/look_toon_surf_dust.gdshader",
 	"res://assets/titans/look/look_toon_lod.gdshader", "res://assets/titans/look/look_leaves.gdshader",
 	"res://assets/titans/look/look_leaves_unshadowed.gdshader", "res://assets/titans/look/look_leaves_tinted.gdshader",
 	"res://assets/titans/look/look_leaves_far.gdshader"]
 ## The toon shaders, which also draw the back light (back_light: the look test's rim light, drawn by
 ## the shader, as the key's `rim` times LookLight.RIM_COLOUR).
-const BACK_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
+const BACK_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_person.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
 	"res://assets/titans/look/look_toon_titan_dust.gdshader", "res://assets/titans/look/look_toon_flame.gdshader",
+	"res://assets/titans/look/look_toon_surf.gdshader", "res://assets/titans/look/look_toon_surf_dust.gdshader",
 	"res://assets/titans/look/look_toon_lod.gdshader"]
 ## The shade and back light only change the materials when one moved more than this (a few times a minute).
 const SHADE_STEP: float = 0.01
@@ -149,10 +151,10 @@ const MIST_MOST: float = 0.95
 ## Noon is the style's light (LookLight, docs/art-style.md "Light and shadow"): the look test's sun,
 ## haze, colourfulness and rim, so the town at noon looks like the look test.
 const KEYS: Array[Array] = [
-	[0.0, {top = Color(0.05, 0.09, 0.25), horizon = Color(0.17, 0.25, 0.44), clouds = Color(0.3, 0.38, 0.55),
+	[0.0, {top = Color(0.055, 0.075, 0.24), horizon = Color(0.21, 0.34, 0.55), clouds = Color(0.34, 0.45, 0.65),
 		light = Color(0.62, 0.78, 1.0), energy = 0.42, ambient = Color(0.34, 0.48, 0.82), ambient_energy = 0.68,
-		fog = Color(0.11, 0.17, 0.33), exposure = 1.18, saturation = 1.0, night = 1.0, rim = 0.5, mist = 1.0,
-		lift = Color(0.02, 0.055, 0.14), tint = Color(0.96, 0.98, 1.0)}],
+		fog = Color(0.15, 0.23, 0.43), exposure = 1.18, saturation = 1.08, night = 1.0, rim = 0.6, mist = 1.0,
+		lift = Color(0.032, 0.06, 0.15), tint = Color(1.0, 0.99, 1.0)}],
 	[0.2, {top = Color(0.09, 0.14, 0.33), horizon = Color(0.3, 0.32, 0.5), clouds = Color(0.38, 0.42, 0.57),
 		light = Color(0.64, 0.76, 1.0), energy = 0.44, ambient = Color(0.42, 0.5, 0.8), ambient_energy = 0.76,
 		fog = Color(0.22, 0.27, 0.43), exposure = 1.2, saturation = 1.0, night = 1.0, rim = 0.5, mist = 1.3,
@@ -169,16 +171,16 @@ const KEYS: Array[Array] = [
 		light = LookLight.SUN_COLOUR, energy = LookLight.SUN_ENERGY, ambient = Color(0.54, 0.69, 0.88),
 		ambient_energy = 0.95, fog = LookLight.HAZE_COLOUR, exposure = LookLight.EXPOSURE, saturation = LookLight.SATURATION,
 		night = 0.0, rim = LookLight.RIM_ENERGY, mist = 1.0, lift = LookLight.SHADE_LIFT, tint = LookLight.LIGHT_TINT}],
-	[0.65, {top = Color(0.11, 0.37, 0.72), horizon = Color(0.66, 0.81, 0.87), clouds = Color(1.0, 0.96, 0.89),
+	[0.65, {top = Color(0.14, 0.34, 0.72), horizon = Color(0.89, 0.81, 0.7), clouds = Color(1.0, 0.96, 0.89),
 		light = Color(1.0, 0.86, 0.63), energy = 1.75, ambient = Color(0.55, 0.67, 0.86), ambient_energy = 0.95,
 		fog = Color(0.8, 0.86, 0.87), exposure = 1.15, saturation = 1.16, night = 0.0, rim = 0.65, mist = 1.0,
 		lift = Color(0.045, 0.05, 0.105), tint = Color(1.0, 0.985, 0.94)}],
-	[0.7, {top = Color(0.24, 0.42, 0.72), horizon = Color(1.0, 0.74, 0.48), clouds = Color(1.0, 0.82, 0.62),
-		light = Color(1.0, 0.82, 0.52), energy = 2.15, ambient = Color(0.58, 0.66, 0.88), ambient_energy = 0.9,
+	[0.7, {top = Color(0.28, 0.35, 0.68), horizon = Color(1.0, 0.7, 0.42), clouds = Color(1.0, 0.82, 0.62),
+		light = Color(1.0, 0.82, 0.52), energy = 2.15, ambient = Color(0.55, 0.6, 0.88), ambient_energy = 0.9,
 		fog = Color(0.96, 0.8, 0.64), exposure = 1.36, saturation = 1.14, night = 0.04, rim = 0.6, mist = 1.15,
-		lift = Color(0.06, 0.042, 0.125), tint = Color(1.0, 0.97, 0.9)}],
+		lift = Color(0.075, 0.044, 0.15), tint = Color(1.0, 0.97, 0.9)}],
 	[0.72, {top = Color(0.27, 0.38, 0.68), horizon = Color(1.0, 0.65, 0.42), clouds = Color(1.0, 0.74, 0.58),
-		light = Color(1.0, 0.79, 0.47), energy = 1.72, ambient = Color(0.57, 0.66, 0.9), ambient_energy = 0.88,
+		light = Color(1.0, 0.79, 0.47), energy = 1.72, ambient = Color(0.54, 0.59, 0.9), ambient_energy = 0.88,
 		fog = Color(0.94, 0.77, 0.66), exposure = 1.6, saturation = 1.1, night = 0.15, rim = 0.5, mist = 1.15,
 		lift = Color(0.065, 0.045, 0.16), tint = Color(1.0, 0.965, 0.9)}],
 	[0.75, {top = Color(0.22, 0.26, 0.55), horizon = Color(0.93, 0.52, 0.45), clouds = Color(0.86, 0.58, 0.62),
@@ -189,10 +191,10 @@ const KEYS: Array[Array] = [
 		light = Color(0.64, 0.76, 1.0), energy = 0.44, ambient = Color(0.44, 0.5, 0.82), ambient_energy = 0.8,
 		fog = Color(0.24, 0.26, 0.45), exposure = 1.2, saturation = 1.03, night = 1.0, rim = 0.5, mist = 1.0,
 		lift = Color(0.03, 0.05, 0.14), tint = Color(0.98, 0.98, 1.0)}],
-	[0.86, {top = Color(0.05, 0.09, 0.25), horizon = Color(0.17, 0.25, 0.44), clouds = Color(0.3, 0.38, 0.55),
+	[0.86, {top = Color(0.055, 0.075, 0.24), horizon = Color(0.21, 0.34, 0.55), clouds = Color(0.34, 0.45, 0.65),
 		light = Color(0.62, 0.78, 1.0), energy = 0.42, ambient = Color(0.34, 0.48, 0.82), ambient_energy = 0.68,
-		fog = Color(0.11, 0.17, 0.33), exposure = 1.18, saturation = 1.0, night = 1.0, rim = 0.5, mist = 1.0,
-		lift = Color(0.02, 0.055, 0.14), tint = Color(0.96, 0.98, 1.0)}],
+		fog = Color(0.15, 0.23, 0.43), exposure = 1.18, saturation = 1.08, night = 1.0, rim = 0.6, mist = 1.0,
+		lift = Color(0.032, 0.06, 0.15), tint = Color(1.0, 0.99, 1.0)}],
 ]
 
 ## Seconds of play for one whole day (DAY_LENGTH; tests and the day video set it shorter).
@@ -223,6 +225,8 @@ var _glows: Array[BaseMaterial3D] = []
 ## How much of a night the glow was last set for (-1 before the first): the glow materials and the
 ## lamp row are only touched while it changes (dusk and dawn), not all day.
 var _glow_night: float = -1.0
+## The lights are as on the other side of dusk now (show_other_side_of_dusk).
+var _other_side: bool = false
 ## The sky step drawn now (-1 before the first).
 var _sky_step: int = -1
 ## The toon and leaves materials under World (found once, after every node has made its own), and
@@ -307,6 +311,11 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_left_at = time
+
+
+## The next Story Mode opens in the morning again (another player's game: PlayerPicker).
+static func forget_the_hour() -> void:
+	_left_at = START_TIME
 
 
 ## Lights the lamps of another place's town props `rows` as the town's (PlaceTravel, on each trip;
@@ -616,13 +625,13 @@ func apply() -> void:
 		if _pools != null:
 			_pools.set_night(night)
 		if _environment != null:
-			_environment.glow_enabled = night > GLOW_FROM
 			_environment.glow_strength = night
 			_environment.glow_hdr_threshold = lerpf(BLOOM_THRESHOLD_DUSK, BLOOM_THRESHOLD, night)
 	if _sound != null:
 		# The sounds follow the real hour, indoors too.
 		_sound.daylight = 1.0 - (float(values_at(time).night) if indoors else night)
 	_place_night_light(night)
+	_switch_lights(night)
 
 
 ## Draws the grade's curve for `lift` and `tint`, when either moved enough to see (CURVE_STEP).
@@ -678,10 +687,33 @@ func _place_night_light(night: float) -> void:
 		return
 	var share: float = clampf((night - NIGHT_LIGHT_FROM) / (1.0 - NIGHT_LIGHT_FROM), 0.0, 1.0)
 	_night_light.light_energy = NIGHT_LIGHT_ENERGY * share
-	# Off (not drawn at all) by day, so the day costs nothing extra; it switches at strength 0.
-	_night_light.visible = share > 0.0
 	if _tamer != null:
 		_night_light.global_position = _tamer.drawn_position() + Vector3(0.0, NIGHT_LIGHT_HEIGHT, 0.0)
+
+
+## The night's glow and its light are off (not drawn at all) by day, so the day costs nothing extra; they switch at
+## strength 0. The other way round while _other_side.
+func _switch_lights(night: float) -> void:
+	var glow: bool = (night > GLOW_FROM) != _other_side
+	if _environment != null and _environment.glow_enabled != glow:
+		_environment.glow_enabled = glow
+	if _night_light != null:
+		_night_light.visible = (night > NIGHT_LIGHT_FROM) != _other_side
+		if _other_side:
+			_night_light.light_energy = NIGHT_LIGHT_ENERGY
+
+
+## The night's glow and light on by day, or off at night, until back_to_now(), for DrawAhead: switching them makes the
+## graphics card's programs for everything in sight again, which stopped the game for half a second at the first dusk.
+func show_other_side_of_dusk() -> void:
+	_other_side = true
+	apply()
+
+
+## The lights as the hour says again.
+func back_to_now() -> void:
+	_other_side = false
+	apply()
 
 
 ## How much of a night it is now (0 by day, 1 when every lamp is lit), as last lit.

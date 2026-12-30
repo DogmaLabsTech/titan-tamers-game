@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+#include "res://assets/titans/look/look_space.gdshaderinc"
 // The glow behind a foe that gathers power (FightActs): painted rays that turn slowly round a soft
 // halo, in its type's colour. Mixed, not added, so it also shows on day grass. It thins out toward
 // the ground, so the quad never shows a hard edge where it meets it.
@@ -19,6 +20,6 @@ void fragment() {
 	float fade = 1.0 - smoothstep(reach * 0.35, reach, r);
 	float halo = 1.0 - smoothstep(0.1, 0.72, r);
 	float ground = smoothstep(-0.46, 0.0, p.y);
-	ALBEDO = mix(tint.rgb, vec3(1.0, 0.98, 0.9), 0.16 * halo + 0.1 * stroke);
+	ALBEDO = LOOK_OUT(mix(LOOK_IN(tint.rgb) * (0.67 + 0.5 * rays), vec3(1.4, 1.32, 1.1), halo * (0.16 + 0.5 * rays * stroke)));
 	ALPHA = clamp((halo * 0.72 + rays * fade * 0.75) * power * ground, 0.0, 0.9);
 }

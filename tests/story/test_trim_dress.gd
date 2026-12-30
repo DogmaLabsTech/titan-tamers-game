@@ -6,6 +6,7 @@ extends GameTest
 const DRESS: GDScript = preload("res://scripts/story/trim_dress.gd")
 const DRESSED: Array[String] = [
 	"res://assets/story/props/sign.glb", "res://assets/story/props/well.glb", "res://assets/story/props/stall-flowers.glb",
+	"res://assets/story/star-gate/star-gate.glb", "res://assets/story/wild/cliff.glb",
 	"res://assets/story/places/galecrest/models/wall-pier.glb", "res://assets/story/places/galecrest/models/rail-yard.glb",
 	"res://assets/story/places/cinder-hollow/props/barrels.glb", "res://assets/story/places/hearth/caboose.glb",
 ]

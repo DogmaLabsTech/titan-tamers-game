@@ -175,7 +175,7 @@ BEARD_TOP = ([0, 14, 24, 34, 46, 60, 72, 84, 180], [-0.0890, -0.0885, -0.0840, -
 """How high a beard grows at each turn round the face (degrees)."""
 
 
-def bearded(hair: Hair, long: float = 0.022, seed: int = 151, full: float = 1.0, lip: bool = True) -> Hair:
+def bearded(hair: Hair, long: float = 0.022, seed: int = 151, full: float = 1.0, lip: bool = True, span: float = 78.0) -> Hair:
     """The same head with a beard along its jaw and a moustache; long: how far it hangs under the chin."""
     face, r = hair.face, dice_of(seed)
     s = Scalp(face)
@@ -184,11 +184,13 @@ def bearded(hair: Hair, long: float = 0.022, seed: int = 151, full: float = 1.0,
         count = 17 - row
         for k in range(count):
             turn = -78.0 + 156.0 * (k + 0.0 * row) / (count - 1) + r(-1.5, 1.5)
+            if abs(turn) > span:  # only a tuft on the chin
+                continue
             t = abs(turn)
             top = np.interp(t, *BEARD_TOP) - down * 0.030
             a = s.at(turn, math.degrees(math.atan2(top - CROWN[2], 0.105)), 0.0)
             chin = 1.0 - ease((t - 20.0) / 62.0)
-            low = -0.126 + 0.034 * ease((t - 45.0) / 40.0)
+            low = -0.126 + 0.034 * ease((t - 45.0) / 40.0) + (0.010 if span < 40.0 else 0.0)
             mid = s.at(turn * 0.98, math.degrees(math.atan2((top * 0.45 + low * 0.55) - CROWN[2], 0.100)), off * full)
             end = mid * vec(0.86 - 0.12 * chin, 0.95, 0.0) + vec(0, 0.002 * chin, low - 0.004 - long * (0.15 + 0.85 * chin))
             locks.append(Lock([a, (a + mid) / 2 + unit((mid - CROWN)[None])[0] * 0.003 * full, mid, end], wide * r(0.94, 1.1), 0.0078 * full, root=0.6, full=0.5, tip=0.22 if long > 0.03 else 0.35))
@@ -197,7 +199,7 @@ def bearded(hair: Hair, long: float = 0.022, seed: int = 151, full: float = 1.0,
 
     def cap(p: np.ndarray) -> np.ndarray:
         turn = np.degrees(np.abs(np.arctan2(p[:, 0], p[:, 1] + 0.012)))
-        on = ease((np.interp(turn, *BEARD_TOP) - p[:, 2]) / 0.010) * ease((94.0 - turn) / 8.0) * ease((p[:, 2] + 0.150) / 0.010)
+        on = ease((np.interp(turn, *BEARD_TOP) - p[:, 2]) / 0.010) * ease((span + 16.0 - turn) / 8.0) * ease((p[:, 2] + 0.150) / 0.010)
         return np.minimum(head_cap(p), face.skull(p) - 0.0095 * on + 0.004)
     hair.locks, hair.cap, hair.beard = hair.locks + locks, cap, True
     hair.low = min(hair.low, -0.150 - long)
@@ -241,15 +243,26 @@ def cardigan_front(p: np.ndarray) -> np.ndarray:
     return np.where(p[:, 1] > 0.0, half - np.abs(p[:, 0]), -1.0)
 
 
-def cardigan(hem: float = 0.700, over_: int = 2) -> list:
-    """A long knitted jacket, worn open over a shirt: a ribbed edge down both fronts and round the neck, two pockets."""
-    p, f = sewn_top(0.027, 0.046, (0.014, 0.020, 0.021), 1.92, hem, 0.062, 0.0, 0.026, (1.0, 0.82), cardigan_front, over_, bend=13.0, weight=0.7, frames=36)
-    top = worn("top", p, f, "top", 2900, lining=0.055, even=0.80, paint="jumper")
+def cardigan(hem: float = 0.700, over_: int = 2, flare: float = 0.0, triangles: int = 2900) -> list:
+    """A long knitted jacket (or, flared, a coat), worn open over a shirt: an edge down both fronts and round the neck, two pockets."""
+    p, f = sewn_top(0.027, 0.046, (0.014, 0.020, 0.021), 1.92, hem, 0.062, 0.0, 0.026, (1.0, 0.82), cardigan_front, over_, bend=13.0 if not flare else 34.0, weight=0.7 if not flare else 0.5, frames=36, flare=flare)
+    if flare:  # a coat of firm cloth: it hangs smooth below the waist
+        for loop in robe.cloth.rims_of(f):  # its hem runs level and even
+            q = p[loop].copy()
+            low = ease((hem + 0.095 - q[:, 2]) / 0.045)[:, None]
+            q[:, 2] = q[:, 2] * (1.0 - low[:, 0]) + (hem + 0.012) * low[:, 0]
+            for _ in range(60):
+                q = q * (1.0 - low * 0.5) + (np.roll(q, 1, 0) + np.roll(q, -1, 0)) * 0.25 * low
+            p[loop] = q
+        calm = robe.cloth.relaxed(p, f, 26)
+        low = ease((0.900 - p[:, 2]) / 0.10)[:, None] 
+        p = p * (1.0 - low) + calm * low
+    top = worn("top", p, f, "top", triangles, lining=0.055, even=0.80, paint="jumper")
     end, way = sleeve_end(1.92)
     cuff = band("cuff.R", wear.loop_near(p, f, end), way, 0.036, 0.0048, "top", 20, "rib")
     out = [top, cuff, cuff.mirrored("cuff.L")]
     half = lambda z: 0.016 + 0.052 * float(ease((z - 1.02) / 0.20)) + 0.010
-    down = [1.190, 1.140, 1.080, 1.010, 0.930, 0.850, 0.780, hem + 0.008]
+    down = [1.190, 1.140, 1.080, 1.010, 0.930, 0.850] + ([0.780] if hem > 0.65 else [0.780, 0.700, 0.630]) + [hem + 0.008]
     right = [vec(half(z), 0.16, z) for z in down]
     neck = [vec(0.0700, 0.034, 1.236), vec(0.0660, -0.030, 1.262), vec(0.0, -0.066, 1.270), vec(-0.0660, -0.030, 1.262), vec(-0.0700, 0.034, 1.236)]
     left = [q * vec(-1.0, 1.0, 1.0) for q in right[::-1]]
@@ -274,7 +287,10 @@ def seen_in_front(pieces: list) -> list:
             continue
         if piece.name in ("under", "top"):
             x, y, z = piece.points.T
-            keep = (np.abs(x) < 0.060 + 0.022 * ease((z - 1.02) / 0.16)) & (y > 0.0) | (z > 1.205) & (np.abs(x) < 0.084)
+            keep = (np.abs(x) < 0.060 + 0.022 * ease((z - 1.02) / 0.16)) & (y > -0.02) | (z > 1.205) & (np.abs(x) < 0.070)
+            piece.faces = piece.faces[keep[piece.faces].all(1)]
+        elif piece.name.startswith("collar"):  # its ends lie under the coat
+            keep = np.abs(piece.points[:, 0]) < 0.068
             piece.faces = piece.faces[keep[piece.faces].all(1)]
         out.append(piece)
     return out

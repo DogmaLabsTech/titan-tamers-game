@@ -45,6 +45,8 @@ var quiet: bool = false
 var awake: bool = true
 ## How near (m) the tamer comes before they wave (within WATCH).
 var greet: float = GREET
+## Says how open their mouth is now (0 to 1), while somebody gives them a voice; below 0 it flaps by itself.
+var mouth_from: Callable
 var _hat_placed: Transform3D
 var _hat_rest: Transform3D
 var _hat_known: bool = false
@@ -176,12 +178,15 @@ func _blink_step(delta: float) -> void:
 		_blinking = 0.0
 
 
-## The mouth opens and shuts while they talk, with a breath between words.
+## The mouth goes with their voice; without one it opens and shuts while they talk, with a breath between words.
 func _mouth_step(delta: float) -> void:
 	if _mouth < 0:
 		return
 	var want: float = 0.0
-	if player != null and player.current_animation == TALK:
+	var heard: float = mouth_from.call() if mouth_from.is_valid() else -1.0
+	if heard >= 0.0:
+		want = heard
+	elif player != null and player.current_animation == TALK:
 		_said += delta
 		if fmod(_said, WORD * 3.0) < WORD * 2.5:
 			want = 0.25 + 0.75 * absf(sin(PI * FLAPS * _said * (0.8 + 0.2 * sin(_said * 2.3))))

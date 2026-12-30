@@ -1,0 +1,92 @@
+{
+	"about": "How everyone in the story sounds (make_voices.py). voice: a mix of Kokoro's own voices, so nobody shares one; speed: 1 is the model's; pitch: a kid higher, someone big lower; effect: phone (a message), static, double and deep (the villains). Professor Benny, Benny in his shop, the narrator and the tips have no voice.",
+	"people": {
+		"Hazel": {"voice": {"af_bella": 0.75, "af_kore": 0.25}, "speed": 0.93, "pitch": 0.93},
+		"Marlo": {"voice": {"bm_fable": 0.6, "bm_george": 0.4}, "speed": 0.96, "pitch": 1.0, "lang": "en-gb"},
+		"Bram": {"voice": {"am_fenrir": 0.7, "am_michael": 0.3}, "speed": 0.98, "pitch": 0.89},
+		"Wren": {"voice": {"bf_emma": 0.6, "bf_isabella": 0.4}, "speed": 1.03, "pitch": 1.09, "lang": "en-gb"},
+		"Sol": {"voice": {"am_onyx": 0.65, "am_michael": 0.35}, "speed": 0.86, "pitch": 0.92},
+
+		"Fern": {"voice": {"af_jessica": 0.7, "af_aoede": 0.3}, "speed": 0.96, "pitch": 1.14},
+		"Moss": {"voice": {"am_michael": 0.6, "am_eric": 0.4}, "speed": 0.9, "pitch": 0.95},
+		"Finn": {"voice": {"am_puck": 0.7, "am_liam": 0.3}, "speed": 1.0, "pitch": 1.22},
+		"Pearl": {"voice": {"bf_alice": 0.5, "bf_emma": 0.5}, "speed": 0.94, "pitch": 1.0, "lang": "en-gb"},
+		"Rusty": {"voice": {"am_adam": 0.5, "am_puck": 0.5}, "speed": 0.98, "pitch": 1.24},
+		"Saffron": {"voice": {"af_kore": 0.6, "af_sarah": 0.4}, "speed": 0.94, "pitch": 0.98},
+		"Windy": {"voice": {"af_aoede": 0.6, "af_river": 0.4}, "speed": 1.0, "pitch": 1.03},
+		"Bolt": {"voice": {"am_liam": 0.6, "am_echo": 0.4}, "speed": 1.12, "pitch": 1.23},
+		"Stella": {"voice": {"af_nova": 0.6, "af_heart": 0.4}, "speed": 0.94, "pitch": 1.13},
+		"Leo": {"voice": {"am_eric": 0.6, "am_liam": 0.4}, "speed": 0.94, "pitch": 1.0},
+
+		"Healer": {"voice": {"af_sarah": 0.5, "bf_emma": 0.5}, "speed": 0.93, "pitch": 1.0},
+		"Grandpa Rowan": {"voice": {"bm_lewis": 0.6, "bm_george": 0.4}, "speed": 0.9, "pitch": 0.96, "lang": "en-gb"},
+		"Grandpa Rowan (message)": {"voice": {"bm_lewis": 0.6, "bm_george": 0.4}, "speed": 0.9, "pitch": 0.96, "lang": "en-gb", "effect": "phone"},
+		"Juno": {"voice": {"af_jessica": 0.5, "af_bella": 0.5}, "speed": 1.04, "pitch": 1.13},
+		"Juno (message)": {"voice": {"af_jessica": 0.5, "af_bella": 0.5}, "speed": 1.04, "pitch": 1.13, "effect": "phone"},
+		"Bramble": {"voice": {"am_puck": 0.5, "am_eric": 0.5}, "speed": 0.95, "pitch": 1.24},
+		"Tinker": {"voice": {"am_echo": 0.6, "am_michael": 0.4}, "speed": 0.98, "pitch": 1.2},
+		"Wisp": {"voice": {"af_nicole": 0.35, "af_river": 0.65}, "speed": 0.94, "pitch": 1.13},
+		"Old Thistle": {"voice": {"bf_isabella": 0.5, "bf_alice": 0.5}, "speed": 0.84, "pitch": 0.93, "lang": "en-gb"},
+		"Puddle": {"voice": {"am_puck": 0.4, "am_fenrir": 0.6}, "speed": 1.0, "pitch": 1.27},
+		"Clover": {"voice": {"af_sarah": 0.6, "af_river": 0.4}, "speed": 0.95, "pitch": 1.14},
+		"Gravel": {"voice": {"am_adam": 0.6, "am_onyx": 0.4}, "speed": 0.95, "pitch": 1.2},
+
+		"Captain Pim": {"voice": {"bm_daniel": 0.6, "bm_lewis": 0.4}, "speed": 0.93, "pitch": 0.94, "lang": "en-gb"},
+		"Shelly": {"voice": {"af_aoede": 0.5, "af_jessica": 0.5}, "speed": 0.98, "pitch": 1.17},
+		"Old Nets": {"voice": {"bm_george": 0.7, "am_onyx": 0.3}, "speed": 0.84, "pitch": 0.9, "lang": "en-gb"},
+		"Kip": {"voice": {"am_liam": 0.5, "am_puck": 0.5}, "speed": 1.0, "pitch": 1.25},
+		"Coral": {"voice": {"af_nova": 0.5, "af_sarah": 0.5}, "speed": 1.02, "pitch": 1.15},
+		"Reed": {"voice": {"am_eric": 0.5, "am_echo": 0.5}, "speed": 0.93, "pitch": 1.21},
+
+		"Auntie Sizzle": {"voice": {"af_kore": 0.5, "af_bella": 0.5}, "speed": 0.95, "pitch": 0.94},
+		"Cole": {"voice": {"am_michael": 0.5, "am_puck": 0.5}, "speed": 0.98, "pitch": 1.24},
+		"Pip": {"voice": {"am_liam": 0.7, "am_adam": 0.3}, "speed": 1.04, "pitch": 1.27},
+		"Grandma Toasty": {"voice": {"bf_emma": 0.4, "af_kore": 0.6}, "speed": 0.83, "pitch": 0.92},
+		"Flint": {"voice": {"am_fenrir": 0.5, "am_eric": 0.5}, "speed": 0.98, "pitch": 1.2},
+		"Ashley": {"voice": {"af_heart": 0.4, "af_sarah": 0.6}, "speed": 0.99, "pitch": 1.13},
+
+		"Miller Dot": {"voice": {"bf_alice": 0.7, "bf_isabella": 0.3}, "speed": 0.95, "pitch": 0.97, "lang": "en-gb"},
+		"Breeze": {"voice": {"af_aoede": 0.7, "af_nova": 0.3}, "speed": 1.0, "pitch": 1.18},
+		"Tuck": {"voice": {"am_puck": 0.6, "am_echo": 0.4}, "speed": 0.96, "pitch": 1.22},
+		"Kite": {"voice": {"af_jessica": 0.4, "af_river": 0.6}, "speed": 0.98, "pitch": 1.15},
+		"Skye": {"voice": {"af_river": 0.5, "af_nova": 0.5}, "speed": 1.0, "pitch": 1.13},
+		"Gusty": {"voice": {"am_adam": 0.4, "am_liam": 0.6}, "speed": 1.03, "pitch": 1.22},
+
+		"Stargazer Lumi": {"voice": {"af_nicole": 0.3, "af_kore": 0.7}, "speed": 0.88, "pitch": 0.99},
+		"Comet": {"voice": {"am_echo": 0.5, "am_puck": 0.5}, "speed": 1.03, "pitch": 1.26},
+		"Nova": {"voice": {"af_sarah": 0.4, "af_jessica": 0.6}, "speed": 0.99, "pitch": 1.16},
+		"Old Orbit": {"voice": {"am_michael": 0.5, "bm_george": 0.5}, "speed": 0.84, "pitch": 0.91},
+		"Astra": {"voice": {"af_bella": 0.4, "af_aoede": 0.6}, "speed": 0.95, "pitch": 1.14},
+		"Vega": {"voice": {"am_onyx": 0.4, "am_puck": 0.6}, "speed": 0.96, "pitch": 1.18},
+
+		"Wick": {"voice": {"bm_fable": 0.4, "bm_lewis": 0.6}, "speed": 0.86, "pitch": 0.98, "lang": "en-gb"},
+		"Ebb": {"voice": {"bf_emma": 0.45, "bf_isabella": 0.35, "bf_lily": 0.2}, "speed": 0.86, "pitch": 0.94, "lang": "en-gb"},
+		"Garnet": {"voice": {"af_river": 0.6, "af_kore": 0.4}, "speed": 0.98, "pitch": 0.94},
+		"Twyla": {"voice": {"af_nicole": 0.4, "bf_emma": 0.6}, "speed": 0.88, "pitch": 0.96},
+		"Nim": {"voice": {"am_onyx": 0.5, "am_fenrir": 0.5}, "speed": 0.92, "pitch": 0.93},
+		"Tansy": {"voice": {"af_nova": 0.4, "af_jessica": 0.6}, "speed": 0.95, "pitch": 1.18},
+		"Flo": {"voice": {"af_sarah": 0.5, "af_aoede": 0.5}, "speed": 1.0, "pitch": 1.14},
+		"Dash": {"voice": {"am_liam": 0.4, "am_fenrir": 0.6}, "speed": 1.08, "pitch": 1.23},
+		"Smudge": {"voice": {"af_bella": 0.6, "af_nova": 0.4}, "speed": 1.02, "pitch": 1.19},
+		"Orin": {"voice": {"af_heart": 0.3, "af_river": 0.7}, "speed": 0.94, "pitch": 1.12},
+
+		"Hackeen": {"voice": {"am_puck": 0.6, "af_jessica": 0.4}, "speed": 1.08, "pitch": 1.34, "effect": "static"},
+		"Hackerlord": {"voice": {"am_fenrir": 0.5, "am_onyx": 0.5}, "speed": 0.95, "pitch": 0.84, "effect": "double"},
+		"Darklord": {"voice": {"am_onyx": 0.7, "bm_george": 0.3}, "speed": 0.9, "pitch": 0.8, "effect": "deep"}
+	},
+	"sounds": {
+		"Brrr": "Burr", "Hmph": "Humph", "Shh": "Shush", "Grr": "Gurr", "Hee hee": "Hee-hee", "HA-HA-HA": "Ha, ha, ha",
+		"Hackeen": "hack-keen", "Drageen": "drag-een", "Emberclaw": "ember-claw", "Stormzilla": "storm-zilla", "Rooktan": "rook-tan",
+		"Voltjaw": "volt-jaw", "Crownadon": "crown-a-don", "Titans live": "Titans liv", "titans live": "titans liv", "live here": "liv here", "live only": "liv only", "live up": "liv up"
+	},
+	"said_as": {
+		"There you are! {hero}, you are a titan tamer now!": "There you are! You are a titan tamer now!",
+		"Wait for me! {hero}, you are a titan tamer now!": "Wait for me! You are a titan tamer now!",
+		"{hero}, you are a titan tamer now!": "You are a titan tamer now!",
+		"Welcome back, {hero}! You already have two badges.": "Welcome back, tamer! You already have two badges.",
+		"Welcome back, {hero}! Three badges already!": "Welcome back, tamer! Three badges already!",
+		"Welcome back, {hero}! Four badges! Wow!": "Welcome back, tamer! Four badges! Wow!",
+		"Welcome back, {hero}! All five badges!": "Welcome back, tamer! All five badges!",
+		"{hero}! Wake up, sleepyhead!": "Wake up! Wake up, sleepyhead!"
+	}
+}

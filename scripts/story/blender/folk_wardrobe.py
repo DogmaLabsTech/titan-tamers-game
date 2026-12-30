@@ -129,7 +129,7 @@ def shorts(end: float = 0.482, paint: str = "chino") -> list:
     pins = ease((p[:, 2] - 0.835) / 0.02)
     out = cloth.fall(p, f, [collider()], pins, p.copy(), frames=30, pull=20, bend=14.0, stiff=18.0, weight=0.9)
     p = cloth.relaxed(out, f, 1)
-    return [worn("shorts", p, f, "bottom", 1900, even=0.80, paint=paint, lining=0.075, thick=0.0045)]
+    return [worn("shorts", p, f, "bottom", 1150, even=0.80, paint=paint, lining=0.075, thick=0.0045)]
 
 
 def bare_legs(top: float = 0.540, low: float = 0.070) -> list:
@@ -205,6 +205,7 @@ def strap(on: Piece, path: list, wide: float, region: str = "bottom", lift: floa
 def bib(top: Piece, region: str = "bottom", low: float = 0.886, high: float = 1.062, pocket: bool = True) -> list:
     """What makes trousers dungarees and a skirt a pinafore: a bib, two straps over the shoulders, their buttons."""
     front = patch("bib", top, [(-0.090, low), (0.090, low), (0.066, high), (-0.066, high)], region, 0.0080, 15, 14, "bib", (0.914, 0.0960))
+    front.high = (front.points, front.faces, front.normals, front.normals)
     out = [front]
     # The shirt right under it is never seen.
     x, y, z = top.points.T
@@ -340,10 +341,10 @@ def jacket_front(p: np.ndarray) -> np.ndarray:
     return np.where(p[:, 1] > 0.0, half - np.abs(p[:, 0]), -1.0)
 
 
-def jacket() -> list:
+def jacket(triangles: int = 2900) -> list:
     """A short jacket worn open: ribbed cuffs, a band round its hem, a folded collar, two chest pockets."""
     p, f = sewn_top(0.028, 0.044, (0.015, 0.021, 0.021), 1.92, 0.800, 0.060, 0.0, 0.026, (1.0, 0.82), jacket_front, 2, bend=15.0, weight=0.7, frames=36)
-    top = worn("top", p, f, "top", 2900, lining=0.055, even=0.78, paint="jacket")
+    top = worn("top", p, f, "top", triangles, lining=0.055, even=0.78, paint="jacket")
     end, way = sleeve_end(1.92)
     cuff = band("cuff.R", loop_near(p, f, end), way, 0.036, 0.0050, "top", 20, "belt")
     out = [top, cuff, cuff.mirrored("cuff.L")]
@@ -447,6 +448,20 @@ def vest(quilted: bool = True) -> list:
     pull = stick("zip_pull", np.array([at[-1] + vec(0, 0.003, 0.002), at[-1] + vec(0, 0.0055, -0.012), at[-1] + vec(0, 0.0050, -0.024)]), [0.0030, 0.0036, 0.0030], 6, "extra", "plain")
     pull.bones = skin_weights(pull.points, np.zeros(len(pull.points)))
     return under + [piece, zip_, pull]
+
+
+def polo() -> list:
+    """A short-sleeved shirt with a soft pointed collar and two buttons."""
+    top = tee(1, 0.62, 0.755, paint="plain_top")
+    out = [top[0]] + round_collar(top[0], "top", True)
+    edge = strap(top[0], [vec(0.0, 0.16, 1.196), vec(0.0, 0.16, 1.160), vec(0.0, 0.16, 1.120), vec(0.0, 0.16, 1.085)], 0.0125, "extra", 0.0022, "placket", "strap", 10)
+    out.append(edge)
+    at, n = shot_on(top[0].high[0], top[0].high[1], np.array([(0.0, 0.3, z) for z in (1.165, 1.120)]), np.tile(vec(0, -1.0, 0), (2, 1)))
+    for q, m in zip(at, n):
+        if not np.isnan(q).any():
+            m = m if m[1] > 0 else -m
+            out.append(wear.button(q + m * 0.0024, m, 0.0050))
+    return out
 
 
 def striped_tee() -> list:

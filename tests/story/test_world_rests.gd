@@ -1,6 +1,7 @@
 extends ChapterKit
 ## While a fight covers the story's world, its people, titans and trees stand still and cost nothing; the day goes on,
-## the walls and people stay where the tamer would bump into them, and when the fight is over it all moves again.
+## the walls and people stay where the tamer would bump into them, and when the fight is over it all moves again. Nor is
+## its sky drawn behind the fight.
 ## Made-up save of its own, never the player's.
 
 
@@ -20,6 +21,7 @@ func run() -> void:
 		life().start_fight([Fighter.make(GameTitans.of(root), "bubbo", 3)] as Array[Fighter], false, "A wild one!")
 		await wait_frames(5)
 		check(fight() != null, "a fight is on")
+		check(root.disable_3d and not fight().get_node("Root/StageView/Viewport").disable_3d, "only the fight's own world is drawn")
 		for part: String in ["WildLife", "Tamer", "Camera", "Places", "HearthLife"]:
 			check(not world.get_node(part).can_process(), "%s rests under the fight" % part)
 		check(not person.can_process(), "the people rest")
@@ -34,6 +36,7 @@ func run() -> void:
 		fight()._finish()
 		await wait_frames(2)
 		check(life().fight == null, "the fight is over")
+		check(not root.disable_3d, "the story's world is drawn again")
 		for part: String in ["WildLife", "Tamer", "Camera", "Places", "HearthLife", "DayCycle", "Sound"]:
 			check(world.get_node(part).can_process(), "%s moves again" % part)
 		check(person.can_process() and world.is_visible_in_tree(), "and so do the people")
@@ -46,9 +49,8 @@ func run() -> void:
 	paused = true
 	check(not day.can_process(), "a paused game stops the day, fight or not")
 	paused = false
-	fight().battle.outcome = "fled"
-	fight()._finish()
-	await wait_frames(2)
+	await GameRouter.of(root).go("menu")
+	check(not root.disable_3d, "left in the middle of a fight, the next screen's world is drawn")
 	clear()
 	finish()
 

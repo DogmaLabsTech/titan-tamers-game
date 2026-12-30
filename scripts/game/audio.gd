@@ -3,6 +3,7 @@ extends Node
 ## Autoload "Audio": the game's music and sounds. music(name) crossfades to a looping piece,
 ## sfx(name) plays a short sound, jingle(name) plays a short tune over the music, which ducks under
 ## it and comes back. Music and jingles play on the "Music" bus, sounds on the "Sfx" bus
+## and the voices of the story's people (GameVoices) and of the Titan-dex's guide on the "Voice" bus
 ## (default_bus_layout.tres); their volumes are the player's settings (GameSettings,
 ## user://settings.json, never the save).
 ## Every other sound in the game (Story Mode's StorySound, the menu, Rip a Pack) is moved onto the
@@ -18,6 +19,7 @@ signal jingle_started(tune: String)
 
 const MUSIC_BUS: StringName = &"Music"
 const SFX_BUS: StringName = &"Sfx"
+const VOICE_BUS: StringName = &"Voice"
 const FILES: String = "res://assets/audio/game/%s.ogg"
 const LOOPS: Array[String] = ["title", "town", "wild", "fight", "gym", "villain", "ending",
 	# The towns' own (StoryMusic.PLACE_TUNES): each town's tune, its wild area's and its rooms'.
@@ -52,6 +54,8 @@ const SILENT: float = 0.001
 ## Seconds for the old piece to fade out while the new one fades in. Tests set it to 0.
 var crossfade_time: float = 1.2
 var settings: GameSettings
+## Who speaks aloud.
+var voices: GameVoices
 ## The piece playing now ("" when none), or waiting for kick().
 var current: String = ""
 ## The current piece waits, silent, for kick() (music(piece, true)).
@@ -79,9 +83,9 @@ static func of(node: Node) -> GameAudio:
 	return node.get_node("/root/Audio") as GameAudio
 
 
-## The Music and Sfx buses (default_bus_layout.tres makes them; this adds them if it is missing).
+## The Music, Sfx and Voice buses (default_bus_layout.tres makes them; this adds them if it is missing).
 static func ensure_buses() -> void:
-	for bus: StringName in [MUSIC_BUS, SFX_BUS]:
+	for bus: StringName in [MUSIC_BUS, SFX_BUS, VOICE_BUS]:
 		if AudioServer.get_bus_index(bus) < 0:
 			AudioServer.add_bus()
 			var index: int = AudioServer.bus_count - 1
@@ -117,6 +121,8 @@ func _ready() -> void:
 		cry_voice.bus = SFX_BUS
 		add_child(cry_voice)
 		_cry_voices.append(cry_voice)
+	voices = GameVoices.new()
+	add_child(voices)
 	use_settings_file(GameSettings.DEFAULT_PATH)
 	get_tree().node_added.connect(_on_node_added)
 	var router: GameRouter = get_node_or_null("/root/Router") as GameRouter
@@ -132,21 +138,24 @@ func _follow_first_screen(router: GameRouter) -> void:
 
 
 func _on_screen_changed(section: String) -> void:
-	# A jingle belongs to the screen it was for.
+	# A jingle belongs to the screen it was for, and so does what somebody was saying.
 	stop_jingles()
+	voices.hush()
 	if SECTION_MUSIC.has(section):
 		music(SECTION_MUSIC[section])
 
 
-## Reads the settings from `path` and applies the volumes (tests use their own file).
+## Reads the settings from `path` and applies the volumes, and full screen when it is on (tests use their own file).
 func use_settings_file(path: String) -> void:
 	settings = GameSettings.read_from(path)
 	apply_volumes()
+	settings.apply_full_screen(true)
 
 
 func apply_volumes() -> void:
 	_set_bus(MUSIC_BUS, settings.music_volume)
 	_set_bus(SFX_BUS, settings.sound_volume)
+	_set_bus(VOICE_BUS, settings.voice_volume)
 
 
 static func _set_bus(bus: StringName, share: float) -> void:
@@ -164,6 +173,12 @@ func set_music_volume(share: float) -> Error:
 
 func set_sound_volume(share: float) -> Error:
 	settings.sound_volume = clampf(share, 0.0, 1.0)
+	apply_volumes()
+	return settings.write()
+
+
+func set_voice_volume(share: float) -> Error:
+	settings.voice_volume = clampf(share, 0.0, 1.0)
 	apply_volumes()
 	return settings.write()
 

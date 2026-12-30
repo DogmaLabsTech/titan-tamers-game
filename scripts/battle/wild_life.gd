@@ -316,7 +316,10 @@ func rustle_at(at: Vector2) -> void:
 	_rustle_left = RUSTLE_FOR
 
 
+## Never while the screen is dark: Story Mode is there long before it is seen (StoryScreen.get_ready_to_show).
 func _can_meet() -> bool:
+	if GameRouter.of(self).is_busy():
+		return false
 	if tamer == null or tamer.held or tamer.indoors or tamer.is_riding() or _calm > 0.0 or not meeting.is_empty():
 		return false
 	return meet_in_scripts or Engine.get_main_loop().get_script() == null
@@ -338,7 +341,7 @@ func _feet() -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
-	_calm = maxf(0.0, _calm - delta) if tamer != null and not tamer.held else _calm
+	_calm = maxf(0.0, _calm - delta) if tamer != null and not tamer.held and not GameRouter.of(self).is_busy() else _calm
 	_wander(delta)
 	_dust(delta)
 	_grass(delta)

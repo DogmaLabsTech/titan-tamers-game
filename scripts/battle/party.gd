@@ -38,6 +38,7 @@ var bag: Dictionary[String, int] = {}
 var place: Dictionary = {}
 ## Every species the player ever had, as a set (DexBook.HAD_FIELD): only ever grows, for the Titan-dex.
 var kinds_had: Dictionary[String, bool] = {}
+var album := TamerAlbum.new()
 ## Fighter entries this version cannot use, written back unchanged.
 var _unreadable: Array = []
 ## What the file held when it was last read or written, to merge another copy's changes.
@@ -102,6 +103,7 @@ func read() -> void:
 	# A team that is all down (the game was closed at the wrong moment) wakes up healed.
 	if not has_healthy():
 		heal_all()
+	album = TamerAlbum.read(self)
 	_remember()
 
 
@@ -365,7 +367,7 @@ func persist_with(put_more: Callable) -> Error:
 ## it reads the file again, adds this copy's changes to what is there, and writes once more.
 func persist() -> Error:
 	_put()
-	var result: Error = save.save_game()
+	var result: Error = write()
 	if result == ERR_FILE_ALREADY_IN_USE:
 		push_warning("Party: the save changed on disk; reading it again and writing the party into it")
 		var reloaded: Error = save.load_game()
@@ -376,12 +378,21 @@ func persist() -> Error:
 		else:
 			push_warning("Party: reading the save again gave %s" % error_string(reloaded))
 		_put()
-		result = save.save_game()
+		result = write()
 	if result != OK:
 		push_warning("Party: could not save (%s)" % error_string(result))
 		return result
 	_remember()
 	return OK
+
+
+## The last step, after put() and any cards from a pack. Only a write that worked gives a note.
+func write() -> Error:
+	album.put(self)
+	var result: Error = save.save_game()
+	if result == OK:
+		album.saved(save)
+	return result
 
 
 ## Takes in the freshly read file: coins and balls move by what this copy won or spent, badges add
@@ -392,6 +403,7 @@ func _merge() -> void:
 	theirs.save = save
 	theirs.titans = titans
 	theirs.read()
+	album.merge(theirs.album)
 	coins = maxi(0, theirs.coins + coins - _base_coins)
 	balls = maxi(0, theirs.balls + balls - _base_balls)
 	for badge: String in theirs.badges:

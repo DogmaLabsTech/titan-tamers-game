@@ -1,7 +1,7 @@
 shader_type spatial;
 // Footprints and tyre tracks pressed into the ground, all drawn at once (one MultiMesh, GroundMarks:
 // scripts/story/ground_marks.gd). Each mark is a flat square lying on the ground; this paints the
-// shape inside it and lets the ground show round it. INSTANCE_CUSTOM: r = shape (0 a shoe, 1 a piece
+// shape inside it and lets the ground show round it. INSTANCE_CUSTOM: r = shape (0 a shoe, 0.5 a paw, 1 a piece
 // of tyre track), g = how strong (fades to 0 with age), b = the ground (0 dirt, 0.5 grass, 1 mud).
 // A left shoe is the right one mirrored (GroundMarks flips its square). No shadows, no textures.
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
@@ -35,12 +35,17 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_up, 0.0)).xyz);
 	vec2 p = UV - 0.5;
 	float shape;
-	if (mark.r < 0.5) {
+	if (mark.r < 0.25) {
 		// The sole (toes wider, the arch narrow) and the heel, with tread lines across them.
 		float sole = max(blob(p, vec2(0.02, -0.2), vec2(0.36, 0.27)), blob(p, vec2(-0.02, 0.06), vec2(0.26, 0.2)));
 		float heel = blob(p, vec2(-0.03, 0.31), vec2(0.3, 0.17));
 		float tread = 0.75 + 0.25 * step(0.5, fract(p.y * 9.0));
 		shape = max(sole, heel) * tread;
+	} else if (mark.r < 0.75) {
+		// The pad and three toes.
+		shape = blob(p, vec2(0.0, 0.18), vec2(0.31, 0.24));
+		shape = max(shape, blob(p, vec2(0.0, -0.29), vec2(0.12, 0.16)));
+		shape = max(shape, blob(vec2(abs(p.x), p.y), vec2(0.28, -0.16), vec2(0.115, 0.15)));
 	} else {
 		// A band along the square with the tyre's tread, fading at both ends so pieces overlap smoothly.
 		float band = 1.0 - smoothstep(0.32, 0.5, abs(p.x));

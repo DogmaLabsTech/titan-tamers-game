@@ -126,11 +126,11 @@ static func paint_sky(env: Environment, haze: Color, sun_colour: Color) -> void:
 	# Every place has a haze of its own, so the haze also picks which clouds stand ahead.
 	sky.set_shader_parameter(&"turned", fposmod(haze.r * 31.0 + haze.g * 17.0 + haze.b * 7.0, TAU))
 	sky.set_shader_parameter(&"horizon_colour", SKY_HORIZON.lerp(haze.lerp(sun_colour, 0.5), 0.35 + 0.6 * warm))
-	sky.set_shader_parameter(&"middle_colour", SKY_MIDDLE.lerp(haze.lerp(Color(0.62, 0.62, 0.8), 0.45), 0.75 * warm))
+	sky.set_shader_parameter(&"middle_colour", SKY_MIDDLE.lerp(haze.lerp(Color(0.52, 0.5, 0.8), 0.55), 0.75 * warm))
 	sky.set_shader_parameter(&"top_colour", SKY_TOP.lerp(Color(0.2, 0.3, 0.58), warm))
 	sky.set_shader_parameter(&"glow_colour", sun_colour)
 	sky.set_shader_parameter(&"cloud_lit", Color(1.0, 0.985, 0.95).lerp(sun_colour, 0.2 + 0.5 * warm))
-	sky.set_shader_parameter(&"cloud_shade", Color(0.6, 0.7, 0.84).lerp(haze.lerp(Color(0.52, 0.48, 0.66), 0.6), 0.8 * warm))
+	sky.set_shader_parameter(&"cloud_shade", Color(0.6, 0.7, 0.84).lerp(haze.lerp(Color(0.45, 0.39, 0.65), 0.68), 0.8 * warm))
 
 
 ## The grade's curve: what every channel's brightness becomes, from `lift` (black) to `tint` (white). The lift

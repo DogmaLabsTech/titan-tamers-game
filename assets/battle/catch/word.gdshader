@@ -15,6 +15,7 @@ void fragment() {
 	float face = step(0.5, COLOR.b);
 	float down = clamp(y / tall + 0.5, 0.0, 1.0);
 	vec3 paint = mix(high.rgb, deep.rgb, smoothstep(0.15, 1.0, down));
-	paint = mix(paint, high.rgb, 0.35 * (1.0 - smoothstep(0.40, 0.44, down)));
+	paint = mix(paint, high.rgb, 0.65 * (1.0 - smoothstep(0.40, 0.44, down)));
+	paint *= mix(vec3(1.0), vec3(1.0, 0.74, 0.6), smoothstep(0.56, 0.96, down));
 	COLOR.rgb = mix(COLOR.rgb, paint, face);
 }

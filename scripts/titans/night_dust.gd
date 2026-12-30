@@ -7,6 +7,7 @@ extends RefCounted
 ## What stands before a dark titan's name.
 const NAME: String = "Nightdust %s"
 const SHADER: String = "res://assets/titans/look/look_toon_titan_dust.gdshader"
+const SURF_SHADER: String = "res://assets/titans/look/look_toon_surf_dust.gdshader"
 ## The dusty copy of a toon material hangs on it, so both go together (LookToon.let_go).
 const COPY: StringName = &"nightdust"
 const COAT: Color = Color(0.62, 0.36, 1.0)
@@ -40,6 +41,7 @@ const EYES_UNSEEN: Dictionary[String, Array] = {"darklord": [Vector3(0.105, 1.58
 const HEAD: String = "head"
 
 static var _shader: Shader
+static var _surf_shader: Shader
 static var _red: ShaderMaterial
 
 
@@ -47,6 +49,7 @@ static var _red: ShaderMaterial
 static func get_ready() -> void:
 	if _shader == null:
 		_shader = load(SHADER) as Shader
+		_surf_shader = load(SURF_SHADER) as Shader
 
 
 ## Lays the dust on every toon material under `root` (after LookToon.apply). Returns how many surfaces have it.
@@ -59,7 +62,7 @@ static func put_on(root: Node) -> int:
 		var mesh := node as MeshInstance3D
 		for s: int in mesh.get_surface_override_material_count():
 			var toon := mesh.get_surface_override_material(s) as ShaderMaterial
-			if toon == null or toon.shader == null or not toon.shader.resource_path in [LookToon.TITAN_SHADER, LookToon.FLAME_SHADER]:
+			if toon == null or toon.shader == null or not toon.shader.resource_path in [LookToon.TITAN_SHADER, LookToon.FLAME_SHADER, LookToon.SURF_SHADER]:
 				continue
 			var own: Material = mesh.mesh.surface_get_material(s)
 			id = own.resource_path.get_file().get_slice(".", 0)
@@ -138,7 +141,7 @@ static func _dusty(toon: ShaderMaterial, mesh: Mesh, id: String, part: String) -
 		own.set_shader_parameter(&"dust", 1.0)
 		own.set_shader_parameter(&"heart_colour", Color(0.93, 0.72, 1.0))
 	else:
-		own.shader = _shader
+		own.shader = _surf_shader if toon.shader.resource_path == LookToon.SURF_SHADER else _shader
 		own.set_shader_parameter(&"dust_size", LookToon.water_size(mesh))
 		own.set_shader_parameter(&"coat_colour", Vector3(COAT.r, COAT.g, COAT.b))
 		if part in BLACK_EYES:

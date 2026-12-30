@@ -4,10 +4,10 @@
 // Only look_toon_titan.gdshader has it: people, props and buildings draw without any of this. LookToon.titan_skin()
 // sets it up on every material of a titan's model.
 // The shade's tone towards the ground and towards the sky (1 is the plain shade).
-uniform vec3 shade_low = vec3(0.85, 0.79, 0.76);
-uniform vec3 shade_high = vec3(1.16, 1.2, 1.34);
+uniform vec3 shade_low = vec3(0.71, 0.64, 0.62);
+uniform vec3 shade_high = vec3(1.18, 1.26, 1.46);
 // The soft light the outline catches from the sky: how strong, and its colour.
-uniform float coat = 0.42;
+uniform float coat = 0.55;
 uniform vec3 coat_colour = vec3(0.62, 0.8, 1.0);
 // Wet or polished skin (0 fur and stone, 1 glass): the sky mirrored at the outline, a soft sun sheen, and a crisp spot when polished.
 uniform float gloss : hint_range(0.0, 1.0) = 0.0;
@@ -123,7 +123,7 @@ vec3 titan_shade(vec3 paint, vec3 normal, vec3 view, vec3 up, vec3 shade, vec3 s
 	vec3 most = mix(vec3(0.88, 0.9, 0.95), vec3(0.98, 0.8, 0.62), ember);  // never as bright as at noon
 	sky = max(sky, min(sky * mix(mix(1.25, 1.9, max(ember, strong * 0.65)), 1.0, day), most));
 	vec3 tone = quiet * mix(shade, vec3(0.8), eye) * sky * mix(mix(shade_low, shade_high, high), vec3(1.0), eye);
-	float skyward = smoothstep(0.25, 0.95, high);
+	float skyward = smoothstep(0.2, 0.86, high);
 	float edge = outline * outline * outline;
 	tone += mix(paint, vec3(0.5), 0.3) * coat_colour * sky * edge * skyward * coat * (1.0 - eye);
 	if (wet > 0.0) {
@@ -152,7 +152,7 @@ vec3 titan_shade(vec3 paint, vec3 normal, vec3 view, vec3 up, vec3 shade, vec3 s
 		float facing = 1.0 - outline;
 		vec3 deep = paint * paint / max(top_tone, 0.001);
 		vec3 water = tone * mix(vec3(1.0), deep / max(paint, vec3(0.02)), 0.8 * facing) * mix(1.2, 0.7, facing * (1.0 - high * 0.5));
-		water += mix(paint, coat_colour, 0.35) * sky * (depths * 0.26 * smoothstep(0.15, 0.7, facing) * mix(1.0, 0.3, high) + 0.2 * outline * outline);
+		water += mix(paint, coat_colour, 0.35) * sky * (depths * 0.42 * smoothstep(0.15, 0.7, facing) * mix(1.0, 0.3, high) + 0.32 * outline * outline);
 		tone = mix(tone, water, skin.z);
 	}
 	float white = smoothstep(0.82, 0.95, min(paint.r, min(paint.g, paint.b)));

@@ -1,4 +1,4 @@
-"""Builds the townsfolk's models in headless Blender: kids, grown-ups and older people (folk_people.py), each one skinned mesh with one material, a colour
+"""Builds the townsfolk's models in headless Blender: kids, grown-ups and older people (folk_people.py, folk_leaders.py), each one skinned mesh with one material, a colour
 and a normal texture, the mesh shapes blink, talk and smile, and the clips idle, fidget, talk, wave and walk
 (assets/story/folk/<name>.glb). Needs Blender 5.0 or newer (made with 5.3), numpy, scipy and scikit-image. Never run it in a
 live Blender window. From the repo root:
@@ -31,6 +31,7 @@ import folk_paint as paint
 import keeper_kit
 from folk_mesh import REGIONS, Piece
 from folk_paint import lin
+from folk_leaders import LEADERS
 from folk_people import FOLK, Person
 from folk_sdf import unit, vec
 
@@ -249,13 +250,16 @@ def joined(person: Person, pieces: list, uvs: list, colour: np.ndarray, normal: 
     return ob
 
 
+FOLK.update(LEADERS)
+
+
 def shadow_of(person: Person, body_mesh: bpy.types.Object, pieces: list) -> bpy.types.Object:
     """What throws the person's shadow (people_import.gd draws it for the shadow only): the same shape, a little slimmer and in few
     triangles. The person's own skin throws none, so its toon light keeps clean edges instead of the shadow map's steps."""
     from scipy.spatial import cKDTree
     from folk_mesh import smooth_normals, thinned
     small = ("eye", "lash", "teeth", "tongue", "hollow", "rim", "brow", "bow", "lace", "tie", "cord", "cordtip", "button", "stripe", "skirt_line", "emblem", "pocket", "flap", "neckline", "tee", "glasses", "cap_patch", "cap_knob", "cap_edge", "brim_under", "brim_edge", "brim", "hand", "ear", "shoe_strap", "hem", "cuff",
-             "bib", "bibpocket", "strap", "zip", "zip_pull", "bow_back", "sash", "waist", "collar_round", "sock_edge")
+             "bib", "bibpocket", "strap", "zip", "zip_pull", "bow_back", "sash", "waist", "collar_round", "sock_edge", "goggle", "goggle_glass", "strap_goggles", "placket", "beads")
     points, faces, counts, at = [], [], [], 0
     whole = np.array([v.co[:] for v in body_mesh.data.vertices])
     n = 0

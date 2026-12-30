@@ -49,6 +49,8 @@ var _legs: TitanLegs
 var _spine: PackedInt32Array = []
 var _tail: PackedInt32Array = []
 var _bones: Dictionary[String, int] = {}
+## The water it stands in (Tsunamaw's; null for any other): its dodges and strikes kick up spray in place of dust.
+var surf: TitanSurf
 var _model_rest: Transform3D
 ## The points of its skin that stick out furthest, by bone (_outline), and how high it is lifted onto them now (m).
 var _skin: Dictionary = {}
@@ -91,6 +93,12 @@ func _find_bones(skeleton: Skeleton3D) -> void:
 			_spine.append(bone)
 		elif bone_name.begins_with("tail."):
 			_tail.append(bone)
+	surf = TitanSurf.of(figure.model)
+	if surf != null:
+		# FightFx warms the solid particle shader and meshes. Cache the aligned
+		# droplet's paint and curve too, while the fighter is being set up.
+		FxKit.shared("fx_shape", "water", {"tumble": 0.0})
+		FxKit.size_curve("hold")
 	var legs := TitanLegs.new()
 	legs.name = "MoveLegs"
 	legs.body = figure.body if figure.body != null else figure.model

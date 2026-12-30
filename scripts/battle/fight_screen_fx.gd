@@ -96,6 +96,7 @@ void fragment() {
 """
 
 var speed_lines: ColorRect
+var gentle: bool = false
 var flash_rect: ColorRect
 var glitch_rect: ColorRect
 var painter: Control
@@ -247,11 +248,15 @@ func flash(colour: Color, time: float = 0.25, strength: float = 0.85) -> void:
 	flash_rect.visible = true
 	var full: bool = strength >= 0.9
 	_flash.set_shader_parameter(&"heart", 0.45 if full else 0.0)
-	if full:
-		# An evolution's: a warm light that swells and goes, never a white slap (hard on the eyes at night).
+	if gentle or full:
+		# A warm light that swells and goes.
 		colour = colour.lerp(Color(1.0, 0.86, 0.55), 0.6)
-		_job(maxf(time, 0.7), func(u: float) -> void:
-			flash_rect.color = Color(colour, 0.20 * smoothstep(0.0, 0.32, u) * (1.0 - smoothstep(0.40, 1.0, u)))
+		var peak: float = strength * 0.10 if gentle else 0.20
+		var length: float = 0.7
+		if gentle:
+			length = 1.0 if full else 0.5
+		_job(maxf(time, length), func(u: float) -> void:
+			flash_rect.color = Color(colour, peak * smoothstep(0.0, 0.32, u) * (1.0 - smoothstep(0.40, 1.0, u)))
 			flash_rect.visible = u < 1.0)
 		return
 	# Its colour frames the hit, never covers it.

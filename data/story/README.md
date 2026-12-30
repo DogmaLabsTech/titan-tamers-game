@@ -40,6 +40,11 @@ person with `"where": "called"` and a name like "Grandpa Rowan (message)" (`rowa
 `{hero}` in a line (and in `credits.json`) is the hero's name, as the player typed it (`scripts/game/hero_name.gd`; at most 12
 letters). An older save may have none: use it only in what a new player hears.
 
+Lines are said aloud too: `assets/story/voice/` has a recording for each, found by who speaks and the words (`StoryVoice`). A new
+or changed line is only read until it is spoken; `tests/story/test_story_voice.gd` lists what is missing, and the top of
+`scripts/story/voice/make_voices.py` says how to speak it. How each person sounds is in `scripts/story/voice/cast.json`. The hero's
+name is left out of what is said. The narrator, the tips and the professor have no voice.
+
 ## Fields of a chapter file
 - `chapter` (number), `title` (text).
 - `people`: id -> a person.
@@ -64,9 +69,10 @@ letters). An older save may have none: use it only in what a new player hears.
   brought by an event's `come`), `at`, `face`, `model`, `tint` as for people, plus:
   - `spot`: metres; a trainer not yet beaten who sees the tamer this close shows "!", walks up, talks and fights.
     After a loss or running away they wait until the tamer has left and come back.
-  - `team`: `[[species, level], ...]` (their titans cannot be caught); `prize`: coins for beating them.
+  - `team`: `[[species, level], ...]` (their titans cannot be caught); `prize`: coins for the first win.
   - `before` (said before the fight), `won` (after the player wins), `lost` (optional, after the player loses),
-    `chat` (whenever the player talks to them after beating them).
+    `chat` (whenever the player talks to them after beating them). Trainers outdoors offer a rematch after
+    `chat`. It skips `before`, `won` and `lost` and fires no fight hooks.
 - `steps`: `[{"until": "<condition>", "goal": "<text>"}]` in order; the goal line at the top shows the first step
   whose `until` does not hold yet (`until` may be a list of conditions: any one of them will do). `done_goal`: shown once every step is done (a later chapter's steps come after).
 - `triggers`: `[{"on": "<hook>", "if": [conditions], "do": "<event id>"}]`; distance hooks take `"meters": n`.

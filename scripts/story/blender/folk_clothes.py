@@ -236,11 +236,18 @@ def sleeve_end(reach: float) -> tuple:
 
 
 def sewn_top(chest: float, waist: float, sleeve: tuple, reach: float, hem: float, neck: float, blouse: float = 0.0, gather: float = 0.0, squeeze: tuple = (1.0, 1.0), open_front=None,
-             over: int = 0, bend: float = 9.0, weight: float = 0.6, frames: int = 34, cell: float = 0.0115, neck_low: float = 0.0) -> tuple:
+             over: int = 0, bend: float = 9.0, weight: float = 0.6, frames: int = 34, cell: float = 0.0115, neck_low: float = 0.0, flare: float = 0.0) -> tuple:
     """A top after it has fallen: (points, faces). blouse and gather: how much longer than needed the body and the sleeves are
     cut, and so how much they bag over the band and the cuff; squeeze: how much the band and the cuff draw them in;
-    open_front(p): below 0 where an open front is cut away."""
+    open_front(p): below 0 where an open front is cut away; flare: a long coat's skirt opens so far (m) out by its hem."""
     field = lambda p: top_field(p, chest, waist, sleeve, reach)
+    if flare > 0.0:
+        def field(p: np.ndarray) -> np.ndarray:
+            down = np.clip((0.900 - p[:, 2]) / (0.900 - hem), 0.0, 1.3)
+            wide, deep = 0.106 + waist * 0.55 + flare * down, 0.092 + waist * 0.55 + flare * down
+            q = np.sqrt((p[:, 0] / wide) ** 2 + ((p[:, 1] + 0.003) / deep) ** 2)
+            bell = np.maximum((q - 1.0) * np.minimum(wide, deep), p[:, 2] - 0.930)
+            return join(top_field(p, chest, waist, sleeve, reach), bell, 0.030)
     p, f, _ = sdf.solid(field, (-0.46, -0.20, hem - blouse - 0.05), (0.46, 0.20, 1.30), 0.010)
     end, way = sleeve_end(reach)
     cut_at = end + way * gather
@@ -306,12 +313,38 @@ def hoodie(over: int = 0) -> list:
     return out
 
 
-def emblem(on: Piece, x: float, z: float, r: float, thick: float = 0.0022) -> Piece:
-    """A big soft star sewn on the chest."""
+SIGNS = {  # outlines round the middle (across, up), 1 the farthest: what a badge shows
+    "leaf": [(0.0, 1.0), (0.34, 0.62), (0.52, 0.18), (0.46, -0.26), (0.20, -0.62), (0.06, -0.72), (0.05, -1.0), (-0.05, -1.0), (-0.06, -0.72), (-0.20, -0.62), (-0.46, -0.26), (-0.52, 0.18), (-0.34, 0.62)],
+    "drop": [(0.0, 1.0), (0.20, 0.52), (0.46, 0.12), (0.62, -0.30), (0.50, -0.72), (0.20, -0.94), (-0.20, -0.94), (-0.50, -0.72), (-0.62, -0.30), (-0.46, 0.12), (-0.20, 0.52)],
+    "flame": [(0.06, 1.0), (0.20, 0.58), (0.46, 0.30), (0.52, 0.56), (0.70, 0.06), (0.66, -0.44), (0.36, -0.84), (0.0, -0.95), (-0.36, -0.84), (-0.66, -0.44), (-0.66, 0.02), (-0.44, 0.36), (-0.34, 0.12), (-0.16, 0.54)],
+    "bolt": [(0.30, 1.0), (-0.46, -0.04), (-0.06, -0.04), (-0.30, -1.0), (0.50, 0.16), (0.10, 0.16)],
+    "heart": [(0.0, 0.50), (0.24, 0.82), (0.58, 0.84), (0.86, 0.56), (0.84, 0.16), (0.52, -0.36), (0.0, -0.90), (-0.52, -0.36), (-0.84, 0.16), (-0.86, 0.56), (-0.58, 0.84), (-0.24, 0.82)],
+}
+
+
+def sign_edge(kind: str, a: np.ndarray) -> np.ndarray:
+    """How far a sign's outline lies from its middle at each turn (0 up, going round to the right)."""
+    if kind == "star":
+        k = np.abs(((a / (2 * math.pi) * 5.0) % 1.0) - 0.5) * 2.0  # 1 at a point, 0 between two
+        return 0.60 + 0.40 * k ** 1.25
+    corners = np.array(SIGNS[kind])
+    far = np.zeros(len(a))
+    for p, q in zip(corners, np.roll(corners, -1, 0)):
+        d = q - p
+        ways = np.stack([np.sin(a), np.cos(a)], -1)
+        det = ways[:, 0] * d[1] - ways[:, 1] * d[0]
+        det = np.where(np.abs(det) < 1e-9, 1e-9, det)
+        t = (p[0] * d[1] - p[1] * d[0]) / det
+        u = (p[0] * ways[:, 1] - p[1] * ways[:, 0]) / det
+        far = np.where((t > 0) & (u >= -1e-6) & (u <= 1 + 1e-6), np.maximum(far, t), far)
+    return far
+
+
+def emblem(on: Piece, x: float, z: float, r: float, thick: float = 0.0022, kind: str = "star", region: str = "trim") -> Piece:
+    """A sign (a big soft star, or one of SIGNS) sewn or pinned on the chest."""
     n = 40
     a = np.linspace(0, 2 * math.pi, n, endpoint=False)
-    k = np.abs(((a / (2 * math.pi) * 5.0) % 1.0) - 0.5) * 2.0  # 1 at a point, 0 between two
-    edge = r * (0.60 + 0.40 * k ** 1.25)
+    edge = r * sign_edge(kind, a)
     spots, normal_mix = [(x, z)], []
     for share in (0.5, 0.90, 1.0):
         spots += [(x + math.sin(t) * e * share, z + math.cos(t) * e * share) for t, e in zip(a, edge)]
@@ -331,7 +364,7 @@ def emblem(on: Piece, x: float, z: float, r: float, thick: float = 0.0022) -> Pi
     f = points[faces]
     if np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0])[:, 1].sum() < 0:
         faces = faces[:, ::-1].copy()
-    piece = Piece("emblem", points, faces, m, "trim", skin_weights, 1.2, "pocket")
+    piece = Piece("emblem", points, faces, m, region, skin_weights, 1.2, "pocket")
     piece.uv = np.array(spots)
     piece.extra["stitch"] = np.concatenate([[r], np.repeat([r * 0.4, r * 0.075, 0.0], n)])
     return piece
@@ -436,11 +469,26 @@ def shirt_collar(on: Piece) -> Piece:
                 row[i] = at + up * {4: 0.0105, 5: 0.0082, 6: -0.0050, 7: -0.0030}[k]
             row[1:-1] = row[1:-1] * 0.5 + (row[:-2] + row[2:]) * 0.25
         rows.append(row)
-    piece = ribbon("collar", np.array(rows), "top", 1.1, "collar", vec(0, 0, 1.0))
+    rows = np.array(rows)
+    for _ in range(5):  # ironed: no crumples along it
+        soft = rows.copy()
+        soft[:, 1:-1] = rows[:, 1:-1] * 0.4 + (rows[:, :-2] + rows[:, 2:]) * 0.3
+        rows[3:] = soft[3:]
+    for k, lift in ((4, 0.0095), (5, 0.0078)):  # and back on top of the shirt where that pulled it in
+        for i, p in enumerate(rows[k]):
+            at, up, _face, _far = tree.find_nearest(Vector(p))
+            at, up = np.array(at), np.array(up)
+            up = up if up[2] + up[1] * 0.5 > 0 else -up
+            rows[k][i] = p + up * max(0.0, lift * 0.7 - (p - at) @ up)
+    piece = ribbon("collar", rows, "top", 1.1, "collar", vec(0, 0, 1.0))
     middle = vec(0, -0.004, 1.235)
     fall = piece.points[5 * n:6 * n] - middle
     if (fall * piece.normals[5 * n:6 * n]).sum() < 0.0:
         piece.faces, piece.normals = piece.faces[:, ::-1].copy(), -piece.normals
+    grid = piece.normals.reshape(len(rows), n, 3)  # the light falls on it as on one smooth leaf
+    for _ in range(6):
+        grid[:, 1:-1] = unit(grid[:, 1:-1] * 2.0 + grid[:, :-2] + grid[:, 2:])
+    piece.normals = grid.reshape(-1, 3)
     piece.faces = np.concatenate([piece.faces, piece.faces[:, ::-1]])  # its ends are open: seen from inside too
     w = skin_weights(piece.points)
     piece.bones = {k: v * 0.3 for k, v in w.items()}

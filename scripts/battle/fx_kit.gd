@@ -282,7 +282,8 @@ static func shine(figure: TitanFigure) -> ShaderMaterial:
 	m.shader = shader("fx_shine")
 	m.set_shader_parameter(&"noise", picture("fx_noise"))
 	for node: Node in figure.model.find_children("*", "MeshInstance3D", true, false):
-		(node as MeshInstance3D).material_overlay = m
+		if not node is TitanSurf:  # water moves by a shader of its own: a coat over it would lie where it does not
+			(node as MeshInstance3D).material_overlay = m
 	figure.set_meta(SHINE, m)
 	return m
 

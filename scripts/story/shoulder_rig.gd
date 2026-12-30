@@ -29,6 +29,9 @@ const PIVOT_UP: float = 1.5
 ## tamer (TRAIL_RATE) adds 2 / TRAIL_RATE seconds of its way to that: 1.1 m at a run, 1.8 m on the bike.
 const PULL_RUN: float = 1.05
 const PULL_BIKE: float = 1.15
+## With the titan on the near side, stand a little further back and look down a little more.
+const PAIR_BACK: float = 0.45
+const PAIR_TILT: float = 9.0
 const PULL_RATE: float = 3.0
 ## How stiffly the middle trails the tamer: along the ground, up and down (slower: slopes and steps stay calm), and
 ## while people talk.
@@ -126,6 +129,7 @@ var up_down: float = 1.0
 ## Where the talk box's top is, as a share of the screen's height from the top (1: no box). The tamer's feet stay over it.
 var floor_at: float = 1.0
 var _box: float = 0.0
+var _pair: float = 0.0
 var _box_top: float = 1.0
 ## The player holds the view with a finger or the mouse, moving it or not.
 var held_by_hand: bool = false
@@ -165,6 +169,7 @@ func _init() -> void:
 ## Where the camera is and how it is turned now.
 func place() -> Transform3D:
 	var tilt: float = pitch + (1.0 - _open) * LIFT_PITCH
+	tilt += PAIR_TILT * _pair * _open * (1.0 - smoothstep(18.0, 42.0, pitch))
 	var at: Vector3 = _shoulder() + _way_back(yaw) * _open
 	if _open < 1.0 and talk_with == null:
 		var chest: Vector3 = tamer.drawn_position() + Vector3.UP * CHEST_UP - at
@@ -291,6 +296,8 @@ func carry(was: Vector3, turn: float) -> void:
 ## One drawn frame.
 func advance(delta: float) -> void:
 	var talking: bool = talk_with != null and is_instance_valid(talk_with)
+	var together: bool = room == null and not talking and tamer.buddy != null and tamer.buddy.visible
+	_pair = move_toward(_pair, 1.0 if together else 0.0, 3.0 * delta)
 	_steer(delta, talking)
 	var turn: float = 1.0 - exp(-(TURN_RATE_TALK if talking or _coming_back else TURN_RATE) * delta)
 	yaw = lerp_angle(yaw, _yaw_to, turn)
@@ -304,7 +311,7 @@ func advance(delta: float) -> void:
 		pull = PULL_BIKE
 	elif tamer.ground_speed() > Tamer.RUN_FROM:
 		pull = PULL_RUN
-	var back_to: float = _back_for(pull)
+	var back_to: float = _back_for(pull) + PAIR_BACK * _pair
 	var side_to: float = float(framing["side"])
 	if talking:
 		back_to = TALK_BACK + TALK_BACK_PER_GAP * _flat(talk_with.global_position - tamer.drawn_position()).length()

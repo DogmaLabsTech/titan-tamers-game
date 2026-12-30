@@ -676,8 +676,9 @@ func _add_grass() -> void:
 		for k: int in spots.size():
 			multi.set_instance_transform(k, spots[k])
 			multi.set_instance_color(k, Color.WHITE)
-			var light: float = 0.9 + 0.2 * fposmod(sin(k * 12.9898) * 43758.5453, 1.0)
-			multi.set_instance_custom_data(k, Color(light * tint.r, light * tint.g, light * tint.b * 0.95))
+			var light: float = 0.86 + 0.26 * fposmod(sin(k * 12.9898) * 43758.5453, 1.0)
+			var warm: float = fposmod(sin(k * 78.233 + 1.3) * 43758.5453, 1.0)
+			multi.set_instance_custom_data(k, Color(light * tint.r * (0.94 + 0.12 * warm), light * tint.g, light * tint.b * (0.88 + 0.14 * (1.0 - warm))))
 		var patch := MultiMeshInstance3D.new()
 		patch.name = "Patch%d" % i
 		patch.multimesh = multi

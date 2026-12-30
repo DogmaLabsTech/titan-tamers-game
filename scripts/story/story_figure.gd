@@ -8,10 +8,9 @@ extends StaticBody3D
 ## A model "titan:<id>" is that titan's own 3D model (TitanModel; the villains are titans), made
 ## TITAN_HEIGHT tall; for a titan with no model a person stands in.
 
-## The data's model "leader": Hazel's own model, made to face the counter (+z), so turned round here:
-## every figure's front is -z, like the tamer's.
+## The data's model "leader": a gym leader's own model (PeopleLooks.leader_path). Every figure's front is -z, like the
+## tamer's.
 const LEADER: String = "leader"
-const LEADER_PATH: String = "res://assets/story/buildings/gym/leader.glb"
 ## A model id starting with this is a titan's (the rest is its id).
 const TITAN: String = "titan:"
 ## A titan standing in the story is made this tall (m).
@@ -52,12 +51,10 @@ static func make(person_id: String, model_id: String, tint: Color) -> StoryFigur
 		f._titan_look(model_id.trim_prefix(TITAN), tint)
 	elif model_id.begins_with(TITAN):
 		push_warning("StoryFigure: '%s' has no 3D model; a person stands in" % model_id)
-	var path: String = LEADER_PATH if model_id == LEADER else PeopleLooks.path_of(PeopleLooks.model_of(person_id, model_id))
+	var path: String = PeopleLooks.leader_path(person_id) if model_id == LEADER else PeopleLooks.path_of(PeopleLooks.model_of(person_id, model_id))
 	if f.model == null and ResourceLoader.exists(path):
 		f.model = (load(path) as PackedScene).instantiate() as Node3D
 		f.model.name = "Model"
-		if model_id == LEADER:
-			f.model.rotation.y = PI
 		f.add_child(f.model)
 		LookToon.apply(f.model)
 		if model_id != LEADER:

@@ -47,6 +47,7 @@ const SPOT_POOL: float = 1.6
 const BEAM_SHADER: String = """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+#include "res://assets/titans/look/look_space.gdshaderinc"
 uniform vec4 colour : source_color = vec4(1.0, 0.95, 0.8, 1.0);
 void fragment() {
 	float side = abs(dot(normalize(NORMAL), normalize(VIEW)));
@@ -54,18 +55,21 @@ void fragment() {
 	float near = smoothstep(2.0, 6.5, -VERTEX.z);
 	// A cylinder's side runs over the upper half of its UV: gone where it meets the ground, so its foot draws no edge.
 	float a = pow(clamp(1.0 - UV.y * 2.0, 0.0, 1.0), 1.3) * pow(side, 2.2) * 0.5 * near;
-	ALBEDO = colour.rgb * a;
+	ALBEDO = LOOK_OUT(LOOK_IN(colour.rgb) * a);
 }
 """
 ## The pool: a soft bright disc.
 const POOL_SHADER: String = """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://assets/titans/look/look_space.gdshaderinc"
 uniform vec4 colour : source_color = vec4(1.0, 0.95, 0.8, 1.0);
 uniform float strength = 0.32;
 void fragment() {
 	float r = length(UV * 2.0 - 1.0);
-	ALBEDO = colour.rgb * smoothstep(1.0, 0.1, r) * strength;
+	float pool = 1.0 - smoothstep(0.0, 1.0, r);
+	vec3 light = LOOK_IN(colour.rgb);
+	ALBEDO = LOOK_OUT(mix(light, vec3(1.0, 0.9, 0.8), 0.25 * pool) * pool * pool * strength);
 }
 """
 
@@ -78,6 +82,7 @@ var spotlights: Array[Node3D] = []
 var bolt: MeshInstance3D
 var _cloud_glow: MeshInstance3D
 var flash: DirectionalLight3D
+var gentle: bool = false
 ## The two titans' spots (the ring's middle is between them).
 var mine_at: Vector3
 var foe_at: Vector3
@@ -414,10 +419,12 @@ func _process(delta: float) -> void:
 		return
 	if _strike_t >= 0.0:
 		_strike_t += delta
-		# Two quick flashes, then dark.
+		# Two quick flashes, or one soft glow.
 		var k: float = _strike_t / FLASH_TIME
 		var light: float = 0.0
-		if k < 1.0:
+		if gentle and k < 1.0:
+			light = 0.35 * sin(PI * k)
+		elif k < 1.0:
 			light = maxf(0.0, 1.0 - absf(k * 3.0 - 0.4)) + 0.6 * maxf(0.0, 1.0 - absf(k * 3.0 - 2.0))
 		# On the ground it is gone sooner than in the sky: it washes out the titans' own shadows.
 		flash.light_energy = light * light * FLASH_ENERGY

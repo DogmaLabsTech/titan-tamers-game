@@ -33,19 +33,19 @@ const FOOT: float = 0.77
 const FOOT_TO: float = 0.45
 
 ## Whose props wear the sheet: every model under these folders...
-const FOLDERS: Array[String] = ["res://assets/story/props/", "res://assets/story/wild/", "res://assets/story/places/hearth/",
+const FOLDERS: Array[String] = ["res://assets/story/props/", "res://assets/story/wild/", "res://assets/story/star-gate/", "res://assets/story/places/hearth/",
 	"res://assets/story/places/cinder-hollow/props/", "res://assets/story/places/cinder-hollow/landmarks/", "res://assets/story/places/cinder-hollow/scenes/",
 	"res://assets/story/places/cinder-hollow/signs/", "res://assets/story/places/galecrest/models/", "res://assets/story/places/starfall-summit/",
 	"res://assets/story/town-gate.glb"]
 ## ...but the ground, water, clouds, light and far hills, what is worn, and the houses the tamer walks into.
 const PLAIN: Array[String] = ["trail", "town-ground", "wild-ground", "garden-loop", "meadow-*", "cloud-*", "fog-*", "star-sparks", "hill-*", "ridge*", "*-lights",
-	"flood-beams", "town-shadows", "treeline", "undergrowth", "cliff", "rock-big", "rock-small", "flowers*", "reeds", "bank-stones", "hat-*", "beanie", "felt-hat", "hood", "climb-helmet",
+	"flood-beams", "town-shadows", "treeline", "undergrowth", "rock-big", "rock-small", "flowers*", "reeds", "bank-stones", "hat-*", "beanie", "felt-hat", "hood", "climb-helmet",
 	"bobble-hat", "*-outside", "porch-house", "depot-store", "mountain-clinic", "greenhouse", "gap-shop", "cloud-inn", "ranger-post", "star-dome", "bird*", "butterfly", "deer-*", "duck*"]
 ## What hangs or rolls: no ground's shade at its lowest points.
 ## Trains, cars, carts and steel frames: painted metal whatever their colour (a green one is no hedge, a brown one no crate).
 const VEHICLES: Array[String] = ["rail-yard", "train", "engine", "popcorn-cart", "grandstand", "windpump", "weather-mast"]
 ## Rock as it grew: no courses.
-const GROWN: Array[String] = ["cave-knoll", "outcrop-*", "limestone-shelf", "rock-*", "ledge-*", "cairn", "gap-cairn"]
+const GROWN: Array[String] = ["cave-knoll", "outcrop-*", "limestone-shelf", "rock-*", "ledge-*", "cairn", "gap-cairn", "star-gate", "cliff"]
 const HANGS: Array[String] = ["rope*", "kite", "string-*", "*banner*", "bunting-*", "quilt-*", "cloud-deer", "gale-sign"]
 
 
@@ -345,14 +345,20 @@ class _Part:
 			band = "rib"
 		elif painted and band in ["leaf", "brick", "board", "grain", "stone"]:
 			band = "paint"
+		elif grown and band == "paint" and colour.h * 360.0 >= 65.0 and colour.h * 360.0 <= 135.0 and colour.s > 0.3 and colour.v < 0.75:
+			# Mossy turf overhanging a natural cliff or rock ledge.
+			band = "leaf"
+		elif grown and band in ["board", "grain", "paint"] and colour.h * 360.0 >= 36.0 and colour.h * 360.0 <= 52.0 and colour.s >= 0.58 and colour.v >= 0.65:
+			# Gold inlays and trim on stone monuments.
+			band = "metal"
 		elif band in ["board", "grain"] and colour.h * 360.0 > 34.0 and colour.v > 0.6 and size.x < 1.0 and minf(size.y, size.z) < 0.08:
 			# A brass plate.
 			band = "paint"
 		elif sloped > whole * 0.7 and thick > 1.2 and size.x > 1.6 and colour.v < 0.66 and band in ["paint", "metal", "stone", "leaf"]:
 			band = "shingle"
-		elif band == "stone" and upright > whole * 0.8:
+		elif band == "stone" and upright > whole * 0.8 and not grown:
 			# Dressed stone; what is too small for courses of it is one smooth stone.
-			band = ("stone" if grown else "block") if tall > 0.5 and thick > 0.3 else "paint"
+			band = "block" if tall > 0.5 and thick > 0.3 else "paint"
 		elif band == "paint" and absf(axis.y) > 0.97 and thick < 0.32 and size.x > thick * 4.0 and colour.v < 0.8:
 			band = "metal"
 		# A barrel, a tub or a bucket is made of staves, one to each of its sides.
@@ -372,7 +378,7 @@ class _Part:
 		if level and roundf(heights) >= 1.0 and absf(roundf(heights) / heights - 1.0) < 0.26:
 			course = roundf(heights) / heights
 			base = least_up
-		quiet = band in QUIET
+		quiet = band in QUIET or (grown and band == "stone")
 		ribbed = band == "rib"
 		var random := RandomNumberGenerator.new()
 		random.seed = number * 7919

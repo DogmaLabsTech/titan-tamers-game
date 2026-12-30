@@ -254,6 +254,11 @@ func begin(fight: Battle, opening: String) -> void:
 	duel = FightDuel.new(self)
 	HudSlab.set_night(FightPlaces.is_night(str(where.get("setting", ""))))
 	_build()
+	var settings: GameSettings = GameAudio.of(self).settings
+	battle.timing_scale = BattleRules.EASY_TIMING if settings.easy_timing else 1.0
+	camera.gentle = settings.gentle_effects
+	screen_fx.gentle = settings.gentle_effects
+	stage_set.gentle = settings.gentle_effects
 	_say_line(opening)
 	GameInput.of(self).kind_changed.connect(_on_kind_changed)
 	refresh()
@@ -1012,6 +1017,10 @@ func _show_news(text: String, side: int) -> void:
 				fx.flinch(figure, away)
 				# A super hit's word slams in big (_hit_lands): only its number rises.
 				fx.rise(head, text.get_slice(" ", 0) if big else text, words)
+				if big or text.contains("Critical"):
+					Rumble.thump(self)
+				else:
+					Rumble.tap(self)
 				_hit_lands(side, FightScreenFx.type_colour(type), big, weak)
 		if not duel.shows(text, side, lands):
 			other.act("attack")
@@ -1245,6 +1254,8 @@ func _process(delta: float) -> void:
 			_throw = -1.0
 			# The ball has got there: now show what was decided when the catch game ended.
 			ball_throw.decide(_landed)
+			if _landed:
+				Rumble.thump(self)
 			if catch_game != null:
 				catch_game.show_result(_landed)
 			_outcome = 0.0
@@ -1287,6 +1298,7 @@ func _play_growth(step: float) -> void:
 		if next["from"] != next["to"]:
 			_evolved = next
 		_scene = GrowthScene.make(next, battle.titans, MINE_AT + Vector3(0.0, PAD_TOP, 0.0), camera)
+		_scene.gentle = camera.gentle
 		_scene_t = 0.0
 		fx.finish_all()
 		if tamer != null:
@@ -1310,6 +1322,7 @@ func _play_growth(step: float) -> void:
 	var before: float = _scene_t
 	_scene_t += step
 	if _scene.evolving and before < GrowthScene.FLASH_AT and _scene_t >= GrowthScene.FLASH_AT:
+		Rumble.roll(self)
 		var s: Vector2 = screen_fx.screen_size()
 		screen_fx.flash(Color.WHITE, 0.5, 0.9)
 		_show_line(_scene.title, _scene.event["fighter"])
@@ -1377,6 +1390,7 @@ func _start_throw() -> void:
 	ball_throw.wait_pose(0.0)
 	_end_catch_game()
 	catch_game = CatchGame.new()
+	catch_game.timing_scale = battle.timing_scale
 	# Over the stage and the buttons, under the popup.
 	root.add_child(catch_game)
 	root.move_child(catch_game, popup.get_index())
@@ -1417,6 +1431,7 @@ func _tell_throw(from: float, to: float) -> void:
 	for k: int in ROCK_LINES.size():
 		var at: float = BallThrow.THROW_TIME - BallThrow.ROCK_EVERY * (BallThrow.ROCKS - k)
 		if from < at and to >= at:
+			Rumble.tap(self)
 			_say_line(ROCK_LINES[k])
 
 
@@ -1472,6 +1487,7 @@ func _end_show() -> void:
 	if _show.skipped:
 		# What its skipped cues started on the screen (slams, shouts, VERSUS, glitch) ends now.
 		screen_fx.finish_all()
+		GameAudio.of(self).voices.hush()
 		# The second half of a double tap presses none of the buttons that may come now.
 		_deaf = maxf(_deaf, DEAF)
 	if _show.skipped and _show.kind in ["entrance", "send_out"]:

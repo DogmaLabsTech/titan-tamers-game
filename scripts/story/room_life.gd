@@ -9,11 +9,10 @@ extends Node
 ## In the shop, standing at the counter (its Counter spot) shows a "Rip a pack" button: pressing it,
 ## or the accept button (Enter, Space, the controller's A), opens the pack screen (the router's
 ## "pack"), and its Back returns into the shop at the counter. Leaving Story Mode any other way and coming back starts in the town.
-## The people stand at their rooms' Npc spots: the healer and the gym leader (their buildings'
-## healer.glb and leader.glb) and Benny in his shop. Benny's 3D figure (shop/benny.glb) is loaded
-## whenever that file exists (playing idle, in LookToon); until then his flat shopkeeper picture
-## (assets/pack/benny.webp) stands behind the counter. Placed when Story Mode
-## starts, not baked into the scene, so adding benny.glb needs no other change.
+## The people stand at their rooms' Npc spots: the healer, the gym's leader (StoryLife changes them with
+## the place) and Benny in his shop, each their own model (PeopleLooks; playing idle, in LookToon). Without his model
+## Benny's flat shopkeeper picture (assets/pack/benny.webp) stands behind the counter. Placed when Story Mode
+## starts, not baked into the scene.
 ## Built by scenes/story/build_story.gd as the screen's child "RoomLife".
 
 ## The building whose counter opens the pack screen.
@@ -37,11 +36,11 @@ const SHOP_CARD_SIZE: Vector2 = Vector2(0.46, 0.642)
 ## Cards in one row of the shop's wall: the second row starts SHOP_ROW_SHIFT cards on.
 const SHOP_ROW: int = 10
 const SHOP_ROW_SHIFT: int = 3
-## Room -> its person's model (in the building's folder); the shop's falls back to KEEPER_PICTURE.
+## Room -> its person's model; the shop's falls back to KEEPER_PICTURE.
 const KEEPERS: Dictionary[String, String] = {
-	"Shop": "res://assets/story/buildings/shop/benny.glb",
-	"Medical": "res://assets/story/buildings/medical/healer.glb",
-	"Gym": "res://assets/story/buildings/gym/leader.glb",
+	"Shop": PeopleLooks.DIR + PeopleLooks.BENNY + ".glb",
+	"Medical": PeopleLooks.DIR + PeopleLooks.HEALER + ".glb",
+	"Gym": PeopleLooks.DIR + "hazel.glb",
 }
 const KEEPER_PICTURE: String = "res://assets/pack/benny.webp"
 ## The picture stands this tall (m), its feet on the floor (Benny's picture is 235 x 569 pixels).
@@ -138,17 +137,21 @@ func keeper_of(room_name: String) -> Node3D:
 
 ## Stands `room_name`'s person at its Npc spot, facing out of the room (+z): the model at
 ## `model_path` when it exists (idle, LookToon), else the flat `picture_path` when given, else no one.
-## Returns the person's node, or null. Placing again replaces the one there.
+## Returns the person's node, or null. Placing again replaces the one there; the same model stays as it is.
 func place_keeper(room_name: String, model_path: String, picture_path: String = "") -> Node3D:
 	var room: Node3D = tamer.get_parent().get_node("Rooms/" + room_name) as Node3D
 	var spot: Node3D = room.find_child("Npc", true, false) as Node3D
 	var old: Node = spot.get_node_or_null(KEEPER_NODE)
+	if old is Node3D and not model_path.is_empty() and old.scene_file_path == model_path:
+		return old as Node3D
 	if old != null:
 		spot.remove_child(old)
 		old.queue_free()
 	var keeper: Node3D = null
 	if ResourceLoader.exists(model_path):
 		keeper = (load(model_path) as PackedScene).instantiate() as Node3D
+		if model_path.begins_with(PeopleLooks.DIR):  # the townsfolk's kind of model looks along -z
+			keeper.rotation.y = PI
 		LookToon.apply(keeper)
 		BuildingList.cheap_shadows(keeper)
 		var life: PersonLife = PersonLife.give(keeper)

@@ -31,7 +31,8 @@ void fragment() {
 	float pixel = max(length(fwidth(p)) * 0.7, 0.001);
 	float a = atan(q.y, q.x);
 	float rough = (soft(p * 3.0) - 0.5) * 0.05;
-	float line = 1.0 - smoothstep(0.045, 0.045 + pixel + 0.015, abs(d + rough * worn));
+	float across = abs(d + rough * worn);
+	float line = 1.0 - smoothstep(0.045, 0.06 + pixel, across);
 	float thin = 1.0 - smoothstep(0.014, 0.014 + pixel, abs(d + 0.17 + rough * worn));
 	// Short marks across the line at the eight winds.
 	float eighth = abs(fract(a / TAU * 8.0 + 0.5) - 0.5) / 8.0 * TAU * mix(half_size.y, half_size.x, abs(q.x));
@@ -57,11 +58,13 @@ void fragment() {
 	float all = max(paint, sign_here);
 	// The light that runs round: two soft combs chasing each other, and a halo either side of the line.
 	float chase = pow(0.5 + 0.5 * cos(a * 2.0 - TIME * 0.9), 6.0);
-	float halo = exp(-abs(d) * mix(9.0, 4.0, clamp(pulse, 0.0, 1.0)));
-	float light_now = glow * (0.35 + 0.65 * chase) + pulse * 2.2;
+	float halo = exp(-abs(d) * mix(7.0, 4.0, clamp(pulse, 0.0, 1.0)));
+	float light_now = glow * (0.6 + 0.7 * chase) + pulse * 2.2;
 	vec3 tone = LOOK_IN(colour.rgb);
-	float alpha = clamp(all * (0.62 + 0.38 * clamp(light_now, 0.0, 1.0)) + halo * light_now * 0.22, 0.0, 1.0);
-	ALBEDO = LOOK_OUT(mix(tone, vec3(0.9, 0.87, 0.8), 0.35));
-	EMISSION = LOOK_OUT(tone * (all * light_now * 0.8 + halo * light_now * 0.35 + all * 0.08));
+	// The worn pigment gives the pale centre a coloured edge even on light stone.
+	float core = (1.0 - smoothstep(0.008, 0.034 + pixel, across)) * keep;
+	float alpha = clamp(all * 0.88 + halo * (0.15 + light_now * 0.28), 0.0, 1.0);
+	ALBEDO = LOOK_OUT(tone * 0.46 + vec3(0.48, 0.44, 0.32) * (core + 0.45 * sign_here));
+	EMISSION = LOOK_OUT(tone * (all * (0.36 + light_now) + halo * light_now * 0.65) + core * chase * 0.52);
 	ALPHA = alpha;
 }

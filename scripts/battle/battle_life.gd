@@ -14,6 +14,8 @@ const GYM_ID: String = GameGyms.FIRST
 ## The shop's "Shop" button beside the room's "Rip a pack": at least this wide, this far from it.
 const SHOP_BUTTON_WIDTH: float = 320.0
 const BUTTON_GAP: float = 24.0
+## Who speaks at the Medical Center (StoryVoice's name for them).
+const HEALER: String = "Healer"
 
 ## Every fight's end: "won", "caught", "badge", "lost" or "fled", and who it was against (a
 ## trainer's or gym's id, "" for a wild titan). The story (StoryLife) listens.
@@ -45,6 +47,8 @@ var purse: Purse
 var shop: ShopPanel
 ## The badge screen after a first gym win (BadgeCard), while it shows.
 var badge_card: BadgeCard
+## The keeper who speaks while the panel is up (_speak).
+var _speaker: PersonLife
 var _building: String = ""
 var _hud: CanvasLayer
 var _hidden: Array[CanvasItem] = []
@@ -302,10 +306,9 @@ func accept() -> void:
 			tamer.act(Tamer.GIVE, GameItems.TAMER_BALL)
 			if anyone_hurt or given > 0:
 				GameAudio.of(self).sfx("heal")
-			var said: String = "All your titans are healthy again." if anyone_hurt else "Your titans were already healthy."
-			if given > 0:
-				said += "\nHere are %d Tamer Balls to get you going." % given
+			var said: String = healer_says(anyone_hurt, given)
 			_saved_or_say(said, healing)
+			_speak("Medical", HEALER, said)
 		"gym":
 			if before_gym.is_valid() and before_gym.call(gym_id(), _ask_gym):
 				return
@@ -318,7 +321,10 @@ func _ask_gym() -> void:
 		return
 	var gym: Dictionary = GameGyms.of(gym_id())
 	var has: bool = party.badges.has(str(gym.get("badge", "")))
-	var ask: String = "You already have this badge. Fight again?" if has else "%s, the gym leader:\nI have %d titans. No balls in here. Beat them and the %s is yours." % [gym.get("leader", ""), (gym.get("team", []) as Array).size(), gym.get("badge_name", "badge")]
+	var leader: String = str(gym.get("leader", ""))
+	var asked: String = gym_question(gym_id(), has)
+	var ask: String = asked if has else "%s, the gym leader:\n%s" % [leader, asked]
+	_speak("Gym", leader, asked)
 	# Which titan to bring, said before the fight rather than found out in it.
 	var strong: String = BattleRules.beats(str(gym.get("type", "")))
 	if not strong.is_empty():
@@ -327,6 +333,20 @@ func _ask_gym() -> void:
 	if has:
 		choices.reverse()
 	_open_panel(ask, choices)
+
+
+## What the healer says: whether a titan was hurt, and how many balls were given.
+static func healer_says(hurt: bool, given: int) -> String:
+	var said: String = "All your titans are healthy again." if hurt else "Your titans were already healthy."
+	return said if given <= 0 else said + "\nHere are %d Tamer Balls to get you going." % given
+
+
+## What the leader of `gym` asks at the counter; `has`: the player has the badge.
+static func gym_question(gym: String, has: bool) -> String:
+	if has:
+		return "You already have this badge. Fight again?"
+	var data: Dictionary = GameGyms.of(gym)
+	return "I have %d titans. No balls in here. Beat them and the %s is yours." % [(data.get("team", []) as Array).size(), data.get("badge_name", "badge")]
 
 
 ## The shop's counter: every item, with the coins and counts (ShopPanel).
@@ -399,8 +419,21 @@ func _open_panel(text: String, choices: Array, extra: Control = null) -> void:
 		ScreenKit.focus_soon(panel_buttons.get_child(0) as Control)
 
 
+## `who`, the keeper of `room_name`, says `said` aloud, their mouth going with it, until the panel closes.
+func _speak(room_name: String, who: String, said: String) -> void:
+	var voices: GameVoices = GameAudio.of(self).voices
+	voices.say(StoryVoice.key_of(who, said))
+	var keeper: Node3D = rooms.keeper_of(room_name)
+	_speaker = PersonLife.give(keeper) if keeper != null else null
+	if _speaker != null:
+		_speaker.mouth_from = voices.mouth
+
+
 func close_panel() -> void:
 	panel.visible = false
+	GameAudio.of(self).voices.hush()
+	if is_instance_valid(_speaker):
+		_speaker.mouth_from = Callable()
 	tamer.held = false
 	_give_back_rooms()
 
@@ -480,6 +513,12 @@ func _begin(battle: Battle, opening: String, against: String) -> void:
 	_met[who] = true
 
 
+## Left in the middle of a fight, the next screen's world must be drawn.
+func _exit_tree() -> void:
+	if fight != null:
+		get_viewport().disable_3d = false
+
+
 ## Where `battle` stands (FightPlaces): the place the tamer is in, its town or wild area, its gym.
 func fight_where(battle: Battle) -> Dictionary:
 	var travel: PlaceTravel = screen.get_node_or_null("PlaceTravel") as PlaceTravel
@@ -503,7 +542,8 @@ func _hide_story() -> void:
 
 
 ## Under a fight nobody sees the world, so its people, titans and trees stand still too: more than
-## half of what a frame of a fight had to work out was theirs. AWAKE goes on (the day passes, the town's sound fades
+## half of what a frame of a fight had to work out was theirs. Its sky, light and glow are not drawn either: hiding its
+## things alone left them, for an eighth of the graphics card's time in a fight. AWAKE goes on (the day passes, the town's sound fades
 ## out by itself), and what the tamer bumps into stays in its place.
 func _rest_world(on: bool) -> void:
 	var world: Node = screen.get_node("World")
@@ -514,6 +554,7 @@ func _rest_world(on: bool) -> void:
 		for body: Node in world.find_children("*", "CollisionObject3D", true, false):
 			(body as CollisionObject3D).disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	world.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	get_viewport().disable_3d = on
 
 
 func _show_story() -> void:

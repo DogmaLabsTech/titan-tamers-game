@@ -18,8 +18,6 @@ enum Trip { OUTSIDE, COMING_IN, INSIDE, COMING_OUT }
 ## grass) is hidden while the tamer is in, so a room draws only itself (some of the outdoor rows have
 ## bounds so wide the camera never culls them).
 const SHOWN_INSIDE: Array[StringName] = [&"Rooms", &"Tamer", &"Camera", &"Sun", &"WorldEnvironment", &"GroundMarks"]
-## The dark of the router's fades (PlaceTravel's trips use it too).
-const VEIL: Color = Color(0.05, 0.07, 0.16)
 ## Going in: once the tamer's middle is this near the house's front wall, at the open door (its body touches the door's line).
 const ENTER_BEFORE: float = 0.25
 ## A rider goes in from this near: the bike never stands in the doorway.

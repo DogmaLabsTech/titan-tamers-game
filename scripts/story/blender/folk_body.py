@@ -396,7 +396,7 @@ def shoe_field(q: np.ndarray, high: float) -> np.ndarray:
     return d
 
 
-def shoes(high: float = 0.100, triangles: int = 620, style: str = "trainer") -> list:
+def shoes(high: float = 0.100, triangles: int = 860, style: str = "trainer") -> list:
     """The right shoe: upper, sole with a lifted toe, toe cap, laces with their bow, a heel tab, the collar's roll. style:
     trainer; strap (two straps for laces); slip (nothing to tie); boot (higher, laced, its cap of the same leather)."""
     at, turn = shoe_axes()
@@ -423,11 +423,19 @@ def shoes(high: float = 0.100, triangles: int = 620, style: str = "trainer") -> 
     ankle = lambda p: {"foot.R": 1.0 - 0.55 * ease((p[:, 2] - 0.070) / 0.05), "shin.R": 0.55 * ease((p[:, 2] - 0.070) / 0.05)}
     add(upper, ankle)
     # The sole: rows round its edge, thicker at the heel, the toe lifted a little.
-    ys = np.concatenate([np.linspace(-0.0665, -0.050, 4), np.linspace(-0.030, 0.110, 7), np.linspace(0.126, 0.1475, 5)])
-    inner, outer = outline(np.clip(ys, -0.0618, 0.1418), 0.0052)
-    inner[0] = outer[0] = 0.5 * (inner[0] + outer[0])
-    inner[-1] = outer[-1] = 0.5 * (inner[-1] + outer[-1])
-    ring = np.concatenate([np.stack([outer, ys], -1), np.stack([inner, ys], -1)[1:-1][::-1]])
+    # Its edge, as many points where it turns as where it runs straight.
+    ys = -0.0620 + 0.2040 * (0.5 - 0.5 * np.cos(np.linspace(0.0, math.pi, 160)))
+    inner, outer = outline(ys, 0.0052)
+    end = 0.5 * (inner[[0, -1]] + outer[[0, -1]])
+    inner[[0, -1]] = outer[[0, -1]] = end
+    ys = 0.040 + (ys - 0.040) * 1.052
+    whole = np.concatenate([np.stack([outer, ys], -1), np.stack([inner, ys], -1)[1:-1][::-1]])
+    step = np.linalg.norm(np.diff(np.concatenate([whole, whole[:1]]), axis=0), axis=1)
+    far = np.concatenate([[0.0], np.cumsum(step)])
+    spots = np.linspace(0.0, far[-1], 40, endpoint=False)
+    ring = np.stack([np.interp(spots, far, np.append(whole[:, i], whole[0, i])) for i in range(2)], -1)
+    for _ in range(2):
+        ring = 0.5 * ring + 0.25 * (np.roll(ring, 1, 0) + np.roll(ring, -1, 0))
     lift = 0.0100 * ease((ring[:, 1] - 0.085) / 0.065) + 0.0030 * ease((-0.045 - ring[:, 1]) / 0.02)
     tall = 0.0255 - 0.0040 * ease((ring[:, 1] - 0.0) / 0.10)
     rows = []
@@ -444,14 +452,17 @@ def shoes(high: float = 0.100, triangles: int = 620, style: str = "trainer") -> 
     add(under)
     # The toe cap: a shell over the toes.
     grid = []
-    for t in np.linspace(0.0, 1.0, 5):
-        a = np.linspace(-1.25, 1.25, 11)
-        way = np.stack([np.sin(a), np.cos(a) * (1.0 - 0.4 * t) , np.full(11, 0.02 + 1.10 * t)], -1)
+    for t in np.linspace(0.0, 1.0, 7):
+        a = np.linspace(-1.25, 1.25, 17)
+        way = np.stack([np.sin(a), np.cos(a) * (1.0 - 0.4 * t) , np.full(17, 0.02 + 1.10 * t)], -1)
         way = unit(way)
         p = sdf.march(field, vec(0.004, 0.092, 0.022) + way * 0.10, -way, 0.099)
         grid.append(p + sdf.gradient(field, p) * (0.0034 if t < 0.95 else 0.0006))
     from folk_head import ribbon
     cap = ribbon("cap.R", np.array(grid), "shoes" if style == "boot" else "trim", 1.0, "cap", vec(0, 0.7, 0.7))
+    cap.normals = unit(sdf.gradient(field, cap.points, 0.004))  # one smooth toe, no facets
+    cap.extra["edge"] = 1.0 - np.repeat(np.linspace(0.0, 1.0, 7), 17)
+    cap.extra["along"] = np.tile(np.linspace(0.0, 1.0, 17), 7)
     if style != "slip":
         add(cap)
     # The laces: flat bands over the instep, and a bow.

@@ -1,8 +1,9 @@
 class_name PauseSettings
 extends VBoxContainer
-## The pause menu's Settings page: music and sound volume (sliders: drag, or left and right with the
+## The pause menu's Settings page: music, sound and voice volume (sliders: drag, or left and right with the
 ## highlight on them), text speed (three buttons), how fast the view turns and whether up and down are flipped, Controls,
-## a page that shows the buttons for the device in use, and the hero's name. Kept in GameSettings (user://settings.json, never the save) through GameAudio, so
+## a page that shows the buttons for the device in use, the hero's name, the walking titan and the comfort switches.
+## Kept in GameSettings (user://settings.json, never the save) through GameAudio, so
 ## the volumes change at once and stay after a restart.
 
 ## Text speed choices: name -> GameSettings.text_speed.
@@ -10,18 +11,26 @@ const TEXT_SPEEDS: Array[Array] = [["Slow", 0.5], ["Normal", 1.0], ["Fast", 2.0]
 ## How fast the view turns: name -> GameSettings.view_speed.
 const VIEW_SPEEDS: Array[Array] = [["Slow", 0.6], ["Normal", 1.0], ["Fast", 1.6]]
 const SLIDER_STEP: float = 0.1
+## Who says what when the voice volume changes, to hear how loud it is now.
+const VOICE_SAMPLE: Array[String] = ["Hazel", "Welcome to my gym!"]
 
-const CHOICE_HEIGHT: float = 96.0
+const CHOICE_HEIGHT: float = 84.0
+## How wide a slider's name and its amount are, so that the sliders stand under each other.
+const SLIDER_NAME: float = 300.0
+const SLIDER_AMOUNT: float = 110.0
 
 var menu: PauseMenu
 var music: HSlider
 var sound: HSlider
+var voice: HSlider
 var speeds: HBoxContainer
 var view_speeds: HBoxContainer
 ## On: up looks down and down looks up.
 var view_flip: Button
 var controls_button: Button
 var name_button: Button
+var switches: HBoxContainer
+var buddy_button: Button
 var name_screen: HeroNameScreen
 var note: Label
 
@@ -35,12 +44,15 @@ static func make(of_menu: PauseMenu) -> PauseSettings:
 
 
 func _build() -> void:
-	add_theme_constant_override("separation", 22)
+	add_theme_constant_override("separation", 16)
 	var audio: GameAudio = GameAudio.of(menu)
 	music = _slider("Music", "Music volume", audio.settings.music_volume, func(v: float) -> void: _said(audio.set_music_volume(v)))
 	sound = _slider("Sound", "Sound volume", audio.settings.sound_volume, func(v: float) -> void:
 		_said(audio.set_sound_volume(v))
 		audio.sfx("button"))
+	voice = _slider("Voice", "Voice volume", audio.settings.voice_volume, func(v: float) -> void:
+		_said(audio.set_voice_volume(v))
+		audio.voices.say(StoryVoice.key_of(VOICE_SAMPLE[0], VOICE_SAMPLE[1])))
 	speeds = _choices("TextSpeed", "Text speed (for talking)", TEXT_SPEEDS, audio.settings.text_speed, set_text_speed)
 	view_speeds = _choices("ViewSpeed", "Looking around", VIEW_SPEEDS, audio.settings.view_speed, set_view_speed)
 	view_flip = Button.new()
@@ -53,17 +65,17 @@ func _build() -> void:
 	view_flip.button_pressed = audio.settings.view_flipped
 	view_flip.toggled.connect(set_view_flipped)
 	view_speeds.add_child(view_flip)
-	_stop_at_the_ends(speeds)
-	_stop_at_the_ends(view_speeds)
+	_link_row(speeds)
+	_link_row(view_speeds)
 	controls_button = Button.new()
 	controls_button.name = "Controls"
 	controls_button.text = "Controls"
-	controls_button.custom_minimum_size = Vector2(0.0, 110.0)
+	controls_button.custom_minimum_size = Vector2(0.0, CHOICE_HEIGHT)
 	controls_button.pressed.connect(func() -> void: menu.push(PauseControls.make(menu), "Controls"))
 	controls_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_button = Button.new()
 	name_button.name = "HeroName"
-	name_button.custom_minimum_size = Vector2(0.0, 110.0)
+	name_button.custom_minimum_size = Vector2(0.0, CHOICE_HEIGHT)
 	name_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_button.pressed.connect(change_name)
 	var last := HBoxContainer.new()
@@ -72,15 +84,51 @@ func _build() -> void:
 	add_child(last)
 	last.add_child(controls_button)
 	last.add_child(name_button)
-	controls_button.focus_neighbor_left = ^"."
-	name_button.focus_neighbor_right = ^"."
+	buddy_button = Button.new()
+	buddy_button.name = "Buddy"
+	buddy_button.text = "Titan walks with you"
+	buddy_button.toggle_mode = true
+	buddy_button.custom_minimum_size = Vector2(0.0, CHOICE_HEIGHT)
+	buddy_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	buddy_button.button_pressed = audio.settings.walk_with_titan
+	buddy_button.toggled.connect(set_walk_with_titan)
+	last.add_child(buddy_button)
+	_link_row(last)
 	_show_name()
+	switches = HBoxContainer.new()
+	switches.name = "Comfort"
+	switches.add_theme_constant_override("separation", 18)
+	add_child(switches)
+	if GameSettings.can_full_screen():
+		_switch("FullScreen", "Full screen", &"full_screen")
+	_switch("GentleEffects", "Gentle effects", &"gentle_effects")
+	_switch("EasyTiming", "Easy timing", &"easy_timing")
+	_switch("Rumble", "Rumble", &"rumble")
+	_link_row(switches)
 	note = Label.new()
 	note.name = "Note"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.add_theme_font_size_override("font_size", 28)
 	note.add_theme_color_override("font_color", GameTheme.SUN)
 	add_child(note)
 	_link()
+
+
+func _switch(node_name: String, title: String, field: StringName) -> void:
+	var settings: GameSettings = GameAudio.of(menu).settings
+	var b := Button.new()
+	b.name = node_name
+	b.text = title
+	b.toggle_mode = true
+	b.button_pressed = settings.get(field) or (field == &"full_screen" and GameSettings.is_full_now())
+	b.custom_minimum_size = Vector2(0.0, CHOICE_HEIGHT)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.toggled.connect(func(on: bool) -> void:
+		settings.set(field, on)
+		if field == &"full_screen":
+			settings.apply_full_screen()
+		_said(settings.write()))
+	switches.add_child(b)
 
 
 ## The way down the page and up again, told outright: the buttons of a row are equally near to what is over and under
@@ -90,15 +138,24 @@ func _link() -> void:
 	var look := view_speeds.get_child(1) as Control
 	music.focus_neighbor_bottom = music.get_path_to(sound)
 	sound.focus_neighbor_top = sound.get_path_to(music)
-	sound.focus_neighbor_bottom = sound.get_path_to(talk)
+	sound.focus_neighbor_bottom = sound.get_path_to(voice)
+	voice.focus_neighbor_top = voice.get_path_to(sound)
+	voice.focus_neighbor_bottom = voice.get_path_to(talk)
 	for b: Control in speeds.get_children():
-		b.focus_neighbor_top = b.get_path_to(sound)
+		b.focus_neighbor_top = b.get_path_to(voice)
 		b.focus_neighbor_bottom = b.get_path_to(look)
 	for b: Control in view_speeds.get_children():
 		b.focus_neighbor_top = b.get_path_to(talk)
 		b.focus_neighbor_bottom = b.get_path_to(controls_button)
-	for b: Control in [controls_button, name_button]:
+	for b: Control in [controls_button, name_button, buddy_button]:
 		b.focus_neighbor_top = b.get_path_to(look)
+	controls_button.focus_neighbor_bottom = controls_button.get_path_to(switches.get_node("GentleEffects"))
+	name_button.focus_neighbor_bottom = name_button.get_path_to(switches.get_node("EasyTiming"))
+	buddy_button.focus_neighbor_bottom = buddy_button.get_path_to(switches.get_node("Rumble"))
+	var above: Dictionary[StringName, Button] = {&"EasyTiming": name_button, &"Rumble": buddy_button}
+	for b: Control in switches.get_children():
+		b.focus_neighbor_top = b.get_path_to(above.get(b.name, controls_button))
+		b.focus_neighbor_bottom = ^"."
 
 
 ## A title and under it a row of buttons, one of them on: [[name, value]...]; `on_pick` gets the value.
@@ -125,37 +182,45 @@ func _choices(node_name: String, title: String, choices: Array[Array], now: floa
 	return row
 
 
-## The row's ends stop the highlight. Without this, right on the last button may jump down to the wide
-## Controls button while the page still slides in (its edges then differ by a rounded pixel).
-static func _stop_at_the_ends(row: HBoxContainer) -> void:
-	(row.get_child(0) as Control).focus_neighbor_left = ^"."
-	(row.get_child(-1) as Control).focus_neighbor_right = ^"."
+## Left and right stay in their row, even when a wide button above or below is nearer.
+static func _link_row(row: HBoxContainer) -> void:
+	var last: int = row.get_child_count() - 1
+	for i: int in row.get_child_count():
+		var b := row.get_child(i) as Button
+		b.focus_neighbor_left = b.get_path_to(row.get_child(maxi(0, i - 1)))
+		b.focus_neighbor_right = b.get_path_to(row.get_child(mini(last, i + 1)))
 
 
+## A slider between its name and how much it is.
 func _slider(node_name: String, text: String, value: float, on_change: Callable) -> HSlider:
-	var top := HBoxContainer.new()
-	add_child(top)
+	var row := HBoxContainer.new()
+	row.name = node_name + "Row"
+	row.add_theme_constant_override("separation", 24)
+	add_child(row)
 	var l := Label.new()
 	l.text = text
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(l)
+	l.custom_minimum_size.x = SLIDER_NAME
+	row.add_child(l)
 	var amount := Label.new()
 	amount.name = node_name + "Amount"
 	amount.add_theme_color_override("font_color", GameTheme.SUN)
-	top.add_child(amount)
+	amount.custom_minimum_size.x = SLIDER_AMOUNT
+	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var slider := HSlider.new()
 	slider.name = node_name
 	slider.min_value = 0.0
 	slider.max_value = 1.0
 	slider.step = SLIDER_STEP
 	slider.value = value
-	slider.custom_minimum_size = Vector2(0.0, 72.0)
+	slider.custom_minimum_size = Vector2(0.0, 56.0)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.focus_mode = Control.FOCUS_ALL
 	_dress(slider)
 	amount.text = "%d%%" % roundi(value * 100.0)
 	slider.value_changed.connect(func(v: float) -> void: amount.text = "%d%%" % roundi(v * 100.0))
 	slider.value_changed.connect(on_change)
-	add_child(slider)
+	row.add_child(slider)
+	row.add_child(amount)
 	return slider
 
 
@@ -227,6 +292,12 @@ func set_view_speed(speed: float) -> void:
 func set_view_flipped(on: bool) -> void:
 	var settings: GameSettings = GameAudio.of(menu).settings
 	settings.view_flipped = on
+	_said(settings.write())
+
+
+func set_walk_with_titan(on: bool) -> void:
+	var settings: GameSettings = GameAudio.of(menu).settings
+	settings.walk_with_titan = on
 	_said(settings.write())
 
 

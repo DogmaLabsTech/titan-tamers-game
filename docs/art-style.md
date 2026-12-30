@@ -159,9 +159,9 @@ The style light is `LookLight` (`scripts/titans/look_light.gd`). A scene gets it
 tint them (`docs/world-kit.md`, "sky and light"). What each hour is for:
 
 - **Noon:** the style's light: friendly colour, soft blue shade.
-- **Evening (0.65 to 0.73):** a low amber sun, long violet shadows. The light never comes from lower than 22°
+- **Evening (0.65 to 0.73):** a low amber sun under a rose sky, long violet shadows. The light never comes from lower than 22°
   (`LOWEST_LIGHT`), or the ground would get no sun at all.
-- **Night:** moonlit blue you can read, lit by warm lamps. Shade and moonlight hold more green than a plain blue
+- **Night:** moonlit blue you can read, with warm lamps, warm light on the tamer and a soft halo round the brightest stars. Shade and moonlight hold more green than a plain blue
   would: green grass throws no blue back, so under a blue light it goes black.
 - **Shadows** are 0.86 dark by day and 0.6 by moonlight (`SHADOW_DAY`, `SHADOW_NIGHT`): a full moon shadow cuts black
   slabs through the lamplight. A titan always has a soft dark patch under its feet, and in a fight the sun's own shadow
@@ -207,6 +207,20 @@ Every person and titan is drawn with the toon shader (`assets/titans/look/look_t
 - **Mobile renderer only:** no SSAO, SSR or volumetric fog. Soft contact shade comes from the baked crease shade in
   each texture and the sky light.
 
+## People's skin, hair and cloth
+
+The townspeople, the gym leaders, the healer and Benny (`assets/story/folk`, materials named `M_Folk_...`) have their own shader,
+`look_toon_person.gdshader`: the same toon light plus `assets/titans/look/look_person.gdshaderinc`, which reads from the points'
+colour (alpha) whether they are skin, hair, cloth or shoes. The hero keeps the plain one.
+
+- **Skin:** a wide, warm edge between light and shade, so a cheek turns round instead of being cut in two.
+- **Hair:** painted strands and a soft shine across the locks.
+- **Cloth:** real threads (`folk_fabric.py`), a different one for each cloth, in the colour and in the normal map (`PERSON_DEPTH` 0.7),
+  under the same broad folds; a faint sheen where it turns away. Threads are finer than a finger is wide: across a street they
+  must melt into one plain colour.
+- **Shoes:** a sole, a toe cap, panels, stitches and laces.
+- It must be named in `DayCycle`'s shader lists and in `StoryAhead.LOOKS`, like the titans' own.
+
 ## Titan skin
 
 A titan's own model (`assets/titans/<id>.glb`) has a shader of its own, `look_toon_titan.gdshader`: the same toon
@@ -240,6 +254,12 @@ all night.
 - **Fire** (`M_BurningFire...`, `look_toon_flame.gdshader`): the model is only the hull; rising noise eats its edges
   into tongues and colours it by heat (pale heart, the paint's colour, deep rim). At the root it is the coat, lit like
   the coat. Cut out, never blended; the cutting fades with distance.
+- **The water it stands in** (Tsunamaw's wave: `TitanSurf`, `look_toon_surf.gdshader`, `look_surf.gdshaderinc`): moves
+  by itself, never a stiff ring on the body. Crests and foam run round it, pale lanes and rings of foam run down and
+  out. The outer water hangs behind the titan by up to 0.32 s and catches up, the lip sloshes when it starts, stops,
+  bites or is hit, a whirl drags it round, and under a leap it rises as a column with its foot on the ground. It never
+  tips. No move has to tell it: it goes by where the body was. Stirred water is whiter and throws more drops. Look at
+  it with `tests/battle/capture_surf.gd`.
 - `tests/titans/test_titan_skin.gd` checks that every titan has the skin and people and props do not, and the painted
   eyes and flames of Cinderpup, Driplet and Vinelet (add a titan with such eyes to `KIT_BUILT`);
   `tests/titans/capture_titan_kit.gd` takes close pictures in Story Mode by day and night. The Titan-dex, the Team

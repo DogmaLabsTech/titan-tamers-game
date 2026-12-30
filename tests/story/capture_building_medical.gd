@@ -121,8 +121,9 @@ func _furnish(world: Node3D, building: Node3D) -> void:
 	void_floor.mesh = plane
 	void_floor.position.y = -0.3
 	world.add_child(void_floor)
-	var healer: Node3D = (load(FOLDER + "healer.glb") as PackedScene).instantiate() as Node3D
+	var healer: Node3D = (load(PeopleLooks.DIR + PeopleLooks.HEALER + ".glb") as PackedScene).instantiate() as Node3D
 	healer.position = (building.find_child("Npc", true, false) as Node3D).position
+	healer.rotation.y = PI
 	world.add_child(healer)
 	LookToon.apply(healer)
 	for i: int in BED_TITANS.size():

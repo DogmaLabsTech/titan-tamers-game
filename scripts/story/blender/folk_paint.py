@@ -11,6 +11,7 @@ import math
 
 import numpy as np
 
+from folk_fabric import Weave
 from folk_mesh import REGIONS, Piece
 from folk_sdf import ease, unit, vec
 
@@ -487,6 +488,42 @@ def jeans(s: Spots, worn: bool = True) -> np.ndarray:
     return c
 
 
+def motif(s: Spots) -> np.ndarray:
+    """What is printed all over a coat or a shirt (person.motif). Paint can only darken the colour a part has in the mesh, so
+    there the part has the print's light ink, and this lays the cloth's own darker colour (person.motif_ground) round it."""
+    from folk_fabric import frac, laid_out
+    ground = np.minimum(lin(s.person.motif_ground) / np.maximum(lin(s.person.colours["top"]), 1e-3), 1.0)
+    n = len(s)
+    ink, deep = np.zeros(n), np.zeros(n)
+    if s.piece.name in ("top", "sleeves"):
+        u, v = laid_out(s.p, s.person.on_sleeve(s.p))
+        if s.person.motif == "waves":  # rows of rollers with their foam
+            step, long = 0.056, 0.070
+            row = np.floor(v / step)
+            x = frac(u / long + 0.5 * (row % 2)) - 0.5
+            y = (frac(v / step) - 0.5) * step
+            crest = 0.0095 * np.cos(x * 2 * math.pi) + 0.0030 * np.cos(x * 4 * math.pi + 0.9)
+            deep = 0.62 * smooth(0.0010, -0.0010, y - crest) * smooth(-0.0250, -0.0060, y)
+            for off, wide, much in ((0.0, 0.0022, 1.0), (-0.0072, 0.0013, 0.75), (-0.0128, 0.0010, 0.45)):
+                ink = np.maximum(ink, much * (1.0 - smooth(wide * 0.8, wide * 1.2, np.abs(y - crest - off))))
+            curl = np.hypot((x - 0.13) * long, y - 0.0080)
+            ink = np.maximum(ink, 0.9 * (1.0 - smooth(0.0010, 0.0017, np.abs(curl - 0.0052))) * (y > 0.0035))
+        elif s.person.motif == "stars":  # a night sky: small stars, a few big ones, paler towards the hem
+            for step, big, seed in ((0.0440, 0.0066, 1), (0.0250, 0.0026, 2)):
+                i, j = np.floor(u / step), np.floor(v / step)
+                h = i * 127.1 + j * 311.7 + seed * 74.7
+                hx, hy, hz = (frac(np.sin(h * k) * 43758.5453) for k in (1.0, 1.37, 2.11))
+                x, y = u - (i + 0.25 + 0.5 * hx) * step, v - (j + 0.25 + 0.5 * hy) * step
+                r = big * (0.60 + 0.50 * hz)
+                a, d = np.arctan2(x, y), np.hypot(x, y)
+                points = np.abs(frac(a / (2 * math.pi) * (5.0 if seed == 1 else 4.0)) - 0.5) * 2.0
+                ink = np.maximum(ink, (hz > 0.25) * (1.0 - smooth(0.90, 1.08, d / (r * (0.40 + 0.60 * points ** 1.3)))))
+            deep = 0.45 * smooth(1.05, 0.55, s.p[:, 2]) + 0.12 * noise(s.p, 0.09, 95)
+    c = np.ones((n, 3)) * ground
+    c = shade(c, deep, vec(0.50, 0.42, 0.80) if s.person.motif == "stars" else vec(0.30, 0.50, 0.74))
+    return lay(c, vec(1.0, 1.0, 1.0), ink)
+
+
 def check_of(s: Spots):
     """A check that runs with the cloth: round and down the body, round and along each sleeve (None on a plain shirt)."""
     if not s.person.check:
@@ -658,6 +695,13 @@ def vest(s: Spots) -> np.ndarray:
     return c * (1.0 + 0.10 * s.n[:, 2])[:, None]
 
 
+def glass(s: Spots) -> np.ndarray:
+    """Goggles' glass: dark at the edge, the sky in it, a streak of light."""
+    u, v = s.uv[:, 0], s.uv[:, 1]
+    c = np.ones((len(s), 3)) * (0.72 + 0.35 * smooth(-0.02, 0.02, v))[:, None]
+    return lay(c, vec(1.5, 1.5, 1.5), 0.85 * np.exp(-(((u + v * 0.55 + 0.004) / 0.0030) ** 2)) + 0.6 * np.exp(-(((u + v * 0.55 - 0.004) / 0.0013) ** 2)))
+
+
 def zipper(s: Spots) -> np.ndarray:
     u, z = s.extra["zip"][:, 0], s.extra["zip"][:, 1]
     c = plain(s)
@@ -785,32 +829,62 @@ def shoe(s: Spots) -> np.ndarray:
     c = shade(c, (1.0 - s.open) * 0.85, PLUM)
     c *= (1.0 + 0.10 * s.n[:, 2])[:, None]
     x, y, z = q[:, 0] - 0.003, q[:, 1], q[:, 2]
-    if s.person.shoes in ("slip", "strap"):
+    style = s.person.shoes
+    # Scuffed a little lighter on the toe and at the heel, darker where it meets the sole.
+    c = shade(c, 0.34 * smooth(0.036, 0.024, z), PLUM)
+    c *= (1.0 + 0.07 * smooth(0.085, 0.125, y) * (0.6 + 0.8 * noise(q, 0.012, 91)))[:, None]
+    bend = np.exp(-(((y - 0.078 + 0.10 * np.abs(x)) / 0.0024) ** 2)) + 0.7 * np.exp(-(((y - 0.088 + 0.14 * np.abs(x)) / 0.0020) ** 2))
+    if style in ("slip", "strap"):
+        c = shade(c, 0.26 * bend * (z > 0.035), PLUM)  # where the foot bends it
         heel = y + 0.022 + 0.30 * (z - 0.05)
-        c = seam(c, np.where(z > 0.02, heel, 1.0), s.p, 0.8)
-        if s.person.shoes == "slip":  # the elastic at its sides
+        c = panel(c, np.where(z > 0.02, heel, 1.0), s.p)
+        if style == "slip":  # the elastic at its sides
             side = np.maximum(np.abs(y - 0.022) - 0.018 * smooth(0.040, 0.080, z), 0.040 - z)
-            c = shade(c, 0.55 * (1.0 - smooth(-0.001, 0.001, side)) * (np.abs(x) > 0.024), vec(0.45, 0.42, 0.48))
-            return seam(c, np.where(z > 0.03, y - 0.055 - 0.4 * np.abs(x), 1.0), s.p, 0.7)
+            on = (1.0 - smooth(-0.001, 0.001, side)) * (np.abs(x) > 0.024)
+            c = shade(c, 0.55 * on, vec(0.45, 0.42, 0.48))
+            c = shade(c, 0.45 * on * (0.5 + 0.5 * np.cos(y * 2 * math.pi / 0.0036)), vec(0.5, 0.48, 0.55))
+            return panel(c, np.where(z > 0.03, y - 0.055 - 0.4 * np.abs(x), 1.0), s.p)
         return c
-    # The eyestay's edge beside the laces, the heel's counter, a pale stripe on each side.
+    # The eyestay's edge beside the laces, the heel's counter, the panel over the toes, the tongue between the laces.
     stay = np.abs(x) - (0.0225 + 0.10 * np.clip(0.075 - y, 0, 0.1) * 0.25)
-    c = seam(c, np.where((y < 0.086) & (y > -0.004) & (z > 0.045), stay, 1.0), s.p, 0.8)
+    c = panel(c, np.where((y < 0.086) & (y > -0.004) & (z > 0.045), stay, 1.0), s.p)
     heel = y + 0.022 + 0.30 * (z - 0.05)
-    c = seam(c, np.where(z > 0.02, heel, 1.0), s.p, 0.8)
-    eyelets = 0.0
+    c = panel(c, np.where(z > 0.02, heel, 1.0), s.p)
+    mud = z - 0.040 - 0.016 * smooth(0.050, 0.110, y) - 0.010 * smooth(0.0, -0.05, y)
+    c = panel(c, np.where(y > -0.018, mud, 1.0), s.p)
+    tongue = (np.abs(x) < 0.0170) & (y < 0.082) & (z > 0.045)
+    c = shade(c, 0.34 * tongue, PLUM)
+    eyelets, rings = 0.0, 0.0
     for ly in (0.074, 0.060, 0.046, 0.032):
-        eyelets = np.maximum(eyelets, 1.0 - smooth(0.0022, 0.0030, np.hypot(np.abs(x) - 0.0195, y - ly + 0.004)))
-    c = lay(c, vec(0.30, 0.28, 0.30), eyelets * (z > 0.045))
-    return c
+        d = np.hypot(np.abs(x) - 0.0195, y - ly + 0.004)
+        eyelets = np.maximum(eyelets, 1.0 - smooth(0.0018, 0.0024, d))
+        rings = np.maximum(rings, np.exp(-(((d - 0.0032) / 0.0008) ** 2)))
+    c = lay(c, vec(1.05, 1.02, 0.95), 0.55 * rings * (z > 0.045))
+    return lay(c, vec(0.22, 0.20, 0.22), eyelets * (z > 0.045))
+
+
+def panel(c: np.ndarray, d: np.ndarray, p: np.ndarray) -> np.ndarray:
+    """One piece of a shoe laid over the next where d is 0: a dark step, and two rows of stitches on the upper one."""
+    c = shade(c, 0.60 * np.exp(-((np.maximum(-d, 0.0) / 0.0012) ** 2)) * (d < 0.0006) * (d > -0.004), PLUM)
+    run = np.sin((p[:, 0] * 0.9 + p[:, 1] * 1.1 + p[:, 2] * 1.0) * 2 * math.pi / 0.0052)
+    rows = np.exp(-(((d - 0.0022) / 0.0006) ** 2)) + np.exp(-(((d - 0.0044) / 0.0006) ** 2))
+    return lay(c, c * 1.05 + 0.24, 0.70 * np.clip(rows, 0, 1) * smooth(-0.3, 0.2, run))
 
 
 def sole(s: Spots) -> np.ndarray:
+    """Rubber: its line of colour, a groove, small ribs round the toe and the heel."""
     c = np.ones((len(s), 3)) * brushed(s, 0.03, 0.03)[:, None]
     c = shade(c, (1.0 - s.open) * 0.45, vec(0.62, 0.56, 0.60))
     z = s.p[:, 2]
-    c = lay(c, np.asarray(s.person.sole_line), 1.0 - smooth(0.0010, 0.0017, np.abs(z - 0.0175)))
-    return shade(c, 0.30 * np.exp(-(((z - 0.0060) / 0.0018) ** 2)), PLUM)
+    from folk_body import shoe_axes
+    at, turn = shoe_axes()
+    q = (np.stack([np.abs(s.p[:, 0]), s.p[:, 1], z], -1) - at) @ turn
+    round_ = np.arctan2(q[:, 0] - 0.003, q[:, 1] - np.clip(q[:, 1], -0.020, 0.090))
+    ends = np.maximum(smooth(0.092, 0.108, q[:, 1]), smooth(-0.026, -0.040, q[:, 1]))
+    ribs = (0.5 + 0.5 * np.cos(round_ * 46.0)) ** 2
+    c = shade(c, 0.34 * ribs * ends * (z < 0.0185) * (z > 0.004), PLUM)
+    c = lay(c, np.asarray(s.person.sole_line), 1.0 - smooth(0.0010, 0.0017, np.abs(z - 0.0205)))
+    return shade(c, 0.36 * np.exp(-(((z - 0.0050) / 0.0014) ** 2)), PLUM)
 
 
 def hair(s: Spots) -> np.ndarray:
@@ -825,10 +899,11 @@ def hair(s: Spots) -> np.ndarray:
         strand = np.stack([across * 3.6 + i * 7.31, along * 1.2 + i * 5.7], -1)
         fine = noise(strand, 0.30, 13) * 0.55 + noise(strand * np.array([2.1, 1.0]), 0.30, 14) * 0.45
         broad = noise(strand, 1.05, 15)
-        tone[idx] += w * (0.30 * fine + 0.12 * broad + 0.05 * math.sin(i * 2.4) - 0.07 * (1.0 - smooth(0.0, 0.35, along)) + 0.09 * smooth(0.55, 1.0, along))
+        hairs = noise(strand * np.array([5.2, 1.6]), 0.30, 16)  # single hairs over the strands
+        tone[idx] += w * (0.36 * fine + 0.17 * hairs + 0.13 * broad + 0.05 * math.sin(i * 2.4) - 0.07 * (1.0 - smooth(0.0, 0.35, along)) + 0.09 * smooth(0.55, 1.0, along))
         edge[idx] += w * smooth(0.60, 1.05, np.abs(across))
         turn = np.abs(way @ h)
-        sheen[idx] += w * np.exp(-(((turn + 0.12 * fine - 0.14) / 0.25) ** 2)) * (0.75 + 0.6 * fine)
+        sheen[idx] += w * np.exp(-(((turn + 0.12 * fine - 0.14) / 0.25) ** 2)) * (0.75 + 0.7 * fine + 0.5 * hairs)
         total[idx] += w
     share = np.clip(total / 0.02, 0.0, 1.0)
     if s.person.hair.short:  # cropped: fine coils instead of strands, thinner at the sides
@@ -843,7 +918,7 @@ def hair(s: Spots) -> np.ndarray:
     c = shade(c, 0.62 * np.clip(-s.fold, 0, 1), vec(0.46, 0.36, 0.40))
     c *= (1.0 + 0.16 * np.clip(s.fold, 0, 1))[:, None]
     c = shade(c, (1.0 - s.open) * 0.90, vec(0.46, 0.36, 0.38))
-    return np.minimum(lay(c, c + vec(0.62, 0.52, 0.42), 0.85 * sheen), 1.6)
+    return np.minimum(lay(c, c * 1.10 + vec(0.62, 0.52, 0.42), 0.80 * np.clip(sheen, 0, 1)), 1.6)
 
 
 def brow(s: Spots) -> np.ndarray:
@@ -862,7 +937,15 @@ def tooth(s: Spots) -> np.ndarray:
 
 
 def cap(s: Spots) -> np.ndarray:
-    c = sole(s)
+    """The toe's rubber or leather: a sewn edge, a few scuffs."""
+    c = np.ones((len(s), 3)) * brushed(s, 0.03, 0.04)[:, None]
+    c = shade(c, (1.0 - s.open) * 0.45, vec(0.62, 0.56, 0.60))
+    c *= (1.0 + 0.06 * s.n[:, 2])[:, None]
+    c = shade(c, 0.12 * np.clip(noise(s.p, 0.009, 92), 0, 1), PLUM)
+    if "edge" in s.extra:
+        c = shade(c, 0.45 * smooth(0.10, 0.0, s.extra["edge"]), PLUM)
+        run = np.sin(s.extra["along"] * 2 * math.pi * 17.0)
+        c = lay(c, c * 0.72, 0.75 * np.exp(-(((s.extra["edge"] - 0.20) / 0.035) ** 2)) * smooth(-0.3, 0.2, run))
     return shade(c, 0.25 * smooth(0.040, 0.026, s.p[:, 2]), PLUM)
 
 
@@ -871,7 +954,23 @@ HANDS = {"skin": skin, "ear": skin, "rim": skin, "hand": skin, "eye": eye, "dark
          "rolled": rolled, "tee": plain_top, "plain_top": plain_top, "jumper": jumper, "jacket": jacket, "vest": vest, "zip": zipper, "chino": lambda s: jeans(s, False), "joggers": lambda s: jeans(s, False),
          "bib": denim, "apron": apron, "strap_knit": knitted_edge, "knit_cap": knit_cap, "strap": denim, "belt": denim, "sock": sock, "cap_cloth": cap_cloth, "brim": brim, "badge": badge, "frame": plain, "plain": plain, "collar_round": pocket, "brass": flat("c99a45"),
           "turnup": lambda s: rolled(s, True), "collar": lambda s: shade(cloth(s, 0.6), 0.42 * np.ones(len(s)), vec(0.50, 0.56, 0.60)), "leggings": leggings, "shoe": shoe, "shoe_lining": plain, "sole": sole, "cap": cap, "lace": plain, "cord": plain,
-         "hair": hair, "brow": brow, "button": flat("5b3a26"), "scrunchie": plain}
+         "hair": hair, "brow": brow, "glass": glass, "button": flat("5b3a26"), "scrunchie": plain}
+CLOTH = {"top": "fleece", "hood": "fleece", "shirt": "cotton", "under": "jersey", "tee": "jersey", "plain_top": "jersey", "jumper": "knit", "jacket": "denim", "vest": "nylon", "jeans": "denim", "chino": "chino",
+         "joggers": "chino", "turnup": "denim", "skirt": "chino", "bib": "denim", "strap": "denim", "belt": "denim", "apron": "cotton", "cap_cloth": "cotton", "brim": "cotton", "knit_cap": "cable", "scrunchie": "velvet",
+         "collar": "cotton", "collar_round": "cotton", "rolled": "cotton", "pocket": "cotton", "shoe": "canvas"}
+"""What each kind of piece is made of (folk_fabric.CLOTHS), where the person does not say otherwise (Person.cloths)."""
+LEGS = ("jeans", "chino", "joggers", "turnup")
+
+
+def cloth_of(piece: Piece, person) -> str:
+    kind = person.cloths.get(piece.name.split(".")[0], person.cloths.get(piece.paint, CLOTH.get(piece.paint, "")))
+    if piece.paint == "pocket" and "pocket" not in person.cloths:  # as what it is sewn on
+        kind = person.cloths.get(person.outer, CLOTH.get(person.outer, kind))
+    if kind == "canvas":
+        kind = "cotton" if person.shoes in ("trainer", "strap", "slip") else "leather"
+    return kind
+
+
 RELIEF = {"top": 0.15, "hood": 0.25, "shirt": 0.28, "under": 0.22, "jeans": 0.32, "hair": 0.85, "tee": 0.22, "plain_top": 0.22, "jumper": 0.18, "jacket": 0.28, "chino": 0.25, "joggers": 0.28, "vest": 0.45}
 """How much of the folds' own shape goes into the normal texture."""
 
@@ -900,9 +999,18 @@ def paint(pieces: list, uvs: list, size: int, person) -> tuple:
         s = Spots(piece, tri, w, (open_[i] * ww).sum(1) / ww.sum(1), person)
         s.head = person.in_head(s.p)
         s.lamp = -1.0 if piece.name.endswith(".R") else 1.0  # the light in both eyes lies on the same side
-        colour[yy, xx] = HANDS[piece.paint](s) * level_of(piece.region)
+        painted = HANDS[piece.paint](s)
+        if person.motif and piece.region == "top":
+            painted = painted * motif(s)
+        made_of = cloth_of(piece, person)
+        weave = None
+        if made_of:
+            arm = np.zeros(len(yy)) if piece.name.split(".")[0] in ("vest", "skirt", "shoe", "apron", "bib") or piece.paint in LEGS else person.on_sleeve(s.p)
+            weave = Weave(made_of, s.p, arm, piece.paint in LEGS)
+            painted = weave.painted(painted, PLUM)
+        colour[yy, xx] = painted * level_of(piece.region)
         much = RELIEF.get(piece.paint, 0.0)
-        if much > 0.0:
+        if much > 0.0 or weave is not None:
             uv = uvs[n].reshape(-1, 3, 2)[tri]
             q = piece.points[f]
             e1, e2 = q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]
@@ -912,6 +1020,8 @@ def paint(pieces: list, uvs: list, size: int, person) -> tuple:
             t = unit(t - s.n * (t * s.n).sum(1)[:, None])
             b = np.cross(s.n, t) * np.sign(det)[:, None]
             want = unit(s.n * (1.0 - much) + s.high_n * much)
+            if weave is not None:
+                want = unit(want - t * weave.slope(t)[:, None] - b * weave.slope(b)[:, None])
             normal[yy, xx] = np.stack([(want * t).sum(1), (want * b).sum(1), np.maximum((want * s.n).sum(1), 0.2)], -1) * 0.5 + 0.5
     have = texels.mark >= 0
     print("FOLK paint: %.0f %% of the texture is used" % (100.0 * have.mean()))

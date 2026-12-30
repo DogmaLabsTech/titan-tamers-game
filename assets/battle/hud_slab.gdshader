@@ -87,7 +87,7 @@ void fragment() {
 	float halo = clamp(1.0 - max(d, 0.0) / max(glow_size, 1.0), 0.0, 1.0);
 	under = over(vec4(glow.rgb, glow.a * halo * halo), under);
 
-	vec4 face = mix(face_top, face_low, down);
+	vec4 face = mix(face_top, face_low, smoothstep(0.0, 0.94, down));
 	// The brush's streaks run across the panel, a little down the lean.
 	float streak = texture(brush, vec2(at.x * 0.0009, at.y * 0.0072 + at.x * 0.0009) / brush_size).r;
 	float fine = texture(brush, vec2(at.x * 0.0026, at.y * 0.026 + at.x * 0.0026) / brush_size + vec2(0.37, 0.0)).r;
@@ -101,9 +101,11 @@ void fragment() {
 		washed = max(washed, 0.38 * (1.0 - smoothstep(reach + 0.05, reach + 0.1, from_side)) * step(0.001, wash.a));
 	}
 	// Paint is thickest where the brush set down, thin and dry where it lifted.
-	vec3 pigment = wash.rgb * (1.12 - 0.3 * down + paint * 0.16);
+	vec3 pigment = wash.rgb * (1.18 - 0.42 * down + paint * 0.24);
 	float body = wash.a * washed * mix(1.0, 0.78, smoothstep(0.0, max(wash_reach, 0.01), from_side));
 	face.rgb = mix(face.rgb, pigment, body);
+	// A brush of reflected colour on the bare side. Keep it behind the portrait.
+	face.rgb += wash.rgb * wash.a * (1.0 - washed) * (1.0 - from_side) * 0.16;
 	face.a = max(face.a, body);
 
 	if (picture_at.z > 0.0) {
@@ -114,7 +116,9 @@ void fragment() {
 	}
 
 	// A soft light along the top edge, and the sweep.
-	face.rgb += vec3(0.13, 0.12, 0.1) * (1.0 - smoothstep(0.0, 0.42, down));
+	float lip = 1.0 - smoothstep(2.0, 8.0, -d);
+	face.rgb *= 1.0 - 0.32 * lip * down;
+	face.rgb += vec3(0.15, 0.14, 0.12) * (1.0 - smoothstep(0.0, 0.32, down)) * (1.0 + lip);
 	float sweep = 1.0 - smoothstep(0.0, 0.09, abs(along - sheen));
 	face.rgb += vec3(1.0, 0.95, 0.8) * sweep * 0.38;
 	face.rgb *= 1.0 + lift;

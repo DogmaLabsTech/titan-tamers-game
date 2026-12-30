@@ -121,6 +121,7 @@ func load_titan(id: String) -> Error:
 	_model = model as Node3D
 	var skeletons: Array[Node] = model.find_children("*", "Skeleton3D", true, false)
 	_skeleton = skeletons.front() as Skeleton3D if not skeletons.is_empty() else null
+	TitanSurf.put_on(self, id, _model, _skeleton)
 	_contacts = _contact_points(model, _skeleton)
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		_meshes.append(node as MeshInstance3D)

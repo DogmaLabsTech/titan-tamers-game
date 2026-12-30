@@ -12,10 +12,10 @@ extends PlacesKit
 const ID: String = WorldKitDemo.ID
 ## The node-tree hashes of the island's places, built from PLACES alone.
 const PLAIN_HASHES: Dictionary[String, String] = {
-	"shellport": "44a42187b14e09fcdb8dbe13ade1375fa7d995bd1af673c905a8597df370a1b9",
-	"cinder-hollow": "5a59d8b499b851e450493d0fb047e214766303dff92de05171c90ed76ffa5a62",
-	"galecrest": "cc25f6e950100496d276e33d14fbadbb50205c1b925fe95dbad62eee1fd21e2f",
-	"starfall-summit": "1a726ec7b91469ca63a4c24dcff338c152dd37d76d0f429c9c2720aab277e6e4",
+	"shellport": "69bb74571b932daab68a988bb3b7d6c124651b3f5d3a80122100e81426f5f083",
+	"cinder-hollow": "4734600ff02d598be034ae9d5e1520491df1c02ffc4bbd879ed50ea2942843c5",
+	"galecrest": "c5af7e7c208aa15fef57d55a98d923e4739f22ee4976e229a1146a349bfdb9e5",
+	"starfall-summit": "40a00d979a062241010af0a1f01c2a672ee0d21b7fedb91ac7aed247b5291a01",
 }
 const SHOP: String = WorldKitDemo.SHOP
 const TINT: Color = WorldKitDemo.TINT

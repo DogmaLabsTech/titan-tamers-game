@@ -136,7 +136,8 @@ func _build() -> void:
 			(model.find_child(part, true, false) as Node3D).rotation.y = PI
 	for i: int in GameGyms.ORDER.size():
 		var look := StandardMaterial3D.new()
-		look.roughness = 0.35
+		look.roughness = 0.22
+		look.metallic = 0.15
 		look.emission_enabled = true
 		_crests.append(look)
 		for part: String in ["Crest%d" % i, "Mark%d" % i]:

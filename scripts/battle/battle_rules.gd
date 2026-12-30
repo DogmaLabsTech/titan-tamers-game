@@ -28,6 +28,8 @@ const DODGE_TIME: float = 1.5
 const DODGE_EARLY: float = 0.5
 const DODGE_OK: float = 0.36
 const DODGE_COUNTER: float = 0.14
+## Easy timing widens the ring's bands and the catch game's taps alike.
+const EASY_TIMING: float = 1.25
 ## Pressing over and over does not help. A press before DODGE_EARLY makes ours stumble for STUMBLE
 ## seconds: this attack can then be dodged, no longer countered. A second one trips it: the attack lands
 ## in full, TRIP_HIT times as hard, and a fire it had built up goes out. (A press in the first

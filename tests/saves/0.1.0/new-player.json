@@ -1,0 +1,32 @@
+{
+	"badges": [],
+	"bag": {
+		"potion": 3
+	},
+	"balls": 8,
+	"coins": 321,
+	"fighters": [
+		{
+			"hurt": 2,
+			"id": "cinderpup",
+			"level": 5,
+			"nickname": "Zed cin",
+			"uid": "6b2c6088e3ca437f",
+			"xp": 7
+		}
+	],
+	"from_a_later_game": {
+		"kept": [
+			1,
+			"two"
+		]
+	},
+	"hero_name": "Zedwin",
+	"titans": [
+		{
+			"id": "cinderpup",
+			"nickname": "Zed cin"
+		}
+	],
+	"version": 1
+}

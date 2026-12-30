@@ -116,8 +116,11 @@ const LOOKS: Dictionary[String, Array] = {
 	"gym_stella": ["girl", "tan", "black", "", {"extra": "f3cf5e"}],
 	"gym_leo": ["neat_man", "fair", "chestnut", "", {}],
 }
-## The other gyms' leaders share Hazel's model: a skin and hair of their own beside their colours (GymOutfit).
-const LEADERS: Dictionary[String, Array] = {"marlo": ["tan", "black"], "bram": ["honey", "ginger"], "wren": ["fair", "straw"], "sol": ["deep", "black"]}
+## The gyms' leaders, the healer and Benny in his shop: each a model of their own, in clothes of their own
+## (scripts/story/blender/folk_leaders.py).
+const LEADERS: Array[String] = ["hazel", "marlo", "bram", "wren", "sol"]
+const HEALER: String = "healer"
+const BENNY: String = "benny"
 
 
 ## The model `id` has ("boy", "grandma", ...); model_id is the data's ("tamer" or "healer").
@@ -160,11 +163,9 @@ static func colours_of(id: String, model_id: String, tint: Color) -> Dictionary:
 	return out
 
 
-## The skin and hair of the gym leader `id`, beside their gym's colours ({} for Hazel).
-static func leader_colours(id: String) -> Dictionary:
-	if not LEADERS.has(id):
-		return {}
-	return {"skin": SKINS[LEADERS[id][0]], "hair": HAIRS[LEADERS[id][1]]}
+## The model of the gym leader `id` (Hazel's for one who has none).
+static func leader_path(id: String) -> String:
+	return path_of(id if id in LEADERS else LEADERS[0])
 
 
 ## Where a place's hat sits on `id`'s own head: [its place, its size], from the place `at` it was given (on top
