@@ -68,6 +68,12 @@ The room inside is the shared one; the door outside, the step and walking in and
 },
 ```
 
+### `turned_houses`: a house turned any way
+
+`"houses"` stand with their door to the south. A house beside them may be turned: `"turned_houses": [[kind, Vector2 spot, turn], ...]`
+(degrees about the up axis; -90 looks west). Its door, step, room and walk out all turn with it. The Titan Daycare in Shellport is one
+(`"daycare"`, a building of the game's own in `BuildingList.LATER`, whose room is built when its town opens: `DaycareLife`).
+
 ### `landmarks`: structures to look at
 
 `[{...}]`, not enterable. Drawn with the model's own materials (as the buildings); one with a `block` fades when it
@@ -247,7 +253,8 @@ multiply, the others scale; times of day still change.
 `[{sound, volume, at, reach}]`, looped on the game's sound volume. `sound` is a name from `assets/story/audio/`
 (`river`, `water`, `wind`, `birds`, `leaves`, `bell`, ...) or `assets/audio/` (`nature`, `storm`, `fire`, `water`,
 ...), or a `res://` file. Without `at` it plays everywhere in the place at `volume` (0.3); with `at` it is placed
-there and is half as loud `reach` m away (6), quiet past three times that. All of them are quiet in rooms.
+there and is half as loud `reach` m away (6), quiet past three times that. All of them are quiet in rooms, unless `walls`
+(0) says what share comes through (the rain on the roof).
 
 ```gdscript
 "ambient": [{"sound": "river", "at": Vector2(0.0, -38.0), "reach": 6.0, "volume": 0.5}, {"sound": "wind", "volume": 0.15}],

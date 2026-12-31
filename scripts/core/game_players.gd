@@ -164,6 +164,7 @@ static func look_at(number: int) -> Player:
 				player.titans += 1
 				if player.first.is_empty():
 					player.first = one
+	player.titans += Daycare.entries_in(data.get(Daycare.FIELD)).size()
 	return player
 
 

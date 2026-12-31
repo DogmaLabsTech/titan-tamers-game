@@ -454,22 +454,24 @@ def hair_band(face: Face, region: str = "extra", turn: float = 82.0, wide: float
     return [piece]
 
 
-def glasses(face: Face, region: str = "extra", round_: float = 1.0, thick: float = 1.0) -> list:
-    """Big round glasses that rest on the nose, their arms over the ears."""
+def glasses(face: Face, region: str = "extra", round_: float = 1.0, thick: float = 1.0, wide: float = 1.0, apart: float = 0.0) -> list:
+    """Big round glasses that rest on the nose, their arms over the ears. round_: below 1 the glasses grow square; wide: how much wider
+    each is; apart: how much farther (m) from the nose."""
     out = []
     ex, ez = face.eye
+    ex += apart
     y = 0.1235
-    n = 26
+    n = 26 if round_ >= 0.0 else 40
     a = np.linspace(0, 2 * math.pi, n, endpoint=False)
     c, si = np.cos(a), np.sin(a)
     p = 2.0 + (1.0 - round_) * 2.0
-    rx = 0.0345 * np.abs(c) ** (2 / p) * np.sign(c)
+    rx = 0.0345 * wide * np.abs(c) ** (2 / p) * np.sign(c)
     rz = 0.0305 * np.abs(si) ** (2 / p) * np.sign(si)
-    ring = np.stack([ex + 0.0015 + rx, y - 0.0065 * ((rx / 0.0345) * 0.5 + 0.5) ** 2 * 1.6, ez + 0.0010 + rz], -1)
+    ring = np.stack([ex + 0.0015 + rx, y - 0.0065 * (((rx + apart) / 0.0345) * 0.5 + 0.5) ** 2 * 1.6, ez + 0.0010 + rz], -1)
     rim = stick("glasses.R", ring, [0.00195 * thick] * n, 6, region, "frame", closed=True)
     out += [rim, rim.mirrored("glasses.L")]
     out.append(stick("glasses", np.array([vec(-0.0115, y + 0.0002, ez + 0.0045), vec(-0.005, y + 0.0022, ez + 0.0078), vec(0.005, y + 0.0022, ez + 0.0078), vec(0.0115, y + 0.0002, ez + 0.0045)]), [0.0019 * thick] * 4, 6, region, "frame"))
-    arm = stick("glasses.R", np.array([vec(ex + 0.0355, y - 0.0100, ez + 0.0060), vec(0.0915, 0.092, ez + 0.0085), vec(0.1050, 0.045, ez + 0.0090), vec(0.1090, 0.000, ez + 0.0080), vec(0.1080, -0.022, ez + 0.0020)]), [0.0019 * (0.5 + 0.5 * thick)] * 5, 6, region, "frame")
+    arm = stick("glasses.R", np.array([vec(ex + 0.0010 + 0.0345 * wide, y - 0.0100 - 0.012 * (wide - 1.0), ez + 0.0060), vec(0.0915, 0.092, ez + 0.0085), vec(0.1050, 0.045, ez + 0.0090), vec(0.1090, 0.000, ez + 0.0080), vec(0.1080, -0.022, ez + 0.0020)]), [0.0019 * (0.5 + 0.5 * thick)] * 5, 6, region, "frame")
     out += [arm, arm.mirrored("glasses.L")]
     return out
 

@@ -28,6 +28,7 @@ func run() -> void:
 	await a_fight_is_drawn_too()
 	await dusk_is_put_back()
 	await the_hole_is_made_beside()
+	await the_hole_waits_for_calm()
 	await a_trip_waits()
 	await left_in_the_dark()
 	DrawAhead.in_scripts = false
@@ -39,10 +40,13 @@ func story_opens_behind_the_veil() -> void:
 	router.fade_time = 0.05
 	var dark: Array[int] = [0]
 	var noted: Array[int] = [0]
+	var ready: Array[bool] = [false]
 	var ear := Ear.new()
 	var watch: Callable = func() -> void:
 		if current_scene is StoryScreen and router.is_busy() and router._veil.color.a >= 1.0:
 			dark[0] += 1
+			var buddy: Buddy = (current_scene as StoryScreen).tamer().buddy
+			ready[0] = buddy != null and buddy.figure != null and not buddy.visible
 			if ear.get_parent() == null:
 				current_scene.add_child(ear)
 				# Beside a wild titan, with no calm left.
@@ -53,8 +57,11 @@ func story_opens_behind_the_veil() -> void:
 			noted[0] += int(router._note.visible and not router._note.text.is_empty())
 	process_frame.connect(watch)
 	WildLife.meet_in_scripts = true
+	StoryLife.in_scripts = true
 	await router.go("story")
 	WildLife.meet_in_scripts = false
+	StoryLife.in_scripts = false
+	check(ready[0], "the titan that walks along stands ready, unseen, in the dark")
 	check(ear.heard == 0, "nothing pressed in the dark reaches the game (%d)" % ear.heard)
 	press(KEY_ENTER)
 	check(ear.heard == 1, "what is pressed after it does")
@@ -123,27 +130,18 @@ func dusk_is_put_back() -> void:
 func the_hole_is_made_beside() -> void:
 	var clear: ClearView = screen().get_node("ClearView") as ClearView
 	check(clear.camera.rig != null, "the low camera is on")
-	await until(func() -> bool: return clear._coming.is_empty(), "the hole of every kind of thing to be made")
+	# (A wild titan of another kind may have come meanwhile: it gets its turn too.)
+	await until(func() -> bool: return clear._coming.is_empty() and clear.open_each_kind_beside() == 0, "the hole of every kind of thing to be made")
 	check(not ClearView._tried.is_empty(), "the opening had the hole made for every kind of thing (%d)" % ClearView._tried.size())
 	check(ClearView._hole_shaders.has(load(SeeThrough.FADED_SHADER)), "the hole's shaders outlive the screen, as what was tried does")
-	check(clear.open_each_kind_beside() == 0, "none is left for the walk")
 	var before: Array[Node] = clear.get_children()
 	ClearView._tried.clear()
 	var kinds: int = clear.open_each_kind_beside()
 	check(kinds > 0 and clear._coming.size() == kinds, "each kind is made again (%d)" % kinds)
 	# Something in the way of a kind that is not there yet stays whole; with its programs made it opens.
-	var thing: ClearView.Thing = null
-	for id: int in clear._order:
-		var one: ClearView.Thing = clear._things[id]
-		if thing == null and not one.open and one.node is MeshInstance3D and one.node.is_visible_in_tree() \
-				and not ClearView._kind_of(one.node).is_empty() and clear._looks_of(one.node).any(func(look: Material) -> bool: return clear._twin(look) != null):
-			thing = one
+	var thing: ClearView.Thing = one_to_open(clear)
 	check(thing != null, "there is a thing to try it on")
-	var eye: Vector3 = clear.camera.global_position
-	var boxes: Array[AABB] = [AABB(eye.lerp(clear.tamer.drawn_position() + Vector3.UP, 0.5) - Vector3.ONE, Vector3.ONE * 2.0)]
-	var stand: Callable = func() -> void:
-		thing.boxes = boxes
-		thing.whole = boxes[0]
+	var stand: Callable = put_in_the_way.bind(clear, thing)
 	stand.call()
 	clear._process(0.0)
 	check(not thing.open, "%s in the way stays whole while its hole is being made" % thing.node.name)
@@ -157,6 +155,50 @@ func the_hole_is_made_beside() -> void:
 	clear._measure(thing)
 	await wait_frames(2)
 	check(clear.get_children() == before, "no copy is left behind")
+
+
+## While the player walks only the kind that is in the way is made (all of them in a row make the first walk stutter); the
+## rest wait until nothing moves.
+func the_hole_waits_for_calm() -> void:
+	var clear: ClearView = screen().get_node("ClearView") as ClearView
+	ClearView._tried.clear()
+	# As if the tamer walked on and on.
+	clear._moved_at = Time.get_ticks_msec() + 3600000
+	var kinds: int = clear.open_each_kind_beside()
+	await wait_frames(40)
+	check(kinds > 1 and clear._coming.size() == kinds, "none is made while the player walks (%d of %d left)" % [clear._coming.size(), kinds])
+	var thing: ClearView.Thing = one_to_open(clear)
+	var kind: String = ClearView._kind_of(thing.node)
+	put_in_the_way(clear, thing)
+	clear._process(0.0)
+	check(clear._wanted == [kind], "something in the way asks for its kind")
+	clear._moved_at = Time.get_ticks_msec() + 3600000
+	await until(func() -> bool: return not clear._coming.has(kind), "the kind in the way to be made")
+	check(clear._coming.size() >= kinds - 3, "and only what is in the way (%d of %d left)" % [clear._coming.size(), kinds])
+	clear._measure(thing)
+	clear._moved_at = 0
+	await until(func() -> bool: return clear._coming.is_empty(), "the rest to be made when nothing moves")
+	check(not clear._making and clear._wanted.is_empty(), "then it is done")
+	await until(DrawAhead.threads_are_free, "every thread to be free again")
+	var busy: int = WorkerThreadPool.add_task(OS.delay_msec.bind(60), true)
+	await process_frame
+	check(not DrawAhead.threads_are_free(), "one busy thread is noticed")
+	WorkerThreadPool.wait_for_task_completion(busy)
+
+
+func one_to_open(clear: ClearView) -> ClearView.Thing:
+	for id: int in clear._order:
+		var one: ClearView.Thing = clear._things[id]
+		if not one.open and one.node is MeshInstance3D and one.node.is_visible_in_tree() and not ClearView._kind_of(one.node).is_empty() \
+				and clear._looks_of(one.node).any(func(look: Material) -> bool: return clear._twin(look) != null):
+			return one
+	return null
+
+
+func put_in_the_way(clear: ClearView, thing: ClearView.Thing) -> void:
+	var middle: Vector3 = clear.camera.global_position.lerp(clear.tamer.drawn_position() + Vector3.UP, 0.5)
+	thing.boxes = [AABB(middle - Vector3.ONE, Vector3.ONE * 2.0)]
+	thing.whole = thing.boxes[0]
 
 
 ## The opening drew a fight nobody sees as well, once in a run, and left nothing of it behind.

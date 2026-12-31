@@ -35,6 +35,8 @@ var easy_timing: bool = false
 var rumble: bool = true
 var sticker_notes: bool = true
 var walk_with_titan: bool = true
+## Bigger letters in the talking box and the questions.
+var big_words: bool = false
 var _extra: Dictionary = {}
 
 
@@ -63,6 +65,7 @@ static func read_from(file_path: String = DEFAULT_PATH) -> GameSettings:
 	s.rumble = _switch(data, "rumble", s.rumble)
 	s.sticker_notes = _switch(data, "sticker_notes", s.sticker_notes)
 	s.walk_with_titan = _switch(data, "walk_with_titan", s.walk_with_titan)
+	s.big_words = _switch(data, "big_words", s.big_words)
 	var known: Dictionary = s.to_dict()
 	for key: Variant in data:
 		if not known.has(key):
@@ -116,7 +119,7 @@ func to_dict() -> Dictionary:
 	out.merge({"music_volume": music_volume, "sound_volume": sound_volume, "voice_volume": voice_volume, "text_speed": text_speed,
 			"view_speed": view_speed, "view_flipped": view_flipped, "full_screen": full_screen,
 			"gentle_effects": gentle_effects, "easy_timing": easy_timing, "rumble": rumble,
-			"sticker_notes": sticker_notes, "walk_with_titan": walk_with_titan}, true)
+			"sticker_notes": sticker_notes, "walk_with_titan": walk_with_titan, "big_words": big_words}, true)
 	return out
 
 

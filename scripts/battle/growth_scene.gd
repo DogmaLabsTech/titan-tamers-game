@@ -204,8 +204,7 @@ func _build() -> void:
 ## soft halo behind it.
 func _build_dim(h: float) -> void:
 	_dim_paint = ShaderMaterial.new()
-	_dim_paint.shader = Shader.new()
-	_dim_paint.shader.code = DIM_SHADER
+	_dim_paint.shader = FxKit.shader_of(DIM_SHADER)
 	_dim_paint.render_priority = -10
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.0, 2.0)

@@ -218,7 +218,7 @@ func _first_to_show() -> GameTitans.Titan:
 		if FusionRules.problem(party, mix).is_empty():
 			return mix
 	for mix: GameTitans.Titan in all:
-		if not FusionRules.has(party, mix.id):
+		if not FusionRules.owns(party, mix.id):
 			return mix
 	return all[0] if not all.is_empty() else null
 
@@ -233,7 +233,7 @@ func _tile(id: String) -> FusionTile:
 # ---- choosing ----
 
 func _there(mix: GameTitans.Titan) -> Array[bool]:
-	return [FusionRules.has(party, mix.fused_from[0]), FusionRules.has(party, mix.fused_from[1]), FusionRules.has(party, mix.id)]
+	return [FusionRules.has(party, mix.fused_from[0]), FusionRules.has(party, mix.fused_from[1]), FusionRules.owns(party, mix.id)]
 
 
 func refresh() -> void:

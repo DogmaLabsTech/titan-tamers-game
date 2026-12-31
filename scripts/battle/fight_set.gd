@@ -259,10 +259,8 @@ func add_spotlights(lamps: Array[Vector3], colour: Color) -> void:
 
 
 static func _glow_material(code: String, colour: Color) -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = code
 	var m := ShaderMaterial.new()
-	m.shader = shader
+	m.shader = FxKit.shader_of(code)
 	m.set_shader_parameter(&"colour", colour)
 	return m
 

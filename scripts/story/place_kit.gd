@@ -375,7 +375,7 @@ static func earth(area: PlaceArea, given: Variant) -> Color:
 
 ## The keys a place may have: PlaceMaps' own and the kit's.
 const KEYS: Array[String] = ["origin", "look", "edge", "houses", "props", "trees", "rocks", "water", "wild_path",
-	"grass", "homes", "pool", "levels", "sea", "buildings", "landmarks", "ground", "terrain", "sky", "light",
+	"grass", "homes", "pool", "levels", "sea", "buildings", "turned_houses", "landmarks", "ground", "terrain", "sky", "light",
 	"ambient", "music", "people", "signpost", "cuts", "no_shadow",
 	# A star gate ("gate"), and the keys of a place behind one (PlaceMaps.BEYOND).
 	"walk", "start", "gate", "lanterns", "shells", "tides", "moon", "guardian", "isles", "isle_model", "winds", "storm", "crystals", "lava", "stars", "cosmos"]
@@ -453,7 +453,7 @@ static func problems(data: Dictionary) -> PackedStringArray:
 			if entry is Dictionary:
 				out.append_array(entry_problems(part[0], entry))
 	for building: Variant in data.get("buildings", {}):
-		if not BuildingList.NAMES.has(str(building)):
+		if not BuildingList.knows(str(building)):
 			out.append("no building called '%s'" % building)
 		var own: Dictionary = data["buildings"][building]
 		for key: String in ["model", "sign_model"]:

@@ -313,6 +313,20 @@ func buildings_match_their_files() -> void:
 		model.free()
 
 
+## The highest point `mesh` draws over the head's middle (not the loaves on somebody's back): a model also holds the
+## things its person does not wear (PeoplePaint).
+func _worn_top(mesh: MeshInstance3D) -> float:
+	var top: float = -INF
+	for surface: int in mesh.mesh.get_surface_count():
+		var arrays: Array = mesh.mesh.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for index: int in arrays[Mesh.ARRAY_INDEX] as PackedInt32Array:
+			var at: Vector3 = mesh.global_transform * points[index]
+			if Vector2(at.x, at.z).length() < 0.1:
+				top = maxf(top, at.y)
+	return top
+
+
 ## Each person's hat, dressed as the game dresses them (StoryLife.people_look, StoryFigure.dress),
 ## sits on the head of their own model: its origin at or above the head bone, a skull's half height under the top of
 ## the head (its hair pressed down, PeoplePaint), HAT_SINKS deeper at most, and over the head's middle; and the hat covers the crown.
@@ -337,7 +351,7 @@ func hats_sit_on_heads() -> void:
 		for found: Node in figure.model.find_children("*", "MeshInstance3D", true, false):
 			var mesh: MeshInstance3D = found as MeshInstance3D
 			if mesh.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
-				top = maxf(top, (mesh.global_transform * mesh.get_aabb()).end.y)
+				top = maxf(top, _worn_top(mesh))
 		var at: Vector3 = hat.global_position
 		var own: Vector2 = PeopleLooks.HEADS[PeopleLooks.model_of(person["id"], person["model"])] * PeopleLooks.size_of(person["id"], person["model"])
 		var crown: float = PeoplePaint.SKULL.y * own.y * float(look.get("scale", 1.0))

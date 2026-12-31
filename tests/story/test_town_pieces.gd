@@ -340,6 +340,7 @@ func blockers() -> Array[Array]:
 	for spot: Array in TownLayout.prop_spots():
 		out.append(["a %s" % spot[0], TownLayout.prop_box(spot[0], spot[1], spot[2])])
 	out.append(["the Fusion Lab", ground_box(LabDoor.SPOT, Vector2.ONE * LabDoor.ROUND * 2.0, 0.0)])
+	out.append(["the clothing shop", ground_box(ClothesDoor.GROUND[0], Vector2(ClothesDoor.GROUND[1].x, ClothesDoor.GROUND[1].z), 0.0)])
 	return out
 
 

@@ -10,6 +10,8 @@ shader_type spatial;
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/grass_paint.gdshaderinc"
 #include "res://assets/story/shaders/earth_paint.gdshaderinc"
+#include "res://assets/story/shaders/water_sky.gdshaderinc"
+#include "res://assets/story/shaders/weather_ground.gdshaderinc"
 
 uniform vec3 grass_dark : source_color = vec3(0.2, 0.42, 0.08);
 uniform vec3 grass_light : source_color = vec3(0.6, 0.76, 0.18);
@@ -94,6 +96,7 @@ void fragment() {
 	// in tufts, worn ruts, and more stones towards the sides, where feet have pushed them. Its edge is worked out
 	// only near it (it reaches at most PATH_REACH past its half width).
 	float d = path_distance(p);
+	float trodden = 0.0;
 	if (d < path_half_width + PATH_REACH) {
 		float ragged_edge = (town_soft_noise(p * 1.6) - 0.5) * 0.55 + (town_soft_noise(p * 5.5 + 2.0) - 0.5) * 0.2 + hang;
 		float reach = d - path_half_width;
@@ -106,6 +109,7 @@ void fragment() {
 		vec3 earth = earth_colour(bare, dirt_dark, dirt, pebble, mix(0.45, 1.0, smoothstep(path_half_width * 0.3, path_half_width * 0.8, d)));
 		earth *= (1.0 - 0.4 * rim * rim) * (1.0 - ruts * 0.4);
 		c = mix(c, earth, on_path);
+		trodden = on_path;
 	}
 	// The pond's shore: wet mud near the water, under the water too.
 	float from_pond = length(p - pond_middle);
@@ -137,7 +141,19 @@ void fragment() {
 	}
 	// Steep ground (only the climb behind the cliff rocks) is bare rock.
 	c = mix(c, rock, 1.0 - smoothstep(0.55, 0.75, world_normal.y));
+	float pool = 0.0;
+	float shine = 0.0;
+	vec2 rings = vec2(0.0);
+	if (weather_now.x + weather_now.z > 0.0) {
+		c = weather_on(c, p, trodden * 0.7, mix(blade, bare.r * 0.5, trodden), smoothstep(0.985, 0.997, world_normal.y), pool, shine);
+		rings = weather_rings(p, px, TIME);
+	}
 	ALBEDO = c * town_cloud_shade(p, TIME);
 	ROUGHNESS = 0.95;
-	SPECULAR = 0.2;
+	SPECULAR = 0.2 * (1.0 - max(pool, shine));
+	if (pool + shine > 0.0) {
+		vec4 sky = weather_mirror(p, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, rings, pool, shine);
+		ALBEDO = water_under(ALBEDO, sky.a);
+		EMISSION = LOOK_OUT(sky.rgb);
+	}
 }

@@ -11,6 +11,8 @@ render_mode cull_disabled;
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/titans/look/look_space.gdshaderinc"
 
+// The weather (weather_ground.gdshaderinc): x how wet, z how much snow lies.
+global uniform vec4 weather_now;
 uniform float sway = 0.06;
 // [x, y, z, radius] per pusher, how hard each pushes (0 to 1), and the tip's push at full bend (m).
 uniform vec4 pushers[4];
@@ -43,6 +45,7 @@ void vertex() {
 	mat3 turn_scale = mat3(MODEL_MATRIX);
 	VERTEX += transpose(turn_scale) / dot(turn_scale[0], turn_scale[0]) * (vec3(push.x, -pressed * 0.45, push.y) * bend * height * height);
 	tint = mix(COLOR.rgb, COLOR.rgb * INSTANCE_CUSTOM.rgb, UV.x) * (1.0 + 0.22 * gust * height);
+	tint = mix(tint * (1.0 - 0.3 * weather_now.x), vec3(0.72, 0.79, 0.9), weather_now.z * smoothstep(0.1, 0.8, height) * 0.8);
 }
 
 void fragment() {

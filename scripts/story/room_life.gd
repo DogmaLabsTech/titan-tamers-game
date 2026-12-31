@@ -80,6 +80,7 @@ func _ready() -> void:
 	if ThumbPlace.wanted(self):
 		ThumbPlace.put(_prompt, 0)
 	_prompt.visible = false
+	TextLook.button(_prompt, Color(0.80, 0.24, 0.42), "a", BattleLife.PROMPT_INSET)
 	_prompt.pressed.connect(accept)
 	layer.add_child(_prompt)
 	for room: Node in tamer.get_parent().get_node("Rooms").get_children():

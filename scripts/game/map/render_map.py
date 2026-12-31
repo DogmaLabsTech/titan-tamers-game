@@ -3,7 +3,8 @@ paint_map.py to paint over. Nothing here is shown in the game as it is.
 
 Run from the repo root (in a Blender of its own, since it starts from an empty scene; a few minutes):
   blender -b --factory-startup --python-exit-code 1 -P scripts/game/map/render_map.py -- --work <scratch folder>
-Options: --scale 0.4 (a small first look), --only island,cards,badges,titans,bits (what to take), --badges <folder>
+Options: --scale 0.4 (a small first look), --only island,cards,badges,titans,bits,gorge (what to take; gorge: only the patch round it,
+once more with --plain without it), --badges <folder>
 (where badge-<gym>.glb are, assets/game/menu).
 
 Written to the work folder, each as <name>.png (its colours, see-through round it), <name>-id.png (every thing in a
@@ -175,6 +176,45 @@ def material(name, colour=None, image=None, by_object=False, top=.0):
     return m
 
 
+def stone(name, colour, glow=0.0):
+    """Rock in one colour, shaded by what the model's own points carry (the game lays its stone picture on these at import)."""
+    m = material(name, colour)
+    t = m.node_tree
+    body = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
+    points = t.nodes.new("ShaderNodeVertexColor")
+    points.layer_name = "Color"
+    both = t.nodes.new("ShaderNodeVectorMath")
+    both.operation = "MULTIPLY"
+    both.inputs[1].default_value = linear(colour)
+    t.links.new(points.outputs[0], both.inputs[0])
+    t.links.new(both.outputs[0], body.inputs["Base Color"])
+    t.links.new(both.outputs[0], body.inputs["Emission Color"])  # A little light of its own: the back wall stands in its own shade.
+    body.inputs["Emission Strength"].default_value = glow
+    return m
+
+
+def falling_water():
+    """The falls: white and pale blue streaks running down, bright enough to be seen from far off."""
+    m = material("Falls", "e8f7ff")
+    t = m.node_tree
+    body = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
+    where = t.nodes.new("ShaderNodeTexCoord")
+    streaks = t.nodes.new("ShaderNodeTexNoise")
+    streaks.inputs["Scale"].default_value = 1.0
+    long = t.nodes.new("ShaderNodeMapping")
+    long.inputs["Scale"].default_value = (2.2, .1, .12)
+    ramp = t.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = .38, .58
+    ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (*linear("8fd0ee"), 1), (*linear("ffffff"), 1)
+    t.links.new(where.outputs["Object"], long.inputs[0])
+    t.links.new(long.outputs[0], streaks.inputs["Vector"])
+    t.links.new(streaks.outputs[0], ramp.inputs[0])
+    t.links.new(ramp.outputs[0], body.inputs["Base Color"])
+    body.inputs["Emission Color"].default_value = (*linear("eef9ff"), 1)
+    body.inputs["Emission Strength"].default_value = .5
+    return m
+
+
 def flat_material(kind):
     """For the line pictures: a flat colour of its own for every thing ("id"), or the way each surface looks ("face")."""
     m = bpy.data.materials.new("Flat " + kind)
@@ -201,9 +241,13 @@ def flat_material(kind):
     return m
 
 
-def take(work, name, size, lines=True):
-    """Takes the picture, and the two the ink lines are drawn from."""
+def take(work, name, size, lines=True, box=None):
+    """Takes the picture, and the two the ink lines are drawn from. `box`: only these pixels of it (left, top, right, bottom)."""
     sc = bpy.context.scene
+    if box:
+        sc.render.use_border = sc.render.use_crop_to_border = True
+        sc.render.border_min_x, sc.render.border_max_x = box[0] / size[0], box[2] / size[0]
+        sc.render.border_min_y, sc.render.border_max_y = 1 - box[3] / size[1], 1 - box[1] / size[1]
     layer = sc.view_layers[0]
     sc.render.resolution_x, sc.render.resolution_y = size
     sc.render.resolution_percentage = 100
@@ -368,18 +412,22 @@ def crown_mesh(kind, seed, leaf, bark):
 class Model:
     """The island standing in the scene."""
 
-    def __init__(self):
-        self.land = isle.Island(900)
+    def __init__(self, gorge=True, patch=None):
+        self.land = isle.Island(900, gorge=gorge)
+        self.before = isle.Island(900, gorge=False) if gorge else self.land  # The woods are strewn as if there were no gorge, so every tree outside it keeps its place.
+        self.patch = patch  # Only this part of the island is wanted (u0, v0, u1, v1): the towns far from it are left out.
         self.sc = reset()
         self._ground()
         self._trees()
         self._towns()
+        if gorge:
+            self._gorge()
         self._race_bowl()
         self._mist()
 
-    def spot(self, u, v, up=0.0):
+    def spot(self, u, v, up=0.0, land=None):
         """Where a place on the map's ground is in the scene."""
-        return Vector(((u - .5) * TALL * isle.ASPECT, -(v - .5) * TALL / SIN, self.land.at(u, v) * TALL + up))
+        return Vector(((u - .5) * TALL * isle.ASPECT, -(v - .5) * TALL / SIN, (land or self.land).at(u, v) * TALL + up))
 
     def _ground(self):
         g = self.land
@@ -412,13 +460,13 @@ class Model:
         self.sc.collection.objects.link(ob)
 
     def _trees(self):
-        g, rng = self.land, random.Random(4)
+        g, new, rng = self.before, self.land, random.Random(4)
         leaf, bark = material("Leaf", by_object=True, top=.28), material("Bark", "6b4f38")
         meshes = {k: [crown_mesh(k, s, leaf, bark) for s in range(4)] for k in ("round", "fir", "bush")}
-        towns = [self.spot(*isle.ground_spot(p)) for p in isle.SPOTS]
-        outs = [(self.spot(*at), wide) for _, at, wide, _ in OUT]
+        towns = [self.spot(*isle.ground_spot(p), land=g) for p in isle.SPOTS]
+        outs = [(self.spot(*at, land=g), wide) for _, at, wide, _ in OUT]
         names = list(isle.SPOTS)
-        gap, count = .0118, 0
+        gap, count, inside = .0118, 0, new.in_gorge.astype(np.float32)
         v = -.02
         while v < 1.03:
             u = -.02
@@ -430,7 +478,7 @@ class Model:
                 if any(abs((pu - cu) * math.cos(t) * isle.ASPECT + (pv - cv) * math.sin(t)) < hw * isle.ASPECT * 1.05
                        and abs(-(pu - cu) * math.sin(t) * isle.ASPECT + (pv - cv) * math.cos(t)) < hh * 1.12 for (cu, cv), (hw, hh), t, *_ in isle.FIELDS):
                     continue
-                at = self.spot(pu, pv)
+                at = self.spot(pu, pv, land=g)
                 if any((at - t).length < 1.75 for t in towns) or any((at - o).length < w * .62 + .15 for o, w in outs):
                     continue
                 if math.hypot((pu - .885) * isle.ASPECT, (pv - .805) * 1.2) < .062:
@@ -447,26 +495,81 @@ class Model:
                 kind, _, colours = rng.choices(looks, [k[1] for k in looks])[0]
                 ob = bpy.data.objects.new("Tree", rng.choice(meshes[kind]))
                 size = {"round": .29, "fir": .31, "bush": .22}[kind] * rng.uniform(.78, 1.22)
+                # (Asked last, so that the other trees stand in the same places with and without the gorge.)
+                clear = new.at(pu, pv, inside) > .5 or new.at(pu, pv, new.brook) < .010 or new.at(pu, pv, new.trail) < .010
+                at = self.spot(pu, pv)
                 ob.location, ob.scale = at, (size, size, size * rng.uniform(.9, 1.15))
                 ob.rotation_euler = (0, 0, rng.uniform(0, math.tau))
                 shade = rng.uniform(.88, 1.12)
                 ob.color = (*(min(1, c * shade) for c in linear(rng.choice(colours))), 1)
+                if clear:
+                    bpy.data.objects.remove(ob)
+                    continue
                 self.sc.collection.objects.link(ob)
                 count += 1
             v += gap
+        if new is not g:  # A few small ones on the gorge's floor.
+            x, y, _ = isle.METRE
+            for east, south, kind, colour in ((13, 13, "fir", "2f7560"), (17, 17, "round", "4a9a68"), (16, 37, "round", "69b078"), (12.5, 44, "fir", "3a836a"), (-16.5, 15, "fir", "2f7560"), (-17, 40, "round", "3f8a62")):
+                ob = bpy.data.objects.new("Tree", meshes[kind][south % 4])
+                ob.location = self.spot(isle.GORGE[0] + east * x / TALL / isle.ASPECT, isle.GORGE[1] + south * y * SIN / TALL)
+                ob.scale, ob.color = (.19, .19, .19), (*linear(colour), 1)
+                self.sc.collection.objects.link(ob)
         print("TREES", count, flush=True)
 
     def _towns(self):
         self.towns = {False: [], True: []}  # As they are, and as the big map shows them.
         for grand in self.towns:
             for place, things in TOWNS.items():
+                if not self._near(*isle.SPOTS[place]):
+                    continue
                 mid = self.spot(*isle.ground_spot(place))
                 for i, (path, (x, y), wide, turned) in enumerate(things):
                     much, dx, dy = GRAND[place].get(os.path.basename(path), (1, 0, 0)) if grand else (1, 0, 0)
                     if not grand or i not in STAY_HOME[place]:
                         self.towns[grand] += put(os.path.join(STORY, path + ".glb"), mid + Vector((x + dx, (y + dy) / SIN, -.02)), wide * much, turned)
         for path, (u, v), wide, turned in OUT:
-            put(os.path.join(STORY, path + ".glb"), self.spot(u, v, -.02), wide, turned)
+            if self._near(u, v):
+                put(os.path.join(STORY, path + ".glb"), self.spot(u, v, -.02), wide, turned)
+
+    def _near(self, u, v):
+        return self.patch is None or self.patch[0] - .1 < u < self.patch[2] + .1 and self.patch[1] - .1 < v < self.patch[3] + .15
+
+    def _gorge(self):
+        """Shellport's gorge: its cliffs, the falls and the trestle with its deck, the game's own models, each squeezed from front to back
+        so that it fits the hill, and taller than it is, as the towns' great buildings are."""
+        rock = stone("GorgeRock", "f3e0c4", .16)
+        fall = falling_water()
+        at = self.spot(isle.GORGE[0], isle.GORGE[1])
+        at.z = isle.FLOOR * TALL - .01
+        x, y, z = isle.METRE
+        marks = "places/shellport/landmarks/"
+        for name, south, deep in (("gorge-cliffs", 0.0, y), ("trestle", 27.0, x), ("trestle-deck", 27.0, x)):
+            # The cliffs' own middle is the town's, 62 m south of their back.
+            stand = Matrix.Translation(at - Vector((0, south * y, 0))) @ Matrix.Diagonal((x, deep, z, 1))
+            if name == "gorge-cliffs":
+                stand = stand @ Matrix.Translation((0, -62.0, 0))
+            for mesh, own in model(os.path.join(STORY, marks + name + ".glb"))[0]:
+                ob = bpy.data.objects.new(name, mesh)
+                ob.matrix_world = stand @ own
+                self.sc.collection.objects.link(ob)
+                if name != "gorge-cliffs":  # Its beams would be thinner than a pixel.
+                    fat = ob.modifiers.new("Fat", "DISPLACE")
+                    fat.strength, fat.mid_level = .13, 0
+                if name == "gorge-cliffs":
+                    ob.material_slots[0].link = "OBJECT"
+                    ob.material_slots[0].material = fall if "Falls" in mesh.name else rock
+                    if "Falls" in mesh.name:  # Half as wide again, and a little before the rock, to be seen from far off.
+                        ob.matrix_world = Matrix.Translation((0, -.05, .02)) @ stand @ Matrix.Translation((isle.FALLS[0], 0, 0)) @ Matrix.Diagonal((1.5, 1, 1, 1)) @ Matrix.Translation((-isle.FALLS[0], 0, 0)) @ own
+        # Where the falls meet the pool: foam.
+        foam = material("Foam", "f4fbff")
+        rng = random.Random(5)
+        for k in range(9):
+            r = rng.uniform(.030, .055)
+            ob = bpy.data.objects.new("Foam", _ball(foam))
+            ob.location = at + Vector(((isle.FALLS[0] + rng.uniform(-3.4, 3.4)) * x, -(isle.FALLS[1] + rng.uniform(-1.5, 1.5)) * y, .02))
+            ob.scale = (r * 1.4, r, r * .7)
+            self.sc.collection.objects.link(ob)
 
     def _race_bowl(self):
         """Galecrest's racing bowl: a banked oval track with stands round it, lights and flags."""
@@ -650,6 +753,7 @@ def main():
     ap.add_argument("--only", default="island,cards,badges,titans,bits")
     ap.add_argument("--no-card", action="store_true", help="draw without a graphics card")
     ap.add_argument("--ids", default="", help="only these titans (a new one, or one whose model changed)")
+    ap.add_argument("--plain", action="store_true", help="with the part gorge: the same patch without the gorge")
     ap.add_argument("--badges", default=os.path.join(ROOT, "assets", "game", "menu"))
     args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     os.makedirs(args.work, exist_ok=True)
@@ -665,6 +769,12 @@ def main():
             for place in made.CARDS:
                 made.card(place)
                 take(args.work, "card-" + place, (int(CARD[0] * args.scale), int(CARD[1] * args.scale)))
+    if "gorge" in what:
+        # Only the ground round Shellport's gorge, for paint_map.py to lay into the picture there is.
+        made = Model(gorge=not args.plain, patch=isle.patch_shares())
+        made.camera()
+        made.grand(True)
+        take(args.work, "gorge-plain" if args.plain else "gorge", (WIDTH, HEIGHT), box=isle.PATCH)
     if "badges" in what:
         for gym in ("first", "tide", "ember", "gale", "star"):
             path = os.path.join(args.badges, f"badge-{gym}.glb")

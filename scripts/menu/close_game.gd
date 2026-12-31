@@ -67,6 +67,7 @@ func _build() -> void:
 	veil.add_child(middle)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
+	TextLook.card(panel, TextLook.PLAIN, TextLook.RIM, 12.0)
 	middle.add_child(panel)
 	var room := MarginContainer.new()
 	for side: String in ["left", "top", "right", "bottom"]:
@@ -81,9 +82,6 @@ func _build() -> void:
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.add_theme_font_size_override("font_size", 46)
-	words.add_theme_color_override("font_color", GameTheme.INK)
-	words.add_theme_constant_override("outline_size", 0)
-	words.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	column.add_child(words)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 28)
@@ -93,7 +91,8 @@ func _build() -> void:
 	for choice: Button in [stay, leave]:
 		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(choice)
-	stay.add_theme_stylebox_override("normal", GameTheme.box(GameTheme.SUN, GameTheme.INK, 4))
+	TextLook.button(stay, AskBox.OTHER[0], "", 0.0, FONT)
+	TextLook.button(leave, TextLook.QUIET, "", 0.0, FONT)
 	# The highlight goes between the two answers and nowhere else.
 	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		stay.set_focus_neighbor(side, stay.get_path_to(leave if side in [SIDE_LEFT, SIDE_RIGHT] else stay))

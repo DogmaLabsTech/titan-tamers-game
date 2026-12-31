@@ -16,6 +16,9 @@ const SHOP_BUTTON_WIDTH: float = 320.0
 const BUTTON_GAP: float = 24.0
 ## Who speaks at the Medical Center (StoryVoice's name for them).
 const HEALER: String = "Healer"
+## A prompt's painted face is this much slimmer than the place to tap, over and under (px); the healer's colour.
+const PROMPT_INSET: float = 12.0
+const HEALS: Color = Color(0.16, 0.62, 0.42)
 
 ## Every fight's end: "won", "caught", "badge", "lost" or "fled", and who it was against (a
 ## trainer's or gym's id, "" for a wild titan). The story (StoryLife) listens.
@@ -40,7 +43,8 @@ var party: Party
 var fight: BattleScreen
 var prompt: Button
 var buy_prompt: Button
-var panel: PanelContainer
+var panel: Control
+var asking: AskBox
 var panel_text: Label
 var panel_buttons: VBoxContainer
 var purse: Purse
@@ -86,6 +90,7 @@ static func ensure_actions() -> void:
 	button.button_index = JOY_BUTTON_X
 	button.device = -1
 	InputMap.action_add_event(SHOP_ACTION, button)
+	PadLayout.fit()
 
 
 func _ready() -> void:
@@ -158,7 +163,7 @@ func _build() -> void:
 	add_child(layer)
 	prompt = _prompt("Ask", layer)
 	prompt.pressed.connect(accept)
-	buy_prompt = _prompt("Buy", layer)
+	buy_prompt = _prompt("Buy", layer, "x")
 	buy_prompt.text = "Shop"
 	buy_prompt.pressed.connect(open_shop)
 	# Above the pack screen's own button.
@@ -169,24 +174,17 @@ func _build() -> void:
 	purse.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	purse.show_counts(party.coins, party.balls)
 	layer.add_child(purse)
-	panel = PanelContainer.new()
+	# `panel` says whether a question is open; what is seen of it is `asking`, which takes a moment to go.
+	panel = Control.new()
 	panel.name = "Panel"
-	panel.add_theme_stylebox_override("panel", GameTheme.box(Color(GameTheme.NIGHT, 0.96), GameTheme.CREAM, 6))
-	panel.custom_minimum_size = Vector2(760.0, 0.0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.visible = false
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
-	panel_text = Label.new()
-	panel_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	panel_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	panel_text.custom_minimum_size = Vector2(700.0, 0.0)
-	panel_buttons = VBoxContainer.new()
-	panel_buttons.name = "Choices"
-	panel_buttons.add_theme_constant_override("separation", 12)
-	column.add_child(panel_text)
-	column.add_child(panel_buttons)
-	panel.add_child(column)
 	layer.add_child(panel)
+	asking = AskBox.new()
+	panel_text = asking.box.text_label
+	panel_buttons = asking.answers
+	layer.add_child(asking)
+	panel.hidden.connect(asking.put_away)
 	shop = ShopPanel.make(party)
 	shop.visible = false
 	shop.closed.connect(_on_shop_closed)
@@ -194,13 +192,15 @@ func _build() -> void:
 	_hud = layer
 
 
-func _prompt(node_name: String, layer: CanvasLayer) -> Button:
+## `job`: the controller's button that presses it (PadLayout.JOBS).
+func _prompt(node_name: String, layer: CanvasLayer, job: String = "a") -> Button:
 	var b := Button.new()
 	b.name = node_name
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(420.0, float(GameTheme.BUTTON_MIN_HEIGHT))
 	_place(b, 0)
 	b.visible = false
+	TextLook.button(b, TextLook.GOLD, job, PROMPT_INSET)
 	layer.add_child(b)
 	return b
 
@@ -239,6 +239,7 @@ func _physics_process(_delta: float) -> void:
 	prompt.visible = _building == "medical" or _building == "gym"
 	if prompt.visible:
 		prompt.text = "Heal my titans" if _building == "medical" else "Fight the gym leader"
+		TextLook.recolour(prompt, HEALS if _building == "medical" else TextLook.YES)
 	buy_prompt.visible = _building == "shop"
 	if buy_prompt.visible:
 		_beside_pack_button()
@@ -307,7 +308,7 @@ func accept() -> void:
 			if anyone_hurt or given > 0:
 				GameAudio.of(self).sfx("heal")
 			var said: String = healer_says(anyone_hurt, given)
-			_saved_or_say(said, healing)
+			_saved_or_say(said, healing, HEALER)
 			_speak("Medical", HEALER, said)
 		"gym":
 			if before_gym.is_valid() and before_gym.call(gym_id(), _ask_gym):
@@ -323,16 +324,14 @@ func _ask_gym() -> void:
 	var has: bool = party.badges.has(str(gym.get("badge", "")))
 	var leader: String = str(gym.get("leader", ""))
 	var asked: String = gym_question(gym_id(), has)
-	var ask: String = asked if has else "%s, the gym leader:\n%s" % [leader, asked]
 	_speak("Gym", leader, asked)
 	# Which titan to bring, said before the fight rather than found out in it.
 	var strong: String = BattleRules.beats(str(gym.get("type", "")))
-	if not strong.is_empty():
-		ask += "\n(Tip: %s titans beat %s titans.)" % [strong, gym.get("type", "")]
+	var tip: String = "Tip: %s titans beat %s titans." % [strong, gym.get("type", "")] if not strong.is_empty() else ""
 	var choices: Array = [["Fight", "Fight!", start_gym], ["NotNow", "Not now", close_panel]]
 	if has:
 		choices.reverse()
-	_open_panel(ask, choices)
+	_open_panel(asked, choices, null, leader, tip)
 
 
 ## What the healer says: whether a titan was hurt, and how many balls were given.
@@ -376,41 +375,17 @@ func _on_shop_closed() -> void:
 	_give_back_rooms()
 
 
-func _saved_or_say(said: String, extra: Control = null) -> void:
+func _saved_or_say(said: String, extra: Control = null, who: String = "") -> void:
 	if party.persist() != OK:
 		said += "\nThis could not be saved."
-	_open_panel(said, [["Done", "Thanks", close_panel]], extra)
+	_open_panel(said, [["Done", "Thanks", close_panel]], extra, who)
 
 
-## The panel: `text`, then `extra` (a picture such as HealView, or null), then the choices'
-## buttons ([node name, words, what it does]).
-func _open_panel(text: String, choices: Array, extra: Control = null) -> void:
-	panel_text.text = text
-	var column: Node = panel_buttons.get_parent()
-	var old: Node = column.get_node_or_null("Extra")
-	if old != null:
-		column.remove_child(old)
-		old.queue_free()
-	if extra != null:
-		var holder := MarginContainer.new()
-		holder.name = "Extra"
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(extra)
-		column.add_child(holder)
-		column.move_child(holder, panel_buttons.get_index())
-	for child: Node in panel_buttons.get_children():
-		panel_buttons.remove_child(child)
-		child.queue_free()
-	for choice: Array in choices:
-		var b := Button.new()
-		b.name = choice[0]
-		b.text = choice[1]
-		b.custom_minimum_size = Vector2(0.0, float(GameTheme.BUTTON_MIN_HEIGHT))
-		b.pressed.connect(choice[2])
-		panel_buttons.add_child(b)
+## The question at the foot of the screen (AskBox): `text`, said by `who` ("" nobody), `small` under it, then `extra` (a
+## picture such as HealView, or null), and the choices' buttons ([node name, words, what it does]).
+func _open_panel(text: String, choices: Array, extra: Control = null, who: String = "", small: String = "") -> void:
+	asking.ask(who, text, small, choices, extra)
 	panel.visible = true
-	panel.reset_size()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	tamer.held = true
 	prompt.visible = false
 	buy_prompt.visible = false
@@ -427,6 +402,7 @@ func _speak(room_name: String, who: String, said: String) -> void:
 	_speaker = PersonLife.give(keeper) if keeper != null else null
 	if _speaker != null:
 		_speaker.mouth_from = voices.mouth
+	asking.mouth_from = voices.mouth
 
 
 func close_panel() -> void:
@@ -507,6 +483,7 @@ func _begin(battle: Battle, opening: String, against: String) -> void:
 	_against = against
 	battle.ease_by = _losses.get(against, 0)
 	fight.begin(battle, opening)
+	FightButtons.attach(fight)
 	var who: String = against if not against.is_empty() else "wild " + battle.foe().species.look_id()
 	if BattleScreen.shows_on():
 		FightPace.attach(fight, _met.has(who))

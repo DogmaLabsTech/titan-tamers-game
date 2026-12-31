@@ -7,6 +7,8 @@ shader_type spatial;
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/grass_paint.gdshaderinc"
 #include "res://assets/story/shaders/earth_paint.gdshaderinc"
+#include "res://assets/story/shaders/water_sky.gdshaderinc"
+#include "res://assets/story/shaders/weather_ground.gdshaderinc"
 
 const int POINTS = 8;
 // The path's middle line, corner by corner (x, z), and half its width.
@@ -50,7 +52,19 @@ void fragment() {
 	c *= mix(0.84, 1.0, smoothstep(0.0, 0.22, -edge));
 	// Flat ground, the thin rims of the corner discs too (they would draw a dark line across the path).
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	float pool = 0.0;
+	float shine = 0.0;
+	vec2 rings = vec2(0.0);
+	if (weather_now.x + weather_now.z > 0.0) {
+		c = weather_on(c, p, 0.7, bare.r * 0.5, 1.0, pool, shine);
+		rings = weather_rings(p, px, TIME);
+	}
 	ALBEDO = c * town_cloud_shade(p, TIME);
 	ROUGHNESS = 0.95;
-	SPECULAR = 0.2;
+	SPECULAR = 0.2 * (1.0 - max(pool, shine));
+	if (pool + shine > 0.0) {
+		vec4 sky = weather_mirror(p, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, rings, pool, shine);
+		ALBEDO = water_under(ALBEDO, sky.a);
+		EMISSION = LOOK_OUT(sky.rgb);
+	}
 }

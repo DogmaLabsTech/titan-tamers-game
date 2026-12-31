@@ -35,6 +35,8 @@ var health: MenuMeter
 var health_words: Label
 var where_label: Label
 var goal_label: Label
+## To the secret quests (PauseQuests): not there until this player has found one.
+var quests_button: Button
 var badge_row: HBoxContainer
 var cards: VBoxContainer
 ## The first three of the team on the Team card (where: shares of its window, the middle one in front).
@@ -213,6 +215,14 @@ func _build_front() -> void:
 	goal_label = MenuLook.light("Goal", "", 25, MenuLook.SUN)
 	goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lines.add_child(goal_label)
+	quests_button = Button.new()
+	quests_button.name = "Quests"
+	quests_button.text = "Secret quests"
+	quests_button.custom_minimum_size = Vector2(0.0, 68.0)
+	quests_button.add_theme_font_size_override("font_size", 28)
+	quests_button.pressed.connect(menu._open_page.bind("Quests"))
+	quests_button.visible = false
+	lines.add_child(quests_button)
 	badge_row = HBoxContainer.new()
 	badge_row.name = "Badges"
 	badge_row.add_theme_constant_override("separation", 10)
@@ -249,6 +259,7 @@ func refresh() -> void:
 	where_label.text = GamePlaces.where(area, str(place.get("room", "")),
 			Vector3(place.get("x", 0.0), place.get("y", 0.0), place.get("z", 0.0)))
 	goal_label.text = menu.goal()
+	_show_quests_button()
 	for i: int in GameGyms.ORDER.size():
 		var won: bool = PauseBag.has_badge(party, GameGyms.ORDER[i])
 		(badge_row.get_child(i).get_child(0) as MenuIcon).lock(not won, PauseBag.tint_of_gym(GameGyms.ORDER[i]))
@@ -269,6 +280,19 @@ func refresh() -> void:
 	MenuLook.say(level_pill, "Lv %d" % front.level)
 	health.show_share(front.health_share())
 	health_words.text = "%d / %d" % [front.hp(), front.max_hp()] if front.is_up() else "Worn out"
+
+
+## The highlight reaches it from the cards on the right, and goes back to the one it lies beside.
+func _show_quests_button() -> void:
+	if quests_button.visible or not PauseQuests.any_found(party):
+		return
+	quests_button.visible = true
+	for id: String in ["Bag", "Dex", "Album", "Settings"]:
+		tiles[id].set_focus_neighbor(SIDE_RIGHT, tiles[id].get_path_to(quests_button))
+	for side: Side in [SIDE_LEFT, SIDE_TOP]:
+		quests_button.set_focus_neighbor(side, quests_button.get_path_to(tiles["Album"]))
+	for side: Side in [SIDE_RIGHT, SIDE_BOTTOM]:
+		quests_button.set_focus_neighbor(side, quests_button.get_path_to(quests_button))
 
 
 ## A long name is a little smaller, never cut off.

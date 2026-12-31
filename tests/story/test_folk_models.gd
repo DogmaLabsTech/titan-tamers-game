@@ -44,12 +44,18 @@ func is_a_person(who: String) -> void:
 	check(PeoplePaint.meshes_of(model).size() == 1 and PeoplePaint.meshes_of(model)[0] == body, "%s's clothes go on the body alone" % who)
 	var box: AABB = body.global_transform * body.get_aabb()
 	check(box.end.y > 1.4 and box.end.y < 1.95 and absf(box.position.y) < 0.02, "%s stands on the ground, their height (%.2f to %.2f m)" % [who, box.position.y, box.end.y])
-	check(triangles_of(body) <= MOST_TRIANGLES, "%s keeps the budget (%d triangles)" % [who, triangles_of(body)])
+	var source: Dictionary = PeoplePaint._source(body.mesh)
+	if source.has("runs"):
+		wears_things(who, body.mesh)
+	else:
+		check(triangles_of(body) <= MOST_TRIANGLES, "%s keeps the budget (%d triangles)" % [who, triangles_of(body)])
 	check(triangles_of(shadow) <= MOST_IN_SHADOW, "%s's shadow too (%d)" % [who, triangles_of(shadow)])
 	var fewest: int = triangles_of(body)
-	var lods: Dictionary = PeoplePaint._lods(body.mesh)
-	for far: float in lods:
-		fewest = mini(fewest, (lods[far] as PackedInt32Array).size() / 3)
+	for far: float in source["lods"]:
+		var drawn: PackedInt32Array = source["lods"][far]
+		if source.has("runs"):
+			drawn = PeoplePaint._worn_of(drawn, source["lod_runs"][far], [])
+		fewest = mini(fewest, drawn.size() / 3)
 	check(fewest <= MOST_FAR, "%s gets simple far away (%d triangles)" % [who, fewest])
 	var paint := body.mesh.surface_get_material(0) as BaseMaterial3D
 	check(paint != null and paint.albedo_texture != null and paint.normal_enabled and paint.vertex_color_use_as_albedo, "%s is painted, times their colours" % who)
@@ -76,6 +82,33 @@ func is_a_person(who: String) -> void:
 		parts[PeoplePaint.PARTS[part]] = true
 	check(["skin", "hair", "top", "shoes", "brow"].all(func(part: String) -> bool: return parts.has(part)), "%s's points say which part they are (%s)" % [who, parts.keys()])
 	model.free()
+
+
+## The things to choose from: each one's triangles lie together (PeoplePaint reads them so), and whatever is given to
+## somebody in the game is there and keeps the budget.
+func wears_things(who: String, mesh: Mesh) -> void:
+	var indices: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	var colours: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var runs: Array[Array] = PeoplePaint._source(mesh)["runs"]
+	var together: bool = true
+	for run: Array in runs:
+		for i: int in range(run[1], run[2], 3):
+			together = together and colours[indices[i]].a8 / PeoplePaint.CHOICE_STEP == run[0]
+	check(together and runs[-1][2] == indices.size(), "each thing of %s's keeps its triangles together" % who)
+	var given: Array = [[]]
+	for look: Array in PeopleLooks.LOOKS.values():
+		if look[0] == who:
+			given.append(look[4].get(PeoplePaint.WEARS, []))
+	for place: String in TownFolk.PAIRS:
+		for pair: Array in TownFolk.PAIRS[place]:
+			for one: Array in [pair[2], pair[3]]:
+				if one[0] == who:
+					given.append(one[4].get(PeoplePaint.WEARS, []))
+	var offered: Array[String] = PeoplePaint.offers(mesh)
+	for wears: Array in given:
+		check(wears.all(func(thing: String) -> bool: return thing in offered), "%s has %s to wear (%s)" % [who, wears, offered])
+		var drawn: int = PeoplePaint._worn_of(indices, runs, wears).size() / 3
+		check(drawn <= MOST_TRIANGLES, "%s with %s keeps the budget (%d triangles)" % [who, wears, drawn])
 
 
 func triangles_of(mesh: MeshInstance3D) -> int:

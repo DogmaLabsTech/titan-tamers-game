@@ -6,6 +6,7 @@ extends RefCounted
 const FIELD: String = "album"
 const EARLIER: String = "Earlier"
 const COUNTS: Array[String] = ["wins", "catches", "packs", "steps"]
+const GATE_VISITS: Array[String] = ["hollow_found", "cove_found", "shelf_found", "deep_found", "garden_found"]
 
 var counts: Dictionary[String, int] = {}
 var stickers: Dictionary[String, String] = {}
@@ -58,7 +59,12 @@ func _old_counts(party: Party) -> void:
 	var cards: int = 0
 	for card: GameSave.OwnedTitan in party.save.titans:
 		var t: GameTitans.Titan = party.titans.get_titan(card.id)
-		if t != null and t.in_packs:
+		if t == null:
+			continue
+		if not t.fused_from.is_empty():
+			# The lab's card stays in the binder even if its fighter was traded away.
+			earn("fusion", true)
+		elif t.in_packs:
 			cards += 1
 	counts["packs"] = floori(float(cards) / PackRules.PACK_SIZE)
 	var done: Variant = party.save.get_field(TradeBook.DONE_FIELD)
@@ -123,7 +129,8 @@ func _check(party: Party, earlier: bool) -> void:
 		earn("towns", earlier)
 	if party.has_flag(StoryLife.GAME_COMPLETE):
 		earn("ending", earlier)
-	if party.has_flag("hollow_found") or GamePlaces.BEYOND.has(party.place.get("area", "")):
+	# The first four gates can be visited in any order, and the flags stay after coming home.
+	if GamePlaces.BEYOND.has(party.place.get("area", "")) or GATE_VISITS.any(party.has_flag):
 		earn("gate", earlier)
 
 

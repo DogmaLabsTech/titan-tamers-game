@@ -295,6 +295,9 @@ func walkable(feet: Vector3) -> bool:
 	for edge: Array in HearthScenery.blocks():
 		if circle_touches(ground_rect(AABB((edge[0] as Vector3) - (edge[1] as Vector3) / 2.0, edge[1])), flat, TAMER_RADIUS):
 			return false
+	# And the clothing shop's wagon (ClothesDoor).
+	if circle_touches(ground_rect(AABB(ClothesDoor.GROUND[0] - ClothesDoor.GROUND[1] / 2.0, ClothesDoor.GROUND[1] + Vector3.UP)), flat, TAMER_RADIUS):
+		return false
 	for tree: Vector3 in TownLayout.TREES:
 		if flat.distance_to(Vector2(tree.x, tree.z)) < TownLayout.TREE_RADIUS + TAMER_RADIUS:
 			return false

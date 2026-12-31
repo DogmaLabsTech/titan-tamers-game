@@ -25,7 +25,9 @@ var title: Label
 var note: Label
 var picture: TextureRect
 ## The controller's button on the tile in focus ("A").
-var hint: Label
+var hint: PadGlyph
+## The job (PadLayout) that presses this tile from anywhere ("" none): its button shows while the highlight is elsewhere.
+var quick: String = ""
 var colour: Color = HudArt.PLAIN
 ## The paint's share of the tile's width.
 var reach: float = 0.3
@@ -88,18 +90,10 @@ func set_up(node_name: String, minimum: Vector2, how: int) -> void:
 	note = HudArt.label("words", 31, HudArt.QUIET, 6)
 	note.name = "Note"
 	add_child(note)
-	hint = HudArt.label("title", 24, HudArt.INK, 0)
+	hint = PadGlyph.of_job("a", 40.0)
 	hint.name = "Hint"
-	hint.text = "A"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.size = Vector2(38.0, 38.0)
+	hint.size = hint.custom_minimum_size
 	hint.visible = false
-	var ring := StyleBoxFlat.new()
-	ring.bg_color = FOCUS
-	ring.set_corner_radius_all(19)
-	hint.add_theme_stylebox_override("normal", ring)
-	hint.add_theme_constant_override("shadow_offset_y", 0)
 	add_child(hint)
 	resized.connect(lay_out)
 
@@ -270,7 +264,9 @@ func _show_state(focused: bool, warm: float) -> void:
 		slab.glow(Color.TRANSPARENT)
 	# A light sweeps over a tile that calls, every 2.4 s.
 	slab.set_part("sheen", fmod(_clock, 2.4) / 0.7 * 1.3 - 0.15 if calling and not off else -1.0)
-	hint.visible = focused and not off and GameInput.of(self).last_kind == GameInput.CONTROLLER
+	hint.job = "a" if focused or quick.is_empty() else quick
+	hint.size = hint.custom_minimum_size
+	hint.visible = (focused or not quick.is_empty()) and not off and GameInput.of(self).last_kind == GameInput.CONTROLLER
 
 
 func note_colour() -> Color:

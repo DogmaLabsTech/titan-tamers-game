@@ -79,6 +79,7 @@ static func ensure_actions() -> void:
 		tilt.axis_value = ACTIONS[action]["axis"][1]
 		tilt.device = -1
 		InputMap.action_add_event(action, tilt)
+	PadLayout.fit()
 
 
 func _build() -> void:

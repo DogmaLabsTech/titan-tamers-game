@@ -1,0 +1,84 @@
+{
+	"quest": {
+		"title": "Who Ate the Pie?",
+		"order": 5,
+		"hush": false,
+		"about": "There is a big bite in the berry pie. Three children say: not me!",
+		"prize": "120 coins, 2 Potions and a Wake-Up Berry",
+		"parts": [
+			{"name": "A bite is gone", "steps": [{"goal": "Look at the pie by the market", "until": "quest.who-ate-the-pie.looked"}, {"goal": "Listen to the three children", "until": "quest.who-ate-the-pie.heard"}]},
+			{"name": "That cannot be true!", "steps": [{"goal": "Tell the one whose story cannot be true", "until": "quest.who-ate-the-pie.found"}, {"goal": "Listen to the end", "until": "quest.who-ate-the-pie.done"}]}
+		]
+	},
+	"people": {
+		"crumb": {
+			"name": "Grandpa Crumb",
+			"area": "cinder-hollow",
+			"where": "passer-by",
+			"as": "folk_cinder-hollow_1a",
+			"lines": [
+				{"if": ["quest.who-ate-the-pie.done"], "say": ["Two pies a day now. One for us, one for Coalcub!", "He says thank you with his tail."]},
+				{"if": ["quest.who-ate-the-pie.looked"], "say": ["Listen to all three. Then think!", "One story cannot be true."]},
+				{"if": ["quest.who-ate-the-pie.started"], "say": ["The pie is on the table by the market.", "Go and look, before I cry into the dough."]},
+				{"say": ["My pie! My beautiful berry pie!", "...", "It took me all morning. And now look!"], "then": "pie_begin"}
+			]
+		},
+		"nell": {"name": "Nell", "where": "called", "model": "tamer", "tint": "#e8745a"},
+		"gus": {"name": "Gus", "where": "called", "model": "tamer", "tint": "#6fa8dc"},
+		"bo": {"name": "Bo", "where": "called", "model": "tamer", "tint": "#8a6fae"}
+	},
+	"triggers": [
+		{"on": "open", "if": ["quest.who-ate-the-pie.found", "!quest.who-ate-the-pie.done"], "do": "pie_end"}
+	],
+	"events": {
+		"pie_begin": {"who": "crumb", "say": ["Somebody took a big bite out of it!", "Three children were near. All three say: not me!", "I am too old for riddles. Will you find out who it was?"], "set": ["quest.who-ate-the-pie.started"]},
+		"pie_look": {"look": "pie-table", "say": ["One big bite is gone. Crumbs are everywhere.", "Now listen to Nell, Gus and Bo."], "set": ["quest.who-ate-the-pie.looked"]},
+		"pie_look_again": {"look": "pie-table", "say": ["Somebody with a small round mouth was here."]},
+		"pie_nell": {"who": "nell", "say": ["Not me! I sat in the sun and ate an apple.", "See? I still have the seeds in my pocket."]},
+		"pie_gus": {"who": "gus", "say": ["Not me! I was at the lake with my feet in the water.", "Look, my socks are still wet!"]},
+		"pie_bo": {"who": "bo", "say": ["Not me! I was fast asleep. I slept the whole time!", "And I saw a big bird eat it. Really!"]},
+		"pie_heard": {"say": ["Now you know all three stories.", "One of them cannot be true. Which one?"], "set": ["quest.who-ate-the-pie.heard"]},
+		"pie_not_nell": {"who": "nell", "say": ["Me? But I like apples much more than pie!", "You can eat an apple in the sun. That can be true!"]},
+		"pie_not_gus": {"who": "gus", "say": ["Me? Feel my socks! Squish, squish.", "Wet feet at the lake. That can be true!"]},
+		"pie_end": {
+			"who": "bo",
+			"say": ["Oh no. How can I see a bird when I am asleep?", "It was my little Coalcub. He was so hungry!", "I did not want him to be in trouble. I am sorry.", {"who": "crumb", "text": "A hungry Coalcub? Then I will bake two pies!"}, {"who": "crumb", "text": "One is for him. And you told the truth, Bo. Well done!"}, {"who": "crumb", "text": "And you, clever one, take this!"}],
+			"give": {"coins": 120, "potion": 2, "wake-up-berry": 1},
+			"set": ["quest.who-ate-the-pie.done"]
+		}
+	},
+	"things": {
+		"pie-table": {
+			"kind": "look",
+			"area": "cinder-hollow",
+			"at": [6.9, 10.9],
+			"face": 180,
+			"model": "pie-table",
+			"round": 0.75,
+			"reach": 1.9,
+			"shot": [0.7, 1.5, 1.7, 0.8],
+			"if": ["quest.who-ate-the-pie.started", "!quest.who-ate-the-pie.done"],
+			"looks": [
+				{"if": ["!quest.who-ate-the-pie.looked"], "prompt": "Look", "then": "pie_look"},
+				{"prompt": "Look", "then": "pie_look_again"}
+			]
+		},
+		"pie-three": {
+			"kind": "pick",
+			"area": "cinder-hollow",
+			"at": [9.9, 9.6],
+			"if": ["quest.who-ate-the-pie.looked", "!quest.who-ate-the-pie.done"],
+			"plays": ["!quest.who-ate-the-pie.found"],
+			"sets": "quest.who-ate-the-pie.found",
+			"then": "pie_end",
+			"met_then": "pie_heard",
+			"again": "Hear them again",
+			"ones": [
+				{"person": "nell", "at": [8.7, 11.0], "face": 180, "tells": "pie_nell", "wrong": "pie_not_nell"},
+				{"person": "gus", "at": [10.1, 11.1], "face": 180, "tells": "pie_gus", "wrong": "pie_not_gus"},
+				{"person": "bo", "at": [11.5, 11.0], "face": 180, "tells": "pie_bo", "true": true}
+			]
+		},
+		"pie-cub": {"kind": "look", "area": "cinder-hollow", "at": [6.2, 2.0], "face": 0, "titan": "coalcub", "tall": 0.6, "says": "Yum!", "if": ["quest.who-ate-the-pie.done"], "looks": []}
+	}
+}

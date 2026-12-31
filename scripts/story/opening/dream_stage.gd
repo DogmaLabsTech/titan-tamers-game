@@ -157,10 +157,7 @@ func _build(book: OpeningBook, titans: GameTitans) -> void:
 	_plate = PanelContainer.new()
 	_plate.name = "Plate"
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var paper: StyleBoxFlat = GameTheme.box(Color(GameTheme.NIGHT, 0.82), Color(GameTheme.CREAM, 0.8), 4)
-	paper.set_corner_radius_all(90)
-	paper.set_content_margin_all(16.0)
-	_plate.add_theme_stylebox_override("panel", paper)
+	TextLook.card(_plate, TextLook.GOLD, TextLook.RIM, 16.0)
 	top.add_child(_plate)
 	chain = HBoxContainer.new()
 	chain.name = "Chain"

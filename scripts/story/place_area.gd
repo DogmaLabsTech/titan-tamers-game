@@ -315,7 +315,7 @@ func _add_houses() -> void:
 	houses = HouseLife.new()
 	houses.name = "Houses"
 	houses.tamer = tamer
-	for house: Array in data["houses"]:
+	for house: Array in (data["houses"] as Array) + (data.get("turned_houses", []) as Array):
 		var building: String = house[0]
 		var shape: Dictionary = PlaceMaps.building_shape(id, building)
 		houses.shapes.append(shape)
@@ -323,6 +323,7 @@ func _add_houses() -> void:
 		var body := StaticBody3D.new()
 		body.name = "House%s" % building.capitalize()
 		body.position = at(house[1])
+		body.rotation.y = deg_to_rad(float(house[2])) if house.size() > 2 else 0.0
 		var model: Node3D = (load(str(shape["model"])) as PackedScene).instantiate() as Node3D
 		model.name = "Model"
 		if shape.has("scale"):

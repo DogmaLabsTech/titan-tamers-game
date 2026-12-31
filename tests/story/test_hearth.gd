@@ -36,6 +36,9 @@ const MOST_GROWTH: float = 1.5
 ## The painted houses' leaf cards and lit door panes, one draw each on six buildings, come on top of the
 ## 1.5x: they are nine of the 482 draws.
 const HOUSE_DRAWS: int = 9
+## So do the five of the clothing shop's wagon (assets/clothes/shop-wagon.glb). How many wild titans are about when it is
+## counted moves the sum by up to ten.
+const WAGON_DRAWS: int = 5
 ## The tamer's head (a crown must start above it).
 const HEAD: float = 1.6
 ## Lights on the crossbucks: two per crossbuck.
@@ -167,7 +170,7 @@ func town_cost_stays_within_budget() -> void:
 			total += triangles((shape as MeshInstance3D).mesh)
 			draws += (shape as MeshInstance3D).mesh.get_surface_count()
 	print("TOWN COST triangles=%d draws=%d" % [total, draws])
-	check(draws <= int(BASE_DRAWS * MOST_GROWTH) + HOUSE_DRAWS, "the outdoors makes at most %.1fx the base draw calls, and the houses' %d (%d, base %d)" % [MOST_GROWTH, HOUSE_DRAWS, draws, BASE_DRAWS])
+	check(draws <= int(BASE_DRAWS * MOST_GROWTH) + HOUSE_DRAWS + WAGON_DRAWS, "the outdoors makes at most %.1fx the base draw calls, and the houses' and the wagon's %d (%d, base %d)" % [MOST_GROWTH, HOUSE_DRAWS + WAGON_DRAWS, draws, BASE_DRAWS])
 	check(total <= int(BASE_TRIANGLES * MOST_GROWTH), "the outdoors draws at most %.1fx the base triangles (%d, base %d)" % [MOST_GROWTH, total, BASE_TRIANGLES])
 
 

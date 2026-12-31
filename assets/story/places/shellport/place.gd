@@ -50,7 +50,10 @@ const PLACE: Dictionary = {
 		"shop": {"model": B + "shop.glb", "footprint": [6.5, 4.9, 4.5], "door": [1.5, 1.687], "door_width": 1.0, "sign": ""},
 		"home": {"model": B + "inn.glb", "footprint": [5.93, 6.2, 4.46], "door": [0.7, 1.0], "door_width": 1.0, "sign": ""},
 		"medical": {"model": B + "clinic.glb", "footprint": [5.4, 8.2, 5.99], "door": [0.0, 2.0], "door_width": 1.1, "sign": ""},
+		"daycare": {"sign": ""},
 	},
+	# The Titan Daycare on the lawn by the bridge landing, its door turned west to the landing (its stepping stones are in its model).
+	"turned_houses": [["daycare", Vector2(11.1, 13.85), -90.0]],
 	"landmarks": [
 		{"model": L + "covered-bridge.glb", "at": Vector2(0.0, 23.0)},
 		# The bridge's roof and upper walls, a landmark of their own: their box is up there (its bottom over
@@ -589,7 +592,7 @@ const PLACE: Dictionary = {
 			"pim": {"tint": Color(0.95, 0.95, 1.0), "hat": P + "hat-cream-cap.glb"},
 			"shelly": {"tint": Color(1.0, 0.85, 0.92), "hat": P + "hat-straw.glb"},
 			"kip": {"tint": Color(1.0, 0.8, 0.62), "hat": P + "hat-cap.glb"},
-			"coral": {"tint": Color(0.72, 0.9, 0.74), "hat": P + "hat-wide.glb"},
+			"coral": {"tint": Color(0.72, 0.9, 0.74), "hat": P + "hat-wide.glb", "hat_at": Vector3(0.0, 1.55, 0.0)},
 			"reed": {"tint": Color(1.0, 0.95, 0.6), "hat": P + "hat-helmet.glb"},
 		},
 	},

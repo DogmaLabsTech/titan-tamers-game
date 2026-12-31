@@ -18,9 +18,9 @@ const EFFECTS: String = HERE + "effects/"
 ## Where a hat sits on each model: the hats are built with their origin at the head's centre
 ## (blender/build_hats.py), so it goes at that point, not the kit's default 1.6 m (the top of the
 ## tamer's own cap). The tamer's is scripts/story/blender/tamer_body.py's HEAD_CENTRE (Blender's +y
-## is Godot's -z); the healer's was set by eye on close-ups (head bone at 1.447 m, top of its bun 1.88 m).
+## is Godot's -z); the healer's is PeopleLooks.HAT_FROM's: the middle of a grown-up's head.
 const TAMER_HEAD := Vector3(0.0, 1.45, -0.012)
-const HEALER_HEAD := Vector3(0.0, 1.64, 0.0)
+const HEALER_HEAD := Vector3(0.0, 1.566, 0.0)
 
 const PLACE: Dictionary = {
 	# Olive-gold grass, oak leaves and red clay.

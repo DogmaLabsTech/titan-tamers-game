@@ -93,6 +93,9 @@ func here() -> Dictionary:
 	var at: Vector3 = tamer.global_position
 	var room: String = doors.building if doors.trip == BuildingDoors.Trip.INSIDE else ""
 	var area: String = travel.area if travel != null else GamePlaces.HEARTHFIELD
+	if doors.in_hidden():
+		at = doors.way_out()[0]
+		return {"area": area, "room": "", "x": at.x, "y": at.y, "z": at.z, "yaw": doors.way_out()[1]}
 	return {"area": area, "room": room, "x": at.x, "y": at.y, "z": at.z, "yaw": tamer.rotation.y}
 
 
@@ -110,7 +113,7 @@ func keep() -> Error:
 			or GamePlaces.feet(_kept).distance_to(GamePlaces.feet(_last_good)) > MOVED
 	if moved:
 		moved = party.set_place(_last_good)
-	if not moved and not party.save.unsaved and not party.album.walked():
+	if not moved and not party.save.unsaved and not party.album.walked() and not party.daycare.learned_more():
 		return OK
 	var result: Error = party.persist()
 	if result == OK and moved:

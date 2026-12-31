@@ -387,6 +387,8 @@ func buildings_match() -> void:
 	var buildings: Dictionary = PlaceMaps.of(ID)["buildings"]
 	for kind: String in buildings:
 		var entry: Dictionary = buildings[kind]
+		if not entry.has("model"):
+			continue  # The daycare: the game's own building, with its own contract (BuildingList).
 		var packed: PackedScene = load(str(entry["model"])) as PackedScene
 		if packed == null:
 			check(false, "the %s's model loads" % kind)
@@ -640,9 +642,9 @@ func ways_are_clear() -> void:
 		var house: Node3D = houses.get_child(i) as Node3D
 		var size: Vector3 = houses.shapes[i]["size"]
 		var data: Dictionary = (PlaceMaps.of(ID)["buildings"] as Dictionary)[houses.buildings[i]]
-		var door: Vector3 = house.global_position + Vector3(float(data["door"][0]), 0.0, size.z / 2.0)
+		var along: float = float(data["door"][0]) if data.has("door") else house.to_local(houses.door_of(i)[0]).x
 		for step: float in [0.6, 1.2, 1.8]:
-			var hit: String = blocker(door + Vector3(0.0, 0.0, step), [])
+			var hit: String = blocker(house.to_global(Vector3(along, 0.0, size.z / 2.0 + step)), [])  # Turned as the house is.
 			check(hit.is_empty(), "nothing blocks the %s's door %.1f m out (%s)" % [houses.buildings[i], step, hit])
 	# The story's people may stand on a path (they are the story's, not the place's): the walk goes round them.
 	var life: StoryLife = screen().get_node_or_null("StoryLife") as StoryLife

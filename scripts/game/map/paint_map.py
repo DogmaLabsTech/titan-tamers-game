@@ -1,7 +1,7 @@
 """Paints the pause menu's map from the pictures render_map.py took: brush strokes over them, ink round every thing,
 and a pencil drawing of the same for the places that are not open yet.
 
-    python3 scripts/game/map/paint_map.py <work folder of render_map.py> assets/game/map [island,cards,sea,clouds,papers,badges,titans,bits]
+    python3 scripts/game/map/paint_map.py <work folder of render_map.py> assets/game/map [island,cards,sea,clouds,papers,badges,titans,bits,gorge]
 
 Needs numpy and ImageMagick (it writes the .webp files). About two minutes.
   island.webp        the painted island, see-through where the sea is
@@ -117,43 +117,92 @@ def lively(colour, much=1.12):
     return np.clip(grey + (colour - grey) * much, 0, 1)
 
 
-def paint_island(work, out):
-    raw = brush.load(f"{work}/island.png")
+def paint_land(work, name, whole=None, corner=(0, 0)):
+    """The land's colours, painted and inked, and what its pencil drawing needs: its raw picture, the ink and the edge of the coast.
+    A part of the island: `whole` is the size of all of it, `corner` where the part lies in it (pixels)."""
+    raw = brush.load(f"{work}/{name}.png")
     h, w = raw.shape[:2]
-    big = h / 2048
+    H, W = whole or (h, w)
+    big = H / 2048
     alpha = raw[..., 3]
     colour = lively(brush.spread(raw[..., :3], alpha), 1.14)
     # The towns stand in the sun: lighter, warmer walls and stronger roofs than the land round them.
-    v, u = np.mgrid[0:h, 0:w].astype(np.float32) / h
+    v, u = np.mgrid[corner[1]:corner[1] + h, corner[0]:corner[0] + w].astype(np.float32) / H
     for su, sv in isle.SPOTS.values():
-        near = step(.115, .070, np.hypot(u - su * w / h, (v - sv + .012) * 1.2))[..., None]
+        near = step(.115, .070, np.hypot(u - su * W / H, (v - sv + .012) * 1.2))[..., None]
         wall = step(.20, .06, colour.max(-1) - colour.min(-1))[..., None]
         sun = lively(np.clip(colour, 0, 1) ** .82, 1.34) * mix(np.ones(3, np.float32), np.array([1.10, 1.02, .90], np.float32), wall)
         green = step(.02, .10, colour[..., 1] - np.maximum(colour[..., 0], colour[..., 2]))[..., None]
         colour = mix(colour, np.clip(sun, 0, 1), near * (1 - green * .8))
-    line, around = ink_lines(work, "island", 1.4 * big)
+    line, around = ink_lines(work, name, 1.4 * big)
     busy = blur(around, 5 * big) > .10
     sizes = [(70 * big, 22 * big, 1.3, 0), (40 * big, 12 * big, 1.3, .022), (22 * big, 7 * big, 1.4, .035), (12 * big, 4.2 * big, 1.5, .05)]
     canvas, relief = brush.paint(colour, sizes, detail=busy)
     canvas = brush.lit(canvas, relief, .30)
-    # The brush stops a little unevenly at the coast.
-    rng = np.random.default_rng(2)
-    rough = noise(rng, (h, w), 120)
-    mask = step(.38, .62, blur(alpha, 1.5 * big) + rough * .10)
     coast = np.clip(blur(edges(np.repeat((alpha > .5).astype(np.float32)[..., None], 3, 2)), 1.6 * big) * 2.4, 0, 1)
     ink = np.maximum(line, coast * .8)
-    canvas = canvas * mix(np.ones(3, np.float32), INK, ink * .62)
-    print("island", round(float(mask.mean()), 3))
-    brush.save(f"{out}/island.webp", np.dstack([canvas, mask]), *WEBP)
+    return raw, canvas * mix(np.ones(3, np.float32), INK, ink * .62), ink
 
-    sw, sh = 2048, 1365
+
+def pencil_lead(raw, ink, big, size, calm=1.0):
+    """The pencil drawing of a part of the island, `size` (across, down) pixels big. `calm`: how much of the banks and edges it draws there."""
+    alpha = raw[..., 3]
     light = (raw[..., :3] @ np.array([.30, .59, .11], np.float32)) * alpha + (1 - alpha)
     # The rivers' banks and the roads' edges are only colours: the pencil draws those too.
     r, g, b = (blur(raw[..., k], big) for k in range(3))
     wet, track = step(.10, .25, b - r) * step(.55, .7, b), step(.86, .93, r) * step(.78, .86, g) * step(.12, .24, r - b)
     drawn = np.maximum(edges(blur(wet, 2 * big)[..., None]) * 9, edges(blur(track, 1.5 * big)[..., None]) * 4) * step(.9, 1, blur(alpha, 8 * big))
-    drawn = np.clip(blur(drawn, 1.2 * big) * 1.5, 0, .85)
-    lead = pencil(resize(light, sw, sh), np.clip(resize(np.maximum(ink, drawn), sw, sh) * 1.25, 0, 1))
+    drawn = np.clip(blur(drawn, 1.2 * big) * 1.5, 0, .85) * calm
+    return pencil(resize(light, *size), np.clip(resize(np.maximum(ink, drawn), *size) * 1.25, 0, 1))
+
+
+def paint_gorge(work, out):
+    """Lays the ground round Shellport's gorge into the island there is: painted from render_map.py's part "gorge", in the light of that
+    picture (its colours are fitted to it where the two agree), and only where the same part without the gorge (--plain) differs."""
+    left, top, right, bottom = isle.PATCH
+    today, lines = brush.load(f"{out}/island.webp"), brush.load(f"{out}/island-lines.webp", 3)
+    H, W = today.shape[:2]
+    spot = np.s_[top:bottom, left:right]
+    raw, canvas, ink = paint_land(work, "gorge", (H, W), (left, top))
+    plain, before, _ = paint_land(work, "gorge-plain", (H, W), (left, top))
+    new = np.maximum(np.abs(raw - plain).max(2) > .05, 0).astype(np.float32)
+    new = step(.02, .30, blur(new, 5))
+    rim = np.minimum.reduce([np.mgrid[0:bottom - top, 0:right - left][0], np.mgrid[0:bottom - top, 0:right - left][1],
+                             np.mgrid[0:bottom - top, 0:right - left][0][::-1], np.mgrid[0:bottom - top, 0:right - left][1][:, ::-1]])
+    new *= step(4, 24, rim.astype(np.float32))
+    # The town's houses stay as they are painted.
+    y, x = np.mgrid[top:bottom, left:right].astype(np.float32)
+    new *= np.maximum(step(634, 644, x), step(748, 758, y) * step(604, 618, x))
+    # The colours: what turns the plain part into the island's picture fits the gorge to the ground beside it.
+    land = (plain[..., 3] > .99) & (today[spot][..., 3] > .99)
+    soft, goal = blur(before, 3)[land], blur(today[spot][..., :3], 3)[land]
+    ones = np.ones((len(soft), 1), np.float32)
+    fit = np.linalg.lstsq(np.concatenate([soft, ones], 1), goal, rcond=None)[0]
+    canvas = np.clip(np.dstack([canvas, np.ones(canvas.shape[:2], np.float32)]) @ fit.astype(np.float32), 0, 1)
+    today[spot][..., :3] = mix(today[spot][..., :3], canvas, new)
+    print("gorge", round(float(new.mean()), 3), "colours fitted within", round(float(np.abs(np.concatenate([soft, ones], 1) @ fit - goal).mean()), 3))
+    brush.save(f"{out}/island.webp", today, *WEBP)
+    sh, sw = lines.shape[:2]
+    a, b, c, d = (round(p * s) for p, s in zip((left, top, right, bottom), (sw / W, sh / H) * 2))
+    lead = pencil_lead(raw, ink, H / 2048, (c - a, d - b), step(.42, .24, blur(ink, 7)))  # No banks where the trestle and the falls have lines enough.
+    lines[b:d, a:c, 0] += (lead - lines[b:d, a:c, 0]) * resize(new, c - a, d - b)
+    brush.save(f"{out}/island-lines.webp", lines, "-quality", "92", "-define", "webp:method=6")
+
+
+def paint_island(work, out):
+    raw, canvas, ink = paint_land(work, "island")
+    h, w = raw.shape[:2]
+    big = h / 2048
+    alpha = raw[..., 3]
+    # The brush stops a little unevenly at the coast.
+    rng = np.random.default_rng(2)
+    rough = noise(rng, (h, w), 120)
+    mask = step(.38, .62, blur(alpha, 1.5 * big) + rough * .10)
+    print("island", round(float(mask.mean()), 3))
+    brush.save(f"{out}/island.webp", np.dstack([canvas, mask]), *WEBP)
+
+    sw, sh = 2048, 1365
+    lead = pencil_lead(raw, ink, big, (sw, sh))
     small = resize(alpha, 512, 341) > .5
     far = far_from(small) / 341 * isle.SPAN  # In shares of v.
     far = np.clip(resize(blur(far, 1), sw, sh) / .16, 0, 1)
@@ -521,6 +570,8 @@ def main():
         paint_compass(out)
     if "island" in what:
         paint_island(work, out)
+    if "gorge" in what:
+        paint_gorge(work, out)
     if "cards" in what:
         for place in SKIES:
             paint_card(work, out, place)

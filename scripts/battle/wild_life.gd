@@ -506,6 +506,11 @@ func _remove(index: int) -> void:
 	wanderers.remove_at(index)
 
 
+## Nothing starts a fight for a moment (asked again and again while a quest's puzzle is under way).
+func keep_calm() -> void:
+	_calm = maxf(_calm, 0.5)
+
+
 ## After a fight: a new wanderer somewhere away from the tamer, and a moment's calm.
 func refill() -> void:
 	_calm = CALM

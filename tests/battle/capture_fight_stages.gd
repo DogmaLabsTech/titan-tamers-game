@@ -6,6 +6,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --display-driver x11 --rendering-driver opengl3 \
 ##     --audio-driver Dummy --resolution 1920x1080 --script tests/battle/capture_fight_stages.gd -- --out <folder> \
 ##     [--only <place>] [--setting <setting>] [--shots wide,over_foe,...] [--mine <titan>] [--foe <titan>] [--no-hud]
+##     [--shots "game,round -1 0,round 1 -1"] (the player looking round, right and up)
 ##     [--wide "eye x,y,z,look x,y,z,fov"] (another still view to try)
 ## For the iPad: a 1366x1024 screen and --resolution 1366x1024.
 ## Prints one JSON line per picture: {place, setting, shot, triangles, draw_calls}.
@@ -67,7 +68,10 @@ func _run() -> void:
 			fight.camera.get_parent().add_child(eye)
 			var all: Array[Array] = FightStage.shots(BattleScreen.MINE_AT, BattleScreen.FOE_AT, 1.0)
 			for shot: String in shots:
-				if shot == "game" and wide.size() < 7:
+				if shot.begins_with("round") or (shot == "game" and wide.size() < 7):
+					# "round 1 -1": the player looks that way (right and up).
+					var way: PackedFloat64Array = shot.trim_prefix("round").strip_edges().split_floats(" ")
+					fight.camera.gaze = Vector2(way[0], way[1]) if shot.begins_with("round") else Vector2.ZERO
 					fight.camera.make_current()
 				elif shot == "game":
 					eye.transform = Transform3D(Basis(), Vector3(wide[0], wide[1], wide[2])).looking_at(Vector3(wide[3], wide[4], wide[5]), Vector3.UP)
@@ -95,7 +99,7 @@ func _run() -> void:
 					RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 				var shadow_tris: int = RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW,
 					RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
-				var image: Image = (root.get_texture() if shot == "game" and not args.has("--no-hud") else view.get_texture()).get_image()
+				var image: Image = (root.get_texture() if (shot == "game" or shot.begins_with("round")) and not args.has("--no-hud") else view.get_texture()).get_image()
 				if fight.stage_set != null:
 					fight.stage_set.set_process(true)
 				image.save_jpg("%s/%s-%s-%s.jpg" % [out, place, setting, shot], 0.82)

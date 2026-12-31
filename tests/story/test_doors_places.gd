@@ -1,5 +1,5 @@
 extends DoorsKit
-## Every door of the island's other towns, in and out at a run (DoorsKit.through).
+## Every door of the island's other towns (four a town, and the daycare's in Shellport, turned west), in and out at a run (DoorsKit.through).
 
 
 func run() -> void:
@@ -14,4 +14,4 @@ func run() -> void:
 		for index: int in doors().houses.buildings.size():
 			await through(index, place)
 			tried += 1
-	check(tried == 16, "every door was tried (%d)" % tried)
+	check(tried == 17, "every door was tried (%d)" % tried)

@@ -230,7 +230,7 @@ func _check_others() -> void:
 					continue
 				toon += 1
 				var drawn: ShaderMaterial = LookToon.toon_of(own)
-				skin += int(drawn.shader.resource_path != LookToon.SHADER)
+				skin += int(drawn.shader.resource_path not in [LookToon.SHADER, LookToon.HERO_SHADER])
 				for part: StringName in SKIN:
 					var value: Variant = drawn.get_shader_parameter(part)
 					skin += int(value != null and value != 0.0)

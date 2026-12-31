@@ -21,6 +21,9 @@ const HEIGHT: float = 1.6
 const WALK_SPEED: float = 2.2
 ## How strong a titan's colour lies over the model's own (0 none, 1 all).
 const TINT_SHARE: float = 0.5
+## People get simpler this much nearer than other things (GeometryInstance3D.lod_bias): from about 5 m on, half their
+## triangles, with no difference to be seen; talking, close by, they have all of them.
+const LOD_BIAS: float = 0.5
 const IDLE: StringName = &"idle"
 const WALK: StringName = &"walk"
 const TALK: StringName = &"talk"
@@ -60,6 +63,8 @@ static func make(person_id: String, model_id: String, tint: Color) -> StoryFigur
 		if model_id != LEADER:
 			PeoplePaint.dress(f.model, PeopleLooks.colours_of(person_id, model_id, tint))
 			f.model.scale *= PeopleLooks.size_of(person_id, model_id)
+		for part: Node in f.model.find_children("*", "MeshInstance3D", true, false):
+			(part as MeshInstance3D).lod_bias = LOD_BIAS
 		f.life = PersonLife.give(f.model)
 		if f.life != null:
 			f.player = f.life.player

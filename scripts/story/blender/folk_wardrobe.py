@@ -450,20 +450,6 @@ def vest(quilted: bool = True) -> list:
     return under + [piece, zip_, pull]
 
 
-def polo() -> list:
-    """A short-sleeved shirt with a soft pointed collar and two buttons."""
-    top = tee(1, 0.62, 0.755, paint="plain_top")
-    out = [top[0]] + round_collar(top[0], "top", True)
-    edge = strap(top[0], [vec(0.0, 0.16, 1.196), vec(0.0, 0.16, 1.160), vec(0.0, 0.16, 1.120), vec(0.0, 0.16, 1.085)], 0.0125, "extra", 0.0022, "placket", "strap", 10)
-    out.append(edge)
-    at, n = shot_on(top[0].high[0], top[0].high[1], np.array([(0.0, 0.3, z) for z in (1.165, 1.120)]), np.tile(vec(0, -1.0, 0), (2, 1)))
-    for q, m in zip(at, n):
-        if not np.isnan(q).any():
-            m = m if m[1] > 0 else -m
-            out.append(wear.button(q + m * 0.0024, m, 0.0050))
-    return out
-
-
 def striped_tee() -> list:
     return tee(paint="jumper")
 

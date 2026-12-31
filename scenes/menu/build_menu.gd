@@ -20,7 +20,7 @@ const LAYERS: Array[Array] = [
 	["Sky", "sky", Rect2(0.0, 0.0, 1.0, 1.0), 0.1, 0.0],
 	["City", "city", Rect2(0.0, 0.287, 1.0, 0.813), 0.3, 0.35],
 	["Hill", "hill", Rect2(0.0, 0.1722, 1.0, 0.9278), 0.7, 0.8],
-	["Heroes", "heroes", Rect2(0.425, 0.2435, 0.324, 0.413), 0.7, 0.8],
+	["Heroes", "heroes", Rect2(0.425, 0.2435, 0.3219, 0.413), 0.7, 0.8],
 	["LeavesTop", "leaves-top", Rect2(0.8526, 0.0, 0.1474, 0.4537), 1.2, 0.0],
 	["LeavesBottom", "leaves-bottom", Rect2(0.0, 0.7528, 0.225, 0.3472), 1.2, 1.0],
 ]

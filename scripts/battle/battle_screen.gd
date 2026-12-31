@@ -57,8 +57,11 @@ const BAR_HALF: Color = Color(1.0, 0.8, 0.2)
 const BAR_LOW: Color = Color(0.95, 0.32, 0.25)
 ## The box of lines: how wide and high it is (px), how many lines it holds, how long a
 ## hit's line stands, and how fast a new line is told (letters a second).
-const LOG_SIZE: Vector2 = Vector2(1040.0, 156.0)
+const LOG_SIZE: Vector2 = Vector2(1090.0, 158.0)
 const LINES: int = 2
+## Where the words begin in it, right of the titan's picture, and how big that picture is.
+const LOG_WORDS_FROM: float = 252.0
+const LOG_FACE: float = 270.0
 const HOLD: float = 0.6
 ## The box slides in behind the leaving buttons, and out before they come back (s).
 const BOX_WAIT: float = 0.04
@@ -127,7 +130,8 @@ var run_button: Button
 var message: RichTextLabel
 var log_box: PanelContainer
 ## The face of the titan the newest line is about, at the box's left end.
-var log_face: HudSlab
+var log_face: TextFace
+var _face_of: GameTitans.Titan
 ## The moves' shots, bursts, rising numbers, steps in and out (FightFx).
 var fx: FightFx
 ## The player's kid (null: no model; the fight goes on without).
@@ -241,6 +245,9 @@ var _asking: bool = false
 ## Seconds left in which what a press just brought (the buttons, a card and its choices) takes no press: a
 ## double tap is one tap.
 var _deaf: float = 0.0
+## The last lines told, for a player who missed them (FightButtons).
+const KEPT_LINES: int = 6
+var told_lines: Array[String] = []
 var _done: bool = false
 
 
@@ -323,17 +330,21 @@ func _build() -> void:
 	log_box.offset_transform_enabled = true
 	log_box.offset_transform_visual_only = true
 	root.add_child(log_box)
-	var log_slab: HudSlab = HudSlab.make()
+	# The look of the box people talk in (TextBox): the titan the line is about breaks out of it at the left.
+	log_face = TextFace.new()
+	log_face.words_from = LOG_WORDS_FROM - 2.0
+	var behind := Control.new()
+	behind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	log_box.add_child(behind)
+	behind.add_child(log_face.behind)
+	var log_slab: HudSlab = HudSlab.make(TextLook.TOP, TextLook.LOW, 26.0)
 	log_slab.name = "LogSlab"
-	log_slab.rim(Color(HudArt.CREAM, 0.75), 3.0)
+	log_slab.rim(TextLook.RIM, 4.0)
+	log_slab.set_part("shadow", 0.55)
 	log_box.add_child(log_slab)
 	var corner := Control.new()
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_box.add_child(corner)
-	log_face = HudSlab.make(Color.WHITE, Color.WHITE, 18.0)
-	log_face.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	log_face.position = Vector2(-22.0, -16.0)
-	log_face.size = Vector2(184.0, 160.0)
 	corner.add_child(log_face)
 	message = RichTextLabel.new()
 	message.name = "Message"
@@ -342,7 +353,7 @@ func _build() -> void:
 	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var room := StyleBoxEmpty.new()
-	room.content_margin_left = 190.0
+	room.content_margin_left = LOG_WORDS_FROM
 	room.content_margin_right = 60.0
 	message.add_theme_stylebox_override("normal", room)
 	message.add_theme_font_override("normal_font", HudArt.font("words"))
@@ -601,7 +612,11 @@ func _say_line(text: String, who: Fighter = null, wait: float = 0.0) -> void:
 
 func _show_line(text: String, who: Fighter) -> void:
 	_lines.append(text)
-	FightHud.show_face(log_face, who)
+	told_lines.append(text)
+	if told_lines.size() > KEPT_LINES:
+		told_lines.pop_front()
+	_show_face(who.species)
+	log_face.self_modulate = Color.WHITE if who.is_up() else Color(0.62, 0.62, 0.70)
 	# The turn's last line, told in the open box, stands a moment before the buttons come.
 	if battle.phase == Battle.Phase.CHOOSE and log_box.visible:
 		_hold = hold_time(text)
@@ -623,6 +638,16 @@ func _show_line(text: String, who: Fighter) -> void:
 	_told = float(mini(before + FIRST_LETTERS, before + _lines[-1].length()))
 	_stood = 0.0
 	message.visible_characters = int(_told)
+
+
+## The titan the box's line is about, in its type's paint; a new one pops up.
+func _show_face(species: GameTitans.Titan) -> void:
+	if species == _face_of:
+		return
+	_face_of = species
+	log_face.show_picture(HudArt.face(species), HudArt.paint_of(species.type).lightened(0.12), 1, LOG_FACE)
+	log_face.stand_in(LOG_SIZE)
+	log_face.pop(TextLook.calm(self))
 
 
 ## A line about `who` as a child would say it: "Super hit! Vinelet loses 18."
@@ -895,6 +920,7 @@ func _move_box(step: float) -> void:
 		shown = 1.0 - smoothstep(0.0, 1.0, _box_out / BOX_TIME)
 	log_box.offset_transform_position = Vector2(0.0, 70.0 * (1.0 - shown))
 	log_box.modulate.a = shown
+	log_face.advance(step)
 	if (telling and _later.is_empty() and _hold <= 0.0) or _box_out >= BOX_TIME or (_left and not hud.leaving()):
 		if _box_out >= BOX_TIME:
 			# A tap meant for the words, a moment too late, presses none of the buttons that come now.
@@ -1314,7 +1340,7 @@ func _play_growth(step: float) -> void:
 		if _scene.evolving:
 			# What it turns into, name and face, is told as it is seen.
 			var was: String = str(next["from"])
-			FightHud.show_species(log_face, battle.titans.dark_of(was) if (next["fighter"] as Fighter).species.dark else battle.titans.get_titan(was))
+			_show_face(battle.titans.dark_of(was) if (next["fighter"] as Fighter).species.dark else battle.titans.get_titan(was))
 		_update_view()
 		if not _scene.evolving:
 			var s: Vector2 = screen_fx.screen_size()
@@ -1386,7 +1412,7 @@ func _start_throw() -> void:
 	fx.finish_all()
 	fx.dizzy(foe_figure, false)
 	_kid(FightTamer.AIM)
-	ball_throw.aim(foe_figure, FOE_AT + Vector3(0.0, PAD_TOP, 0.0), camera.position - FOE_AT)
+	ball_throw.aim(foe_figure, FOE_AT + Vector3(0.0, PAD_TOP, 0.0), camera.still_eye() - FOE_AT)
 	ball_throw.wait_pose(0.0)
 	_end_catch_game()
 	catch_game = CatchGame.new()
@@ -1404,7 +1430,7 @@ func _start_throw() -> void:
 ## Where the catch game's heart sits on screen: the wild titan's middle.
 func _heart_point() -> Vector2:
 	var tall: float = foe_figure.height if foe_figure != null else 1.4
-	return camera.unproject_position(FOE_AT + Vector3(0.0, PAD_TOP + tall * 0.5, 0.0))
+	return camera.still_position(FOE_AT + Vector3(0.0, PAD_TOP + tall * 0.5, 0.0))
 
 
 ## The catch game ended with the titan `calm` (0..1): the throw is decided and saved now, so closing the

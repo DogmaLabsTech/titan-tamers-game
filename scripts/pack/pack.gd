@@ -70,23 +70,23 @@ const SAVE_WARNINGS: Dictionary[Error, String] = {
 const SAVE_WARNING_OTHER: String = "The pack could not be saved, so it was not opened. Your coins are safe. Ask a grown-up to check this device has space."
 
 ## The hint by what the player uses; "any" names both ways, for the ROG before its first touch or press.
-## In "next" and "last" %s is the card just uncovered ("Gold Obsidraan"); "sides" stands under the edges.
+## {pick} is the controller's button that picks now. In "next" and "last" %s is the card just uncovered ("Gold Obsidraan"); "sides" stands under the edges.
 const HINTS: Dictionary[String, Dictionary] = {
 	"ready": {"touch": "Swipe across the pack to rip it!", "mouse": "Drag across the pack to rip it!",
-			"controller": "Hold A to rip the pack!", "keyboard": "Hold Enter to rip the pack!",
-			"any": "Swipe the pack or hold A to rip it!"},
+			"controller": "Hold {pick} to rip the pack!", "keyboard": "Hold Enter to rip the pack!",
+			"any": "Swipe the pack or hold {pick} to rip it!"},
 	"peel": {"touch": "Slide the top card away, slowly!", "mouse": "Drag the top card away, slowly!",
-			"controller": "Press A to slide the top card away!", "keyboard": "Press Enter to slide the top card away!",
-			"any": "Slide the top card away, or press A!"},
+			"controller": "Press {pick} to slide the top card away!", "keyboard": "Press Enter to slide the top card away!",
+			"any": "Slide the top card away, or press {pick}!"},
 	"next": {"touch": "%s! Tap for the next card.", "mouse": "%s! Click for the next card.",
-			"controller": "%s! Press A for the next card.", "keyboard": "%s! Press Enter for the next card.",
-			"any": "%s! Tap or press A for the next card."},
+			"controller": "%s! Press {pick} for the next card.", "keyboard": "%s! Press Enter for the next card.",
+			"any": "%s! Tap or press {pick} for the next card."},
 	"last": {"touch": "%s! Tap to see all five.", "mouse": "%s! Click to see all five.",
-			"controller": "%s! Press A to see all five.", "keyboard": "%s! Press Enter to see all five.",
-			"any": "%s! Tap or press A to see all five."},
+			"controller": "%s! Press {pick} to see all five.", "keyboard": "%s! Press Enter to see all five.",
+			"any": "%s! Tap or press {pick} to see all five."},
 	"sides": {"touch": "The top card is first. Tap to go back.", "mouse": "The top card is first. Click to go back.",
-			"controller": "The top card is first. Press A to go back.", "keyboard": "The top card is first. Press Enter to go back.",
-			"any": "The top card is first. Tap or press A to go back."},
+			"controller": "The top card is first. Press {pick} to go back.", "keyboard": "The top card is first. Press Enter to go back.",
+			"any": "The top card is first. Tap or press {pick} to go back."},
 }
 const KEEP_HOLDING: String = "Keep holding!"
 ## "Keep holding!" stays at least this long, then (once the tear has closed) the usual hint returns.
@@ -192,6 +192,7 @@ func _ready() -> void:
 	sides.dismissed.connect(close_sides)
 	resized.connect(_on_resized)
 	GameInput.of(self).kind_changed.connect(_on_kind_changed)
+	GameInput.of(self).buttons_changed.connect(_on_kind_changed.bind(""))
 	_make_purse()
 	# A controller player's A goes to the pack, not to Back (d-pad up reaches Back).
 	ScreenKit.highlight_when_wanted(tap_area)
@@ -421,7 +422,8 @@ func _nudge() -> void:
 
 
 func _on_kind_changed(_kind: String) -> void:
-	_update_hint()
+	if is_inside_tree():
+		_update_hint()
 
 
 func _update_hint() -> void:
@@ -440,7 +442,7 @@ func _update_hint() -> void:
 
 
 func _hint_for(key: String) -> String:
-	return HINTS[key].get(hint_kind(), HINTS[key]["any"])
+	return str(HINTS[key].get(hint_kind(), HINTS[key]["any"])).replace("{pick}", PadLayout.name_of("a"))
 
 
 ## Which hint wording fits: what the player used last, but on the ROG (controller and touch screen)

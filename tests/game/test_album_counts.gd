@@ -14,6 +14,8 @@ func run() -> void:
 	fights()
 	a_trade_and_a_mix()
 	the_island()
+	every_star_gate()
+	a_fusion_card()
 	two_copies()
 	bad_fields()
 	await the_packs()
@@ -107,6 +109,44 @@ func the_island() -> void:
 	p.set_flag("hollow_found")
 	p.persist()
 	check(again().stickers.has("gate"), "the hollow was found")
+
+
+## The first four gates open together, so any of them can be a player's first. The flags are the
+## story's own: a new gate without its flag in TamerAlbum.GATE_VISITS fails here.
+func every_star_gate() -> void:
+	var story: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/story/chapter6.json"))
+	for place: String in GamePlaces.BEYOND:
+		var flag: String = ""
+		for beat: Dictionary in story["triggers"]:
+			if beat.get("on") == "arrive:" + place:
+				for need: String in beat.get("if", []):
+					if need.ends_with("_found"):
+						flag = need.trim_prefix("!")
+		check(not flag.is_empty(), "the story marks the first visit to " + place)
+		var p: Party = fresh()
+		p.persist()
+		p = Party.open(save, titans)
+		check(not p.album.stickers.has("gate"), "no gate yet")
+		p.set_flag(flag)
+		p.persist()
+		var day: String = again().stickers.get("gate", "")
+		check(not day.is_empty() and day != TamerAlbum.EARLIER, "%s alone gives the sticker, with its day" % place)
+		# A save where the gate was visited and the album has no sticker for it.
+		var album: Dictionary = save.get_field(TamerAlbum.FIELD).duplicate(true)
+		album["stickers"].erase("gate")
+		save.set_field(TamerAlbum.FIELD, album)
+		check(save.save_game() == OK, "an older save")
+		check(again().stickers.get("gate", "") == TamerAlbum.EARLIER, "%s was missed and comes back" % place)
+
+
+## A save from before the album: the lab's card is in the binder, its fighter is gone.
+func a_fusion_card() -> void:
+	var p: Party = fresh()
+	save.add_titan("sizzlet")
+	check(save.save_game() == OK, "keep the card")
+	p = Party.open(save, titans)
+	check(p.album.stickers.get("fusion", "") == TamerAlbum.EARLIER, "the card says the lab was used")
+	check(p.album.counts["packs"] == 0, "and it is not from a pack")
 
 
 func two_copies() -> void:

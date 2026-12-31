@@ -13,6 +13,10 @@ extends RefCounted
 ## the other (ROOM_SPACING apart): the camera never sees the town from there, nor a room from the town.
 
 const NAMES: Array[String] = ["home", "shop", "medical", "gym"]
+## Buildings that stand in one place only: their rooms are not in the story scene but built when the tamer comes to that place
+## (the daycare: DaycareLife). Their rooms stand on the first one's other side,
+## so a save made in one still fits when a name joins either list at its end.
+const LATER: Array[String] = ["daycare"]
 const FOLDER: String = "res://assets/story/buildings/%s/"
 ## A room's usual floor, as the contract gives it (x by z, metres; the gym's hall is deeper,
 ## room_size) and its walls' height.
@@ -50,8 +54,16 @@ const PLACEHOLDERS: Dictionary[String, Dictionary] = {
 		"blocks": [[0.0, -5.45, 3.4, 0.9], [-4.05, -5.35, 0.7, 0.7], [4.05, -5.35, 0.7, 0.7]],
 		"spots": {"npc": [0.0, -5.18], "counter": [0.0, -4.2]},
 	},
+	"daycare": {
+		"footprint": [4.2, 5.1, 5.0], "door": [0.0, 1.75], "room": [9, 7],
+		"blocks": [[-3.3, 0.75, 1.84, 0.82]],
+		"spots": {"npc": [-3.3, -0.15], "counter": [-3.3, 1.75]},
+	},
 }
 
+## Rooms that are no building's: a secret quest's (QuestRoom puts them in). Name -> as building() gives one, with "origin" too
+## (the middle of its floor, in the world).
+static var hidden: Dictionary[String, Dictionary] = {}
 ## Read once per run: name -> the building (see load_building()).
 static var _cache: Dictionary[String, Dictionary] = {}
 ## A building's detailed models cast their shadows from a copy at their lowest detail (cheap_shadows).
@@ -61,6 +73,11 @@ const SHADOW_LOD_BIAS: float = 0.001
 static var _door_widths: Dictionary[String, float] = {}
 ## model_door_width's, by the model's path.
 static var _model_door_widths: Dictionary[String, float] = {}
+
+
+## Is there a building called `name` at all (in every town, or in one)?
+static func knows(name: String) -> bool:
+	return NAMES.has(name) or LATER.has(name)
 
 
 ## Every building, in NAMES order.
@@ -74,6 +91,8 @@ static func all() -> Array[Dictionary]:
 ## One building: its building.json (or its placeholder), plus "name", "outside" and "inside" (the
 ## model paths, empty while the model is not there yet) and "placeholder" (true without a json).
 static func building(name: String) -> Dictionary:
+	if hidden.has(name):
+		return hidden[name]
 	if not _cache.has(name):
 		_cache[name] = load_building(name)
 	return _cache[name]
@@ -124,7 +143,10 @@ static func _numbers(value: Variant, count: int) -> bool:
 
 ## The middle of building `name`'s room floor, in the world.
 static func room_origin(name: String) -> Vector3:
-	return Vector3(FIRST_ROOM_X + NAMES.find(name) * ROOM_SPACING, 0.0, ROOMS_Z)
+	if hidden.has(name):
+		return hidden[name]["origin"]
+	var place: int = NAMES.find(name) if NAMES.has(name) else -1 - LATER.find(name)
+	return Vector3(FIRST_ROOM_X + place * ROOM_SPACING, 0.0, ROOMS_Z)
 
 
 ## The furniture boxes of a building's room the tamer cannot walk through, from the room's middle:

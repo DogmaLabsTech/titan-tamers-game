@@ -1105,11 +1105,11 @@ func the_settings_change_and_stay() -> void:
 	if controls == null:
 		check(false, "Controls opens its page")
 		return
-	check(controls.heading.text == "Controller", "the controller's page (%s)" % controls.heading.text)
+	check(controls.way == "controller" and controls.board.is_visible_in_tree(), "the controller's page (%s)" % controls.way)
 	await tap(controls.ok_button)
 	await tap(page.controls_button)
 	controls = top() as PauseControls
-	check(controls.heading.text == "Touch screen", "the touch page for a finger (%s)" % controls.heading.text)
+	check(controls.way == "touch" and controls.list.is_visible_in_tree(), "the touch page for a finger (%s)" % controls.way)
 	await tap(controls.ok_button)
 	await tap(menu().back_button)
 	await tap(menu().back_button)

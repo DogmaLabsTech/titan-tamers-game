@@ -13,6 +13,12 @@ const FRAMES: int = 2
 ## A queue of programs this short (ms) held only ones kept from an earlier day; else how long the last may still take: made().
 const AT_ONCE: int = 60
 const LAST_ONES: int = 500
+## finished() has every thread sleep this long (microseconds; Windows wakes them up to a millisecond late, so longer there),
+## asks again after so many frames, and gives up after so long (ms).
+const NAP: int = 1000
+const NAP_WINDOWS: int = 3000
+const NAP_EVERY: int = 4
+const LONGEST: int = 3000
 
 ## Set by tests that want it; otherwise a script run (tests, stills) draws nothing ahead by itself.
 static var in_scripts: bool = false
@@ -41,7 +47,9 @@ static func once(under: Node) -> int:
 		# (Not in the dark: the wait would be much longer.)
 		clear.open_each_kind_beside()
 	await _draw(tree, drawn, FRAMES)
-	if is_instance_valid(day):
+	# (Where every picture is finished the same way, the glow needs no programs of its own, and the light's come beside the
+	# game: that second drawing is left out.)
+	if is_instance_valid(day) and not OneWay.wanted():
 		day.show_other_side_of_dusk()
 		await _draw(tree, drawn, FRAMES)
 	if is_instance_valid(day):
@@ -70,6 +78,30 @@ static func made(tree: SceneTree, hurry: Callable = Callable(), last_ones: int =
 	var end: int = Time.get_ticks_msec() + last_ones
 	while Time.get_ticks_msec() < end and not (hurry.is_valid() and hurry.call()):
 		await tree.process_frame
+
+
+## Waits until every program asked for is really there, not only begun: a thing drawn sooner stops the game until its own
+## are done. For work beside a game that is being played: nothing else is asked for meanwhile.
+static func finished(tree: SceneTree) -> void:
+	await made(tree, Callable(), 0)
+	var end: int = Time.get_ticks_msec() + LONGEST
+	while not threads_are_free() and Time.get_ticks_msec() < end:
+		for i: int in NAP_EVERY:
+			await tree.process_frame
+
+
+## Is none of the computer's threads making a program (Godot doesn't say)? Each gets a short nap at the same time: with
+## one of them busy another has to sleep twice, and it takes twice as long.
+static func threads_are_free() -> bool:
+	var most: int = ProjectSettings.get_setting_with_override("threading/worker_pool/max_threads")
+	var nap: int = NAP_WINDOWS if OS.has_feature("windows") else NAP
+	var naps: PackedInt64Array = []
+	var began: int = Time.get_ticks_usec()
+	for i: int in most if most > 0 else OS.get_processor_count():
+		naps.append(WorkerThreadPool.add_task(OS.delay_usec.bind(nap), true))
+	for task: int in naps:
+		WorkerThreadPool.wait_for_task_completion(task)
+	return Time.get_ticks_usec() - began < nap * 1.8
 
 
 ## Lets `frames` frames be drawn with all of `drawn` in them: shown, out of the camera's sight and past the distance it is

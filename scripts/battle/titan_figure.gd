@@ -72,7 +72,8 @@ const SETTLES: Dictionary[String, float] = {"tsunamaw": 0.05}
 ## Titans whose arms or tail reach so far that, standing on our side, they would be cut off at the edge of an iPad's screen:
 ## [their share of the height their stage gives them, how far (m) the fight's own view moves aside for them there].
 const FAR_REACHING: Dictionary[String, Array] = {"abyssa": [0.9, 0.45], "tsunamaw": [1.0, 0.45], "thornbeast": [1.0, 0.15],
-	"hailjaw": [0.95, 0.45], "snolder": [1.0, 0.15], "fossiblaze": [0.92, 0.45], "cometooth": [0.92, 0.45], "galaxodon": [0.94, 0.45], "gillagrin": [0.92, 0.45]}
+	"hailjaw": [0.95, 0.45], "snolder": [1.0, 0.15], "fossiblaze": [0.92, 0.45], "cometooth": [0.92, 0.45], "galaxodon": [0.94, 0.45], "gillagrin": [0.92, 0.45],
+	"galeshark": [0.9, 0.2]}
 ## How fast a waiting fighter's feet tell how high they stand (a share a second).
 const REST_FOLLOW: float = 1.5
 
@@ -623,15 +624,20 @@ static func in_full_light(of: Node) -> void:
 	for found: Node in of.find_children("*", "MeshInstance3D", true, false):
 		var mesh := found as MeshInstance3D
 		for i: int in mesh.get_surface_override_material_count():
-			var look := mesh.get_surface_override_material(i) as ShaderMaterial
-			if look == null or look.shader == null or not look.shader.resource_path in DayCycle.BACK_SHADERS:
-				continue
-			if not _lit_looks.has(look):
-				var own := look.duplicate() as ShaderMaterial
-				own.set_shader_parameter(&"shade_light", Vector3.ONE)
-				own.set_shader_parameter(&"back_light", Vector3.ZERO)
-				_lit_looks[look] = own
-			mesh.set_surface_override_material(i, _lit_looks[look])
+			mesh.set_surface_override_material(i, full_light_look(mesh.get_surface_override_material(i)))
+
+
+## One look's copy in full light (itself when it has no such light, or is such a copy).
+static func full_light_look(of: Material) -> Material:
+	var look := of as ShaderMaterial
+	if look == null or look.shader == null or not look.shader.resource_path in DayCycle.BACK_SHADERS or _lit_looks.values().has(look):
+		return of
+	if not _lit_looks.has(look):
+		var own := look.duplicate() as ShaderMaterial
+		own.set_shader_parameter(&"shade_light", Vector3.ONE)
+		own.set_shader_parameter(&"back_light", Vector3.ZERO)
+		_lit_looks[look] = own
+	return _lit_looks[look]
 
 
 ## Lights a fighter for a night fight: its own copies of its looks, their shade and the light from behind it `shade` and

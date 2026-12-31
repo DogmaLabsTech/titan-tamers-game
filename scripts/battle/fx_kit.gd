@@ -72,6 +72,16 @@ static func shader(name: String) -> Shader:
 	return _shaders[name]
 
 
+## The shader written out in `code`, one for the whole game: a shader of one's own for each thing that wears it is made
+## again by the graphics card for every fight, while the fight stands still.
+static func shader_of(code: String) -> Shader:
+	if not _shaders.has(code):
+		var made := Shader.new()
+		made.code = code
+		_shaders[code] = made
+	return _shaders[code]
+
+
 static func picture(name: String) -> Texture2D:
 	if not _pictures.has(name):
 		_pictures[name] = load(DIR + name + ".png") as Texture2D

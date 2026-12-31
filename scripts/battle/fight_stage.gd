@@ -837,12 +837,26 @@ func _paving() -> MeshInstance3D:
 	return paving
 
 
+## The model files the stage at `where_at` stands on it (a town's or a gym's: a field's own are not listed).
+static func models_of(where_at: Dictionary) -> Array[String]:
+	var place: String = str(where_at["place"])
+	var out: Array[String] = []
+	for kind: String in ["gym"] if str(where_at["setting"]) == FightPlaces.GYM else ["shop", "home"]:
+		out.append(str(_shape_of(place, kind)["model"]))
+	for mark: String in FightPlaces.backdrop_of(place, where_at.get("at"), false):
+		out.append_array(FightPlaces.parts_of(place, mark))
+	return out
+
+
+static func _shape_of(place: String, kind: String) -> Dictionary:
+	return PlaceMaps.building_shape(place, kind) if PlaceMaps.has(place) else TownLayout.building_shape(kind, HearthTown.outside(kind))
+
+
 ## The place's own building `kind` (its outside model, as its town draws it) with its door facing the square: at `at`, turned
 ## `turned` degrees, its foot at the land's lowest point under it; with `shadow` it casts one.
 func _building(parent: Node3D, kind: String, at: Vector3, turned: float, shadow: bool = true) -> void:
 	var place: String = str(where["place"])
-	var shape: Dictionary = PlaceMaps.building_shape(place, kind) if PlaceMaps.has(place) \
-		else TownLayout.building_shape(kind, HearthTown.outside(kind))
+	var shape: Dictionary = _shape_of(place, kind)
 	var size: Vector3 = shape["size"]
 	var low: float = INF
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2.ZERO]:
@@ -1007,7 +1021,7 @@ func _no_stray_shadow(prop: MeshInstance3D) -> void:
 		prop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _model(path: String, parent: Node3D, at: Vector3, turned: float, size: float) -> Node3D:
+static func _model(path: String, parent: Node3D, at: Vector3, turned: float, size: float) -> Node3D:
 	if not ResourceLoader.exists(path):
 		push_warning("FightStage: %s is missing" % path)
 		return null

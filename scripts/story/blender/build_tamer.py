@@ -11,7 +11,7 @@ Blender's threaded maths), so compare triangles and size, not the file.
 
 The tamer is a kid about 1.6 m tall (hair included), feet on z = 0, facing +Y in Blender, which is -Z
 (Godot's forward) in the game. The look follows docs/art-style.md: natural kid proportions, smooth
-surfaces and soft painted colour (the kid is made in tamer_hero.py, on the measures of tamer_body.py). The body bends: the skin
+surfaces and soft painted colour (the kid is made in tamer_hero.py, on the measures of tamer_body.py; its shoulders and arms on those of tamer_shape.py). The body bends: the skin
 of the torso, legs, arms and fingers follows two bones near each joint.
 
 Bones (46, and ten for the hair): root, hips, spine, chest, neck, head, and per side thigh, shin, foot, upper_arm, forearm,
@@ -78,11 +78,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_bike as bike  # noqa: E402  (the bike's measures: pedals, saddle, grips)
 import retarget_tamer as mocap  # noqa: E402  (Mixamo's moves fitted onto the kid)
 from tamer_acts import ACTS, CARRY, Act  # noqa: E402  (the hand-made acts' keys)
+import tamer_glb  # noqa: E402  (the light on a raised arm, written into the finished file)
 import tamer_hair  # noqa: E402  (its locks, and the bones that swing them)
 import tamer_joints  # noqa: E402  (collar bones, toes, fingers: worked out from the rest of a pose)
 import tamer_hero as kid  # noqa: E402  (the kid's model: parts, face, clothes, paint)
 import tamer_body as base  # noqa: E402  (the measures and the mesh tools shared with the keepers)
-from tamer_body import ANKLE_Z, ELBOW, HIP_X, HIP_Z, KNEE_Z, SHOULDER, WRIST, ease, mirror  # noqa: E402
+import tamer_hands  # noqa: E402  (his hands: the thumb's joints)
+from tamer_body import ANKLE_Z, HIP_X, HIP_Z, KNEE_Z, ease, mirror  # noqa: E402
+from tamer_shape import ELBOW, SHOULDER, WRIST  # noqa: E402  (the arm's joints)
 
 FPS = 30
 ## The pictures inside the GLB: with Blender's usual 75 the red stripes smear over their edges.
@@ -164,7 +167,11 @@ IDLE_ELBOW = 18.0
 ## The captured arms hang close to a slimmer body than the kid's (its hips and joggers are wider):
 ## in every captured move each whole arm swings this many degrees out from the shoulder, so the
 ## hands pass the joggers with a gap (tests/story/test_moves.gd checks the skin).
-ARM_OUT = 7.2
+ARM_OUT = 5.2
+## A hanging forearm stands off from the hip by itself: this many degrees out from the upper arm's line.
+CARRY_ANGLE = 4.6
+## How far an elbow that the capture turns out to the side goes round to the back, where a real one looks (0 to 1).
+ELBOW_BACK = 0.6
 ## Degrees every captured pose lifts the head.
 HEAD_UP = 6.0
 ## Our one finger bone curls this share of the captured middle finger's whole curl (its three
@@ -218,8 +225,7 @@ for _s, _t in ((-1.0, "L"), (1.0, "R")):
         ("hand." + _t, tuple(mirror(WRIST, _s)), (_s * WRIST[0], 0, WRIST[2] - 0.075), "forearm." + _t, True),
         ("fingers." + _t, (_s * (WRIST[0] + 0.003), 0, WRIST[2] - 0.076), (_s * (WRIST[0] + 0.003), 0, WRIST[2] - 0.15),
          "hand." + _t, False),
-        ("thumb." + _t, (_s * (WRIST[0] - 0.008), 0.03, WRIST[2] - 0.03), (_s * (WRIST[0] - 0.02), 0.056, WRIST[2] - 0.075),
-         "hand." + _t, False),
+        ("thumb." + _t, *(tuple(tamer_joints.in_hand(_s, p)) for p in tamer_hands.THUMB_BONE), "hand." + _t, False),
         *tamer_joints.bones(_t, _s),
     ]
 ## The hair's own bones come last, so the others keep their places (tamer_hair.py; scripts/story/tamer_hair.gd swings them).
@@ -490,6 +496,25 @@ def legs_to(pose: "Pose", ankles: dict, knees: dict) -> None:
             pose.turn[bone + tag] = (q @ DOWN).rotation_difference(end - start) @ q
 
 
+def elbow_back(pose: "Pose", tag: str, s: float) -> None:
+    """An elbow is a hinge that looks back, not out to the side: turns a hanging arm about the line from its shoulder to its
+    wrist until the elbow is ELBOW_BACK of the way there. The wrist and the hand stay as they are."""
+    chest = pose.turn["chest"]
+    upper, fore = (Vector(mirror(b, s)) - Vector(mirror(a, s)) for a, b in ((SHOULDER, ELBOW), (ELBOW, WRIST)))
+    to_elbow, to_wrist = (chest.inverted() @ pose.turn[bone + tag] @ way for bone, way in (("upper_arm.", upper), ("forearm.", fore)))
+    line = (to_elbow + to_wrist).normalized()
+    bent = to_elbow - line * to_elbow.dot(line)
+    back = Vector((0.0, -1.0, 0.0)) - line * -line.y
+    # Not where the arm is straight (there is no way it looks), nor once it is held up in front.
+    share = ELBOW_BACK * ease((bent.length - 0.004) / 0.012) * ease((-line.z - 0.35) / 0.35)
+    if share <= 0.0:
+        return
+    turn = Quaternion().slerp(bent.normalized().rotation_difference(back.normalized()), share)
+    turn = Quaternion(line, twist_about(turn, line))
+    for bone, way in (("upper_arm.", to_elbow), ("forearm.", to_wrist)):
+        pose.turn[bone + tag] = chest @ way.rotation_difference(turn @ way) @ chest.inverted() @ pose.turn[bone + tag]
+
+
 def frame_pose(fr: mocap.Frame) -> "Pose":
     """A Pose from a fitted frame: its bone turns, the hips, the legs bent to its ankles, its curl."""
     pose = Pose()
@@ -506,6 +531,11 @@ def frame_pose(fr: mocap.Frame) -> "Pose":
         out = chest @ ry(s * ARM_OUT) @ chest.inverted()
         for bone in ("upper_arm.", "forearm.", "hand."):
             pose.turn[bone + tag] = out @ pose.turn[bone + tag]
+        elbow_back(pose, tag, -s)
+        down = max(0.0, -(chest.inverted() @ pose.turn["forearm." + tag] @ DOWN).z)
+        carried = chest @ ry(s * CARRY_ANGLE * ease((down - 0.35) / 0.5)) @ chest.inverted()
+        for bone in ("forearm.", "hand."):
+            pose.turn[bone + tag] = carried @ pose.turn[bone + tag]
     for tag in ("L", "R"):
         pose.curl[tag] = max(FINGER_MIN, FINGER_SHARE * fr.curl[tag])
         pose.thumb[tag] = THUMB_SHARE * pose.curl[tag]
@@ -1258,7 +1288,7 @@ def act_arm(pose: Pose, act: Act, tag: str, s: float) -> None:
     # The forearm takes half the roll, as a real one does.
     pose.turn["upper_arm." + tag] = chest @ glass(upper)
     pose.turn["forearm." + tag] = chest @ glass(fore @ rz(turn.x * 0.5))
-    hand = chest @ glass(fore @ rz(turn.x) @ ry(-turn.y) @ (fore0.inverted() @ hand0))
+    hand = chest @ glass(fore @ rz(turn.x) @ rx(turn.z) @ ry(-turn.y) @ (fore0.inverted() @ hand0))
     flat = act_value(act, "flat_" + tag, s)
     if flat:
         hand = hand.slerp(short(glass(PALM_ON_WALL), hand), flat)
@@ -1379,7 +1409,7 @@ def sit_up(pose: Pose, hips: Vector, lean: float) -> None:
 SADDLE_HIPS = Vector((0.0, bike.SEAT[1] - 0.032, bike.SEAT[2] + 0.116 - HIP_Z))
 STAND_HIPS = Vector((-0.025, 0.0, -0.035))
 STAND_HIP_ROLL = 3.0
-RIDE_LEAN = 27.0
+RIDE_LEAN = 28.0
 STAND_LEAN = 15.0
 ## As the bike comes to a stand the body goes on a little: this much further forward (degrees, metres).
 LURCH_LEAN = 7.0
@@ -1407,8 +1437,8 @@ RIDE_PITCH = -10.0
 FAST_HIPS = Vector((0.0, 0.045, 0.055))
 FAST_LEAN = 10.0
 FAST_ROCK = 0.5
-BRAKE_HIPS = Vector((0.0, -0.040, -0.006))
-BRAKE_LEAN = 9.0
+BRAKE_HIPS = Vector((0.0, -0.030, -0.006))
+BRAKE_LEAN = 6.5
 RIDE_ANKLE = 8.0
 ## The fingers squeeze the grip a little harder on the pushing side's stroke (degrees).
 RIDE_SQUEEZE = 4.0
@@ -1709,10 +1739,108 @@ class Kin:
         return unnoted(two_bone, *limb)
 
 
+## A hand hangs clear of the body: the shirt round the hips (half width, half depth, its middle forward, from where to where up the
+## body at rest), the joggers' thigh (its thickness), the hand's own (all metres) and the gap between them.
+SKIRT = (0.160, 0.124, 0.010, 0.690, 0.960)
+THIGH_ROUND = 0.080
+HAND_ROUND = 0.026
+HAND_GAP = 0.012
+## The places along the hand that are looked at: down from the wrist, towards the palm.
+HAND_PLACES = ((0.015, 0.0), (0.055, 0.006), (0.090, 0.012), (0.125, 0.030))
+## The most an arm goes out for it (degrees), and over how many frames that comes and goes.
+OFF_MOST = 24.0
+OFF_FRAMES = 5
+## Moves whose hands belong on the body, the bike or a wall (and idle_look, which keeps idle's arms).
+HANDS_ON = ("tap", "push", "ride", "ride_idle", "ride_lurch", "ride_fast", "ride_brake", "mount", "idle_look")
+## The same for one hand of a move.
+HAND_ON = (("hold_up", "L"),)
+
+
+def hand_off(pose: Pose, tag: str, s: float) -> float:
+    """How many degrees this arm must go out from the shoulder for its hand to hang clear of hips and thigh."""
+    heads = fk(pose)
+    hips_back = pose.turn["hips"].inverted()
+    chest = pose.turn["chest"]
+    shoulder = heads["upper_arm." + tag]
+    places = [heads["hand." + tag] + pose.turn["hand." + tag] @ Vector((-s * inward, 0.0, -down)) for down, inward in HAND_PLACES]
+    thigh = heads["thigh." + tag], heads["shin." + tag]
+
+    def clear(deg: float) -> float:
+        turn = chest @ ry(-s * deg) @ chest.inverted()
+        least = 1.0
+        for p in places:
+            p = shoulder + turn @ (p - shoulder)
+            q = hips_back @ (p - heads["hips"]) + HEADS["hips"]
+            wide, deep, ahead, low, high = SKIRT
+            flat = math.hypot(q.x / wide, (q.y - ahead) / deep)
+            over = max(0.0, low - q.z, q.z - high)
+            least = min(least, math.hypot(max(0.0, math.hypot(q.x, q.y - ahead) * (1.0 - 1.0 / max(flat, 1e-3))), over) if flat > 1.0 or over > 0.0
+                        else math.hypot(q.x, q.y - ahead) * (1.0 - 1.0 / max(flat, 1e-3)))
+            a, b = thigh
+            t = max(0.0, min(1.0, (p - a).dot(b - a) / (b - a).length_squared))
+            least = min(least, (p - a.lerp(b, t)).length - THIGH_ROUND)
+        return least - HAND_ROUND
+    if clear(0.0) >= HAND_GAP:
+        return 0.0
+    low, high = 0.0, OFF_MOST
+    for _i in range(12):
+        middle = (low + high) / 2.0
+        low, high = (low, middle) if clear(middle) >= HAND_GAP else (middle, high)
+    return high
+
+
+def hands_off(name: str, poses: list, loop: bool) -> None:
+    """Keeps hanging hands off the hips and thighs (hand_off()), coming and going softly; a move that begins or ends on idle
+    still does."""
+    if name in HANDS_ON:
+        return
+    n = len(poses)
+    for tag, s in (("L", -1.0), ("R", 1.0)):
+        need = [0.0 if (name, tag) in HAND_ON else hand_off(p, tag, s) for p in poses]
+        if max(need) <= 0.0:
+            continue
+        print("TAMER %s: hand.%s kept off the body, by %.0f degrees at most" % (name, tag, max(need)))
+
+        def at(row: list, i: int) -> float:
+            return row[i % n] if loop else row[max(0, min(n - 1, i))]
+        wide = [max(at(need, i + k) for k in range(-OFF_FRAMES, OFF_FRAMES + 1)) for i in range(n)]
+        for _turn in range(2):
+            wide = [sum(at(wide, i + k) for k in range(-OFF_FRAMES, OFF_FRAMES + 1)) / (2 * OFF_FRAMES + 1) for i in range(n)]
+        for i, pose in enumerate(poses):
+            deg = wide[i] if loop else wide[i] * ease(min(i, n - 1 - i) / (OFF_FRAMES + 1.0)) + need[0 if i < n / 2 else -1] * (1.0 - ease(min(i, n - 1 - i) / (OFF_FRAMES + 1.0)))
+            chest = pose.turn["chest"]
+            out = chest @ ry(-s * deg) @ chest.inverted()
+            for bone in ("upper_arm.", "forearm.", "hand."):
+                pose.turn[bone + tag] = out @ pose.turn[bone + tag]
+
+
+## How much of an upper arm's turn about its own length its bone takes: the rest is left to the elbow. All of it at the shoulder would
+## wring the sleeve round the armpit. From TWIST_LET degrees on, and with the arm nearly straight up, it keeps more (there is no telling
+## there how far it has turned).
+TWIST_KEPT = 0.5
+TWIST_LET = (110.0, 165.0)
+TWIST_POLE = (0.985, 0.998)
+
+
+def untwisted(poses: list) -> None:
+    for tag, s in (("L", -1.0), ("R", 1.0)):
+        rest = (Vector(mirror(ELBOW, s)) - Vector(mirror(SHOULDER, s))).normalized()
+        for pose in poses:
+            upper = pose.turn["chest"].inverted() @ pose.turn["upper_arm." + tag]
+            way = upper @ rest
+            twist = math.degrees(twist_about(rest.rotation_difference(way).inverted() @ upper, rest))
+            share = (1.0 - TWIST_KEPT) * (1.0 - ease((abs(twist) - TWIST_LET[0]) / (TWIST_LET[1] - TWIST_LET[0])))
+            share *= 1.0 - ease((-way.dot(rest) - TWIST_POLE[0]) / (TWIST_POLE[1] - TWIST_POLE[0]))
+            pose.turn["upper_arm." + tag] = pose.turn["upper_arm." + tag] @ Quaternion(rest, -math.radians(twist) * share)
+
+
 def finished(name: str, poses: list, loop: bool) -> list:
-    """The poses with everything that follows from the rest of the body: the small joints (tamer_joints.py), the pack and the hair."""
+    """The poses with everything that follows from the rest of the body: hands clear of it, the small joints (tamer_joints.py), the
+    pack and the hair."""
+    hands_off(name, poses, loop)
     joints = tamer_joints.Joints(Kin, idle_pose(0.0), Vector(ELBOW), Vector(WRIST))
     joints.collars(name, poses)
+    untwisted(poses)
     joints.toes(poses, loop)
     follow_through(name, poses, loop)
     set_fingers(poses)
@@ -1894,6 +2022,7 @@ def export(rig: bpy.types.Object, mesh: bpy.types.Object, out_dir: str, blend_di
                               export_def_bones=False, export_skins=True, export_all_influences=False,
                               export_morph=True, export_morph_normal=False, export_vertex_color="NONE")
     strip_jpeg_profiles(glb)
+    tamer_glb.light_shapes(glb, (kid.LIFT + "L", kid.LIFT + "R"))
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.abspath(blend_dir), "tamer.blend"))
     tris = sum(len(p.vertices) - 2 for p in mesh.data.polygons)
     print("TAMER tris=%d bones=%d size=%.2fx%.2fx%.2f bytes=%d" % (tris, len(rig.data.bones), *mesh.dimensions,
@@ -1916,12 +2045,14 @@ def main() -> None:
     game_numbers_match()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mesh = base.join(kid.build_parts(), "tamer_body")
-    print("TAMER shading normals: %d points" % kid.shading_normals(mesh))
     kid.unwrap(mesh)
+    kid.settle(mesh)
+    print("TAMER shading normals: %d points" % kid.shading_normals(mesh))
     kid.bake_paint(mesh, "tamer", a.texture_size, a.blend_dir)
     print("TAMER shapes: %s" % ", ".join("%s %d points" % (n, k) for n, k in kid.mesh_shapes(mesh).items()))
     kid.grow_ends(mesh)
     print("TAMER small joints: %s" % ", ".join("%s %d points" % (n, k) for n, k in sorted(tamer_joints.weights(mesh).items())))
+    print("TAMER jaw: %d points of the neck go with it" % kid.close_jaw(mesh))
     rig = build_armature()
     bind(mesh, rig)
     build_moves(rig, [m for m in a.only_moves.split(",") if m])

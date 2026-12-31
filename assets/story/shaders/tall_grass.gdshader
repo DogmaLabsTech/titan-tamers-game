@@ -13,6 +13,8 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 uniform vec3 tamer_position = vec3(0.0, -100.0, 0.0);
 uniform float bend_radius = 1.1;
 uniform float bend_strength = 0.55;
+// The weather (weather_ground.gdshaderinc): x how wet, z how much snow lies.
+global uniform vec4 weather_now;
 uniform float sway = 0.09;
 
 varying vec3 tint;
@@ -40,6 +42,7 @@ void vertex() {
 	float swathe = 0.5 + 0.5 * sin(world_root.x * 0.55 + 1.1 * sin(world_root.z * 0.48)) * cos(world_root.z * 0.52 + 0.6);
 	vec3 field = mix(vec3(0.76, 0.88, 0.88), vec3(1.16, 1.08, 0.94), swathe);
 	tint = COLOR.rgb * INSTANCE_CUSTOM.rgb * field * UV.y;
+	tint = mix(tint * (1.0 - 0.3 * weather_now.x), vec3(0.72, 0.79, 0.9), weather_now.z * smoothstep(0.35, 0.95, blade_height) * 0.7);
 }
 
 void fragment() {

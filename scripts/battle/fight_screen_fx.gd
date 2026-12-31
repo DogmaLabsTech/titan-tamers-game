@@ -127,8 +127,7 @@ func _init() -> void:
 func _ready() -> void:
 	speed_lines = _full_rect("SpeedLines")
 	_speed = ShaderMaterial.new()
-	_speed.shader = Shader.new()
-	_speed.shader.code = SPEED_SHADER
+	_speed.shader = FxKit.shader_of(SPEED_SHADER)
 	speed_lines.material = _speed
 	speed_lines.visible = false
 	painter = Control.new()
@@ -142,8 +141,7 @@ func _ready() -> void:
 	flash_rect.color = Color(1.0, 1.0, 1.0, 0.0)
 	flash_rect.visible = false
 	_flash = ShaderMaterial.new()
-	_flash.shader = Shader.new()
-	_flash.shader.code = FLASH_SHADER
+	_flash.shader = FxKit.shader_of(FLASH_SHADER)
 	flash_rect.material = _flash
 	for side: int in 2:
 		var bar := Polygon2D.new()
@@ -159,8 +157,7 @@ func _ready() -> void:
 	add_child(texts)
 	glitch_rect = _full_rect("Glitch")
 	_glitch = ShaderMaterial.new()
-	_glitch.shader = Shader.new()
-	_glitch.shader.code = GLITCH_SHADER
+	_glitch.shader = FxKit.shader_of(GLITCH_SHADER)
 	glitch_rect.material = _glitch
 	glitch_rect.visible = false
 

@@ -1,0 +1,135 @@
+{
+	"quest": {
+		"title": "The Torn Star Map",
+		"order": 9,
+		"hush": false,
+		"about": "The wind tore Nana Vesper's star map into four pieces.",
+		"prize": "200 coins, a Lucky Charm and 2 Wake-Up Berries",
+		"parts": [
+			{"name": "Four pieces", "steps": [{"goal": "A piece fell where people have a picnic", "until": "quest.torn-star-map.p1"}, {"goal": "A piece flew to the log cabin", "until": "quest.torn-star-map.p2"}, {"goal": "A piece lies in the ring of the long bridge", "until": "quest.torn-star-map.p3"}, {"goal": "A piece blew far up to the sand hill", "until": "quest.torn-star-map.p4"}]},
+			{"name": "The star bird", "steps": [{"goal": "Put the map on the easel in the wild meadow", "until": "quest.torn-star-map.map"}, {"goal": "Join the stars like on the map", "until": "quest.torn-star-map.bird"}, {"goal": "Wait for Nana Vesper", "until": "quest.torn-star-map.done"}]}
+		]
+	},
+	"people": {
+		"vesper": {
+			"name": "Nana Vesper",
+			"area": "starfall-summit",
+			"where": "passer-by",
+			"as": "folk_starfall-summit_1a",
+			"lines": [
+				{"if": ["quest.torn-star-map.done"], "say": ["The star bird shines every night now.", "Look up before you go to bed!"]},
+				{"if": ["quest.torn-star-map.p1", "quest.torn-star-map.p2", "quest.torn-star-map.p3", "quest.torn-star-map.p4"], "say": ["All four! Put them on the easel, dear.", "It stands by the old star stones, up in the meadow."]},
+				{"if": ["quest.torn-star-map.started"], "say": ["One flew to the picnic. One flew to the log cabin.", "One is by the long bridge. One is on the sand hill."]},
+				{"say": ["When I was little, a bird of stars woke up at night.", "...", "Now my map is torn, and the bird sleeps. Oh dear."], "then": "star_begin"}
+			]
+		}
+	},
+	"triggers": [
+		{"on": "open", "if": ["quest.torn-star-map.bird", "!quest.torn-star-map.done"], "do": "star_thanks"}
+	],
+	"events": {
+		"star_begin": {"who": "vesper", "say": ["The wind tore my star map into four pieces!", "The map shows how to wake the star bird.", "Will you find the pieces for an old lady?"], "set": ["quest.torn-star-map.started"]},
+		"star_p1": {"say": ["A piece of the map! There is jam on it."], "set": ["quest.torn-star-map.p1"]},
+		"star_p2": {"say": ["A piece of the map! It smells like campfire."], "set": ["quest.torn-star-map.p2"]},
+		"star_p3": {"say": ["A piece of the map! A beetle walks over the stars."], "set": ["quest.torn-star-map.p3"]},
+		"star_p4": {"say": ["A piece of the map! It is full of sand."], "set": ["quest.torn-star-map.p4"]},
+		"star_wait": {"look": "star-easel", "say": ["An old easel. It waits for a map."]},
+		"star_map": {"look": "star-easel", "say": ["The four pieces fit! It is a bird with two wings.", "Seven stars. Start at the one with the ring.", "Then follow the line, star by star."], "set": ["quest.torn-star-map.map"]},
+		"star_again": {"look": "star-easel", "say": ["Start at the star with the ring.", "Then follow the line, star by star."]},
+		"star_wrong": {"say": ["The stars go dark again.", "Look at the map. Start at the star with the ring!"]},
+		"star_thanks": {
+			"come": "vesper",
+			"from": [2.6, 1.8],
+			"leave": true,
+			"say": ["Oh! Oh! Look up! The star bird is awake!", "I have waited for this since I was as small as you.", "Do you know what it means? New little titans will come!", "Thank you, dear. This is for you."],
+			"give": {"coins": 200, "lucky-charm": 1, "wake-up-berry": 2},
+			"set": ["quest.torn-star-map.done"]
+		}
+	},
+	"things": {
+		"star-piece-1": {
+			"kind": "look",
+			"area": "starfall-summit",
+			"at": [8.9, 13.6],
+			"face": 20,
+			"model": "map-piece",
+			"says": "★",
+			"tall": 0.45,
+			"if": ["quest.torn-star-map.started", "!quest.torn-star-map.p1"],
+			"looks": [{"prompt": "Pick it up", "then": "star_p1"}]
+		},
+		"star-piece-2": {
+			"kind": "look",
+			"area": "starfall-summit",
+			"at": [-15.6, -34.4],
+			"face": -15,
+			"model": "map-piece",
+			"says": "★",
+			"tall": 0.45,
+			"if": ["quest.torn-star-map.started", "!quest.torn-star-map.p2"],
+			"looks": [{"prompt": "Pick it up", "then": "star_p2"}]
+		},
+		"star-piece-3": {
+			"kind": "look",
+			"area": "starfall-summit",
+			"at": [12.4, -29.4],
+			"face": 10,
+			"model": "map-piece",
+			"says": "★",
+			"tall": 0.45,
+			"if": ["quest.torn-star-map.started", "!quest.torn-star-map.p3"],
+			"looks": [{"prompt": "Pick it up", "then": "star_p3"}]
+		},
+		"star-piece-4": {
+			"kind": "look",
+			"area": "starfall-summit",
+			"at": [-6.6, -41.4],
+			"face": 0,
+			"model": "map-piece",
+			"says": "★",
+			"tall": 0.45,
+			"if": ["quest.torn-star-map.started", "!quest.torn-star-map.p4"],
+			"looks": [{"prompt": "Pick it up", "then": "star_p4"}]
+		},
+		"star-easel": {
+			"kind": "look",
+			"area": "starfall-summit",
+			"at": [9.3, -47.4],
+			"face": 0,
+			"model": "star-easel",
+			"round": 0.4,
+			"reach": 1.7,
+			"shot": [2.0, 0.5, 1.5, 1.15],
+			"if": ["quest.torn-star-map.started"],
+			"looks": [
+				{"if": ["quest.torn-star-map.p1", "quest.torn-star-map.p2", "quest.torn-star-map.p3", "quest.torn-star-map.p4", "!quest.torn-star-map.map"], "prompt": "Put it on", "then": "star_map"},
+				{"if": ["quest.torn-star-map.map"], "prompt": "Look at the map", "then": "star_again"},
+				{"prompt": "Look", "then": "star_wait"}
+			]
+		},
+		"star-stones": {
+			"kind": "order",
+			"area": "starfall-summit",
+			"at": [9.3, -43.7],
+			"if": ["quest.torn-star-map.started"],
+			"plays": ["quest.torn-star-map.map", "!quest.torn-star-map.bird"],
+			"sets": "quest.torn-star-map.bird",
+			"then": "star_thanks",
+			"wrong": "star_wrong",
+			"lines": true,
+			"prompt": "Touch the star",
+			"order": [0, 1, 2, 3, 4, 5, 6],
+			"clear": [5.300000000000001, -46.7, 13.3, -41.1],
+			"overlook": {"from": [9.3, -36.300000000000004, 8.4], "at": [9.3, -44.300000000000004, 0.0], "near": 1.6, "fov": 50},
+			"posts": [
+				{"at": [7.1, -42.1], "model": "star-first", "colour": 1},
+				{"at": [6.3, -44.3], "model": "star-stone", "colour": 1},
+				{"at": [8.1, -45.6], "model": "star-stone", "colour": 1},
+				{"at": [9.7, -44.4], "model": "star-stone", "colour": 1},
+				{"at": [11.4, -45.5], "model": "star-stone", "colour": 1},
+				{"at": [12.4, -43.5], "model": "star-stone", "colour": 1},
+				{"at": [10.8, -42.2], "model": "star-stone", "colour": 1}
+			]
+		}
+	}
+}

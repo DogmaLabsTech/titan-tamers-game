@@ -35,16 +35,18 @@ How a titan is built step by step is in `docs/titan-bar.md`; how a place is put 
   spikes, a shield rim) are the only flat faces.
 - **Parts are joined, never floating.** Arms grow out of the shoulders; held things sit in a closed fist or on a grip
   that starts inside it (Diamondknite's shield: a grip 0.155 m long from the fist's middle to the shield's back).
-- **Tamer (a kid):** 1.64 m to the top of the hair; hips at 0.80 m (half the height); shoulders 0.33 m apart; hands
-  reach mid-thigh (wrists at 0.77 m). The head, with its thick hair, is a little bigger than life: about 4.5 to the
-  body (not a big-head chibi). Limbs are kid-sturdy, never stick-thin; the shirt and the joggers sit loose over them.
-  Source: `scripts/story/blender/tamer_hero.py` (the face, the paint and the backpack; the hair's locks are in
-  `tamer_hair.py`) on the measures at the top of `tamer_body.py`, which the healer, the leaders and the shopkeeper
-  share. The shape of the head, shirt, joggers and shoes comes from a stylised base model that isn't in the
+- **Tamer (a kid):** 1.64 m to the top of the hair; hips at 0.80 m (half the height); shoulder joints 0.31 m apart, 5
+  cm inside the sleeve; hands reach mid-thigh (wrists at 0.75 m). The head, with its thick hair, is a little bigger
+  than life: about 4.5 to the body (not a big-head chibi). Limbs are kid-sturdy, never stick-thin; the shirt and the
+  joggers sit loose over them. Source: `scripts/story/blender/tamer_hero.py` (the face, the paint and the backpack;
+  the hair's locks are in `tamer_hair.py`), its shoulders, armpits, arms and chest from `tamer_shape.py` and its hands
+  from `tamer_hands.py`; the rest on the measures at the top of `tamer_body.py`, which the healer, the leaders and the
+  shopkeeper share. The shape of the head, shirt, joggers and shoes comes from a stylised base model that isn't in the
   repository; the finished model is.
-- **Stance:** at rest a character stands at ease, never at attention or in an A-pose: weight on one leg (the hips tilt,
-  the free knee bends and its foot stands a little forward and out), elbows bent at least 15° (the tamer's about 16 to
-  20°), arms a little away from the body. `tests/story/test_tamer.gd` checks the tamer's (elbows, hips, free knee).
+- **Stance:** at rest a character stands at ease, never at attention or in an A-pose: weight on one leg (the hips
+  tilt, the free knee bends and its foot stands a little forward and out), elbows bent at least 15° (the tamer's about
+  16 to 20°), arms a little away from the body. `tests/story/test_tamer.gd` checks the tamer's (elbows, hips, free
+  knee).
 - **Titans:** chunky and toy-like, wide stance, short legs, a head about a third of the body's width or more.
   Diamondknite: 1.85 m to the crest, helmet 0.58 m wide, feet 0.56 m apart. Source:
   `scripts/titans/blender/build_diamondknite.py`.
@@ -221,6 +223,78 @@ colour (alpha) whether they are skin, hair, cloth or shoes. The hero keeps the p
 - **Shoes:** a sole, a toe cap, panels, stitches and laces.
 - It must be named in `DayCycle`'s shader lists and in `StoryAhead.LOOKS`, like the titans' own.
 
+How the townspeople, the leaders and the healer are built (Benny in his shop has builders and settings of his own):
+
+- **Outline first.** Everybody is known at 64 px by hair, build and clothes alone; no two outlines have more than 80 % in common. A hook smaller
+  than 10 cm (3 px) is not there. The arms make a gap beside the trunk.
+- **A raised hand does something one can name** (`folk_stances.py`): it holds a strap, lies in a pocket, on the belt or behind the back, or the
+  arm hangs with a soft bend. A forearm across the belly with a hand that touches nothing is what the eye catches first. `HOLDS` find the
+  finished clothes with a ray, so the hand lies on the strap and not before it; a manner's `spots` moves the place. A hand that tells or
+  swings is kept outside the clothes (`kept_clear`): it is found where it would go through, and gives way early and softly. Other hands move an
+  outline by only 2 to 5 %; where two people are alike it takes other clothes (shorter or wider trousers: 10 %), so measure after every change.
+- **An arm that hangs, hangs as the hero's does**: close to the trousers, the elbow softly bent backwards and not out, the thumb in front, the fingers
+  loose. A hand made for a bag's handles is only half closed, or it is a fist when no bag is in it.
+- **An arm turns as a real one does** (`folk_arms.py`): the elbow is a hinge, the upper arm turns in its shoulder so that the forearm can fold, the
+  palm turns with the whole forearm and never at the wrist alone, and the wrist only bends. A wave swings from the elbow and the hand trails a
+  moment behind it with open, loose fingers. People wave in five ways (`HELLOS`), tell with one of four gestures (`TALKS`) and have a habit of
+  their own (`HABITS`: a scratched head, a hand at the chin, a stroked beard, glasses pushed up, hair behind the ear).
+- **Clothes are solid** (`folk_layers.py`): cloth 8 to 14 mm thick with an inside, over a second layer, with cuffs, hems, pockets, straps and
+  buttons that stand off. A sleeve and its trunk become two surfaces only where the sleeve comes free of it (`Top.leaves`), and in the crook the
+  cloth passes softly from the arm to the trunk (`softened`), or it gapes and tears when the arm moves. A cuff goes with the arm, all of it, and
+  is at most one and a half times the wrist; a short sleeve ends well over an elbow that bends far. A short sleeve's edge stands 1 cm free of the
+  trunk (else the trunk bites a piece out of it), and a stout person does not grow into the armpits (`piece.crook`). What hangs over both legs
+  says so (`piece.hangs`), what has no sleeves too (`piece.sleeveless`), and what is carried keeps its shape on a stout person (`piece.carried`).
+  Shoulders fall from the neck and round over into the arm (`Grown.fall`), or they are a coat hanger. One function a person in `folk_outfits.py`.
+- **Cloth has one side: what is seen from behind is not there.** With every stride one looks in, so an open front, a skirt, a shawl and a wide
+  short sleeve keep their inside, a low shoe is closed before its roll (`shoes(instep=True)`), a pack has a side towards the back, and a lock
+  must not reach out of the box it is worked out in (`Mane`), or it is a tube cut open. **What lies over another layer has to know it**: a
+  shirt's collar over a waistcoat (`collar(over=)`), a pocket over the highest fold under it (`padded`), else that comes through in islands.
+- **Walk everybody before you call them done.** Below the crotch the cloth of a trouser leg goes with that leg alone (`leg_only`): by the
+  nearest bone a wide hem is pulled to the other shin with every stride. Up a lifted trouser leg one sees a sock and dark cloth, not the
+  street behind it (`Legs.inside`). Each leg is shaded for itself (`creases(strides=)`), or the other one's shade shows on it as soon as
+  they part. Trousers that end at the knee hang from the thigh alone, a long skirt or coat swings out behind with the calves (`follow`,
+  `calf`), or they come through it. A cape goes with the trunk and only on the shoulders half with a raised arm (`behind_arms`), and ends
+  before a puffed sleeve; hands clasped behind the back hold it in (`cape(held=)`), or it passes between them. A point's weights add up to
+  1: what one bone gives up another takes, or that part follows the first one all the way. A vest is the trunk's cloth with an oval hole for
+  the arm (`Top(hole=)`), not a jacket with a stump of a sleeve.
+- **Thin or flat things are not carved.** Marching cubes and thinning keep cloth, hair and bodies; a hat's brim, a bag's flap or a cape's folds
+  they smear into dents. Those are laid out: `sheet` (a cape, a cap's peak), `slab` (a bag, its flap, its pocket), `turned` (a hat, a basket).
+  The painter reads a fold off the nearest points of the fine surface, so its rows lie as close as its columns, or the shade comes in blocks.
+- **A dark dent or slit in the cloth** is nearly always a triangle that thinning left as long as a hand and a few mm high: it tips over when the
+  body grows, and the normals round it turn to nonsense. `tidied` flips them; deep folds near a hem need a smooth inside (`shell(inner=)`). A small
+  hole one looks through is a jump in the shape: folds measured along the arm must meet at the elbow (`arm_at`), and a sleeve that draws in fast
+  needs its slope taken out (`Top.arm`). `mended` closes what the thinning still tears.
+- **A dark wedge with straight edges**, as between the legs in every stride: the thinning left one corner for two sides of the cloth, and its
+  normal suits only one of them. `parted` gives it a twin. **A hem with dark teeth**: some of the cut edge's triangles run round to the inside. A
+  sewn hem in even rows lies over it (`turned_hem`, after `straight_hem`).
+- **A stain with a sharp edge** is another place's paint: a patch of the texture that lies over itself. `charts(single=True)` takes it apart.
+  Or the lining's: the painter reads shade and folds off the nearest points, so each side of thin cloth has to find its own (`piece.sides`).
+- **A build that hangs or dies without a word** met a perfectly even ring or row of points: SciPy's `cKDTree` cannot take one inside Blender.
+  Make the ring a little uneven.
+- **Prints** (`folk_prints.py`): one bold pattern a person, at least 4 cm a figure. Paint can only darken a part's colour: for a light print the
+  part's colour is the print's and the ground is laid darker.
+- **Hair is clumps** (`folk_manes.py`, `folk_tresses.py`): broad, flat, of different widths, tapering, over a layer of its own about half as
+  light. Many alike read as ropes, clumps wrapped sideways as a turban, thin tips that stand off as horns. The dark layer goes down to the
+  nape (`to_the_nape`), or skin shows up into the hair from behind; with a long beard down to the collar (`to_the_collar`), or a slit of
+  neck shows between the two, and over the wide foot of a strong neck (`foot`). Long open hair swings in three parts, less at its roots and
+  later at its ends (`hair_calm`), or it swings like a board.
+- **Things only some wear** (`piece.choice`, `folk_extras.py`), so that people who share a model differ too. Only what reaches outside the body
+  counts at 64 px: it takes a sixth of the body's own area to bring two outlines down to 86 %. So a scarf's ends show beside an arm, a cape is
+  longer on one side, a bag shows beside the hip, and a net, a kite, a basket, a lute or wings stand up behind a shoulder; a second hair differs
+  in volume. But a thing hangs as it would in a room: a scarf's ends lie over the shoulder and fall behind the arm at 45 to 60 degrees, at most
+  0.22 m beside it (`thrown`; ends that stand out sideways look like a storm). Only `wren`'s blows in the wind (`blown`).
+- **One sees what carries them.** A handbag's handles go through the fingers of the left hand (`handbag`; the manner says `carry`, and that arm
+  hangs), any other bag hangs by rings on a strap that lies on the clothes, also on dungarees or a shawl over them (`slung`, `Over`); on a stout
+  person its ends stay at the bag (`piece.tied`). The bag lies flat against the hip or the skirt, its top leaning in (`lean`): measure the gap
+  on the finished, posed person, for growing changes it by up to 10 cm, and a bag a hand's width away looks as if it floats.
+- **A hat of a model's own fits the hair it is worn with** (the game presses hair flat only under a place's hat): the straw hats of both grannies
+  over their low bun (`hair_b`); `snow_grandpa`'s flat cap, `short_lady`'s straw hat and `curtains_boy`'s felt hat over their own hair (`hair_a`);
+  `beard_man`'s over either. `cap_boy`'s cap belongs to his first hair; `knit_grandpa`'s is a `hat`, and he looks finished without it.
+- **What one person wears, things included, has at most 28,500 triangles, 27,000 on average** (two towns stand full of them). Cheapest places to
+  save: curls under curls, linings nobody sees, soles.
+- **One family of builds:** small kids 1.42 to 1.48 m without hair, middle 1.52 to 1.58, big 1.60 to 1.68, women 1.70 to 1.80, men 1.78 to 1.90,
+  older people 1.55 to 1.70; the head shrinks a little with age.
+
 ## Titan skin
 
 A titan's own model (`assets/titans/<id>.glb`) has a shader of its own, `look_toon_titan.gdshader`: the same toon
@@ -330,6 +404,11 @@ and from 1.5 m up. Four small tiling pictures and the paving (`assets/story/grou
   `WaterSky` hands those over through the project's `shader_globals`, so a new water only includes the file and calls
   `water_mirror()`, with `specular_disabled` and `SPECULAR = 0.0` (or the engine shines over it a second time).
   Puddles and shallows are `marks` with `"water": true`; a fight's creek takes its own place's sky (`FightStage`).
+- **Rain and snow** (`weather_ground.gdshaderinc`, `Weather`): one shader global, `weather_now` (how wet, how hard it
+  rains, how much snow lies), reaches every ground and water at once. Wet ground goes dark, paving takes the sky's
+  shine, puddles grow in its low spots with the drops' rings on them; snow leaves blades and stone tops out. A new
+  ground calls `weather_on()` and `weather_mirror()`, a new water adds `weather_rings()` to its slope. A closed sky is
+  grey but never gloomy (`Weather.closed_over()`): the shade stays as light as the hour's. Nothing in it flashes.
 - **Gusts** (`town_grass_gust()`): bands of light that travel with the wind over the painted ground, its tufts and the
   tall grass together.
 - **Tufts** (`GroundCover.tuft_mesh()`, 10 triangles) are only the accent on the painted field: they stand in drifts

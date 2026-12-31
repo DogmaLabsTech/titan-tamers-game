@@ -23,7 +23,7 @@ const SLOWER: Dictionary[String, Dictionary] = {
 	"cinderpup": {"attack": 0.3}, "coalcub": {"attack": 0.25}, "frostnip": {"attack": 0.2}, "galeforce": {"attack": 0.25, "hit": 0.18}, "magmite": {"attack": 0.3, "hit": 0.21},
 	"chugbug": {"attack": 0.18, "hit": 0.15}, "boilhorn": {"attack": 0.18, "hit": 0.21}, "fossiblaze": {"hit": 0.15}, "nibula": {"hit": 0.15}, "cometooth": {"hit": 0.15},
 	"galaxodon": {"attack": 0.18, "hit": 0.18},
-	"sizzlet": {"attack": 0.15, "hit": 0.21}, "snolder": {"attack": 0.25}, "krakashell": {"hit": 0.18},
+	"sizzlet": {"attack": 0.15, "hit": 0.21}, "snolder": {"attack": 0.25}, "krakashell": {"hit": 0.18}, "lilybob": {"attack": 0.25, "hit": 0.15},
 	"pebblump": {"attack": 0.18}, "rockcor": {"attack": 0.25, "hit": 0.18}, "rooktan": {"attack": 0.15}, "voltjaw": {"hit": 0.15},
 }
 ## Seconds a move takes to come in when it cuts another one short (a hit in the middle of an attack): from the pose the titan has
@@ -196,6 +196,16 @@ func hold(animation: String, at: float) -> bool:
 	return true
 
 
+## It sleeps from now on: it waits slowly, with its eyes shut (a sleeping titan of a secret quest).
+func fall_asleep() -> void:
+	if _player == null:
+		return
+	_player.speed_scale = 0.35
+	_eyes = -1.0
+	for mesh: GeometryInstance3D in _meshes:
+		mesh.set_instance_shader_parameter(EYES_HELD, _eyes)
+
+
 func _on_finished(animation: StringName) -> void:
 	if animation != IDLE:
 		_blend = blend_of(IDLE)
@@ -267,7 +277,7 @@ func _keep_on_ground() -> void:
 ## Keeps the eyes open while the titan attacks or is hit: the shader blinks by its own clock, and a titan would shut its eyes
 ## calmly in the middle of its smash. Told to this titan's meshes, not to the material: two of a kind share that.
 func _hold_eyes() -> void:
-	if _player == null or _player.current_animation.is_empty():
+	if _player == null or _player.current_animation.is_empty() or _eyes < 0.0:
 		return
 	var at: float = _player.current_animation_position
 	var held: float = 0.0

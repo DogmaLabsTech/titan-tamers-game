@@ -18,6 +18,7 @@ const SCREENS: Dictionary[String, String] = {
 	"multiplayer": "res://scenes/multiplayer/multiplayer.tscn",
 	"upload": "res://scenes/upload/upload.tscn",
 	"fusion": "res://scenes/fusion/fusion.tscn",
+	"clothes": "res://scenes/clothes/clothes.tscn",
 }
 ## The names the player sees, in menu order.
 const TITLES: Dictionary[String, String] = {
@@ -27,6 +28,7 @@ const TITLES: Dictionary[String, String] = {
 	"multiplayer": "Multiplayer",
 	"upload": "Upload a Titan",
 	"fusion": "Fusion Lab",
+	"clothes": "Clothing Shop",
 }
 
 ## A slow frame counts as at most this long while the circle starts to move (PlaceTravel's too), so it is always seen.
@@ -44,6 +46,8 @@ const NOTE_SIZE: int = 36
 const NOTE_FROM: float = 0.72
 ## The longest a screen may stay dark to get ready (s): several times what the slowest first opening took.
 const READY_TIMEOUT: float = 120.0
+## The longest the closing game waits for its queue of graphics programs (ms).
+const CLOSE_TIMEOUT: int = 30000
 
 ## Seconds for each half of the change (the circle closes, then opens). Tests set it to 0.
 var fade_time: float = 0.18
@@ -79,6 +83,7 @@ func _ready() -> void:
 	ahead = ReadAhead.new()
 	ahead.name = "ReadAhead"
 	add_child(ahead)
+	add_child(OneWay.new())
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)
@@ -99,13 +104,28 @@ func _ready() -> void:
 	get_tree().scene_changed.connect(_on_scene_changed)
 
 
+## The game closes (the Router never leaves the tree before): waits until the last of the graphics programs still queued
+## has begun, which Godot waits for anyway. With some still queued Godot 4.7 can count one of its threads as busy for
+## good, and a game closed in the middle of a fight may then never end.
+func _exit_tree() -> void:
+	var behind: int = WorkerThreadPool.add_task(Engine.get_frames_drawn)
+	var end: int = Time.get_ticks_msec() + CLOSE_TIMEOUT
+	while not WorkerThreadPool.is_task_completed(behind):
+		if Time.get_ticks_msec() > end:
+			return
+		# (A file read beside the game may wait for this thread to take what it has for the graphics card.)
+		RenderingServer.force_sync()
+		OS.delay_msec(1)
+	WorkerThreadPool.wait_for_task_completion(behind)
+
+
 func _detect_current() -> void:
 	var scene: Node = get_tree().current_scene
 	if scene != null and current.is_empty():
 		current = _section_of(scene.scene_file_path)
 
 
-## Opens a section ("story", "dex", "pack", "multiplayer", "upload", "fusion" or "menu").
+## Opens a section ("story", "dex", "pack", "multiplayer", "upload", "fusion", "clothes" or "menu").
 func go(section: String) -> void:
 	if not SCREENS.has(section):
 		push_error("Router: unknown section " + section)

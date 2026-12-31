@@ -399,8 +399,8 @@ const PLACE: Dictionary = {
 	"people": {
 		"who": {
 			"lumi": {"hat": DIR + "beanie.glb"},
-			"orbit": {"hat": DIR + "felt-hat.glb"},
-			"astra": {"hat": DIR + "hood.glb"},
+			"orbit": {"hat": DIR + "felt-hat.glb", "hat_at": Vector3(0.0, 1.666, 0.0)},
+			"astra": {"hat": DIR + "hood.glb", "hat_at": Vector3(0.0, 1.645, -0.03)},
 			"vega": {"hat": DIR + "climb-helmet.glb"},
 		},
 	},

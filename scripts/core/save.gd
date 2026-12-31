@@ -12,6 +12,8 @@ extends Node
 ## the one open now is `path`.
 
 signal saved
+## The file was read, or another player's was opened (sent once the reading is over).
+signal loaded
 
 const VERSION: int = 1
 const DEFAULT_PATH: String = "user://save.json"
@@ -73,6 +75,7 @@ func use_file(new_path: String) -> Error:
 ## Reads the save file. A missing file is a fresh game. A damaged file falls back to the .bak
 ## (returning ERR_FILE_CORRUPT so the caller knows); with no good .bak it is a fresh game.
 func load_game() -> Error:
+	loaded.emit.call_deferred()
 	titans.clear()
 	read_only = false
 	unsaved = false

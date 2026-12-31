@@ -46,6 +46,7 @@ static func make(path: String, said: Array[Dictionary]) -> OpeningFilm:
 	film.words.add_theme_color_override("font_outline_color", Color(GameTheme.NIGHT, 0.85))
 	film.words.add_theme_color_override("font_shadow_color", Color(GameTheme.NIGHT, 0.5))
 	film.words.modulate.a = 0.0
+	TextLook.plate(film.words, Color(TextLook.LOW, 0.62), Vector2(54.0, 12.0))
 	film.add_child(film.words)
 	return film
 

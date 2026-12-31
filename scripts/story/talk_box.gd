@@ -1,12 +1,14 @@
 class_name TalkBox
 extends CanvasLayer
-## The talking box at the bottom of Story Mode: who speaks, and their words typing out at the
-## player's text speed (GameSettings.text_speed, through the Audio autoload). A tap or click
-## anywhere, the accept button (Enter, Space, A) or cancel (Escape, Backspace, B) shows the whole
+## The talking box at the foot of Story Mode: who speaks (their face, their name and their town's crest: TextBox,
+## TalkFace), and their words typing out at the player's text speed (GameSettings.text_speed, through the Audio autoload).
+## A tap or click anywhere, the accept button (Enter, Space, A) or cancel (Escape, Backspace, B) shows the whole
 ## line at once, then goes on to the next; after the last it closes and says `finished`.
-## A line with a "voice" (StoryVoice's recording of it) is said aloud too; going on to the next stops it.
-## While it is open it takes every key and button press, so nothing else (Back, the bike, the
+## A line with a "voice" (StoryVoice's recording of it) is said aloud too, the face's mouth going with it; going on to
+## the next stops it. While it is open it takes every key and button press, so nothing else (Back, the bike, the
 ## counters) reacts; StoryLife holds the tamer and the wild titans still meanwhile.
+## It is as big as the longest line of a talk needs, so it stands still from line to line. Closed (`visible` false), it
+## takes a moment to go: `view` shows that.
 
 signal finished
 ## A line comes up: which one (0 the first).
@@ -14,9 +16,9 @@ signal line_shown(index: int)
 
 ## Letters a second at text speed 1.
 const LETTERS_PER_SECOND: float = 40.0
-## The box's height (px at the 1366x1024 base) and its gap from the screen's sides and bottom.
-const HEIGHT: float = 250.0
-const GAP: float = 40.0
+## The box's usual height (px at the 1366x1024 base) and its gap from the screen's foot.
+const HEIGHT: float = TextBox.TALL
+const GAP: float = TextBox.GAP
 
 ## [{who, text, voice}] still to show, the current one first.
 var queue: Array[Dictionary] = []
@@ -27,10 +29,15 @@ var _index: int = 0
 ## Set by tests: a fixed text speed instead of the player's.
 var speed_override: float = -1.0
 var catcher: Button
-var box: PanelContainer
+## What is seen of it: a layer of its own, for the moment it goes.
+var view: CanvasLayer
+var box: TextBox
 var who_label: Label
 var text_label: Label
-var hint: Label
+## Shows when a press goes on to the next line.
+var hint: Control
+var _open: bool = false
+var _flap: float = 0.0
 
 
 func _init() -> void:
@@ -46,43 +53,28 @@ func _init() -> void:
 		catcher.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	catcher.pressed.connect(advance)
 	add_child(catcher)
-	box = PanelContainer.new()
-	box.name = "Box"
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_stylebox_override("panel", GameTheme.box(Color(GameTheme.NIGHT, 0.94), GameTheme.CREAM, 6))
-	box.anchor_left = 0.0
-	box.anchor_right = 1.0
-	box.anchor_top = 1.0
-	box.anchor_bottom = 1.0
-	box.offset_left = GAP
-	box.offset_right = -GAP
-	box.offset_top = -GAP - HEIGHT
-	box.offset_bottom = -GAP
-	add_child(box)
-	var column := VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", 6)
-	box.add_child(column)
-	who_label = Label.new()
-	who_label.name = "Who"
-	who_label.add_theme_color_override("font_color", GameTheme.SUN)
-	column.add_child(who_label)
-	text_label = Label.new()
-	text_label.name = "Text"
-	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	text_label.add_theme_font_size_override("font_size", 40)
-	column.add_child(text_label)
-	hint = Label.new()
-	hint.name = "Next"
-	hint.text = "Next  >"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.add_theme_font_size_override("font_size", 26)
-	column.add_child(hint)
+	view = CanvasLayer.new()
+	view.name = "View"
+	view.layer = layer
+	view.visible = false
+	add_child(view)
+	box = TextBox.new()
+	view.add_child(box)
+	box.put_low()
+	who_label = box.who_label
+	text_label = box.text_label
+	hint = box.next
+	visibility_changed.connect(_on_visibility_changed)
+
+
+## Hidden by somebody else while it talks: gone at once.
+func _on_visibility_changed() -> void:
+	if not visible and _open:
+		view.visible = false
 
 
 func is_open() -> bool:
-	return visible
+	return _open and visible
 
 
 ## Opens the box with `lines` ([{who, text}]); an empty list says `finished` at once.
@@ -92,21 +84,37 @@ func say(lines: Array[Dictionary]) -> void:
 	if queue.is_empty():
 		_close()
 		return
+	var were: bool = is_open()
+	_open = true
 	visible = true
+	view.visible = true
+	view.layer = layer  # The opening lifts the box over its film.
+	var names: Array[String] = []
+	var texts: Array[String] = []
+	for line: Dictionary in queue:
+		names.append(str(line.get("who", "")))
+		texts.append(str(line.get("text", "")))
+	TalkFace.ahead(names)
 	if voices() != null:
 		var said: Array[String] = []
 		for line: Dictionary in queue:
 			said.append(str(line.get("voice", "")))
 		voices().ahead(said)
+	box.show_who(TalkFace.of(names[0]))
+	box.fit(texts)
+	if not were:
+		box.arrive()
 	_show_line()
 
 
 func _show_line() -> void:
 	var line: Dictionary = queue[0]
-	who_label.text = str(line.get("who", ""))
-	who_label.visible = not who_label.text.is_empty()
-	text_label.text = str(line.get("text", ""))
+	var who: String = str(line.get("who", ""))
+	if who != box.look.who:
+		box.show_who(TalkFace.of(who))
+	box.say(str(line.get("text", "")))
 	shown = 0.0
+	_flap = 0.0
 	text_label.visible_characters = 0
 	hint.visible = false
 	if voices() != null:
@@ -117,12 +125,12 @@ func _show_line() -> void:
 
 ## True while the current line is still typing out.
 func typing() -> bool:
-	return visible and not queue.is_empty() and shown < text_label.get_total_character_count()
+	return is_open() and not queue.is_empty() and shown < text_label.get_total_character_count()
 
 
 ## A tap, click, accept or cancel: finish the line, or go on to the next (closing after the last).
 func advance() -> void:
-	if not visible:
+	if not is_open():
 		return
 	if typing():
 		shown = text_label.get_total_character_count()
@@ -137,6 +145,9 @@ func advance() -> void:
 
 
 func _close() -> void:
+	if is_open():
+		box.leave()
+	_open = false
 	visible = false
 	queue.clear()
 	if voices() != null:
@@ -151,7 +162,7 @@ func voices() -> GameVoices:
 
 ## The recording the line on the screen has ("" when it is only read).
 func voice() -> String:
-	return str(queue[0].get("voice", "")) if visible and not queue.is_empty() else ""
+	return str(queue[0].get("voice", "")) if is_open() and not queue.is_empty() else ""
 
 
 func text_speed() -> float:
@@ -164,6 +175,10 @@ func text_speed() -> float:
 
 
 func _process(delta: float) -> void:
+	if not view.visible:
+		return
+	view.layer = layer
+	_move(delta)
 	if not typing():
 		return
 	shown += delta * LETTERS_PER_SECOND * text_speed()
@@ -174,10 +189,29 @@ func _process(delta: float) -> void:
 		text_label.visible_characters = int(shown)
 
 
+## The box's own life: it comes and goes, the face looks up as soon as its picture is there, the mouth goes with the
+## voice (or with the letters, for a line that is only read).
+func _move(delta: float) -> void:
+	if box.look.strip == null and TalkFace.coming(box.look):
+		var strip: Texture2D = TalkFace.strip(box.look)
+		if strip != null:
+			box.show_strip(strip)
+	var open: float = 0.0
+	if not voice().is_empty() and voices() != null and voices().player.playing:
+		open = voices().mouth()
+	elif typing():
+		_flap += delta
+		open = absf(sin(PI * PersonLife.FLAPS * _flap))
+	box.face.mouth(open)
+	box.advance(delta)
+	if not _open and not box.leaving():
+		view.visible = false
+
+
 ## Before anything else gets them: accept and cancel go on, every other key or button is kept
 ## from the game while the box is open (pointer presses reach the catcher).
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not is_open():
 		return
 	if not (event is InputEventKey or event is InputEventJoypadButton):
 		return

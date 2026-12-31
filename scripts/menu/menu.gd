@@ -286,11 +286,18 @@ func _ready() -> void:
 		var party: Party = Party.open(GameSave.of(self), GameTitans.of(self))
 		GameRouter.of(self).ahead.read(StoryAhead.files() + FightWarm.files(party))
 		if DrawAhead.wanted():
-			var asking: Callable = func() -> bool: return _ask_who or _asking()
+			# A function of the menu, not one written here: FightWarm keeps it while it waits, and one written here would be
+			# touched after its script is gone when the game is closed meanwhile (Godot 4.7), which would crash it on the way out.
+			var asking: Callable = _is_asking_who
 			FightWarm.begin(get_tree(), GameRouter.of(self).ahead, asking)
 			picker.changed.connect(func() -> void: FightWarm.player_changed(get_tree(), GameRouter.of(self).ahead, asking))
 	# tests/check.sh looks for this line to know the game reached its first screen.
 	print(READY_MARK)
+
+
+## Somebody is asked who plays, or is about to be: the fight of FightWarm waits for the answer.
+func _is_asking_who() -> bool:
+	return _ask_who or _asking()
 
 
 func _process(delta: float) -> void:

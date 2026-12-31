@@ -14,6 +14,8 @@ shader_type spatial;
 #include "res://assets/story/shaders/earth_paint.gdshaderinc"
 #include "res://assets/story/shaders/paving_paint.gdshaderinc"
 #include "res://assets/story/shaders/cobble_path.gdshaderinc"
+#include "res://assets/story/shaders/water_sky.gdshaderinc"
+#include "res://assets/story/shaders/weather_ground.gdshaderinc"
 
 uniform vec3 grass_dark : source_color = vec3(0.2, 0.42, 0.08);
 uniform vec3 grass_light : source_color = vec3(0.6, 0.76, 0.18);
@@ -202,8 +204,21 @@ void fragment() {
 	vec2 slope = abs(det) > 1e-8 ? vec2(dh.x * dy.y - dh.y * dx.y, dh.y * dx.x - dh.x * dy.x) / det : vec2(0.0);
 	vec3 up = normalize(vec3(-slope.x, 1.0, -slope.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
+	float pool = 0.0;
+	float shine = 0.0;
+	vec2 rings = vec2(0.0);
+	if (weather_now.x + weather_now.z > 0.0) {
+		float paved = path_kind == 0 ? step(0.001, height) : step(inside, 0.0);
+		c = weather_on(c, p, paved, mix(bare.r, height, paved), 1.0, pool, shine);
+		rings = weather_rings(p, px, TIME);
+	}
 	ALBEDO = c * town_cloud_shade(p, TIME);
 	float stony = step(0.001, height);
 	ROUGHNESS = mix(0.95, 0.85, stony);
-	SPECULAR = mix(0.2, 0.3, stony);
+	SPECULAR = mix(0.2, 0.3, stony) * (1.0 - max(pool, shine));
+	if (pool + shine > 0.0) {
+		vec4 sky = weather_mirror(p, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, rings, pool, shine);
+		ALBEDO = water_under(ALBEDO, sky.a);
+		EMISSION = LOOK_OUT(sky.rgb);
+	}
 }

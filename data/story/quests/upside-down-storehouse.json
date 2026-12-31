@@ -1,0 +1,144 @@
+{
+	"quest": {
+		"title": "The Upside-Down Storehouse",
+		"order": 6,
+		"hush": true,
+		"about": "Toby hears a thump in the old mill at night. A riddle shows the way in.",
+		"prize": "250 coins, 5 Tamer Balls and the key of the Hush",
+		"clue": "Whist hides the gray drops. A letter says: bring them to the cave that snores.",
+		"parts": [
+			{"name": "A riddle", "steps": [{"goal": "It has a face but no eyes. Find it in town", "until": "quest.upside-down-storehouse.clock"}]},
+			{"name": "Up is down", "steps": [{"goal": "Knock at the little door behind the mill", "until": "quest.upside-down-storehouse.in"}, {"goal": "Push the crates into the holes and cross", "until": "quest.upside-down-storehouse.across"}]},
+			{"name": "Three hoods", "steps": [{"goal": "Find the real Whist", "until": "quest.upside-down-storehouse.found"}, {"goal": "Beat Whist", "until": "quest.upside-down-storehouse.letter"}, {"goal": "Tell Toby what you found", "until": "quest.upside-down-storehouse.done"}]}
+		]
+	},
+	"people": {
+		"toby": {
+			"name": "Toby",
+			"area": "cinder-hollow",
+			"where": "passer-by",
+			"as": "folk_cinder-hollow_0b",
+			"lines": [
+				{"if": ["quest.upside-down-storehouse.done"], "say": ["It is so quiet at the mill now. I sleep like a log!", "The key is yours. Keep it safe."]},
+				{"if": ["quest.upside-down-storehouse.letter"], "say": ["You were in there? Tell me everything!"], "then": "store_end"},
+				{"if": ["quest.upside-down-storehouse.clock"], "say": ["The door behind the mill? I never saw a door there!", "Knock three times. And be brave!"]},
+				{"if": ["quest.upside-down-storehouse.started"], "say": ["\"A face, but no eyes. Two hands that cannot clap.\"", "What can it be? Look all over town!"]},
+				{"if": ["quest.sleepy-bay.done"], "say": ["Psst! Do you hear that? Thump, thump!", "...", "It comes from the old mill. Every night!"], "then": "store_begin"},
+				{"say": ["The mill goes thump at night. Thump, thump.", "A granny at the bay told me about sleepy titans.", "Maybe that has to do with it!"]}
+			]
+		},
+		"hood_a": {"name": "A Hood", "where": "called", "model": "tamer", "tint": "#6a6880", "wears": "res://assets/story/quests/hush-hood.glb", "as": "whist"},
+		"hood_b": {"name": "A Hood", "where": "called", "model": "tamer", "tint": "#6a6880", "wears": "res://assets/story/quests/hush-hood.glb", "as": "whist"},
+		"hood_c": {"name": "A Hood", "where": "called", "model": "tamer", "tint": "#6a6880", "wears": "res://assets/story/quests/hush-hood.glb", "as": "whist"}
+	},
+	"trainers": {
+		"whist_1": {
+			"name": "Whist",
+			"where": "called",
+			"model": "tamer",
+			"tint": "#6a6880",
+			"as": "whist",
+			"wears": "res://assets/story/quests/hush-hood.glb",
+			"size": 1.05,
+			"team": [["sparkit", 8], ["magmite", 9], ["coalcub", 9]],
+			"match": -1,
+			"prize": 110,
+			"before": ["Oh dear. My hands. I forgot my hands!", "I am Whist. I make the best riddles in the Hush.", "And I hide the gray drops. One drop, and an egg goes cold!", "You will not take them. Let us fight. Quietly!"],
+			"won": ["You solved my riddles? All of them? Oh, I hate that!", "Take the key. I am tired of standing on my head."],
+			"lost": ["Quiet again. How lovely. Good night!"],
+			"chat": ["Shhh."]
+		}
+	},
+	"triggers": [
+		{"on": "flag:beat_whist_1", "if": ["!quest.upside-down-storehouse.letter"], "do": "store_letter"},
+		{"on": "open", "if": ["beat_whist_1", "!quest.upside-down-storehouse.letter"], "do": "store_letter"}
+	],
+	"events": {
+		"store_begin": {
+			"who": "toby",
+			"say": ["I looked, and found this. It is a riddle!", "\"I have a face, but no eyes.\"", "\"I have two hands, but I cannot clap.\"", "It is somewhere in town. Do you know what it is?"],
+			"set": ["quest.upside-down-storehouse.started"]
+		},
+		"store_clock": {"look": "store-clock", "say": ["The clock! It has a face and two hands!", "A note sticks to it, upside down.", "\"Knock three times at the mill. Up is down. Shhh!\""], "set": ["quest.upside-down-storehouse.clock"]},
+		"store_look": {"look": "store-door", "say": ["A little door with a closed eye over it.", "It has no handle, and it is quiet."]},
+		"store_knock": {"look": "store-door", "say": ["Knock, knock, knock.", "A voice: \"Up or down?\"", "You say: \"Up is down!\" Click. The door opens."], "set": ["quest.upside-down-storehouse.in"]},
+		"store_across": {"say": ["You are across! Three hoods stand there.", "One is the real Whist. The others are only helpers."], "set": ["quest.upside-down-storehouse.seen"]},
+		"store_a": {"who": "hood_a", "say": ["I am Whist! The real one!", "Whist loves a noisy party. Everybody knows that."]},
+		"store_b": {"who": "hood_b", "say": ["No, I am Whist! The other two are wrong.", "I stand on my head all day. Look at my red cheeks!"]},
+		"store_c": {"who": "hood_c", "say": ["Shhh. I am nobody. Only a helper.", "The gray drops on my fingers? Ink. Only ink."]},
+		"store_think": {"say": ["Whist hides the gray drops. And Whist is quiet.", "Which one is Whist?"]},
+		"store_not_a": {"who": "hood_a", "say": ["A noisy party! Oh. No. Whist would never say that.", "I am only a helper. I like parties."]},
+		"store_not_b": {"who": "hood_b", "say": ["All right, all right. My cheeks are only paint.", "I am a helper. My head hurts."]},
+		"store_whist": {"music": "villain", "fight": "whist_1"},
+		"store_letter": {
+			"say": ["A letter lies on the floor. You read it:", "\"Bring the gray drops to the cave that snores.\"", "\"Our door opens for four signs: hat, shell, key, feather.\"", "Tell Toby about it!"],
+			"set": ["quest.upside-down-storehouse.letter"]
+		},
+		"store_end": {
+			"who": "toby",
+			"say": ["Gray drops? So eggs never hatch? That is so mean!", "Four signs... A key! That is this key!", "Keep it. You are much braver than me."],
+			"give": {"coins": 250, "balls": 5},
+			"set": ["quest.upside-down-storehouse.done"]
+		},
+		"store_empty": {"say": ["The storehouse is empty now. Only a chair on its head."]}
+	},
+	"things": {
+		"store-clock": {
+			"kind": "look",
+			"area": "cinder-hollow",
+			"at": [2.2, -2.6],
+			"reach": 1.8,
+			"shot": [3.4, 1.8, 1.5, 4.0],
+			"if": ["quest.upside-down-storehouse.started", "!quest.upside-down-storehouse.clock"],
+			"looks": [{"prompt": "Look", "then": "store_clock"}]
+		},
+		"store-door": {
+			"kind": "door",
+			"area": "cinder-hollow",
+			"at": [7.0, -21.3],
+			"face": -90,
+			"model": "mill-hatch",
+			"into": "storehouse",
+			"opens": ["quest.upside-down-storehouse.in"],
+			"shot": [1.9, 1.0, 1.6, 1.2],
+			"looks": [
+				{"if": ["quest.upside-down-storehouse.clock"], "prompt": "Knock", "then": "store_knock"},
+				{"prompt": "Look", "then": "store_look"}
+			]
+		},
+		"store-crates": {
+			"kind": "crates",
+			"area": "cinder-hollow",
+			"room": "storehouse",
+			"at": [-3.6, -7.2],
+			"step": 1.2,
+			"if": ["quest.upside-down-storehouse.in"],
+			"plays": ["!quest.upside-down-storehouse.across"],
+			"sets": "quest.upside-down-storehouse.across",
+			"then": "store_across",
+			"lever": [-3.5, 5.3],
+			"goal": [0.0, -2.4],
+			"overlook": {"from": [0.0, 8.2, 8.6], "at": [0.0, 1.3, 0.0], "near": 1.9, "fov": 50},
+			"map": [".......", ".......", ".......", ".......", ".......", "###o###", "###o###", ".......", "...c...", "....c#.", ".......", ".......", "......."]
+		},
+		"store-hoods": {
+			"kind": "pick",
+			"area": "cinder-hollow",
+			"room": "storehouse",
+			"at": [0.0, -3.6],
+			"if": ["quest.upside-down-storehouse.across", "!quest.upside-down-storehouse.found"],
+			"plays": ["!quest.upside-down-storehouse.found"],
+			"sets": "quest.upside-down-storehouse.found",
+			"then": "store_whist",
+			"met_then": "store_think",
+			"again": "Hear them again",
+			"answer": "You are Whist!",
+			"ones": [
+				{"person": "hood_a", "at": [-2.6, -5.6], "tells": "store_a", "wrong": "store_not_a"},
+				{"person": "hood_c", "at": [0.0, -5.9], "tells": "store_c", "true": true},
+				{"person": "hood_b", "at": [2.6, -5.6], "tells": "store_b", "wrong": "store_not_b"}
+			]
+		},
+		"store-whist": {"kind": "look", "area": "cinder-hollow", "room": "storehouse", "at": [0.0, -5.9], "person": "whist_1", "if": ["quest.upside-down-storehouse.found", "!beat_whist_1"], "looks": [{"prompt": "Talk", "then": "store_whist"}]}
+	}
+}

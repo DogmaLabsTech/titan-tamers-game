@@ -115,6 +115,8 @@ const NOT_SEATED: Array[String] = ["cristallord", "galeforce"]
 const GUESTS: Dictionary[String, Array] = {"nature": ["rockcor"], "storm": ["cinderpup"], "cosmic": ["bubbo", "frostnip"]}
 const FAN_SIZE: Vector2 = Vector2(0.85, 0.68)
 const FAN_TURN: float = 40.0
+## This near the gym's door (m) its fights are got ready (_look_ahead).
+const READ_FROM: float = 14.0
 
 var story: StoryLife
 var room: Node3D
@@ -147,6 +149,8 @@ var _fans: Array[Node3D] = []
 ## The gym whose titans sit on the benches: seated as the tamer first comes in.
 var _fans_of: String = ""
 var _sound: AudioStreamPlayer3D
+## Reads what the fights in here need beside the game.
+var ahead: GymAhead
 
 
 ## Adds it to `life`, or nothing (null) when the scene has no gym room with gates.
@@ -164,6 +168,8 @@ static func attach(life: StoryLife) -> GymLife:
 
 
 func _ready() -> void:
+	ahead = GymAhead.new()
+	add_child(ahead)
 	var body := StaticBody3D.new()
 	body.name = "Gates"
 	room.add_child(body)
@@ -457,7 +463,20 @@ static func welcome_lines(of_gym: String) -> Array[Dictionary]:
 			{"who": leader, "text": "First beat %s, then %s. Then it's my turn!" % names}]
 
 
+## Near the gym's door, or in it, its fights are got ready beside the game.
+func _look_ahead() -> void:
+	if ahead.gym == gym or not ReadAhead.wanted():
+		return
+	var near: bool = in_gym()
+	if story.doors.trip == BuildingDoors.Trip.OUTSIDE:
+		var door: int = story.doors.houses.buildings.find(BUILDING)
+		near = door >= 0 and story.tamer.global_position.distance_to(story.doors.houses.door_of(door)[0]) < READ_FROM
+	if near:
+		ahead.get_ready((story.screen.get_node("PlaceTravel") as PlaceTravel).area, story.life.party)
+
+
 func _physics_process(delta: float) -> void:
+	_look_ahead()
 	if _fans_of != gym and story.doors.is_inside() and story.doors.building == BUILDING:
 		_set_fans()  # Behind the door's dark, not on every trip to a town.
 	if not in_gym():

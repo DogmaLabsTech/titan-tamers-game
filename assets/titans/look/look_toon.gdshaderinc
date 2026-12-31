@@ -1,6 +1,6 @@
 // The toon shading itself (docs/art-style.md, "Toon shading"), shared by look_toon.gdshader (every person and
 // prop), look_toon_titan.gdshader (a titan's own model: LOOK_TITAN, look_titan.gdshaderinc), look_toon_surf.gdshader (the moving
-// water a titan stands in: LOOK_SURF, look_surf.gdshaderinc), look_toon_lod.gdshader (the trees' trunks, which also blend from their near
+// water a titan stands in: LOOK_SURF, look_surf.gdshaderinc), look_toon_hero.gdshader (the player's tamer: LOOK_CLOTHES, look_clothes.gdshaderinc), look_toon_lod.gdshader (the trees' trunks, which also blend from their near
 // to their far model by distance: LOOK_LOD, look_lod.gdshaderinc) and look_toon_faded.gdshader (a
 // faded copy: LOOK_FADED, `alpha` the share of its pixels drawn; Story Mode's props fading out of the tamer's way).
 #ifdef LOOK_FADED
@@ -26,6 +26,9 @@ varying flat float lod_fade;
 #endif
 #ifdef LOOK_PERSON
 #include "res://assets/titans/look/look_person.gdshaderinc"
+#endif
+#ifdef LOOK_CLOTHES
+#include "res://assets/titans/look/look_clothes.gdshaderinc"
 #endif
 
 uniform sampler2D albedo_texture : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -135,6 +138,9 @@ void fragment() {
 		}
 		paint *= tint;
 	}
+#ifdef LOOK_CLOTHES
+	paint.rgb = clothes_paint(paint.rgb, UV);
+#endif
 #ifdef LOOK_SURF
 	paint.rgb = surf_paint(surf_at, TIME) * LOOK_IN(albedo_colour.rgb);
 #endif
@@ -181,7 +187,8 @@ void fragment() {
 #else
 	vec3 glow = paint.rgb * LOOK_IN(shade_colour) * shade_level * shade_light;
 #ifdef LOOK_PERSON
-	glow = person_shade(glow * mix(shade_bounce, shade_sky, up), clamp(dot(NORMAL, VIEW), 0.0, 1.0), up);
+	float person_facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	glow = person_shade(glow * mix(shade_bounce, shade_sky, up), person_facing, up) + person_edge(COLOR.a, paint.rgb, person_facing, up) * shade_light;
 #else
 	glow *= mix(shade_bounce, shade_sky, smoothstep(0.12, 0.88, up));
 #endif

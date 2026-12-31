@@ -31,3 +31,5 @@ Rebuild: `python3 scripts/story/sound/make_sounds.py --out assets/story/audio` (
 | `market.ogg` | loop, 10 s: a market murmur, pink noise with soft wordless voice blips | self-made (`market`) | self-made |
 | `porch.ogg` | loop, 12 s: a porch swing's slow creak and a few pentatonic wind chimes | self-made (`porch`) | self-made |
 | `peepers.ogg` | loop, 8 s: spring peepers, high rising chirps in clusters (the lake in the evening) | self-made (`peepers`) | self-made |
+| `rain.ogg` | loop, 12 s: a steady shower, near drops pattering, a plop in a puddle now and then (Weather) | self-made (`rain`) | self-made |
+| `snow.ogg` | loop, 12 s: the hush of falling snow, a faint glint of ice (Weather) | self-made (`snow`) | self-made |

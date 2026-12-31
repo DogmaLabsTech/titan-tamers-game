@@ -16,6 +16,12 @@ const LOOKS: Array[String] = [
 	"res://assets/titans/look/look_bark.png",
 	"res://assets/titans/look/look_toon.gdshader",
 	"res://assets/titans/look/look_toon_person.gdshader",
+	"res://assets/titans/look/look_toon_hero.gdshader",
+	"res://assets/clothes/outfit/mask-a.png",
+	"res://assets/clothes/outfit/mask-b.png",
+	"res://assets/clothes/shop-wagon.glb",
+	"res://assets/clothes/shop-wagon-light.png",
+	"res://assets/clothes/shop-wagon-night.png",
 	"res://assets/titans/look/look_toon_lod.gdshader",
 	"res://assets/titans/look/look_leaves.gdshader",
 	"res://assets/pack/benny.webp",
@@ -43,5 +49,9 @@ static func files() -> Array[String]:
 	out.append(GymLife.PIECES)
 	for item: String in ItemModel.IDS:
 		out.append(ItemModel.path_for(item))
+	var quests: QuestBook = StoryBook.shared().quests
+	for thing: String in quests.things:
+		if str(quests.things[thing]["area"]) == GamePlaces.HEARTHFIELD:
+			out.append_array(QuestThing.files_of(quests.things[thing]))
 	out.append_array(LOOKS)
 	return out

@@ -17,12 +17,14 @@ def bell(x: np.ndarray, at: float, wide: float) -> np.ndarray:
 
 class Grown:
     """One build. size: the whole of it; legs: how much longer they are; shoulders: how much farther out (m); waist, hips:
-    how much wider (a share); bust, belly: how far forward (m); neck: how much thicker; stoop: how far an old back bends (degrees)."""
+    how much wider (a share); bust, belly: how far forward (m); neck: how much thicker; stoop: how far an old back bends (degrees);
+    fall: how far (m) the shoulders, and the arms with them, drop below the neck's foot, from the neck on;
+    slope: how far down (m) the shoulders slope, arms and all, beginning `beside` (m) from the middle."""
 
-    def __init__(self, size: float = 1.0, legs: float = 1.0, shoulders: float = 0.0, waist: float = 0.0, hips: float = 0.0, bust: float = 0.0, belly: float = 0.0, stoop: float = 0.0, neck: float = 0.0) -> None:
+    def __init__(self, size: float = 1.0, legs: float = 1.0, shoulders: float = 0.0, waist: float = 0.0, hips: float = 0.0, bust: float = 0.0, belly: float = 0.0, stoop: float = 0.0, neck: float = 0.0, fall: float = 0.0, slope: float = 0.0, beside: float = 0.045) -> None:
         self.size, self.legs, self.shoulders, self.waist, self.hips = size, legs, shoulders, waist, hips
-        self.bust, self.belly, self.stoop, self.neck = bust, belly, stoop, neck
-        self.plain = (size, legs, shoulders, waist, hips, bust, belly, neck) == (1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        self.bust, self.belly, self.stoop, self.neck, self.fall, self.slope, self.beside = bust, belly, stoop, neck, fall, slope, beside
+        self.plain = (size, legs, shoulders, waist, hips, bust, belly, neck, fall) == (1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
 
     def height(self, z):
         """Where height z of the kid's body goes, before `size`."""
@@ -42,19 +44,32 @@ class Grown:
         trunk = (1.0 - arm) * (1.0 - head)
         out = p.copy()
         k = 1.0 + trunk * self.round_(z)
-        out[..., 0] = x * k + side * self.shoulders * (trunk * ease((z - 0.90) / 0.20) * np.clip((ax - 0.045) / 0.085, 0.0, 1.0) + arm)
+        out[..., 0] = x * k + side * self.shoulders * (trunk * ease((z - 0.90) / 0.20) * np.clip((ax - self.beside) / 0.085, 0.0, 1.0) + arm)
         front = ease((y + 0.01) / 0.05)
         out[..., 1] = y * k + trunk * front * (self.bust * bell(z, 1.080, 0.055) * np.maximum(bell(ax, 0.046, 0.040), 0.75 * bell(ax, 0.0, 0.05))
                                                + self.belly * bell(z, 0.925, 0.115) * bell(ax, 0.0, 0.110))
         out[..., 2] = self.height(z)
+        if self.fall:
+            out[..., 2] -= self.fall * (trunk * ease((z - 0.96) / 0.16) * np.clip((ax - 0.040) / 0.085, 0.0, 1.0) * ease((1.30 - z) / 0.04) + arm)
+        if self.slope:
+            out[..., 2] -= self.slope * (trunk * ease((ax - self.beside) / 0.075) * ease((z - 1.020) / 0.140) + arm)
         return out * self.size
 
     def grow(self, pieces: list) -> None:
         for piece in pieces:
             n = len(piece.points)
+            if getattr(piece, "carried", None) is not None:  # a bag, a net: it keeps its shape
+                at = self.moved(np.array([piece.carried]), getattr(piece, "by_arm", 0.0))[0]
+                piece.points = at + (piece.points - piece.carried) * self.size
+                continue
             share = lambda names: sum((w for k, w in piece.bones.items() if k.split(".")[0].rstrip("123") in names), np.zeros(n))
             arm, head = share(ARM), share(("head", "tail", "tailL", "tailR"))
-            piece.points = self.moved(piece.points, arm, head)
+            before = piece.points
+            piece.points = self.moved(before, arm, head)
+            if getattr(piece, "tied", None) is not None:  # a strap whose ends are fastened to what is carried: (where that hangs, each point's share)
+                at, much = piece.tied
+                stiff = self.moved(np.array([at]))[0] + (before - at) * self.size
+                piece.points = piece.points * (1.0 - much[:, None]) + stiff * much[:, None]
             piece.shapes = {k: self.moved(s, arm, head) for k, s in piece.shapes.items()}
 
     def bones(self, plain: list) -> list:

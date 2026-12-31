@@ -148,34 +148,47 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
 - Story Mode opens a small town where the tamer walks and runs (WASD or arrows, a controller's left stick or d-pad, or
   the on-screen stick on touch screens; a small push walks, a full push runs; keys and the d-pad run, Shift or the
   controller's left shoulder held walks) and rides a bike (B, the controller's Y, or the bike button on touch screens,
-  gets on and off). The pause menu (`scripts/game/pause_menu.gd`): the Pause button (top left, there only while
-  touch is used), Escape or the controller's Start open it and the world stands still (Backspace and the controller's
-  B never leave Story Mode: Quit to menu does).
-  Tabs along the top, LB and RB, or Q and E go from page to page. Its pages: Team (every fighter as a card, and the
-  picked one big and alive in the painted place of its type, asleep when worn out, with level, XP, health and moves in
-  plain words; Move, or dragging a card by its dots, swaps two, in the team or with one in
-  Glimmerland (below), never putting a worn-out titan in front; Rename with the keyboard, the
-  letter buttons or Surprise me; Give item; its pieces are
-  `scripts/game/team_*.gd`, its places painted by `scripts/game/paint_team_art.py`, its icons by `draw_team_icons.py`,
-  stills with `tests/game/capture_team.gd`), Bag (every item as its 3D model in its pocket, with counts; the picked
-  one stands big, turns under a finger and says what it does; a Potion or Berry is given from there; the five badges),
-  Map (the island's places, where you are and the goal line), Titan-dex (its Back comes back to the same spot), Card
-  binder (the cards you own, see Rip a Pack below), Album (24 stickers and four counts), Settings (music and sound volume, text speed, how fast
-  the view turns and up and down flipped, a Controls page for the device in use, and the hero's name) and
-  Quit to menu. Text speed (`GameSettings.text_speed`) sets how fast the talking box types its
-  lines. Cancel steps back one page; Start closes it. Every change is written at once. Where the tamer stands is kept
-  in the save's `place` field when the player leaves Story Mode, closes the game or opens the menu, and the tamer
-  comes back there (a spot with no floor or no room for the tamer, or a bad value, gives the town's start;
-  `scripts/story/story_place.gd`). Script runs never read or write it unless a test turns it on
-  (`StoryPlace.force_on`), so tours and stills never touch a real save. Stills of every page:
-  `tests/game/capture_pause.gd` (usage at its top). Its Map page (`pause_map.gd`) is a painted island that slides and
-  grows (`MapView`, `map_view.gd`, with `assets/game/map/board.gdshader`): places under their names and gym badges
-  (`MapPin`), you-are-here, the goal's star and the road there (`MapLife`), and a card about the chosen place with
-  Travel (`MapCard`). A closed place is a pencil drawing until it opens. Its art is made by scripts:
+  gets on and off). A controller's buttons are `scripts/core/pad_layout.gd` (`PadLayout`): two presets, Xbox and
+  PlayStation style, in which every button has a job in town (`TownButtons`), in a fight (`FightButtons`; the right
+  stick looks round the arena, `FightCamera.gaze`) and in the menus (`PauseMenu.QUICK`). The Controls page (Settings,
+  or Y in the menu; `PauseControls`, `PadBoard`, `PadPicture`) draws the controller in use and lets the player trade
+  two buttons; the changes are the save's field `controller_buttons`. Never write "A" on the screen:
+  `PadLayout.name_of("a")` and `PadGlyph.of_job("a", 40.0)` follow the player. An action with a controller button
+  calls `PadLayout.fit()` after it is added. Tests: `tests/test_pad_layout.gd`, `tests/game/test_controls_page.gd`,
+  `tests/story/test_town_buttons.gd`; pictures: `tests/game/capture_controls.gd`. The pause menu
+  (`scripts/game/pause_menu.gd`): the Pause button (top left, there only while touch is used), Escape or the
+  controller's Start open it and the world stands still (Backspace and the controller's B never leave Story Mode: Quit
+  to menu does). Tabs along the top, LB and RB, or Q and E go from page to page. Its pages: Team (every fighter as a
+  card, and the picked one big and alive in the painted place of its type, asleep when worn out, with level, XP,
+  health and moves in plain words; Move, or dragging a card by its dots, swaps two, in the team or with one in
+  Glimmerland (below), never putting a worn-out titan in front; Rename with the keyboard, the letter buttons or
+  Surprise me; Give item; its pieces are `scripts/game/team_*.gd`, its places painted by
+  `scripts/game/paint_team_art.py`, its icons by `draw_team_icons.py`, stills with `tests/game/capture_team.gd`), Bag
+  (every item as its 3D model in its pocket, with counts; the picked one stands big, turns under a finger and says
+  what it does; a Potion or Berry is given from there; the five badges), Map (the island's places, where you are and
+  the goal line), Titan-dex (its Back comes back to the same spot), Card binder (the cards you own, see Rip a Pack
+  below), Album (24 stickers and four counts), Settings (music and sound volume, text speed, how fast the view turns
+  and up and down flipped, a Controls page for the device in use, and the hero's name) and Quit to menu. Text speed
+  (`GameSettings.text_speed`) sets how fast the talking box types its lines. Cancel steps back one page; Start closes
+  it. Every change is written at once. Where the tamer stands is kept in the save's `place` field when the player
+  leaves Story Mode, closes the game or opens the menu, and the tamer comes back there (a spot with no floor or no
+  room for the tamer, or a bad value, gives the town's start; `scripts/story/story_place.gd`). Script runs never read
+  or write it unless a test turns it on (`StoryPlace.force_on`), so tours and stills never touch a real save. Stills
+  of every page: `tests/game/capture_pause.gd` (usage at its top). Its Map page (`pause_map.gd`) is a painted island
+  that slides and grows (`MapView`, `map_view.gd`, with `assets/game/map/board.gdshader`): places under their names
+  and gym badges (`MapPin`), you-are-here, the goal's star and the road there (`MapLife`), and a card about the chosen
+  place with Travel (`MapCard`). A closed place is a pencil drawing until it opens. Its art is made by scripts:
   `scripts/game/map/render_map.py` builds the island in Blender from `island.py` (coast, hills, rivers, roads, woods)
   and the game's own models, `paint_map.py` paints it with brush strokes into `assets/game/map/` (usage at the top of
-  each). After moving a place's `map` spot in `GamePlaces`, change `island.py` too and make the art again. Test:
+  each). After moving a place's `map` spot in `GamePlaces`, change `island.py` too and make the art again. Shellport's
+  gorge with its trestle and falls (`GORGE` in `island.py`) is laid into the finished picture: `render_map.py` with
+  `--only gorge`, once more with `--plain`, then `paint_map.py <work> assets/game/map gorge`. Test:
   `tests/game/test_map.gd`; stills: `tests/game/capture_map.gd`.
+- Showers (`scripts/story/weather.gd`): the five towns, their wild areas and Lantern Hollow are clear most of the time
+  and have a chance of a shower of two or three minutes twice a day: rain, on Starfall Summit snow. The place and the
+  hour alone say when, so nothing is saved. It is dry in rooms (the rain is heard on the roof) and in fights. Tests
+  and stills stay clear unless they ask: `Weather.force("rain")`, `"snow"`, `"auto"` for the hour's own, `""` puts it
+  back. After an idea by mAgNiFiCeNtTaCo.
 - Travel: besides Hearthfield there are Shellport, Cinder Hollow, Galecrest and Starfall Summit, each a town (home,
   shop, Medical Center, gym; their doors lead into the same rooms as Hearthfield's) with a wild area of its own north
   of it (its own tall grass, titans and levels). A signpost by each town's start (Hearthfield's is the sign at the
@@ -340,7 +353,8 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   with every type's move (`scripts/battle/fight_warm.gd`). Making the graphics card's programs stopped the first walk
   and the first fight for up to six seconds before. The main menu gets that fight ready while it
   shows (`FightWarm.begin`), a piece a frame; the opening waits only for what is left. The hole that keeps the tamer in
-  sight (`ClearView`) is made in the first seconds of play, beside the game: until then a wall in the way stays whole.
+  sight (`ClearView`) is made beside the game for one kind of thing after another, while the player stands still; on the
+  walk only for what is really in the way, which stays whole until then.
   Words stand on the dark screen of a first opening (`GameRouter.NOTES`). Tests:
   `tests/battle/test_fight_on_the_menu.gd`, `tests/story/test_draw_ahead.gd`. A thing added later under the World is found by itself; one made only when it is
   needed must be made ahead by its own code.
@@ -348,7 +362,10 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   place of the "Story Mode" title) always says what to do next. People stand in the town and the rooms; walking up to
   one shows a Talk button (or press Enter, Space or A), and the talking box at the bottom (`scripts/story/talk_box.gd`)
   shows who speaks, the words typing out at the text speed setting; a tap, click, accept or cancel shows the whole
-  line, then the next. While anyone talks the tamer, the wild titans and the counters stand still and Back is hidden,
+  line, then the next. Every box with words over the game has one painted look (`scripts/core/text_look.gd`): the box
+  people talk and ask in (`text_box.gd`) has their face, taken beforehand from their own model (`scripts/story/take_faces.gd`
+  writes `assets/story/faces/`; run it for a new person, `tests/story/test_talk_face.gd` names who is missing), their
+  name, their town's crest and colour. "Bigger words" in Settings makes what is said bigger. While anyone talks the tamer, the wild titans and the counters stand still and Back is hidden,
   so Back or cancel never leaves a talk. People are existing models in the toon look with a colour of their own
   (`scripts/story/story_figure.gd`). Trainers in the wild see the tamer once, show "!", walk up, talk and fight
   (`Battle.start_trainer`: their titans come one after another, cannot be caught, and the last pays a prize); once
@@ -461,26 +478,36 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   (`scripts/game/team_swap.gd`): the team keeps its size, so it is never empty, and the save is written at once. The
   card after a catch with a full team asks the same. The save holds them all in `fighters`, the first six the team.
   "All titans" there turns to the book. Stills: `tests/dex/capture_land.gd`, a film: `tests/dex/film_land.gd`.
-- The Fusion Lab (`scripts/fusion/`): a little round house at the west end of Hearthfield's cross path
-  (`LabDoor`), with a button by its door that opens the lab's screen (`FusionScreen`, router name `fusion`). A
-  card for every mix along the bottom, the two titans it needs in the glass pods of the room (`FusionLab`; one
-  the player lacks is a shape of light), and a button with the price. Fusing plays a show of 8.6 seconds
-  (`FusionShow`, any button hurries it) and gives a new titan: the strongest of each kind goes in, it comes out
-  at the level halfway between them, joins the team when there is room (else Glimmerland), and its card goes into
-  the binder. **The two that went in stay the player's.** One of each mix at a time. The mixes, the price (150
-  coins) and the badge that opens the lab (the Sprout Badge) are in `data/fusions.json`; the rules are in
-  `FusionRules`, which pays and adds the titan in one write of the save, or does nothing.
-  A fused titan is a titan like any other (`GameTitans.get_titan`), but not one of those to catch: `all()` and
-  `count()` do not have it, `fusions()` does, and the Titan-dex and the binder show one only to a player who has it
-  (`all_with`). In the save it is a fighter with one field more, `fused_from`. An older version of the game does not
-  know the species and leaves the entry in the file as it is (`Party`), so nothing is lost by going back.
-  To add a mix: a builder with `scripts/titans/blender/fuse_kit.py` (`build_sizzlet.py` and `build_voidgryph.py` are
-  two: it takes the parents' finished models; one gives the skeleton and the moves, the other gives parts that ride
-  along, are fitted on or are planted on the skin (`Garden`); then all of it is painted and joined. Run it again when a
-  parent's model changed), then `tests/titans/import_titan.py <id>`, `scripts/fusion/take_card_shots.gd` and
+- The Fusion Lab (`scripts/fusion/`): a little round house at the west end of Hearthfield's cross path (`LabDoor`),
+  with a button by its door that opens the lab's screen (`FusionScreen`, router name `fusion`). A card for every mix
+  along the bottom, the two titans it needs in the glass pods of the room (`FusionLab`; one the player lacks is a
+  shape of light), and a button with the price. Fusing plays a show of 8.6 seconds (`FusionShow`, any button hurries
+  it) and gives a new titan: the strongest of each kind goes in, it comes out at the level halfway between them, joins
+  the team when there is room (else Glimmerland), and its card goes into the binder. **The two that went in stay the
+  player's.** One of each mix at a time. The mixes, the price (150 coins) and the badge that opens the lab (the Sprout
+  Badge) are in `data/fusions.json`; the rules are in `FusionRules`, which pays and adds the titan in one write of the
+  save, or does nothing. A fused titan is a titan like any other (`GameTitans.get_titan`), but not one of those to
+  catch: `all()` and `count()` do not have it, `fusions()` does, and the Titan-dex and the binder show one only to a
+  player who has it (`all_with`). In the save it is a fighter with one field more, `fused_from`. An older version of
+  the game does not know the species and leaves the entry in the file as it is (`Party`), so nothing is lost by going
+  back. To add a mix: a builder with `scripts/titans/blender/fuse_kit.py` (`build_sizzlet.py` and `build_voidgryph.py`
+  are two: it takes the parents' finished models; one gives the skeleton and the moves, the other gives parts that
+  ride along, are fitted on or are planted on the skin (`Garden`); then all of it is painted and joined. Run it again
+  when a parent's model changed), then `tests/titans/import_titan.py <id>`, `scripts/fusion/take_card_shots.gd` and
   `paint_cards.py` (its cards), `scripts/dex/take_photos.gd -- --only <id>`, `make_music.py --only <id>` (its cry:
   both parents at once) and an entry in `data/fusions.json`. The room and the house:
-  `scripts/fusion/blender/build_lab.py`. Stills and a film: `tests/fusion/capture_fusion.gd`.
+  `scripts/fusion/blender/build_lab.py`. Stills and a film: `tests/fusion/capture_fusion.gd`. Lilybob (Mossling and
+  Bubbo) and Galeshark (Splashfin and Skarn) are by mAgNiFiCeNtTaCo.
+- The clothing shop (`scripts/clothes/`): a wagon at the east end of the same path (`ClothesDoor`), whose button opens
+  the shop's screen (`ClothesShop`, router name `clothes`). The hero stands before a mirror that really shows him
+  (`ClothesStage`) and tries on whatever is picked from five shelves; buying pays, gives it and puts it on in one
+  write of the save, his own clothes are always free (`Wardrobe`; the wares and prices: `ClothesList`). The save's
+  field is `clothes`: `owned` and `worn`; a save without it has him in his own clothes, and a ware this version does
+  not know is kept and not worn. What he wears is seen wherever he is drawn (`HeroClothes`: town, rooms, fights): a
+  hat hangs on his head (`HatFit`), the colours are numbers for his own shader (`look_toon_hero.gdshader`) that says
+  which part of him is which by two small masks (`blender/build_outfit_mask.py`: run it again whenever `tamer.glb` is
+  built anew). More in `scripts/clothes/README.md`. Stills and films: `tests/clothes/capture_shop.gd`,
+  `film_clothes.gd`.
 - Multiplayer: one device hosts and shows a game number, the others type it and meet in a lobby (home Wi-Fi, UDP
   24816, nothing listens until Host).
   From another player's row: **Trade** swaps one story fighter each (`Party` "fighters"; level, xp and nickname
@@ -575,7 +602,7 @@ Character animations: Mixamo (Adobe), royalty-free in games; the raw files are n
 | `assets/story/tree-fruit.glb` | fruit tree with red fruit, 3.3 m, leafed like the round one | 586 | 23360 | none |
 | `assets/story/bush.glb` | round bush, 1.36 m wide, 0.78 m tall, in painted leaf cards with a few white and pink flowers; made by `build_trees.py` | 140 | 13036 | none |
 | `assets/story/town-gate.glb` | gate to the wild, 4.5 m wide (its wall box), 3 m to the post tops; one mesh on a 3-bone skeleton (`frame`, `door_left`, `door_right`) so `scripts/story/gate.gd` swings the doors; made by `build_gate.py` (below) | 1024 | 126156 | none |
-| `assets/story/tamer/tamer.glb` | the tamer, a kid 1.64 m to the top of the hair (`docs/art-style.md`): thick side-swept dark hair made of separate locks (`tamer_hair.py`), a drawn-style face with big brown eyes and one plain line for a mouth, a red and charcoal striped shirt, navy joggers, sneakers, a backpack with a blanket roll, hands with fingers; one smooth skinned mesh (the face's shading normals from a smooth egg, for the toon light) painted by one baked 2048 colour texture (`tamer_tamer-colour.jpg`, `compress/mode=2`) and one baked normal map for seams, ribs and hair strands (`tamer_tamer-normal.jpg`); 56 bones: 24 for the body (spine, chest, neck, head, hands, `pack` and `cap`, the hair as a whole, that follow through on springs in the clips), 22 small ones that `tamer_joints.py` works out for every move from what the body does there (collar bones, toes, two joints in each finger, the thumb's outer one) and ten for the locks (`hair_back`, `hair_nape`, `hair_side`, `hair_fringe`), which `TamerHair` (`scripts/story/tamer_hair.gd`) swings in the game; mesh shapes for the face (`blink`, `joy`, `glance`, `peer`, `effort`, `smile`, `wow` with `wide`, `worry`; teeth and tongue show as the mouth opens), the breath, the raised shoulders and the swinging hem; moves (motion capture from Mixamo, fitted to the kid, see above) `idle` (8.3 s, standing at ease, breathing, a little sway), `idle_look` (8.3 s, one idle cycle: looks left and right, then shades its eyes with the right hand), `walk` (1.455 m a cycle, heel to toe), `run` (2.621 m a cycle), `start` (a whole first step off from idle, 0.768 m, into the walk), `stop` (a run to a stop, then two settling steps), `jump` and `land` (not used by Story Mode), and, made in the build, `turn` and `turn_right` (0.6 s, three steps round to the left and to the right), `ride` (one crank turn, the weight into each pedal), `ride_fast` (standing on the pedals), `ride_brake`, `ride_idle` (8.3 s, one foot down, breathing with the idle), `ride_lurch` (one pose: thrown forward as the bike stops), `mount` (0.6 s, the right foot over the bike that pops out of a puff of dust; played backwards to get off), `throw` (1.4 s, the ball goes at half of it), and the acts of `tamer_acts.py`: `stretch`, `tap`, `push`, `fall`, `touchdown`, `no` in the world, `nod`, `tell`, `wave`, `hold_up`, `startle`, `give`, `read`, `look_map`, `reach` with people and things (`Tamer.act()`), `ready`, `point`, `item`, `recall`, `aim`, `pitch`, `watch`, `caught`, `broke`, `flinch`, `oh_no`, `cheer`, `slump` in fights (`FightTamer`); the build strips the colour profile Blender 5.3 writes into the JPEGs (Godot cannot read it) | 19899 | 6060388 | faces that lie on one another, on purpose: the teeth, tongue and mouth's inside are folded flat behind the closed mouth's line and only part as the mouth opens (62 pairs, not visible in the game); 18 n-gons, 13 hidden back-to-back faces, 7 closed parts inside the hair (the roots of the locks) |
+| `assets/story/tamer/tamer.glb` | the tamer, a kid 1.64 m to the top of the hair (`docs/art-style.md`): thick side-swept dark hair made of separate locks (`tamer_hair.py`), a drawn-style face with big brown eyes and one plain line for a mouth, a red and charcoal striped shirt, navy joggers, sneakers, a backpack with a blanket roll, hands with fingers (`tamer_hands.py`); shoulders, armpits, arms and chest shaped by `tamer_shape.py`; one smooth skinned mesh (the face's shading normals from a smooth egg, for the toon light) painted by one baked 2048 colour texture (`tamer_tamer-colour.jpg`, `compress/mode=2`) and one baked normal map for seams, ribs and hair strands (`tamer_tamer-normal.jpg`); 56 bones: 24 for the body (spine, chest, neck, head, hands, `pack` and `cap`, the hair as a whole, that follow through on springs in the clips), 22 small ones that `tamer_joints.py` works out for every move from what the body does there (collar bones, toes, two joints in each finger, the thumb's outer one) and ten for the locks (`hair_back`, `hair_nape`, `hair_side`, `hair_fringe`), which `TamerHair` (`scripts/story/tamer_hair.gd`) swings in the game; mesh shapes for the face (`blink`, `joy`, `glance`, `peer`, `effort`, `smile`, `wow` with `wide`, `worry`; teeth and tongue show as the mouth opens), the breath, the raised shoulders and the swinging hem; moves (motion capture from Mixamo, fitted to the kid, see above) `idle` (8.3 s, standing at ease, breathing, a little sway), `idle_look` (8.3 s, one idle cycle: looks left and right, then shades its eyes with the right hand), `walk` (1.455 m a cycle, heel to toe), `run` (2.621 m a cycle), `start` (a whole first step off from idle, 0.768 m, into the walk), `stop` (a run to a stop, then two settling steps), `jump` and `land` (not used by Story Mode), and, made in the build, `turn` and `turn_right` (0.6 s, three steps round to the left and to the right), `ride` (one crank turn, the weight into each pedal), `ride_fast` (standing on the pedals), `ride_brake`, `ride_idle` (8.3 s, one foot down, breathing with the idle), `ride_lurch` (one pose: thrown forward as the bike stops), `mount` (0.6 s, the right foot over the bike that pops out of a puff of dust; played backwards to get off), `throw` (1.4 s, the ball goes at half of it), and the acts of `tamer_acts.py`: `stretch`, `tap`, `push`, `fall`, `touchdown`, `no` in the world, `nod`, `tell`, `wave`, `hold_up`, `startle`, `give`, `read`, `look_map`, `reach` with people and things (`Tamer.act()`), `ready`, `point`, `item`, `recall`, `aim`, `pitch`, `watch`, `caught`, `broke`, `flinch`, `oh_no`, `cheer`, `slump` in fights (`FightTamer`); the build strips the colour profile Blender 5.3 writes into the JPEGs (Godot cannot read it) | 19899 | 6099932 | faces that lie on one another, on purpose: the teeth, tongue and mouth's inside are folded flat behind the closed mouth's line and only part as the mouth opens (62 pairs, not visible in the game); 18 n-gons, 13 hidden back-to-back faces, 7 closed parts inside the hair (the roots of the locks) |
 | `assets/story/tamer/bike.glb` | the tamer's bike, a kid's bike: teal frame, spoked wheels with mudguards, sprung saddle, basket, lamp, bell; parts the game turns: `WheelFront`, `WheelBack`, `Crank` with `PedalL`/`PedalR` (vertex colours, `piece_import.gd`) | 8816 | 456860 | UV overlap (flat colours, no textures) |
 | `assets/story/buildings/home/outside.glb` | the tamer's home outside: cottage, 5.93 x 4.46 m footprint, 5.52 m high, 2 materials, a separate `Door` that swings in; facts in `building.json`; made by `build_home.py` (its hall and door sill are dark down to the door line; `blender -b --factory-startup -P scripts/story/blender/build_home.py -- --out assets/story/buildings/home`, Blender 5.0+; stills: `tests/story/capture_building_home.gd --view outside\|inside --out <file>`) | 7728 + 188 | 472848 | duplicate points, glued back-to-back faces, parts below the ground |
 | `assets/story/buildings/home/inside.glb` | the home inside: 9 x 7 m room, card wall (Card1..4), badge board (Badge1..8), titan bed (TitanSpot1), Npc and Counter; painted like the titans and items: two meshes, `Room` (floor, walls, rugs) and `Base` (furniture), each with a baked 2048 colour texture (wood grain, quilt stitches, crease shade; Godot takes them out as `inside_room-colour.jpg` and `inside_base-colour.jpg`; the builder writes those files itself, byte for byte as Godot would, because Godot never writes over them; don't delete them by hand); 3 materials (Room, Palette, Glow); stills from the game camera: `tests/story/home_stills.gd` | 6204 + 22638 | 2463560 | hidden back-to-back faces, the textures labelled Non-Color in Blender (on purpose, see `paint_and_bake`), lowest point -0.29 (floor slab) |
@@ -589,7 +616,7 @@ Character animations: Mixamo (Adobe), royalty-free in games; the raw files are n
 | `assets/story/buildings/gym/props.glb` | The five gyms' centrepieces (`gym_props.py`; `build_gym.py -- --only props` builds only this), painted like the hall, one baked 2048 colour texture (`props_props-colour.jpg`): Nature (a blossom tree in a pot), Water (a fountain with a drop on it), Fire (a ring of stones and logs; `GymLife` burns it), Storm (a pinwheel out of a cloud) and Cosmic (a ringed planet between two stars). StormTurns and CosmicTurns are their turning parts, each about its own origin | 11724 | 1149668 | on purpose: the five stand in one place (the game shows one), hidden faces of stones, logs and cloud inside each other |
 | `assets/story/buildings/gym/leader.glb` | a spare gym leader, not used in the game (those are in `assets/story/folk`): one of the game's people (see `assets/story/people/`): a short leaf-green jacket with gold bands and a gold leaf, brown shorts, tall boots, auburn hair in a high ponytail; faces +z | 16054 | 1364252 | see `assets/story/people/` |
 | `assets/story/people/*.glb` | the opening film's people (`grandpa`, `grandma` and `woman` stand nowhere in the game): `boy`, `tinkerer`, `girl`, `explorer` (kids), `man`, `woman`, `grandpa`, `grandma`; made by `build_people.py` (with the healer and the gym leader: `blender -b --factory-startup -P scripts/story/blender/build_people.py -- --blend-dir <scratch> [--only girl,man]`, then `godot --headless --path . --audio-driver Dummy --import`; parts in `people_kit.py`, `people_clothes.py`, `people_hair.py`, moves in `people_motion.py`). Built at the tamer's measures and grown to each build; one skinned mesh on 22 of the tamer's bones, one material, a baked 1024 colour texture and normal map; the paint is nearly white and each point carries its colour and which part it belongs to, so `PeoplePaint` dresses one model as many people (who wears what: `PeopleLooks`); blend shapes `blink` and `talk` (the mouth); clips `idle` (4 s), `fidget` (a habit of their own), `talk`, `wave`, `walk`. `PersonLife` blinks, looks at the tamer and picks the clips. Pictures in the game: `tests/story/people_portraits.gd` | 15033 to 16798 each | 1262960 to 1375364 each | on all but `woman` and the healer, 1 to 20 pairs of faces that lie on one another (`girl` 20, `tinkerer` 17), not visible in the game; points split at the seams, hidden back-to-back faces |
-| `assets/story/folk/*.glb` | the townspeople: ten kids (`girl`, `bob_girl`, `puffs_girl`, `waves_girl`, `braids_girl`, `boy`, `curls_boy`, `crop_boy`, `curtains_boy`, `cap_boy`), five grown-ups (`bun_lady`, `short_lady`, `wave_lady`, `beard_man`, `neat_man`) and four older people (`snow_grandpa`, `knit_grandpa`, `bun_granny`, `curl_granny`); and seven of their own, each in the clothes of what they do (`folk_leaders.py`): the gym leaders `hazel`, `marlo`, `bram`, `wren` and `sol`, the `healer` and `benny` in his shop; sculpted and dressed on a kid's body and then grown (`folk_grown.py`, `folk_grownups.py`); who wears which is in `people_looks.gd`, the passers-by of the five towns in `town_folk.gd`; made by `build_folk.py` with Blender's Python package (`python3 scripts/story/blender/build_folk.py -- [--only girl]`, about a minute each; who they are is in `folk_people.py`; no name may start with another's name and `_`, their pictures would be mixed up; `FOLK_KEEP=<folder>` keeps the fallen cloth for the next run; then `godot --headless --path . --import`). Shapes are sculpted as distance fields (`folk_sdf.py`): the head with lids and lips that open (`folk_head.py`), body, hands and shoes (`folk_body.py`), clothes that really fall as cloth in Blender (`folk_cloth.py`, `folk_clothes.py`, `folk_wardrobe.py`), hair as locks (`folk_hair.py`, `folk_styles.py`); painted by `folk_paint.py`, each cloth with its own threads and folds in colour and normal map (`folk_fabric.py`: knit, twill, denim, fleece, velvet, leather); drawn with `look_toon_person.gdshader` (picked by their material's name, `M_Folk_`): soft light on skin, a shine on hair, a sheen on cloth; the hero's captured moves fitted to them, their own habits and a tail of hair that swings (`folk_motion.py`). One skinned mesh and material, dressed by `PeoplePaint` and alive with `PersonLife` like the others, blend shapes `blink`, `talk`, `smile`, the same clips; a slim copy (`*_shadow`) throws the shadow (`people_import.gd`), so the toon light on the face keeps a clean edge. A fresh import file needs `people_import.gd` as its import script, and its pictures the import settings of `people/`'s (VRAM compressed, mipmaps). Tests: `tests/story/test_folk_models.gd`, `test_town_folk.gd` | 22,900 to 30,800 (3000 or fewer across a street), shadows 6000 at most | about 2.2 MB each | |
+| `assets/story/folk/*.glb` | the townspeople: ten kids (`girl`, `bob_girl`, `puffs_girl`, `waves_girl`, `braids_girl`, `boy`, `curls_boy`, `crop_boy`, `curtains_boy`, `cap_boy`), five grown-ups (`bun_lady`, `short_lady`, `wave_lady`, `beard_man`, `neat_man`) and four older people (`snow_grandpa`, `knit_grandpa`, `bun_granny`, `curl_granny`); and seven of their own, each in the clothes of what they do (`folk_leaders.py`): the gym leaders `hazel`, `marlo`, `bram`, `wren` and `sol`, the `healer` and `benny` in his shop; sculpted and dressed on a kid's body and then grown (`folk_grown.py`, `folk_grownups.py`), but for `benny`, who has a face, body, hair and glasses of his own (`folk_keeper_face.py`, `folk_keeper_body.py`, `folk_keeper.py`); who wears which is in `people_looks.gd`, the passers-by of the five towns in `town_folk.gd`; made by `build_folk.py` with Blender's Python package (`python3 scripts/story/blender/build_folk.py -- [--only girl]`, about a minute each; who they are is in `folk_people.py`; no name may start with another's name and `_`, their pictures would be mixed up; `FOLK_KEEP=<folder>` keeps the fallen cloth for the next run; then `godot --headless --path . --import`). Shapes are sculpted as distance fields (`folk_sdf.py`): the head with lids and lips that open (`folk_head.py`), body, hands and shoes (`folk_body.py`), clothes that really fall as cloth in Blender (`folk_cloth.py`, `folk_clothes.py`, `folk_wardrobe.py`) or are thick shells (`folk_layers.py`, worn as `folk_outfits.py` says, hats in `folk_hats.py`, capes, scarves in the wind, bags, nets, kites, baskets, a lute and wings that only some wear in `folk_extras.py`), hair as locks (`folk_hair.py`, `folk_styles.py`) and broad clumps (`folk_manes.py`, `folk_tresses.py`); painted by `folk_paint.py` and, richer, `folk_finish.py` with the prints of `folk_prints.py`, each cloth with its own threads and folds in colour and normal map (`folk_fabric.py`: knit, twill, denim, fleece, velvet, leather); drawn with `look_toon_person.gdshader` (picked by their material's name, `M_Folk_`): soft light on skin, a shine on hair, a sheen on cloth; the hero's captured moves fitted to them, their own habits, a place for each hand (`folk_stances.py`) and a tail of hair that swings (`folk_motion.py`). One skinned mesh and material, dressed by `PeoplePaint` and alive with `PersonLife` like the others, blend shapes `blink`, `talk`, `smile`, the same clips; a slim copy (`*_shadow`) throws the shadow (`people_import.gd`), so the toon light on the face keeps a clean edge. A fresh import file needs `people_import.gd` as its import script, and its pictures the import settings of `people/`'s (VRAM compressed, mipmaps). Tests: `tests/story/test_folk_models.gd`, `test_town_folk.gd` | 22,300 to 30,800 as worn, two things to wear included (3000 or fewer across a street), shadows 6000 at most | about 2.2 MB each | |
 
 The gate: `blender -b --factory-startup -P scripts/story/blender/build_gate.py -- --out assets/story --blend-dir
 <scratch folder>` (`build_town_pieces.py` does not make it).

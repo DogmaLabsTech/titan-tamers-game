@@ -32,6 +32,8 @@ const LOOKS: Dictionary[String, Dictionary] = {
 	"gym": {"floor": Color(0.86, 0.623, 0.388), "wall": [[0.89, Color(0.196, 0.255, 0.423), "accent"], [0.985, Color(0.8, 0.6, 0.3)], [1.33, Color(0.8, 0.74, 0.635)],
 			[1.37, Color(0.8, 0.6, 0.3)], [1.87, Color(0.377, 0.501, 0.255), "type"], [1.91, Color(0.8, 0.6, 0.3)], [2.715, Color(0.86, 0.79, 0.66)],
 			[2.765, Color(0.8, 0.6, 0.3)], [3.0, Color(0.196, 0.255, 0.423), "accent"]]},
+	"daycare": {"floor": Color(0.72, 0.5, 0.31), "wall": [[0.18, Color(0.82, 0.63, 0.25)], [0.88, Color(0.83, 0.79, 0.7)], [0.965, Color(0.82, 0.63, 0.25)],
+			[2.72, Color(0.57, 0.71, 0.77)], [2.76, Color(0.82, 0.63, 0.25)], [3.0, Color(0.84, 0.82, 0.77)]]},
 }
 ## The gym above is Hearthfield's; the others' halls are tinted (GymLife.dress), and so is what goes on here: a band's
 ## third entry says by which of GymLife.LOOKS' colours, else by its "floor".
@@ -49,13 +51,15 @@ const BEAM: Vector2 = Vector2(0.15, 0.2)
 const BEAM_EVERY: float = 1.45
 const BEAMS: Dictionary[String, Color] = {
 	"home": Color(0.4, 0.33, 0.33), "shop": Color(0.31, 0.215, 0.2), "medical": Color(0.44, 0.35, 0.37), "gym": Color(0.34, 0.26, 0.26),
+	"daycare": Color(0.42, 0.33, 0.27),
 }
 ## The lamps close under the ceiling, [x, z] from the room's middle, and their shades' colour; their light on the room is
 ## painted into its model (scripts/story/blender/room_finish.py: a Lamp at the same places).
 const LAMPS: Dictionary[String, Array] = {
 	"home": [Vector2(1.6, 0.6)], "shop": [Vector2(0.0, 0.6)], "medical": [Vector2(-1.7, 0.9), Vector2(1.7, 0.9)], "gym": [],
+	"daycare": [Vector2(-1.7, 0.9), Vector2(1.7, 0.9)],
 }
-const SHADES: Dictionary[String, Color] = {"home": Color(0.72, 0.3, 0.2), "shop": Color(0.17, 0.4, 0.44), "medical": Color(0.7, 0.2, 0.25)}
+const SHADES: Dictionary[String, Color] = {"home": Color(0.72, 0.3, 0.2), "shop": Color(0.17, 0.4, 0.44), "medical": Color(0.7, 0.2, 0.25), "daycare": Color(0.31, 0.48, 0.74)}
 const LAMP_LIT: Color = Color(1.0, 0.9, 0.68)
 ## A lamp's shape from its rim up, [how far out, how high over the rim] (m), its rim this far under the ceiling.
 const LAMP: Array[Vector2] = [Vector2(0.31, 0.0), Vector2(0.3, 0.03), Vector2(0.24, 0.1), Vector2(0.12, 0.16), Vector2(0.06, 0.2)]
@@ -66,6 +70,8 @@ var camera: FollowCamera
 ## The gym's look now (one of GymLife.LOOKS; set with wear()).
 var _gym: Dictionary = GymLife.LOOKS[GYM_AS_MADE]
 var _shown: Variant = null
+## Every room's: its colours are the mesh's own. Kept, or the graphics card's program for it goes with each room.
+static var _paint: StandardMaterial3D
 
 
 static func attach(screen: StoryScreen) -> void:
@@ -75,6 +81,8 @@ static func attach(screen: StoryScreen) -> void:
 	shell.visible = false
 	# With the rooms: BuildingDoors and PlaceTravel hide what is outdoors, never these.
 	screen.get_node("World/Rooms").add_child(shell)
+	# One stands ready from the start, hidden: DrawAhead has its look made with the world's, not as the first door opens.
+	shell._build(BuildingList.NAMES[0])
 
 
 ## The gym takes the colours `look` (GymLife.dress, which comes on every trip).
@@ -98,7 +106,7 @@ func _process(_delta: float) -> void:
 ## The building whose room's floor is round `spot`.
 static func building_at(spot: Vector3) -> String:
 	var nearest: String = BuildingList.NAMES[0]
-	for name: String in BuildingList.NAMES:
+	for name: String in BuildingList.NAMES + BuildingList.LATER:
 		if absf(BuildingList.room_origin(name).x - spot.x) < absf(BuildingList.room_origin(nearest).x - spot.x):
 			nearest = name
 	return nearest
@@ -126,14 +134,15 @@ func _build(name: String) -> void:
 		_face(tool, Vector3(half.x, from, half.y), Vector3(0.0, 0.0, ON), up, _dimmed(shade, WALL_DIM), _dimmed(shade))
 		_face(tool, Vector3(half.x, from, front), Vector3(-2.0 * half.x, 0.0, 0.0), up, _dimmed(shade))
 		from = band[0]
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.vertex_color_use_as_albedo = true
-	paint.vertex_color_is_srgb = true
+	if _paint == null:
+		_paint = StandardMaterial3D.new()
+		_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_paint.vertex_color_use_as_albedo = true
+		_paint.vertex_color_is_srgb = true
 	var node := MeshInstance3D.new()
 	node.name = "Shell"
 	node.mesh = tool.commit()
-	node.material_override = paint
+	node.material_override = _paint
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 

@@ -18,6 +18,8 @@ uniform vec3 sun_color : source_color = vec3(1.0, 0.92, 0.8);
 uniform float sun_energy = 1.35;
 // 0 by day, 1 at night: the stars, and the moon's disc instead of the sun's.
 uniform float night = 0.0;
+// How far the sky is closed over (rain, snow: Weather): 0 the day's own, 1 one low lid of cloud, no sun and no stars.
+uniform float overcast = 0.0;
 // The hour's ambient light (colour and strength), which the shade light is built round.
 uniform vec3 shade_color : source_color = vec3(0.54, 0.69, 0.88);
 
@@ -67,9 +69,16 @@ void sky() {
 		float power = min(sun_energy, 1.3);
 		c += sun_color * power * (pow(to_sun, 5.0) * 0.12 + pow(to_sun, 40.0) * 0.26) * mix(1.0, 0.45, night);
 		c += sun_color * power * mix(3.0 * smoothstep(0.9990, 0.9997, to_sun), 2.2 * smoothstep(0.9982, 0.9986, to_sun), night);
+		if (overcast > 0.0) {
+			// Heavy soft folds in the lid, paler towards the horizon.
+			vec2 at = d.xz / (h + 0.42);
+			float fold = cloud_noise(at * 1.9 + 3.0) * 0.6 + cloud_noise(at * 4.7 + 9.0) * 0.4;
+			vec3 lid = mix(horizon_color, top_color, smoothstep(0.0, 0.7, h)) * mix(0.8, 1.16, smoothstep(0.25, 0.75, fold));
+			c = mix(c, lid, overcast);
+		}
 		vec3 lit = cloud_color * mix(1.35, 1.0, night);
 		vec3 shade = mix(cloud_color, mix(horizon_color, top_color, 0.55), 0.72) * mix(0.76, 0.5, night);
-		c = painted_clouds(d, c, sun, lit, shade, 0.55);
+		c = painted_clouds(d, c, sun, lit, mix(shade, lit * 0.62, overcast), mix(0.55, 0.2, overcast));
 		COLOR = mix(c, mix(horizon_color, ground_color, smoothstep(0.0, 0.25, -d.y)), 1.0 - smoothstep(-0.02, 0.05, d.y));
 	}
 }

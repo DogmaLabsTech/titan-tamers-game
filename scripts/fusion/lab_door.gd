@@ -62,6 +62,7 @@ func _ready() -> void:
 	if ThumbPlace.wanted(self):
 		ThumbPlace.put(prompt, 0)
 	prompt.visible = false
+	TextLook.button(prompt, TextLook.PLAIN, "a", BattleLife.PROMPT_INSET)
 	prompt.pressed.connect(accept)
 	layer.add_child(prompt)
 

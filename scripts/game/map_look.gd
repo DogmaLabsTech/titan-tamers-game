@@ -129,10 +129,7 @@ static func titan(id: String) -> AtlasTexture:
 	return t
 
 
-## The controller's A on a round spot, `size` pixels wide round `at`.
+## The controller's button that picks, on a round spot, `size` pixels wide round `at`.
 static func draw_a(on: CanvasItem, at: Vector2, size: float) -> void:
 	on.draw_circle(at, size / 2.0, NIGHT, true, -1.0, true)
-	on.draw_circle(at, size / 2.0 - 3.0, Color(0.36, 0.72, 0.38), true, -1.0, true)
-	var font: Font = ThemeDB.fallback_font if not on is Control else (on as Control).get_theme_default_font()
-	var text: int = int(size * 0.62)
-	on.draw_string(font, at + Vector2(-size / 2.0, (font.get_ascent(text) - font.get_descent(text)) / 2.0 - 1.0), "A", HORIZONTAL_ALIGNMENT_CENTER, size, text, Color.WHITE)
+	PadGlyph.paint(on, PadLayout.button_of("a"), at, size - 5.0, PadLayout.family())

@@ -8,6 +8,7 @@ render_mode cull_disabled, specular_disabled;
 
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/water_sky.gdshaderinc"
+#include "res://assets/story/shaders/weather_ground.gdshaderinc"
 
 uniform vec3 deep : source_color = vec3(0.12, 0.4, 0.44);
 uniform vec3 shallow : source_color = vec3(0.42, 0.68, 0.62);
@@ -53,11 +54,12 @@ void fragment() {
 	float froth = (1.0 - smoothstep(0.03, 0.09, from_edge + (w.x - 0.5) * 0.12)) * 0.7 * (1.0 - smoothstep(0.0, 0.5, place.b)) + w.y * 0.6;
 	froth = clamp(froth, 0.0, 1.0);
 	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
-	vec3 n = normalize(vec3((w.x - 0.5) * 0.3, 1.0, (w.y - 0.2) * 0.1));
+	vec2 rings = weather_rings(ground, max(length(dFdx(ground)), length(dFdy(ground))), TIME);
+	vec3 n = normalize(vec3((w.x - 0.5) * 0.3 + rings.x, 1.0, (w.y - 0.2) * 0.1 + rings.y));
 	float puff = town_soft_noise(ground * 0.5 - view.xz / (abs(view.y) + 0.3) * 3.0 + n.xz * 2.0);
 	vec4 sky = water_mirror(n, view, puff, smoothstep(0.74, 0.86, w.x) * 0.6, MIRROR_LEAST, (1.0 - froth * 0.85) * smoothstep(0.0, 0.12, from_edge));
 	ALBEDO = water_under(mix(c, foam, froth * 0.85), sky.a);
-	EMISSION = LOOK_OUT(sky.rgb);
+	EMISSION = LOOK_OUT(sky.rgb + weather_ring_light(rings));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

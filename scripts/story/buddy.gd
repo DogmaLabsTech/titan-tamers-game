@@ -45,6 +45,20 @@ static func follow(story: StoryLife, free: bool, delta: float) -> void:
 	walker.buddy.step(party.fighters[0], free, delta)
 
 
+## Has the first titan ready, still hidden, while the screen is dark: coming with the first steps it would stop the game
+## until the graphics card's programs for it are made (DrawAhead draws it with the town).
+static func get_ready(story: StoryLife) -> void:
+	var party: Party = story.life.party
+	if not GameAudio.of(story).settings.walk_with_titan or party.fighters.is_empty():
+		return
+	var walker: Tamer = story.tamer
+	if walker.buddy == null:
+		walker.buddy = make(story)
+		walker.buddy.visible = false
+	if walker.buddy.figure == null:
+		walker.buddy._change(party.fighters[0])
+
+
 static func make(story: StoryLife) -> Buddy:
 	var one := Buddy.new()
 	one.name = "Buddy"
@@ -227,6 +241,15 @@ func can_greet() -> bool:
 	var way: Vector3 = global_position - _tamer.global_position
 	return way.length() <= StoryLife.TALK_REACH and -_tamer.basis.z.dot(way.normalized()) > 0.75 \
 			and not _in_way(global_position, _tamer.global_position)
+
+
+## Called: it says hello, and one that is far behind, stuck or out of sight comes from right behind the tamer.
+func come_here() -> void:
+	if figure == null or _tamer.indoors:
+		return
+	if not visible or _blocked > 0.0 or global_position.distance_to(_tamer.global_position) > FAR:
+		_start(_tamer.global_position)
+	greet()
 
 
 func greet() -> void:

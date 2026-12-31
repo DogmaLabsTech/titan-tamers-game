@@ -46,10 +46,11 @@ class Lock:
     def reach(self) -> float:
         return float(self.wide.max()) + 0.004
 
-    def near(self, p: np.ndarray) -> tuple:
-        """For each point: its distance to the lock, how far across it lies (-1 to 1), along it (0 to 1) and out of it."""
-        d2 = ((p[:, None, :] - self.at[None]) ** 2).sum(-1)
-        i = d2.argmin(1)
+    def near(self, p: np.ndarray, i: np.ndarray | None = None) -> tuple:
+        """For each point: its distance to the lock, how far across it lies (-1 to 1), along it (0 to 1) and out of it. i: which of its
+        places is the nearest, where that is known."""
+        if i is None:
+            i = ((p[:, None, :] - self.at[None]) ** 2).sum(-1).argmin(1)
         r = p - self.at[i]
         gap = self.long / (SAMPLES - 1)
         a = (r * self.way[i]).sum(1)
@@ -115,6 +116,7 @@ class Hair:
         self.rays = 120  # how many directions are tried to find what nobody can see (tight curls need more)
         self.short = False  # cut so short that it has no locks
         self.beard = False
+        self.nape = None  # its dark layer goes on over the back of the neck (folk_manes.to_the_nape): that part of the skin, as a field
 
     def field_grid(self, low, high, cell: float) -> tuple:
         low, high = np.asarray(low, dtype=float), np.asarray(high, dtype=float)
@@ -162,6 +164,8 @@ class Hair:
             faces, n = faces[:, ::-1].copy(), -n
         # What lies inside the head is never seen.
         inside = self.face.skull(points) < -0.0015
+        if self.nape is not None:
+            inside |= self.nape(points) < -0.0015
         keep = ~inside[faces].all(1)
         used = np.unique(faces[keep])
         new = np.full(len(points), -1)

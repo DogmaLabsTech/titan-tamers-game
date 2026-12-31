@@ -484,9 +484,9 @@ static func sets_json() -> String:
 	return "{\n%s\n}\n" % ",\n".join(blocks)
 
 
-## The people of Galecrest (data/story chapter4's ids): their hats. Tuck's scarf sits at the neck.
+## The people of Galecrest (data/story chapter4's ids): their hats. Tuck's scarf sits at the neck. Dot's lies on the hair.
 const HATS: Dictionary[String, Array] = {
-	"dot": ["hat-straw", Vector3.INF], "breeze": ["hat-checker-cap", Vector3.INF], "kite": ["hat-beret", Vector3.INF],
+	"dot": ["hat-straw", Vector3(0.0, 1.626, 0.0)], "breeze": ["hat-checker-cap", Vector3.INF], "kite": ["hat-beret", Vector3.INF],
 	"tuck": ["hat-scarf", Vector3(0.0, 1.12, 0.0)], "skye": ["hat-hood", Vector3.INF],
 	"gusty": ["hat-back-cap", Vector3.INF],
 }

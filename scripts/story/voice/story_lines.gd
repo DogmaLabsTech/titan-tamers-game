@@ -15,7 +15,7 @@ static func all() -> Array[Array]:
 	var add := func(said: Array[Dictionary]) -> void:
 		for line: Dictionary in said:
 			var one: Array = [str(line["who"]), str(line["text"])]
-			if not SILENT.has(one[0]) and one[0] != str(opening.professor.get("name", "")) and not out.has(one):
+			if not SILENT.has(one[0]) and has_words(one[1]) and one[0] != str(opening.professor.get("name", "")) and not out.has(one):
 				out.append(one)
 	# The gyms first: the leaders, their members, and what is said at the counter and in the ring.
 	for gym: String in GameGyms.ORDER:
@@ -28,18 +28,45 @@ static func all() -> Array[Array]:
 	for hurt: bool in [true, false]:
 		for given: int in [0, BattleRules.HEALER_GIFT]:
 			add.call([{"who": BattleLife.HEALER, "text": BattleLife.healer_says(hurt, given)}] as Array[Dictionary])
-	for id: String in book.people:
-		for entry: Dictionary in book.people[id].get("lines", []):
-			add.call(book.lines(entry.get("say", []), id))
-	for id: String in book.trainers:
-		var t: Dictionary = book.trainers[id]
-		for when: String in ["before", "won", "chat"]:
-			add.call(book.lines(t.get(when, []), id))
-		add.call(book.lines(t.get("lost", [StoryLife.LOST_LINE]), id))
-		if FightPlaces.is_villain(book.name_of(id)):
-			add.call([{"who": book.name_of(id), "text": FightShows.VILLAIN_LINE}] as Array[Dictionary])
-	for id: String in book.events:
-		var e: Dictionary = book.events[id]
-		add.call(book.lines(e.get("say", []), str(e.get("who", e.get("come", "")))))
+	for kind: String in ["people", "trainers", "events"]:
+		for id: String in book.get(kind):
+			add.call(_said_by(book, kind, id))
 	add.call(book.lines(opening.wake.get("say", []), str(opening.wake.get("who", ""))))
+	return out
+
+
+## Whether there is something to say aloud: "..." is a silence, and stays one.
+static func has_words(text: String) -> bool:
+	return text.to_lower() != text.to_upper()
+
+
+## The lines of the secret quests' own people and events ("who: words"), which may wait for their voices: a new quest can be
+## played before anybody has spoken it.
+static func of_quests() -> Array[String]:
+	var book: StoryBook = StoryBook.open()
+	var out: Array[String] = []
+	for one: String in book.quests.from_file:
+		for line: Dictionary in _said_by(book, one.get_slice("/", 0), one.get_slice("/", 1)):
+			if not SILENT.has(str(line["who"])) and has_words(str(line["text"])):
+				out.append("%s: %s" % [line["who"], line["text"]])
+	return out
+
+
+## Everything person, trainer or event `id` of `book` says.
+static func _said_by(book: StoryBook, kind: String, id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	match kind:
+		"people":
+			for entry: Dictionary in book.people[id].get("lines", []):
+				out.append_array(book.lines(entry.get("say", []), id))
+		"trainers":
+			var t: Dictionary = book.trainers[id]
+			for when: String in ["before", "won", "chat"]:
+				out.append_array(book.lines(t.get(when, []), id))
+			out.append_array(book.lines(t.get("lost", [StoryLife.LOST_LINE]), id))
+			if FightPlaces.is_villain(book.name_of(id)):
+				out.append({"who": book.name_of(id), "text": FightShows.VILLAIN_LINE})
+		"events":
+			var e: Dictionary = book.events[id]
+			out.append_array(book.lines(e.get("say", []), str(e.get("who", e.get("come", "")))))
 	return out

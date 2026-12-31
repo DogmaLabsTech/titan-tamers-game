@@ -53,7 +53,8 @@ func every_water_reads_it() -> void:
 		var code: String = FileAccess.get_file_as_string(SHADERS[what])
 		check(code.contains("water_sky.gdshaderinc") and code.contains("LOOK_OUT("), "%s mirrors the hour's sky, in every renderer" % what)
 		check(code.contains("specular_disabled") and code.contains("SPECULAR = 0.0;"), "%s has no second shine over it" % what)
-	check(FileAccess.get_file_as_string("res://assets/story/shaders/grass_ground.gdshader").contains("water_mirror("), "the town's puddles mirror it too")
+	check(FileAccess.get_file_as_string("res://assets/story/shaders/grass_ground.gdshader").contains("weather_mirror(")
+			and FileAccess.get_file_as_string("res://assets/story/shaders/weather_ground.gdshaderinc").contains("water_mirror("), "the town's puddles mirror it too")
 
 
 func puddles_are_water() -> void:

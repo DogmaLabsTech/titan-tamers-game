@@ -7,6 +7,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, specul
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/water_paint.gdshaderinc"
 #include "res://assets/story/shaders/water_sky.gdshaderinc"
+#include "res://assets/story/shaders/weather_ground.gdshaderinc"
 
 uniform vec4 colour : source_color = vec4(1.0);
 uniform sampler2D picture : source_color, filter_linear_mipmap, repeat_disable;
@@ -27,12 +28,13 @@ void fragment() {
 	float water = smoothstep(WET_FROM, WET_FULL, paint.a);
 	// Barely a ripple: a breath of wind on it.
 	vec4 a = water_at(ground * 0.8, vec2(22.0, 13.0), TIME);
-	vec3 n = normalize(vec3((a.g - 0.5) * 0.08, 1.0, (a.r - 0.2) * 0.05));
+	vec2 rings = weather_rings(ground, max(length(dFdx(ground)), length(dFdy(ground))), TIME);
+	vec3 n = normalize(vec3((a.g - 0.5) * 0.08 + rings.x, 1.0, (a.r - 0.2) * 0.05 + rings.y));
 	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
 	float puff = water_at(water_clouds(ground, view, n), vec2(9.0, 5.0), TIME).g;
 	vec4 sky = water_mirror(n, view, puff, a.a * 0.5, still, water);
 	ALBEDO = water_under(paint.rgb, sky.a);
-	EMISSION = LOOK_OUT(sky.rgb);
+	EMISSION = LOOK_OUT(sky.rgb + weather_ring_light(rings) * water);
 	ALPHA = max(paint.a, sky.a);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

@@ -28,7 +28,8 @@ uniform float eye : hint_range(0.0, 1.0) = 0.0;
 uniform float blink : hint_range(0.0, 1.0) = 0.0;
 uniform float blink_phase = 0.0;
 // How far this one titan holds its eyes open (1: no blink), told by TitanModel while it attacks or is hit. Two of a kind share the material.
-instance uniform float eyes_held : hint_range(0.0, 1.0) = 0.0;
+// Under 0: how far it holds them shut (-1: it sleeps).
+instance uniform float eyes_held : hint_range(-1.0, 1.0) = 0.0;
 // A flame painted by the kit (1 - v of its UV is how far up the flame): how much it glows and how far its tip licks (m).
 uniform float flame : hint_range(0.0, 1.0) = 0.0;
 uniform float flame_lick = 0.03;
@@ -59,7 +60,7 @@ float titan_blink(float time) {
 	float at = t - turn * 3.9 - 1.2 * fract(sin(turn * 12.9898) * 43758.5453);
 	float shut = 1.0 - smoothstep(0.03, 0.1, abs(at - 0.6));
 	float twice = step(0.7, fract(sin(turn * 78.233) * 43758.5453));
-	return max(shut, twice * (1.0 - smoothstep(0.03, 0.1, abs(at - 0.9)))) * (1.0 - eyes_held);
+	return max(max(shut, twice * (1.0 - smoothstep(0.03, 0.1, abs(at - 0.9)))) * (1.0 - max(eyes_held, 0.0)), -eyes_held);
 }
 
 // Where a titan's vertex goes: an eye's towards its closing line, a flame's with the lick.

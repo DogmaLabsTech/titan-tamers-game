@@ -50,7 +50,7 @@ func _build() -> void:
 	add_child(center)
 	panel = PanelContainer.new()
 	panel.name = "Panel"
-	panel.add_theme_stylebox_override("panel", GameTheme.box(Color(GameTheme.NIGHT, 0.96), GameTheme.SUN, 6))
+	TextLook.card(panel, TextLook.GOLD, GameTheme.SUN)
 	panel.custom_minimum_size = Vector2(760.0, 0.0)
 	center.add_child(panel)
 	var column := VBoxContainer.new()
@@ -104,6 +104,7 @@ func _build() -> void:
 	title.name = "BadgeName"
 	title.text = str(gym.get("badge_name", "Badge"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", HudArt.font("title"))
 	title.add_theme_font_size_override("font_size", GameTheme.HEADING_SIZE)
 	title.add_theme_color_override("font_color", GameTheme.SUN)
 	column.add_child(title)
@@ -132,7 +133,7 @@ func _build() -> void:
 	go_on.text = "Go on"
 	go_on.custom_minimum_size = Vector2(0.0, float(GameTheme.BUTTON_MIN_HEIGHT))
 	go_on.disabled = true
-	go_on.add_theme_color_override("font_disabled_color", Color(0.3, 0.32, 0.4))
+	TextLook.button(go_on, AskBox.OTHER[0], "a")
 	go_on.pressed.connect(close)
 	column.add_child(go_on)
 

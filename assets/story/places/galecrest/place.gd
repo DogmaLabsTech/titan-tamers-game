@@ -318,7 +318,8 @@ const PLACE: Dictionary = {
 "hat": "res://assets/story/places/galecrest/models/hat-checker-cap.glb"
 },
 "dot": {
-"hat": "res://assets/story/places/galecrest/models/hat-straw.glb"
+"hat": "res://assets/story/places/galecrest/models/hat-straw.glb",
+"hat_at": Vector3(0, 1.626, 0)
 },
 "gusty": {
 "hat": "res://assets/story/places/galecrest/models/hat-back-cap.glb"

@@ -105,9 +105,13 @@ const NO_POOLS: Array[StringName] = [&"Places", &"Rooms", &"LampPools"]
 ## makes Godot redraw the sky's light, and the steep camera never shows the sky itself (its colours
 ## reach the screen only through the light, the ambient and the haze, which change every frame).
 const SKY_STEPS: int = 720
+## And in this many steps from clear to closed over by a shower.
+const SKY_LIDS: int = 25
+## How much of a cast shadow's depth is left under a closed sky.
+const SHADOW_GREY: float = 0.5
 
 ## The shaders whose shade tone follows the time of day (shade_light): the toon shading and the leaves.
-const SHADE_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_person.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
+const SHADE_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_person.gdshader", "res://assets/titans/look/look_toon_hero.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
 	"res://assets/titans/look/look_toon_titan_dust.gdshader", "res://assets/titans/look/look_toon_flame.gdshader",
 	"res://assets/titans/look/look_toon_surf.gdshader", "res://assets/titans/look/look_toon_surf_dust.gdshader",
 	"res://assets/titans/look/look_toon_lod.gdshader", "res://assets/titans/look/look_leaves.gdshader",
@@ -115,7 +119,7 @@ const SHADE_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshad
 	"res://assets/titans/look/look_leaves_far.gdshader"]
 ## The toon shaders, which also draw the back light (back_light: the look test's rim light, drawn by
 ## the shader, as the key's `rim` times LookLight.RIM_COLOUR).
-const BACK_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_person.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
+const BACK_SHADERS: Array[String] = ["res://assets/titans/look/look_toon.gdshader", "res://assets/titans/look/look_toon_person.gdshader", "res://assets/titans/look/look_toon_hero.gdshader", "res://assets/titans/look/look_toon_titan.gdshader",
 	"res://assets/titans/look/look_toon_titan_dust.gdshader", "res://assets/titans/look/look_toon_flame.gdshader",
 	"res://assets/titans/look/look_toon_surf.gdshader", "res://assets/titans/look/look_toon_surf_dust.gdshader",
 	"res://assets/titans/look/look_toon_lod.gdshader"]
@@ -202,6 +206,11 @@ const KEYS: Array[Array] = [
 ## Where the day stood when Story Mode last closed (for the Titan-dex, a pack, the menu): it opens again at that hour
 ## while the game runs.
 static var _left_at: float = START_TIME
+## Which day it is, for the weather (Weather.now_at): it goes on from the clock on the wall, so every evening's play has
+## showers of its own, and counts on while the game runs.
+static var days: int = int(Time.get_unix_time_from_system() / DAY_LENGTH) % 1000000
+## The weather over it (Weather.attach), or null.
+var weather: Weather
 ## Where the day stands now (0 to 1, 0 midnight).
 var time: float = _left_at
 ## True holds the day still at `time` (screenshots and profiles of one time of day); the world is
@@ -229,6 +238,8 @@ var _glow_night: float = -1.0
 var _other_side: bool = false
 ## The sky step drawn now (-1 before the first).
 var _sky_step: int = -1
+## And how closed over it was drawn (of SKY_LIDS).
+var _sky_lid: int = 0
 ## The toon and leaves materials under World (found once, after every node has made its own), and
 ## the shade light they were last given.
 var _shaded: Array[ShaderMaterial] = []
@@ -564,7 +575,9 @@ func _process(delta: float) -> void:
 
 ## Moves the day on by `seconds` of play and lights the world for the new time.
 func advance(seconds: float) -> void:
-	time = fposmod(time + seconds / maxf(day_length, 0.001), 1.0)
+	var to: float = time + seconds / maxf(day_length, 0.001)
+	days += floori(to)
+	time = fposmod(to, 1.0)
 	apply()
 
 
@@ -576,14 +589,16 @@ func hour() -> float:
 ## Lights the world for `time`.
 func apply() -> void:
 	var lit_at: float = INDOOR_TIME if indoors else hour()
-	_now = room_values() if indoors else moody(values_at(lit_at), lit_at, _sky_mood, _light_mood)
+	if weather != null:
+		weather.update(self)
+	_now = room_values() if indoors else Weather.closed_over(moody(values_at(lit_at), lit_at, _sky_mood, _light_mood), _grey())
 	var now: Dictionary = _now
 	if _sun != null:
 		var from: Vector3 = light_direction(lit_at) if indoors else light_direction(lit_at).rotated(Vector3.UP, _turn())
 		_sun.global_basis = Basis.looking_at(-from, Vector3.UP)
 		_sun.light_color = now.light
 		_sun.light_energy = float(now.energy) * LookLight.sun_share()
-		_sun.shadow_opacity = lerpf(SHADOW_DAY, SHADOW_NIGHT, now.night)
+		_sun.shadow_opacity = lerpf(SHADOW_DAY, SHADOW_NIGHT, now.night) * lerpf(1.0, SHADOW_GREY, 0.0 if indoors else _grey())
 	if _environment != null:
 		_environment.ambient_light_color = now.ambient
 		_environment.ambient_light_energy = now.ambient_energy
@@ -592,7 +607,7 @@ func apply() -> void:
 		# or fog_end outdoors. The haze's far end is the day's only while no place sets it, and is put
 		# back once when a place's fog_end goes.
 		var mood: Dictionary = {} if indoors else _light_mood
-		var haze: Vector2 = haze_of(mist_of(float(now.mist), _away and not indoors, mood))
+		var haze: Vector2 = haze_of(maxf(mist_of(float(now.mist), _away and not indoors, mood), 1.0 if indoors else lerpf(1.0, Weather.MIST, _grey())))
 		_environment.fog_density = float(mood.get("fog_density", haze.x))
 		_environment.fog_depth_begin = float(mood.get("fog_begin", haze.y))
 		var far: bool = mood.has("fog_end")
@@ -630,8 +645,17 @@ func apply() -> void:
 	if _sound != null:
 		# The sounds follow the real hour, indoors too.
 		_sound.daylight = 1.0 - (float(values_at(time).night) if indoors else night)
+		if weather != null:
+			_sound.daylight *= lerpf(1.0, Weather.BIRDS_LEFT, weather.falls)
 	_place_night_light(night)
 	_switch_lights(night)
+	if weather != null:
+		weather.follow(night)
+
+
+## How far the weather has closed the sky over (0 clear to 1).
+func _grey() -> float:
+	return weather.grey if weather != null else 0.0
 
 
 ## Draws the grade's curve for `lift` and `tint`, when either moved enough to see (CURVE_STEP).
@@ -650,11 +674,14 @@ static func _far_from(a: Color, b: Color) -> float:
 ## Sets the sky's colours and its sun (or moon) for the sky step `time` is in, once per step.
 func _paint_sky() -> void:
 	var step: int = sky_step(hour())
-	if _sky == null or step == _sky_step:
+	# (A shower that comes or goes repaints it a few times more.)
+	var lid: int = roundi(_grey() * SKY_LIDS)
+	if _sky == null or (step == _sky_step and lid == _sky_lid):
 		return
 	_sky_step = step
+	_sky_lid = lid
 	var at: float = float(step) / SKY_STEPS
-	var then: Dictionary = moody(values_at(at), at, _sky_mood, _light_mood)
+	var then: Dictionary = Weather.closed_over(moody(values_at(at), at, _sky_mood, _light_mood), float(lid) / SKY_LIDS)
 	_sky.set_shader_parameter("top_color", then.top)
 	_sky.set_shader_parameter("horizon_color", then.horizon)
 	_sky.set_shader_parameter("cloud_color", then.clouds)
@@ -664,6 +691,7 @@ func _paint_sky() -> void:
 	_sky.set_shader_parameter("sun_color", then.light)
 	_sky.set_shader_parameter("sun_energy", then.energy)
 	_sky.set_shader_parameter("night", then.night)
+	_sky.set_shader_parameter("overcast", float(lid) / SKY_LIDS)
 	_sky.set_shader_parameter("shade_color", shade_colour(then))
 	WaterSky.light(then, light_direction(at).rotated(Vector3.UP, _turn()))
 

@@ -13,6 +13,8 @@ after-game (rematches, rare summit titans), then 6, the star gates: what is left
 (docs/after-the-ending.md; `test_star_gate.gd`, `test_lantern_hollow.gd`). The lines say the places' shown names (`GamePlaces`);
 flags and conditions keep the ids (`place:shellport`). Each chapter's tests: `tests/story/test_chapter<n>.gd`. Write short lines in easy words: the game is for young players.
 
+The secret quests are files of their own in `quests/` (`quests/README.md`), in the same words.
+
 ## Conditions
 A list of strings, all of which must hold: `"flag"` (a story flag is set), `"!flag"` (it is not), `"badge:first"` (the
 player has that badge, ids in `scripts/game/game_gyms.gd`), `"!badge:first"`, `"team:2"` (the player has at least that

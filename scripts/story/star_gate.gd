@@ -248,6 +248,7 @@ func _ready() -> void:
 	prompt.focus_mode = Control.FOCUS_NONE
 	prompt.custom_minimum_size = Vector2(420.0, float(GameTheme.BUTTON_MIN_HEIGHT))
 	prompt.visible = false
+	TextLook.button(prompt, TextLook.PLAIN, "a", BattleLife.PROMPT_INSET)
 	prompt.pressed.connect(look)
 	layer.add_child(prompt)
 	if _screen != null and _life() != null:

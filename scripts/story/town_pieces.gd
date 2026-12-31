@@ -13,7 +13,6 @@ const BUSH: String = "bush"
 ## (TownLayout belongs to the layout; the bushes are listed here.)
 const BUSHES: Array[Array] = [
 	[Vector3(-13.4, 0.0, -4.85), 1.0],
-	[Vector3(14.5, 0.0, -2.2), 0.9],
 	[Vector3(2.75, 0.0, -5.5), 0.85],
 	[Vector3(-2.7, 0.0, 2.9), 0.9],
 	[Vector3(2.6, 0.0, 6.3), 0.8],

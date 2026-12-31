@@ -26,6 +26,15 @@ TILT = 50.0
 RISE = float(np.cos(np.radians(TILT)))
 
 
+# The pixels of the whole picture (3072 by 2048) that are painted again round Shellport's gorge: left, top, right, bottom.
+PATCH = (500, 430, 1040, 960)
+
+
+def patch_shares():
+    left, top, right, bottom = PATCH
+    return left / 3072 * SPAN - MARGIN, top / 2048 * SPAN - MARGIN, right / 3072 * SPAN - MARGIN, bottom / 2048 * SPAN - MARGIN
+
+
 def ground_spot(name):
     u, v = SPOTS[name]
     return u, v + SITE[name][0] * RISE
@@ -71,6 +80,17 @@ ROADS = [
     [(0.80, 0.70), (0.855, 0.735), (0.91, 0.72), (0.965, 0.70)],
 ]
 
+
+# Shellport's gorge, cut into the hill beside the town (the game's own models stand in it, see render_map.py): the middle of its back
+# wall, and how large one metre of the town is here (map units across, deep and up; TALL of them are one whole v). Its falls come down
+# FALLS metres from there (across, south) into a pool, and a brook runs from it to the river; a trail leads in from the town.
+GORGE = (0.216, 0.288)
+METRE = (0.052, 0.0317, 0.088)
+FALLS = (-8.0, 11.0)
+FLOOR = 0.012
+BROOK = [(0.2021, 0.3030), (0.2025, 0.322), (0.1985, 0.345), (0.2015, 0.372), (0.195, 0.395), (0.194, 0.416)]
+TRAIL = [(0.153, 0.358), (0.166, 0.362), (0.188, 0.358), (0.211, 0.344), (0.2165, 0.322)]
+UNITS = 20.0  # render_map.py's TALL
 
 # Farm fields: middle, half width and height, turn, how many strips, and their colours.
 FIELDS = [
@@ -142,7 +162,7 @@ def scaled(line):
 class Island:
     """The ground on a grid of `size` by `size` points over the whole picture (u and v from -MARGIN to 1 + MARGIN)."""
 
-    def __init__(self, size=760, seed=11):
+    def __init__(self, size=760, seed=11, gorge=True):
         rng = np.random.default_rng(seed)
         self.size = size
         t = np.linspace(-MARGIN, 1 + MARGIN, size, dtype=np.float32)
@@ -209,9 +229,32 @@ class Island:
         water = step(.010, -.001, self.river)
         self.wet = step(.0012, -.0008, self.river)
         high = high * (1 - water * .9) + water * np.minimum(high, .006) * .5
+        self.brook, self.trail, self.in_gorge = np.full(n, 9., np.float32), np.full(n, 9., np.float32), np.zeros(n, bool)
+        if gorge:
+            high = self._gorge(high, x, y)
         self.high = np.where(land > -.006, high, -.02).astype(np.float32)
         self.beach = step(.017, .007, land + self.mid * .003) * (1 - cliff * .85)
         self._paint(cliff)
+
+    def _gorge(self, high, x, y):
+        """The gorge's flat floor, the hill round its walls, its pool and brook, and the trail to it."""
+        across = (self.u - GORGE[0]) * ASPECT * UNITS / METRE[0]  # metres from its middle
+        south = (self.v - GORGE[1]) * UNITS / np.sin(np.radians(TILT)) / METRE[1]  # metres from its back wall
+        wall = 10.0 * METRE[2] / UNITS
+        inside = step(24.5, 22.5, np.abs(across)) * step(-1.0, 1.5, south) * step(66, 46, south)
+        high = high * (1 - inside) + FLOOR * inside
+        aside = np.maximum(np.abs(across) - 23.0, 0) * METRE[0]
+        behind = np.maximum(1.0 - south, 0) * METRE[1]
+        reach = np.where(across < 0, .50, .95)
+        hill = step(1, 0, np.hypot(aside / reach, behind / .85)) * step(58, 38, south) * (1 - inside)
+        high = high + np.maximum(FLOOR + wall * .96 + self.fine * .0015 - high, 0) * hill
+        line, along = to_line(x + self.fine * .002, y + np.roll(self.fine, 21, 1) * .002, scaled(curve(BROOK)))
+        self.brook = line - (.0036 + .0016 * along)
+        pool = np.hypot((across - FALLS[0]) * METRE[0], (south - FALLS[1] - 5.5) * METRE[1]) / UNITS
+        self.brook = np.minimum(self.brook, pool - .0105)
+        self.trail = to_line(x + self.fine * .0022, y + np.roll(self.fine, 33, 0) * .0022, scaled(curve(TRAIL)))[0]
+        self.in_gorge = (np.abs(across) < 27) & (south > -4) & (south < 56) | (np.abs(across) < 21) & (south > 0) & (south < 74)
+        return high
 
     def share(self, *names, wide=.33):
         """How much each point belongs to a place, by its distance to all of them (softly, uneven like a brushed edge)."""
@@ -265,6 +308,11 @@ class Island:
         dry = 1 - self.wet
         grass = mix(grass, rgb("8e6a3e"), edge * .55 * dry)
         grass = mix(grass, rgb("f6e2b0"), track * dry)
+        # The gorge's trail and its brook, paler where the falls come down.
+        grass = mix(grass, rgb("8e6a3e"), step(.0052, .0034, self.trail) * .45)
+        grass = mix(grass, rgb("f0dba8"), step(.0036, .0020, self.trail))
+        grass = mix(grass, rgb("cfc3a0"), step(.0060, .0010, self.brook) * .75)
+        grass = mix(grass, mix(rgb("4ba6cf"), rgb("9adbe6"), step(-.005, .001, self.brook) * .6 + .2 * tone), step(.0010, -.0008, self.brook))
         water = mix(rgb("4ba6cf"), rgb("8fd3df"), step(-.006, .001, self.river) * .7 + .2 * tone)
         self.colour = np.clip(mix(grass, water, self.wet), 0, 1)
 

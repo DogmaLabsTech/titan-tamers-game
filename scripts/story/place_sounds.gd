@@ -10,7 +10,8 @@ extends Node
 ## The nearest a sound's half-loud distance may be (a reach of 0 would divide by zero).
 const MIN_REACH: float = 0.5
 
-## Each sound: {sound, volume (0 to 1, 0.3 when left out), at (in the world, or none), reach (m, 6)}.
+## Each sound: {sound, volume (0 to 1, 0.3 when left out), at (in the world, or none), reach (m, 6), walls (what share of
+## it is heard in a room, 0)}.
 var specs: Array[Dictionary] = []
 var tamer: Node3D
 ## Story Mode's own sound (its volume and mute cover these too, as every Story Mode sound); none in tests
@@ -56,7 +57,7 @@ func _process(delta: float) -> void:
 func _update() -> void:
 	for i: int in specs.size():
 		var spec: Dictionary = specs[i]
-		var gain: float = _outside * float(spec.get("volume", 0.3))
+		var gain: float = lerpf(float(spec.get("walls", 0.0)), 1.0, _outside) * float(spec.get("volume", 0.3))
 		if master != null:
 			gain *= master.volume_now()
 		if spec.has("at") and tamer != null:

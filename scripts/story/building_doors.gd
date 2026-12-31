@@ -51,10 +51,13 @@ var camera: FollowCamera
 ## (PlaceTravel sets it).
 var houses: HouseLife
 var trip: Trip = Trip.OUTSIDE
-## The house (its index in `houses`) the trip goes through, and its building's name.
+## The house (its index in `houses`) the trip goes through (-1: a door of a secret quest's, go_through), and its building's name.
 var house: int = -1
 var building: String = ""
 var _change: SoftChange
+## Where a trip through a quest's door comes out again, and the way (yaw) that is.
+var _outside: Vector3
+var _outside_yaw: float = 0.0
 ## The outdoor parts hidden on going in, shown again on coming out.
 var _hidden: Array[Node3D] = []
 ## How many trips have started into a room and out of one (tests read these).
@@ -249,8 +252,44 @@ func _go_in(index: int) -> void:
 	trip = Trip.COMING_IN
 
 
+## Goes in by a door that is no house's (a secret quest's, QuestDoor), to its room `name` (BuildingList.hidden): `door` is the
+## door in the world, `out` the spot before it to come out at, `yaw` the way the tamer faces there.
+func go_through(name: String, door: Vector3, out: Vector3, yaw: float) -> void:
+	if trip != Trip.OUTSIDE:
+		return
+	house = -1
+	building = name
+	_outside = out
+	_outside_yaw = yaw
+	trips_in += 1
+	_melt_from(door + Vector3.UP)
+	_show_outdoors(false)
+	tamer.indoors = true
+	camera.room = BuildingList.room_origin(name)
+	camera.carry_over(room_arrival(name), -wrapf(yaw + PI, -PI, PI))
+	trip = Trip.COMING_IN
+
+
+## True while the tamer is in a secret quest's room.
+func in_hidden() -> bool:
+	return is_inside() and BuildingList.hidden.has(building)
+
+
+## Where the tamer stands outside while it is in a quest's room (StoryPlace keeps this: the game opens before the door again).
+func way_out() -> Array:
+	return [_outside, _outside_yaw]
+
+
 func _go_out() -> void:
 	trips_out += 1
+	if house < 0:
+		_melt_from(tamer.global_position + Vector3.UP)
+		_show_outdoors(true)
+		tamer.indoors = false
+		camera.room = null
+		camera.come_out(_outside, wrapf(_outside_yaw + PI, -PI, PI), _outside_yaw)
+		trip = Trip.COMING_OUT
+		return
 	var turn: float = _turn_out_of(house)
 	_melt_from(tamer.global_position + Vector3.UP)
 	_show_outdoors(true)

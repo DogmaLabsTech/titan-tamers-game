@@ -105,11 +105,14 @@ var room: Variant = null:
 		room = value
 		room_lean = 0.0
 		room_depth = ROOM_DEPTH
-		for name: String in BuildingList.NAMES:
+		room_width = BuildingList.ROOM.x
+		for name: String in BuildingList.NAMES + BuildingList.LATER + BuildingList.hidden.keys():
 			if value is Vector3 and (value as Vector3).is_equal_approx(BuildingList.room_origin(name)):
 				room_depth = BuildingList.room_size(name).y
-## That room's depth (z, m).
+				room_width = BuildingList.room_size(name).x
+## That room's depth (z, m) and width (x).
 var room_depth: float = ROOM_DEPTH
+var room_width: float = BuildingList.ROOM.x
 ## How far south of its place it aims in a room (m): GymLife leans it while people talk, so the
 ## talk box covers the floor and not the tamer.
 var room_lean: float = 0.0
@@ -414,7 +417,7 @@ func _keep_push(turn: float) -> void:
 func _fit_room() -> void:
 	rig.room = room
 	if room != null:
-		rig.room_size = Vector2(BuildingList.ROOM.x, room_depth)
+		rig.room_size = Vector2(room_width, room_depth)
 
 
 ## Jumps straight to the resting place (when Story Mode opens, or after the tamer is moved).

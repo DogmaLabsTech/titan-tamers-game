@@ -6,8 +6,9 @@ live Blender window. From the repo root:
   python3 scripts/story/blender/build_folk.py [--only girl,cap_boy] [--size 2048] [--out <dir>]
 
 The shapes are sculpted in numbers: folk_head.py (faces), folk_body.py (bodies, hands, shoes), folk_clothes.py with
-folk_cloth.py and folk_wardrobe.py (clothes that fall on the body), folk_hair.py and folk_styles.py, folk_paint.py and folk_motion.py. Their colours lie in the mesh, as
-in build_people.py's models, so PeoplePaint dresses one model as many people.
+folk_cloth.py and folk_wardrobe.py (clothes that fall on the body), folk_hair.py and folk_styles.py, folk_paint.py and folk_motion.py
+(with folk_stances.py, where hands rest, and folk_arms.py, how arms turn, wave and tell). Their colours lie in the mesh, as
+in build_people.py's models, so PeoplePaint dresses one model as many people. The shopkeeper has builders of his own (folk_keeper.py).
 """
 
 import argparse
@@ -25,15 +26,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import folk_body as body
 import folk_hair as hairs
+import folk_hats as hats
 import folk_head as heads
+import folk_layers as layers
+import folk_manes as manes
+import folk_mesh
 import folk_motion as motion
 import folk_paint as paint
 import keeper_kit
-from folk_mesh import REGIONS, Piece
+from folk_mesh import CHOICES, REGIONS, Piece, by_default
 from folk_paint import lin
 from folk_leaders import LEADERS
 from folk_people import FOLK, Person
-from folk_sdf import unit, vec
+from folk_sdf import unit
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 OUT = os.path.join(ROOT, "assets", "story", "folk")
@@ -44,19 +49,28 @@ OUT = os.path.join(ROOT, "assets", "story", "folk")
 def placed_head(person: Person) -> list:
     """Head, ears, neck and hair where they stand, at the person's own size; the scalp under the hair is left out."""
     face = person.face
-    pieces = heads.build_head(face) + heads.ears()
+    pieces = heads.build_head(face) + (heads.ears(triangles=280) if person.hands else face.ears())
     head = pieces[0]
     hair = person.hair(face)
+    if person.hands:
+        manes.to_the_nape(hair)
     person.hair = hair
     person.hairline = getattr(hair, "line", {})
     covered = hair.cap(head.points) < -0.0040
+    if person.hair_b:
+        hair.other = manes.to_the_nape(person.hair_b(face))
+        covered &= hair.other.cap(head.points) < -0.0040
     head.faces = head.faces[~covered[head.faces].all(1)]
     neck_loop = person.placed(np.array([p for p, t in zip(head.points, head.tags) if t[0] == "neck"]))
     locks = hair.build(person.hair_triangles)
+    if person.hair_b:
+        pieces.append(manes.second_hair(face, hair, locks))
     if hair.beard:  # it goes with the jaw
         locks.shapes["talk"] = heads.jaw(locks.points, face, (locks.points[:, 2] < face.mouth_at - 0.004).astype(float))
     pieces.append(locks)
     pieces += person.worn_on_head(face, hair)
+    if person.hands:
+        hats.tucked(pieces)
     for p in pieces:
         p.points = person.placed(p.points)
         p.shapes = {n: person.placed(s) for n, s in p.shapes.items()}
@@ -67,7 +81,7 @@ def placed_head(person: Person) -> list:
     for p in pieces:  # a braid's band goes with the braid
         if p.name == "braid_tie":
             tail_weights(p, person)
-    neck = body.neck_from(neck_loop)
+    neck = (person.neck or body.neck_from)(neck_loop)
     # Its first loop takes the light as the head's last does, so that no line shows between them.
     n = heads.NECK_N + 1
     loop_normals = np.array([m for m, t in zip(pieces[0].normals, pieces[0].tags) if t[0] == "neck"])
@@ -92,11 +106,13 @@ def tail_weights(piece: Piece, person: Person) -> None:
         return
     from folk_sdf import ease
     q = person.in_head(piece.points)
-    which, _a, _t, _w, _d = person.hair.where(q)
+    which, _a, _t, _w, far = person.hair.where(q)
     names = [l.bones for l in person.hair.locks] + [None]
     piece.bones = {"head": np.ones(len(q))}
     for name, spots in person.hair.tails.items():
         mine = np.array([n == name for n in names])[which]
+        if person.hair.nape is not None:  # the layer on the back of the neck is no tail's, however near one hangs
+            mine = mine * (1.0 - ease((far - 0.007) / 0.006))
         if piece.name == "braid_tie":
             mine = np.full(len(q), q[:, 0].mean() * spots[0][0] > 0.0)
         z = q[:, 2]
@@ -120,23 +136,22 @@ def shaded(pieces: list, person: Person) -> None:
         if base not in ("head", "rim"):
             continue
         q = person.in_head(p.points)
-        # Long and shallow below the eyes: at noon the jaw stays in the light, as a drawn face's does.
-        egg = unit((q - vec(0, -0.010, -0.004)) / np.array([0.100, 0.112, 1.0]) ** 2 * vec(1.0, 1.0, 0.0) + np.stack([0 * q[:, 0], 0 * q[:, 0], (q[:, 2] + 0.004) / np.where(q[:, 2] > -0.004, 0.128, 0.215) ** 2], -1))
+        egg = heads.egg(q)
         front = np.clip((q[:, 1] + 0.05) / 0.06, 0, 1) * np.clip((q[:, 2] + 0.150) / 0.022, 0, 1)
         nose = np.exp(-((q[:, 0] / 0.016) ** 2 + ((q[:, 2] + 0.040) / 0.016) ** 2)) * front
-        share = (0.93 * front * (1.0 - 0.50 * nose))[:, None]
-        p.normals = unit(p.normals * (1.0 - share) + egg * share)
+        share = (0.93 * front * (1.0 - 0.50 * nose))[:, None] * person.face.egg
+        p.normals = person.face.lit(q, unit(p.normals * (1.0 - share) + egg * share))
 
 
 # ---------------------------------------------------------------- the texture's plan
 
-def laid_flat(pieces: list) -> list:
-    """Every piece's triangles' corners on the one texture, 0 to 1."""
+def laid_flat(pieces: list, single: bool = False) -> list:
+    """Every piece's triangles' corners on the one texture, 0 to 1. single: no two places share a spot of it (folk_mesh.charts)."""
     from folk_mesh import charts
     uvs, parts, points, base = [], [], [], 0
     for p in pieces:
         if p.uv is None:
-            uv, part = charts(p)
+            uv, part = charts(p, single=single)
         else:
             uv, part = p.uv[p.faces], None
         uvs.append(uv * p.detail)
@@ -203,7 +218,7 @@ def joined(person: Person, pieces: list, uvs: list, colour: np.ndarray, normal: 
     layer.data.foreach_set("uv", np.concatenate(uvs).ravel())
     tint = np.ones((len(points), 4))
     for p, a, b in zip(pieces, counts, counts[1:]):
-        tint[a:b, 3] = REGIONS.index(p.region) / 255.0
+        tint[a:b, 3] = (REGIONS.index(p.region) + 16 * CHOICES.index(getattr(p, "choice", ""))) / 255.0
         if p.region != "fixed":
             tint[a:b, :3] = np.minimum(lin(person.colours[p.region]) / paint.level_of(p.region), 1.0)
     colours = me.color_attributes.new("Colour", "FLOAT_COLOR", "POINT")
@@ -259,16 +274,21 @@ def shadow_of(person: Person, body_mesh: bpy.types.Object, pieces: list) -> bpy.
     from scipy.spatial import cKDTree
     from folk_mesh import smooth_normals, thinned
     small = ("eye", "lash", "teeth", "tongue", "hollow", "rim", "brow", "bow", "lace", "tie", "cord", "cordtip", "button", "stripe", "skirt_line", "emblem", "pocket", "flap", "neckline", "tee", "glasses", "cap_patch", "cap_knob", "cap_edge", "brim_under", "brim_edge", "brim", "hand", "ear", "shoe_strap", "hem", "cuff",
-             "bib", "bibpocket", "strap", "zip", "zip_pull", "bow_back", "sash", "waist", "collar_round", "sock_edge", "goggle", "goggle_glass", "strap_goggles", "placket", "beads")
+             "bib", "bibpocket", "strap", "zip", "zip_pull", "bow_back", "sash", "waist", "collar_round", "sock_edge", "goggle", "goggle_glass", "strap_goggles", "placket", "beads", "beard",
+             "frill", "ribbon", "ribbon_end", "satchel_strap", "bun_tie", "braid_tie", "pack_tie", "bow_tie", "hat_band",
+             "ankle", "leg_lid")
     points, faces, counts, at = [], [], [], 0
     whole = np.array([v.co[:] for v in body_mesh.data.vertices])
     n = 0
     for p in pieces:
         k = len(p.points)
-        if p.name.split(".")[0].rstrip("0123456789") not in small:
-            low, lf = thinned(p.points, p.faces, max(24, int(len(p.faces) * 0.17)))
+        if p.name.split(".")[0].rstrip("0123456789") not in small and by_default(p):
+            shape = (p.points[p.thrower[0]], p.thrower[1]) if hasattr(p, "thrower") else (p.points, p.faces)  # hair of single locks: only what lies under them
+            low, lf = thinned(*shape, max(24, int(len(p.faces) * getattr(p, "throws", 0.17))))
             # A top stands well back, so that its hem and its sleeves throw no stains on what is worn under them.
             deep = 0.013 if p.name.startswith("head") else 0.034 if p.name in ("top", "vest", "hood") else 0.020 if p.name in ("sleeves", "jeans", "shorts") or p.name.startswith("arm") else 0.006
+            if hasattr(p, "slimmer"):  # its own, point by point
+                deep = p.slimmer[cKDTree(whole[n:n + k]).query(low)[1]][:, None]
             low = low - smooth_normals(low, lf) * deep
             points.append(low)
             faces.append(lf + at)
@@ -312,10 +332,19 @@ def sculpt(person: Person) -> list:
     pieces = person.clothes()
     if person.stout:
         body.filled_out(pieces, person.stout)
-    for p in [body.hand()] + body.shoes(person.shoe_high, style=person.shoes):
+    spare = dict(triangles=640, edge=30, instep=True) if person.hands else {}  # clothes with more in them: fewer triangles where nobody looks
+    hand = person.hand() if person.hand else body.hand(760) if person.hands else body.hand()
+    for p in [hand] + body.shoes(person.shoe_high, style=person.shoes, **{**spare, **person.shoe_cut}):
         pieces += [p, p.mirrored(p.name[:-1] + "L" if p.name.endswith(".R") else p.name)]
     pieces += placed_head(person)
+    layers.fitted(pieces, person)
     shaded(pieces, person)
+    if person.hands:
+        for p in pieces:
+            if p.name.startswith("hair") or p.region not in ("skin", "fixed") and hasattr(p, "high"):
+                p.faces = folk_mesh.mended(p.points, p.faces)
+                if not p.name.startswith("hair"):
+                    folk_mesh.parted(p)
     return pieces
 
 
@@ -346,22 +375,25 @@ def build(name: str, size: int, out: str, work: str, reuse: bool = False) -> Non
         person.print_paint = tuple(on(c, person.print_on) for c in person.print_codes)
     person.sole_line = on(person.colours["shoes"], "trim")
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    uvs = laid_flat(pieces)
+    uvs = laid_flat(pieces, bool(person.hands))
     told("laid flat")
     colour, normal = paint.paint(pieces, uvs, size, person)
     normal = normal.reshape(size // 2, 2, size // 2, 2, 3).mean((1, 3))  # the folds are soft: half the size is enough, at a quarter of the memory
     told("painted")
-    takes, ways = motion.read_takes(("idle", "idle_look", "walk", "wave", "stretch", "nod"))
+    takes, ways = motion.read_takes(("idle", "idle_look", "walk"))
     tails = tail_bones(person)
     if not person.grown.plain:
         person.grown.grow(pieces)
+    # Each choice's faces lie together: the game cuts out what somebody does not wear in one go (PeoplePaint).
+    together = sorted(range(len(pieces)), key=lambda i: CHOICES.index(getattr(pieces[i], "choice", "")))
+    pieces, uvs = [pieces[i] for i in together], [uvs[i] for i in together]
     mesh = joined(person, pieces, uvs, colour, normal, work)
     rig = keeper_kit.rig(name + "_rig", person.grown.bones(body.bones() + tails))
     shadow = shadow_of(person, mesh, pieces)
     for one in (mesh, shadow):
         one.parent = rig
         one.modifiers.new("Armature", "ARMATURE").object = rig
-    motion.clips(rig, takes, ways, person.manner, person.grown)
+    motion.clips(rig, takes, ways, person.manner, person.grown, motion.stances.Touch(pieces), person.placed)
     told("moving")
     os.makedirs(out, exist_ok=True)
     glb = os.path.join(out, name + ".glb")

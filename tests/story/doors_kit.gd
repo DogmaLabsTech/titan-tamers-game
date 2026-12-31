@@ -87,8 +87,14 @@ func through(index: int, where: String) -> void:
 	var eye: Vector3 = camera.global_position - tamer().drawn_position()
 	var look: Vector3 = camera.global_basis.z
 	var ran: int = 0
+	var outdoors: bool = true
 	while doors().trip != BuildingDoors.Trip.INSIDE and ran < LIMIT * 60.0:
 		await steps(1)
+		if outdoors and doors().trip != BuildingDoors.Trip.OUTSIDE:
+			# Every room's door is south: the view is measured from the door, whichever way the house stands.
+			outdoors = false
+			eye = eye.rotated(Vector3.UP, -atan2(out.x, out.z))
+			look = look.rotated(Vector3.UP, -atan2(out.x, out.z))
 		ran += 1
 		held += 1 if tamer().held else 0
 		var eye_now: Vector3 = camera.global_position - tamer().drawn_position()

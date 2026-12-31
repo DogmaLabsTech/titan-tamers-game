@@ -101,8 +101,9 @@ def lined(piece: Piece, wide: float, thick: float) -> Piece:
     return out
 
 
-def band(name: str, loop: np.ndarray, way: np.ndarray, tall: float, thick: float, region: str = "trim", around: int = 30, paint: str = "rib", grow: float = 0.0, turned_in: float = 0.014) -> Piece:
-    """A knitted band round an opening: `loop` its middle line, `way` along the limb or body, out of the opening."""
+def band(name: str, loop: np.ndarray, way: np.ndarray, tall: float, thick: float, region: str = "trim", around: int = 30, paint: str = "rib", grow: float = 0.0, turned_in: float = 0.014, shut: float = 0.0) -> Piece:
+    """A knitted band round an opening: `loop` its middle line, `way` along the limb or body, out of the opening. shut: its inside closes
+    round the limb at this radius, so that nobody sees up the sleeve (0: open)."""
     loop = np.asarray(loop)
     middle = loop.mean(0)
     u = unit(np.cross(way, vec(0.3, 0.9, 0.2)))
@@ -120,11 +121,13 @@ def band(name: str, loop: np.ndarray, way: np.ndarray, tall: float, thick: float
     for up, out in ((-0.50, -0.25), (-0.46, 0.70), (-0.25, 1.0), (0.10, 1.0), (0.38, 0.88), (0.50, 0.40), (0.46, -0.45), (0.46 - turned_in / tall, -0.75)):
         rr = r + thick * out + grow * (up + 0.5)
         rows.append(middle + (np.cos(t) * rr)[:, None] * u + (np.sin(t) * rr)[:, None] * v + (h + up * tall)[:, None] * way)
+    if shut > 0.0:
+        rows.append(middle + (np.cos(t) * shut)[:, None] * u + (np.sin(t) * shut)[:, None] * v - (0.35 * tall) * way)
     piece = lofted(name, np.array(rows), None, region, skin_weights, 1.0, paint)
     outward = piece.points - middle - ((piece.points - middle) @ way)[:, None] * way
     if (outward * piece.normals)[: 5 * (around + 1)].sum() < 0.0:
         piece.faces, piece.normals = piece.faces[:, ::-1].copy(), -piece.normals
-    piece.extra["band"] = np.stack([np.tile(np.linspace(0, 1, around + 1), 8), np.repeat(np.linspace(0, 1, 8), around + 1)], -1)
+    piece.extra["band"] = np.stack([np.tile(np.linspace(0, 1, around + 1), len(rows)), np.repeat(np.linspace(0, 1, len(rows)), around + 1)], -1)
     return piece
 
 
@@ -236,11 +239,14 @@ def sleeve_end(reach: float) -> tuple:
 
 
 def sewn_top(chest: float, waist: float, sleeve: tuple, reach: float, hem: float, neck: float, blouse: float = 0.0, gather: float = 0.0, squeeze: tuple = (1.0, 1.0), open_front=None,
-             over: int = 0, bend: float = 9.0, weight: float = 0.6, frames: int = 34, cell: float = 0.0115, neck_low: float = 0.0, flare: float = 0.0) -> tuple:
+             over: int = 0, bend: float = 9.0, weight: float = 0.6, frames: int = 34, cell: float = 0.0115, neck_low: float = 0.0, flare: float = 0.0, shape=None, on_body=None, sleeve_low: float = -1.0) -> tuple:
     """A top after it has fallen: (points, faces). blouse and gather: how much longer than needed the body and the sleeves are
     cut, and so how much they bag over the band and the cuff; squeeze: how much the band and the cuff draw them in;
-    open_front(p): below 0 where an open front is cut away; flare: a long coat's skirt opens so far (m) out by its hem."""
-    field = lambda p: top_field(p, chest, waist, sleeve, reach)
+    open_front(p): below 0 where an open front is cut away; flare: a long coat's skirt opens so far (m) out by its hem; shape: a trunk and a
+    sleeve (fields) of its own, for a body of its own, on_body (points, triangles); sleeve_low: what lies so far out below this
+    height is a broad hip, not a sleeve."""
+    trunk, arm = shape or (lambda p: top_trunk(p, chest, waist, sleeve), lambda p: top_sleeve(p, sleeve, reach))
+    field = lambda p: join(trunk(p), arm(p), 0.018)
     if flare > 0.0:
         def field(p: np.ndarray) -> np.ndarray:
             down = np.clip((0.900 - p[:, 2]) / (0.900 - hem), 0.0, 1.3)
@@ -254,7 +260,7 @@ def sewn_top(chest: float, waist: float, sleeve: tuple, reach: float, hem: float
     low = hem - blouse
     p, f = cloth.cut_away(p, f, low - p[:, 2])
     q = both(p)
-    p, f = cloth.cut_away(p, f, np.where(q[:, 0] > 0.155, (q - cut_at) @ way, -1.0))
+    p, f = cloth.cut_away(p, f, np.where((q[:, 0] > 0.155) & (q[:, 2] > sleeve_low), (q - cut_at) @ way, -1.0))
     off = (p - NECK_MIDDLE) * vec(1.0, 1.0, 0.9)
     off[:, 2] += neck_low * ease(p[:, 1] / 0.05)
     p, f = cloth.cut_away(p, f, neck - np.linalg.norm(off, axis=1))
@@ -267,7 +273,7 @@ def sewn_top(chest: float, waist: float, sleeve: tuple, reach: float, hem: float
     if blouse > 0.0:
         pins[on] = 1.0
         goal[on] = p[on] * vec(squeeze[0], squeeze[0], 1.0) + vec(0, 0, blouse)
-    on = (q[:, 0] > 0.155) & ((q - cut_at) @ way > -0.012)
+    on = (q[:, 0] > 0.155) & (q[:, 2] > sleeve_low) & ((q - cut_at) @ way > -0.012)
     if gather > 0.0:
         pins[on] = 1.0
         axis = end + ((q - end) @ way)[:, None] * way
@@ -280,8 +286,8 @@ def sewn_top(chest: float, waist: float, sleeve: tuple, reach: float, hem: float
     if open_front is not None:
         pins = np.maximum(pins, 0.9 * ease((p[:, 2] - 1.215) / 0.02))
     global _sleeve
-    part = ease(0.5 + (top_trunk(p, chest, waist, sleeve) - top_sleeve(p, sleeve, reach)) / 0.016)
-    out = cloth.fall(p, f, [collider(over)], pins, goal, frames=frames, pull=20, bend=bend, stiff=15.0, weight=weight)
+    part = ease(0.5 + (trunk(p) - arm(p)) / 0.016)
+    out = cloth.fall(p, f, [on_body or collider(over)], pins, goal, frames=frames, pull=20, bend=bend, stiff=15.0, weight=weight)
     out = cloth.relaxed(out, f, 4)
     _sleeve = (out, part)
     return out, f
@@ -516,7 +522,7 @@ def shorts_field(p: np.ndarray, grow: float = 0.0) -> np.ndarray:
     return cut(d, np.maximum(q[:, 0] - 0.0035, q[:, 2] - 0.670), 0.018)
 
 
-def jeans(turned_up: bool = True) -> list:
+def jeans(turned_up: bool = True, triangles: int = 2700) -> list:
     """Loose jeans turned up at the ankles (or left long, gathered in a cuff)."""
     end, longer = (0.128, 0.040) if turned_up else (0.128, 0.045)
     p, f, _ = sdf.solid(lambda q: trouser_field(q, 0.010, 0.017, 0.026), (-0.22, -0.18, end - longer - 0.03), (0.22, 0.18, 0.96), 0.0095)
@@ -532,7 +538,7 @@ def jeans(turned_up: bool = True) -> list:
     pins = np.maximum(pins, ease((p[:, 2] - 0.835) / 0.02))
     out = cloth.fall(p, f, [collider()], pins, goal, frames=34, pull=20, bend=20.0, stiff=18.0, weight=0.9)
     p = cloth.relaxed(out, f, 6)
-    legs = worn("jeans", p, f, "bottom", 2700, even=0.75, paint="jeans" if turned_up else "joggers")
+    legs = worn("jeans", p, f, "bottom", triangles, even=0.75, paint="jeans" if turned_up else "joggers")
     if not turned_up:
         cuff = band("cuff_leg.R", loop_near(p, f, F.ankle + vec(0, 0, 0.05)), -Z, 0.034, 0.0048, "bottom", 22, grow=-0.002)
         return [legs, cuff, cuff.mirrored("cuff_leg.L")]
@@ -586,12 +592,18 @@ def skirt(top: float = 0.838, hem: float = 0.548, pleats: int = 20) -> list:
     return [outer, line, lining]
 
 
-def skirt_weights(p: np.ndarray) -> dict:
-    """A skirt hangs from the hips; lower down each side goes a little with its own leg."""
+def skirt_weights(p: np.ndarray, thigh: float = 0.72, calf: float = 0.0) -> dict:
+    """A skirt hangs from the hips; lower down each side goes a little with its own leg. thigh: how much, a narrow one more than a wide one.
+    calf: how far the back of a long one swings out with the calf, which would come through it at every step."""
     down = ease((0.820 - p[:, 2]) / 0.19)
     right = ease(0.5 + p[:, 0] / 0.250)
-    share = 0.72 * down
-    return {"hips": 1.0 - share, "thigh.R": share * right, "thigh.L": share * (1.0 - right)}
+    share = thigh * down
+    out = {"hips": 1.0 - share, "thigh.R": share * right, "thigh.L": share * (1.0 - right)}
+    if calf:
+        back = calf * ease((0.500 - p[:, 2]) / 0.22) * ease(0.5 - p[:, 1] / 0.19)
+        own = ease(0.5 + p[:, 0] / 0.16)
+        out = {bone: w * (1.0 - back) for bone, w in out.items()} | {"shin.R": back * own, "shin.L": back * (1.0 - own)}
+    return out
 
 
 def leggings(region: str = "socks") -> list:
@@ -604,6 +616,6 @@ def sock_roll(z: float = 0.122, region: str = "under") -> list:
     """A soft sock folded down over the shoe's edge."""
     a = np.linspace(0, 2 * math.pi, 20, endpoint=False)
     at = F.ankle + (F.knee - F.ankle) * ((z - F.ankle[2]) / (F.knee[2] - F.ankle[2]))
-    loop = np.stack([at[0] + np.sin(a) * 0.0345, at[1] + np.cos(a) * 0.0360, np.full(20, z)], -1)
-    sock = band("sock.R", loop, -Z, 0.032, 0.0052, region, 20, "rib", grow=0.003)
+    loop = np.stack([at[0] + np.sin(a) * 0.0375, at[1] + np.cos(a) * 0.0390, np.full(20, z)], -1)
+    sock = band("sock.R", loop, Z, 0.032, 0.0052, region, 20, "rib", grow=-0.003)  # turned in at its top: one looks down on it
     return [sock, sock.mirrored("sock.L")]

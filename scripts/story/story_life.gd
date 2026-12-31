@@ -64,6 +64,8 @@ var _greeting: bool = false
 var goal_label: Label
 ## The gym's members and gates (null in a scene without a gym hall).
 var gym: GymLife
+## The secret quests (data/story/quests/).
+var quests: QuestLife
 ## Person or trainer id -> their figure in the world (Hearthfield's, and those of the places visited since).
 var figures: Dictionary[String, StoryFigure] = {}
 ## The passers-by of each place visited so far (null where there are none).
@@ -127,6 +129,7 @@ func _ready() -> void:
 	rooms = screen.get_node("RoomLife") as RoomLife
 	travel = screen.get_node_or_null("PlaceTravel") as PlaceTravel
 	book = StoryBook.open()
+	TalkFace.book = book
 	StoryVoice.warm()
 	for problem: String in book.validate(GameTitans.of(self)):
 		push_error("StoryBook: " + problem)
@@ -139,6 +142,7 @@ func _ready() -> void:
 	if travel != null:
 		travel.arrived.connect(_on_arrived)
 	gym = GymLife.attach(self)
+	quests = QuestLife.attach(self)
 	_show_room_people()
 	_after_game_wilds()
 	_last_feet = tamer.global_position
@@ -158,6 +162,7 @@ func _build() -> void:
 	screen.camera().talk_box = box
 	box.line_shown.connect(_on_line_shown)
 	add_child(box)
+	TextBox.warm(self)
 	var layer := CanvasLayer.new()
 	layer.name = "StoryHud"
 	layer.layer = 11
@@ -169,11 +174,13 @@ func _build() -> void:
 	talk_button.custom_minimum_size = Vector2(420.0, float(GameTheme.BUTTON_MIN_HEIGHT))
 	life._place(talk_button, 0)
 	talk_button.visible = false
+	TextLook.button(talk_button, TextLook.PLAIN, "a", BattleLife.PROMPT_INSET)
 	talk_button.pressed.connect(talk_to_near)
 	layer.add_child(talk_button)
 	goal_label = screen.get_node_or_null("Title") as Label
 	if goal_label != null:
 		goal_label.add_theme_font_size_override("font_size", GOAL_SIZE)
+		TextLook.plate(goal_label)
 		goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		goal_label.offset_left = GOAL_SIDE
 		goal_label.offset_right = -GOAL_SIDE
@@ -213,7 +220,9 @@ func _fade_goal(step: float, delta: float) -> void:
 	_goal_age += delta
 	if _still >= GOAL_IDLE:
 		_goal_age = 0.0
-	var target: float = 1.0 if _goal_age <= GOAL_SHOW else 0.0
+	# While somebody talks or asks, their words are what to read (and a leader's face may be up there).
+	var talking: bool = box.is_open() or life.panel.visible
+	var target: float = 1.0 if _goal_age <= GOAL_SHOW and not talking else 0.0
 	goal_label.modulate.a = move_toward(goal_label.modulate.a, target, delta / GOAL_FADE)
 
 
@@ -226,9 +235,11 @@ func _fit_goal_right() -> void:
 	goal_label.offset_right = -right
 
 
-## The goal line's words now: in a gym not won yet, who to beat next; else the story's.
+## The goal line's words now: in a gym not won yet, who to beat next; then the secret quest the player follows; else the story's.
 func goal() -> String:
 	var in_gym: String = gym.goal() if gym != null else ""
+	if in_gym.is_empty() and quests != null:
+		in_gym = quests.goal()
 	return in_gym if not in_gym.is_empty() else book.goal(has)
 
 
@@ -305,6 +316,11 @@ func place_people(place: String) -> void:
 		var places: Node = world.get_node_or_null("Places") if place != GamePlaces.HEARTHFIELD else null
 		(places if places != null else world).add_child(folk[place])
 		_light(folk[place], world)
+		# Some of them have something to say.
+		for id: String in book.people:
+			var person: Dictionary = book.people[id]
+			if str(person.get("where", "")) == QuestBook.PASSER_BY and area_of(person) == place:
+				figures[id] = folk[place].who(str(person["as"]))
 
 
 func _place(id: String, data: Dictionary, world: Node3D) -> void:
@@ -348,11 +364,15 @@ func _light(newcomer: Node3D, world: Node3D) -> void:
 
 ## The figure of person or trainer `id` (`data`), not in the world yet.
 func make_figure(id: String, data: Dictionary) -> StoryFigure:
-	var tint: Color = Color.html(str(data.get("tint", "#ffffff")))
+	var tint: Color = Color.html(str(data.get("tint", TownFolk.tint(str(data.get("as", ""))))))
 	var model: String = str(data.get("model", "tamer"))
-	var look: Dictionary = people_look(area_of(data), id, model)
-	var figure: StoryFigure = StoryFigure.make(id, model, tint * (look.get("tint", Color.WHITE) as Color))
-	figure.dress(float(look.get("scale", 1.0)), str(look.get("hat", "")), look.get("hat_at", Vector3.INF))
+	# A passer-by who walks up is the one from the town ("as"); "wears" is somebody's own hood, made round the head's middle.
+	var looks_as: String = str(data.get("as", id))
+	var look: Dictionary = people_look(area_of(data), looks_as, model)
+	if data.has("wears"):
+		look = {"hat": str(data["wears"]), "hat_at": Vector3(0.0, PeopleLooks.HAT_FROM.get(model, PeopleLooks.HAT_HEAD) * float(data.get("size", 1.0)), 0.0)}
+	var figure: StoryFigure = StoryFigure.make(looks_as, model, tint * (look.get("tint", Color.WHITE) as Color))
+	figure.dress(float(data.get("size", look.get("scale", 1.0))), str(look.get("hat", "")), look.get("hat_at", Vector3.INF))
 	return figure
 
 
@@ -374,7 +394,7 @@ static func people_look(area: String, id: String, model: String) -> Dictionary:
 ## True while the story, a fight, a counter or a door fade has the tamer.
 func busy() -> bool:
 	return _busy or box.is_open() or life.fight != null or life.panel.visible or life.shop.visible \
-			or life.meeting() or (travel != null and (travel.panel.visible or travel.travelling())) \
+			or life.meeting() or DaycareLife.holds(screen) or (travel != null and (travel.panel.visible or travel.travelling())) \
 			or not (doors.trip == BuildingDoors.Trip.OUTSIDE or doors.trip == BuildingDoors.Trip.INSIDE) \
 			or GameRouter.of(self).is_busy()
 
@@ -388,7 +408,10 @@ func _physics_process(delta: float) -> void:
 	if free and not tamer.held:
 		_track_walking(feet)
 	_last_feet = feet
-	near = _nearest_person() if free else ""
+	var beside: String = _nearest_person() if free else ""
+	if beside != near and not beside.is_empty():
+		TalkFace.ahead([book.name_of(beside)] as Array[String])  # They may be spoken to next.
+	near = beside
 	Buddy.follow(self, free, delta)
 	var greet: bool = free and near.is_empty() and _can_greet()
 	if greet != _greeting:
@@ -465,6 +488,8 @@ func hook(hook_name: String) -> void:
 	heard.append(hook_name)
 	if hook_name == "walk" or hook_name == "wild_walk":
 		return  # Only by distance (_measure).
+	if quests != null:
+		quests.heard(hook_name)
 	for t: Variant in book.triggers_for(hook_name, has):
 		_queue_trigger(t)
 	for tip: Variant in book.tips_for(hook_name, has):
@@ -521,6 +546,7 @@ func run_event(id: String) -> void:
 	var comer: StoryFigure = null
 	if e.has("come"):
 		comer = await _come(str(e["come"]), e.get("from", [3.0, 2.0]))
+	await quests.look(e)
 	await _say(book.lines(e.get("say", []), speaker))
 	if str(e.get("show", "")) == "crests":
 		crests = CrestsGlow.make(screen.camera())
@@ -528,6 +554,9 @@ func run_event(id: String) -> void:
 		tamer.act(Tamer.HOLD_UP)
 		await crests.finished
 		crests = null
+	elif str(e.get("show", "")).begins_with(QuestBook.SHOW):
+		await quests.show(str(e["show"]).trim_prefix(QuestBook.SHOW))
+	await quests.look_away(e)
 	for entry: Variant in e.get("titans", []):
 		var given: Fighter = Fighter.make(GameTitans.of(self), str(entry[0]), int(entry[1]))
 		if given != null:
@@ -597,7 +626,8 @@ func _walk_off(comer: StoryFigure) -> void:
 	comer.queue_free()
 
 
-## A person walks up to the tamer from `from` ([x, z] metres off the tamer): a figure of their own.
+## A person walks up to the tamer from `from` ([x, z] metres off the tamer, or a quest's thing, "quest:<thing>": out of its
+## door): a figure of their own.
 func _come(id: String, from: Variant) -> StoryFigure:
 	var off: Vector2 = Vector2(float(from[0]), float(from[1])) if from is Array else Vector2(3.0, 2.0)
 	var figure: StoryFigure = make_figure(id, book.who(id))
@@ -606,7 +636,8 @@ func _come(id: String, from: Variant) -> StoryFigure:
 	_comer_id = id
 	screen.get_node("World").add_child(figure)
 	var feet: Vector3 = tamer.global_position
-	figure.stand_at(Vector2(feet.x + off.x, feet.z + off.y))
+	var start: Vector2 = Vector2(feet.x + off.x, feet.z + off.y)
+	figure.stand_at(quests.door_of(str(from).trim_prefix(QuestBook.SHOW), start) if from is String else start)
 	figure.collision_layer = 0  # Only walks up and away again: it never blocks anything.
 	await figure.walk_to(feet, MEET_GAP)
 	if not is_inside_tree():
@@ -629,7 +660,7 @@ func _trainer_fight(id: String, figure: StoryFigure) -> void:
 		_turn_tamer_to(figure)
 	await _say(book.lines(t.get("before", []), id))
 	_release_all()
-	if not life.start_trainer(id, book.name_of(id), t.get("team", []), int(t.get("prize", 0))):
+	if not life.start_trainer(id, book.name_of(id), QuestLife.team_for(t, life.party), int(t.get("prize", 0))):
 		_hold()
 		return
 	var outcome: String = (await life.fight_done)[0]
@@ -649,7 +680,9 @@ func _show_tip(tip: Dictionary) -> void:
 	if has(StoryBook.tip_flag(tip)) or not StoryBook.meets(tip.get("if", []), has):
 		return
 	_hold()
-	await _say([{"who": "Tip", "text": str(tip.get("text", ""))}] as Array[Dictionary])
+	# The bike's tip names a controller's button: the one the player has for it.
+	var words: String = str(tip.get("text", "")).replace("or Y on a controller", "or %s on a controller" % PadLayout.name_of("y"))
+	await _say([{"who": "Tip", "text": words}] as Array[Dictionary])
 	life.party.set_flag(StoryBook.tip_flag(tip))
 	await _persist()
 	_release()
@@ -799,12 +832,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		talk_to_near()
 
 
-## People, the lab, a signpost and a shut star gate get the button before the walking titan.
+## People, the lab, the clothing shop, a signpost, a shut star gate and the daycare's desk get the button before the walking titan.
 func _can_greet() -> bool:
-	if tamer.buddy == null or not tamer.buddy.can_greet() or (travel != null and travel.at_sign()):
+	if tamer.buddy == null or not tamer.buddy.can_greet() or (quests != null and quests.near != null) or (travel != null and travel.at_sign()):
+		return false
+	if DaycareLife.asks(screen):
 		return false
 	var lab := screen.get_node_or_null("LabDoor") as LabDoor
 	if lab != null and lab.at_door():
+		return false
+	var clothes := screen.get_node_or_null("ClothesDoor") as ClothesDoor
+	if clothes != null and clothes.at_door():
 		return false
 	var gate := screen.get_node_or_null("World/StarGate") as StarGate
 	return gate == null or not gate.prompt.visible
@@ -858,8 +896,7 @@ func talk_to(id: String) -> void:
 ## Keep both faces in view above the question. As at a gym already won, Not now comes first.
 func _ask_rematch(id: String, figure: StoryFigure) -> void:
 	screen.camera().talk_with = figure
-	life._open_panel("Battle again?", [["NotNow", "Not now", life.close_panel], ["Fight", "Yes!", _fight_again.bind(id)]])
-	life.panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, int(TalkBox.GAP))
+	life._open_panel("Battle again?", [["NotNow", "Not now", life.close_panel], ["Fight", "Yes!", _fight_again.bind(id)]], null, book.name_of(id))
 	# A double tap to finish the chat must not start a fight.
 	var yes := life.panel_buttons.get_node("Fight") as Button
 	yes.mouse_filter = Control.MOUSE_FILTER_IGNORE

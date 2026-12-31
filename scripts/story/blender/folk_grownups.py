@@ -175,8 +175,10 @@ BEARD_TOP = ([0, 14, 24, 34, 46, 60, 72, 84, 180], [-0.0890, -0.0885, -0.0840, -
 """How high a beard grows at each turn round the face (degrees)."""
 
 
-def bearded(hair: Hair, long: float = 0.022, seed: int = 151, full: float = 1.0, lip: bool = True, span: float = 78.0) -> Hair:
-    """The same head with a beard along its jaw and a moustache; long: how far it hangs under the chin."""
+def bearded(hair: Hair, long: float = 0.022, seed: int = 151, full: float = 1.0, lip: bool = True, span: float = 78.0, edge: float = 16.0, close: float = 0.0, lower: float = 0.0) -> Hair:
+    """The same head with a beard along its jaw and a moustache; long: how far it hangs under the chin; span, edge: how far
+    round the jaw (degrees) its locks and its last shade go; close, lower: how much closer (m)
+    it is cut and how much lower (m) it starts."""
     face, r = hair.face, dice_of(seed)
     s = Scalp(face)
     locks = []
@@ -187,7 +189,7 @@ def bearded(hair: Hair, long: float = 0.022, seed: int = 151, full: float = 1.0,
             if abs(turn) > span:  # only a tuft on the chin
                 continue
             t = abs(turn)
-            top = np.interp(t, *BEARD_TOP) - down * 0.030
+            top = np.interp(t, *BEARD_TOP) - lower - down * 0.030
             a = s.at(turn, math.degrees(math.atan2(top - CROWN[2], 0.105)), 0.0)
             chin = 1.0 - ease((t - 20.0) / 62.0)
             low = -0.126 + 0.034 * ease((t - 45.0) / 40.0) + (0.010 if span < 40.0 else 0.0)
@@ -199,8 +201,8 @@ def bearded(hair: Hair, long: float = 0.022, seed: int = 151, full: float = 1.0,
 
     def cap(p: np.ndarray) -> np.ndarray:
         turn = np.degrees(np.abs(np.arctan2(p[:, 0], p[:, 1] + 0.012)))
-        on = ease((np.interp(turn, *BEARD_TOP) - p[:, 2]) / 0.010) * ease((span + 16.0 - turn) / 8.0) * ease((p[:, 2] + 0.150) / 0.010)
-        return np.minimum(head_cap(p), face.skull(p) - 0.0095 * on + 0.004)
+        on = ease((np.interp(turn, *BEARD_TOP) - lower - p[:, 2]) / 0.010) * ease((span + edge - turn) / 8.0) * ease((p[:, 2] + 0.150) / 0.010)
+        return np.minimum(head_cap(p), face.skull(p) - (0.0095 - close) * on + 0.004)
     hair.locks, hair.cap, hair.beard = hair.locks + locks, cap, True
     hair.low = min(hair.low, -0.150 - long)
     return hair

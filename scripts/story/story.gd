@@ -36,11 +36,15 @@ func _ready() -> void:
 	walker.back_to_start()
 	BattleLife.attach(self)
 	PlaceTravel.attach(self)
+	Weather.attach(self)
 	StarGate.attach(self)
+	DaycareLife.attach(self)
 	(get_node("RoomLife") as RoomLife).come_back()
 	LabDoor.attach(self)
+	ClothesDoor.attach(self)
 	StoryPlace.attach(self)
 	PauseMenu.attach(self)
+	TownButtons.attach(self)
 	if StoryLife.wanted():
 		StoryLife.attach(self)
 	else:
@@ -63,6 +67,7 @@ func _ready() -> void:
 static func dress_tamer(walker: Tamer) -> int:
 	var count: int = LookToon.apply(walker.get_node("Look"))
 	Tamer.soften(walker.find_child("Skeleton3D", true, false) as Skeleton3D)
+	HeroClothes.dress(walker.get_node("Look/Model"))
 	return count
 
 
@@ -70,10 +75,14 @@ static func dress_tamer(walker: Tamer) -> int:
 ## drawn for the first time in the middle of a walk (DrawAhead).
 func get_ready_to_show() -> void:
 	if DrawAhead.wanted():
+		var story: StoryLife = get_node_or_null("StoryLife") as StoryLife
+		if story != null:
+			Buddy.get_ready(story)
 		await DrawAhead.once(get_node("World"))
 		var life: BattleLife = get_node("BattleLife") as BattleLife
 		var travel: PlaceTravel = get_node("PlaceTravel") as PlaceTravel
 		await FightWarm.draw(self, travel.area, FightWarm.team_of(life.party))
+		await PortraitTaker.first_taken(get_tree())
 
 
 ## No Back button here: the pause menu leads out.

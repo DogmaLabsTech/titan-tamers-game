@@ -21,6 +21,7 @@ const FRAMING: Dictionary[String, Vector2] = {
 	"drageen": Vector2(0.72, 0.06), "darklord": Vector2(0.80, 0.02), "hackeen": Vector2(0.84, 0.0),
 	"diamondhead": Vector2(0.80, 0.0), "gustling": Vector2(0.86, 0.0), "coalcub": Vector2(1.08, 0.0),
 	"magmite": Vector2(0.90, 0.17), "pebblump": Vector2(1.08, 0.0), "sizzlet": Vector2(0.92, 0.10),
+	"galeshark": Vector2(0.65, 0.0),
 }
 
 static var _taken: Dictionary[String, Texture2D] = {}
@@ -83,6 +84,16 @@ static func ask(near: Node, id: String, cut: Cut, first: bool) -> void:
 		_one.name = "PortraitTaker"
 		_one.process_mode = Node.PROCESS_MODE_ALWAYS
 		near.get_tree().root.add_child.call_deferred(_one)
+
+
+## Waits, while the screen is dark, until the first picture of this run is taken, for `most` ms at most (a slow computer
+## with all of Story Mode's programs still to make needs some seconds): the graphics card
+## makes the program for the studio's finer edges only as it draws there, and the first steps through the town would
+## stand still for it. The pictures after it cost nothing.
+static func first_taken(tree: SceneTree, most: int = 8000) -> void:
+	var end: int = Time.get_ticks_msec() + most
+	while _taken.is_empty() and _failed.is_empty() and is_instance_valid(_one) and Time.get_ticks_msec() < end:
+		await tree.process_frame
 
 
 func _process(_delta: float) -> void:

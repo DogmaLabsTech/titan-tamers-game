@@ -190,9 +190,9 @@ func _buttons() -> Control:
 	face.set_offset(SIDE_BOTTOM, -14.0)
 	find_me.add_child(face)
 	find_me.pressed.connect(_find_me)
-	farther = _round_button("Farther", "-", "LT")
+	farther = _round_button("Farther", "-", "lt")
 	farther.pressed.connect(func() -> void: _grow(1.0 / 1.5))
-	nearer = _round_button("Nearer", "+", "RT")
+	nearer = _round_button("Nearer", "+", "rt")
 	nearer.pressed.connect(func() -> void: _grow(1.5))
 	for b: Button in [find_me, farther, nearer]:
 		row.add_child(b)
@@ -202,7 +202,7 @@ func _buttons() -> Control:
 	return row
 
 
-## A big square button on the board; `trigger`: what does the same on a controller, shown on it then.
+## A big square button on the board; `trigger`: the controller's button (PadLayout) for the same, shown on it then.
 func _round_button(node_name: String, mark_of: String, trigger: String) -> Button:
 	var b: Button = MapLook.button(node_name, "", "sheet", 60)
 	b.custom_minimum_size = Vector2(88.0, 88.0)
@@ -223,18 +223,14 @@ func _round_button(node_name: String, mark_of: String, trigger: String) -> Butto
 		if mark_of == "+":
 			mark.draw_line(at - Vector2(0.0, long), at + Vector2(0.0, long), MapLook.INK, 10.0, true)
 		if show_trigger:
-			var pill := Rect2(mark.size.x / 2.0 - 22.0, mark.size.y - 44.0, 44.0, 28.0)
-			var box := StyleBoxFlat.new()
-			box.bg_color = Color(0.36, 0.42, 0.56)
-			box.set_corner_radius_all(12)
-			mark.draw_style_box(box, pill)
-			mark.draw_string(mark.get_theme_default_font(), pill.position + Vector2(0.0, 22.0), trigger, HORIZONTAL_ALIGNMENT_CENTER, 44.0, 21, Color.WHITE))
+			PadGlyph.paint(mark, PadLayout.button_of(trigger), Vector2(mark.size.x / 2.0, mark.size.y - 30.0), 30.0, PadLayout.family()))
 	b.add_child(mark)
 	return b
 
 
 func _ready() -> void:
 	GameInput.of(self).kind_changed.connect(_on_kind_changed)
+	GameInput.of(self).buttons_changed.connect(_on_kind_changed.bind(""))
 	board.whole(true)
 	_paint_new_places()
 

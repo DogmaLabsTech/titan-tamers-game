@@ -13,6 +13,7 @@ render_mode specular_disabled;
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/water_paint.gdshaderinc"
 #include "res://assets/story/shaders/water_sky.gdshaderinc"
+#include "res://assets/story/shaders/weather_ground.gdshaderinc"
 
 uniform vec3 deep : source_color = vec3(0.05, 0.32, 0.44);
 uniform vec3 shallow : source_color = vec3(0.3, 0.7, 0.67);
@@ -60,7 +61,8 @@ void fragment() {
 	vec2 streaks = across * (w.x - 0.5) * ripple_tilt * 0.5;
 	vec3 n = normalize(vec3(-web.x - streaks.x, 1.0, -web.y - streaks.y));
 	// The sky lies on the streaks alone: the web of light would draw dark cracks through the sun's path.
-	vec3 smooth_n = normalize(vec3(-streaks.x - web.x * 0.15, 1.0, -streaks.y - web.y * 0.15));
+	vec2 rings = weather_rings(ground, max(length(dFdx(ground)), length(dFdy(ground))), TIME);
+	vec3 smooth_n = normalize(vec3(-streaks.x - web.x * 0.15 + rings.x, 1.0, -streaks.y - web.y * 0.15 + rings.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float from_edge = half_width - abs(q.x);
 	float depth = smoothstep(0.0, min(1.1, half_width * 0.75), from_edge + (w.x - 0.5) * 0.35);
@@ -73,11 +75,13 @@ void fragment() {
 	froth *= 1.0 - smoothstep(mouth_at - 1.4, mouth_at - 0.3, q.y);
 	froth = max(froth, w.z * 0.6 * smoothstep(0.15, 0.5, from_edge));
 	c = mix(c, foam, froth * 0.85);
+	// Under a shower the water itself goes duller too.
+	c *= 1.0 - 0.3 * weather_now.x;
 	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
 	float puff = water_at(water_clouds(ground, view, smooth_n), vec2(9.0, 5.0), TIME).g;
 	vec4 sky = water_mirror(smooth_n, view, puff, w.w * smoothstep(0.45, 0.7, w.x), MIRROR_LEAST, 1.0 - froth * 0.85);
 	ALBEDO = water_under(c, sky.a);
-	EMISSION = LOOK_OUT(sky.rgb);
+	EMISSION = LOOK_OUT(sky.rgb + weather_ring_light(rings));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

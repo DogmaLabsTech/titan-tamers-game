@@ -15,7 +15,7 @@ const JOIN_EXCESS: float = 8.0
 const JOINS_IN_FULL: Array[String] = ["diamondknite", "bubbo", "blazehound", "drageen"]
 ## The other titans with a time of their own (TitanModel.SLOWER): attack and hit at every one of IDLE_BEFORE, or a lost line shows in nothing.
 const OWN_TIMES: Array[String] = ["abyssa", "cinderpup", "coalcub", "frostnip", "galeforce", "magmite", "pebblump", "rockcor", "rooktan", "voltjaw", "sizzlet", "snolder", "krakashell",
-	"chugbug", "boilhorn", "fossiblaze", "nibula", "cometooth", "galaxodon"]
+	"chugbug", "boilhorn", "fossiblaze", "nibula", "cometooth", "galaxodon", "lilybob"]
 const IDLE_BEFORE: Array[float] = [0.4, 0.9, 1.3, 1.9, 2.4]
 ## Where a move starts or idle comes back, how much faster than the move on its own a bone may
 ## move its position (metres a frame) or scale (a frame): Bubbo's squash is scale and position.

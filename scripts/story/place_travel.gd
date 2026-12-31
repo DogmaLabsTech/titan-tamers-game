@@ -16,7 +16,7 @@ extends Node
 const HOME_SIGN: Vector3 = Vector3(-2.9, 0.0, 7.8)
 ## The world's parts that stay when the tamer is in another place: the rest of Hearthfield's
 ## outdoors is hidden (BuildingDoors.SHOWN_INSIDE, the places and the day's lights).
-const KEPT: Array[StringName] = [&"Rooms", &"Tamer", &"Camera", &"Sun", &"WorldEnvironment", &"GroundMarks",
+const KEPT: Array[StringName] = [&"Rooms", &"Tamer", &"Camera", &"Sun", &"WorldEnvironment", &"GroundMarks", &"Weather",
 	&"Places", &"DayCycle", &"Sound"]
 ## Seconds for each half of the fade (as the doors').
 const FADE_TIME: float = 0.35
@@ -28,6 +28,12 @@ signal arrived(place: String)
 ## The place the tamer was in when Story Mode closed for the pack screen (RoomLife.come_back_to
 ## set), so Story Mode opens in it again; empty otherwise.
 static var come_back_area: String = ""
+
+## The list of places: its width, a row's height, its gap from the right edge, and a closed place's paint.
+const PANEL_WIDE: float = 720.0
+const ROW_TALL: float = 92.0
+const PANEL_GAP: int = 56
+const SHUT: Color = Color(0.34, 0.33, 0.44)
 
 var screen: StoryScreen
 var tamer: Tamer
@@ -112,12 +118,13 @@ func _build_ui() -> void:
 	if ThumbPlace.wanted(self):
 		ThumbPlace.put(prompt, 0)
 	prompt.visible = false
+	TextLook.button(prompt, TextLook.PLAIN, "a", BattleLife.PROMPT_INSET)
 	prompt.pressed.connect(open_panel)
 	layer.add_child(prompt)
 	panel = PanelContainer.new()
 	panel.name = "Panel"
-	panel.add_theme_stylebox_override("panel", GameTheme.box(Color(GameTheme.NIGHT, 0.96), GameTheme.CREAM, 6))
-	panel.custom_minimum_size = Vector2(820.0, 0.0)
+	TextLook.card(panel)
+	panel.custom_minimum_size = Vector2(PANEL_WIDE, 0.0)
 	panel.visible = false
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
@@ -125,13 +132,16 @@ func _build_ui() -> void:
 	ask.name = "Ask"
 	ask.text = "Where do you want to go?"
 	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ask.add_theme_font_override("font", HudArt.font("title"))
+	ask.add_theme_font_size_override("font_size", 40)
 	column.add_child(ask)
 	road = Label.new()
 	road.name = "Road"
 	road.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	road.add_theme_color_override("font_color", GameTheme.CREAM)
+	road.add_theme_color_override("font_color", HudArt.QUIET)
+	road.add_theme_font_size_override("font_size", 28)
 	road.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	road.custom_minimum_size = Vector2(760.0, 0.0)
+	road.custom_minimum_size = Vector2(PANEL_WIDE - 100.0, 0.0)
 	column.add_child(road)
 	choices = VBoxContainer.new()
 	choices.name = "Choices"
@@ -141,7 +151,7 @@ func _build_ui() -> void:
 	note.name = "Note"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size = Vector2(760.0, 0.0)
+	note.custom_minimum_size = Vector2(PANEL_WIDE - 100.0, 0.0)
 	note.add_theme_color_override("font_color", GameTheme.SUN)
 	column.add_child(note)
 	panel.add_child(column)
@@ -210,24 +220,32 @@ func open_panel() -> void:
 			continue
 		var b := Button.new()
 		b.name = id.to_pascal_case().replace("-", "")
-		b.custom_minimum_size = Vector2(0.0, float(GameTheme.BUTTON_MIN_HEIGHT))
+		b.custom_minimum_size = Vector2(0.0, ROW_TALL)
 		var open: bool = GamePlaces.is_open(id, life.party.badges, life.party.flags)
 		b.text = GamePlaces.miles_words(area, id) if open else "%s (closed)" % GamePlaces.title(id)
+		var type: String = str(GameGyms.of(GamePlaces.gym_of(id)).get("type", "nature"))
+		TextLook.button(b, HudArt.paint_of(type) if open else SHUT, "", 0.0, 34)
+		b.icon = HudArt.icon(type)
+		b.add_theme_constant_override("icon_max_width", 44)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if not open:
-			b.modulate = Color(1.0, 1.0, 1.0, 0.55)
+			b.modulate = Color(1.0, 1.0, 1.0, 0.72)
 		b.pressed.connect(pick.bind(id))
 		choices.add_child(b)
 	var stay := Button.new()
 	stay.name = "Stay"
 	stay.text = "Stay here"
-	stay.custom_minimum_size = Vector2(0.0, float(GameTheme.BUTTON_MIN_HEIGHT))
+	stay.custom_minimum_size = Vector2(0.0, ROW_TALL)
+	TextLook.button(stay, TextLook.QUIET, "", 0.0, 34)
 	stay.pressed.connect(close_panel)
 	choices.add_child(stay)
 	road.text = "\n".join(road_lines())
 	note.text = ""
+	note.visible = false
 	panel.visible = true
 	panel.reset_size()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	# At the right: the tamer with the map stays in view.
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, PANEL_GAP)
 	tamer.held = true
 	tamer.act(Tamer.LOOK_MAP, TamerThing.MAP)
 	tamer.held_push = Vector2.ZERO
@@ -261,6 +279,8 @@ func pick(id: String) -> void:
 	var why: String = GamePlaces.why_closed(id, life.party.badges, life.party.flags)
 	if not why.is_empty():
 		note.text = why
+		note.visible = true
+		panel.reset_size.call_deferred()
 		return
 	close_panel()
 	go(id)
@@ -319,6 +339,7 @@ func _fade_on(delta: float) -> void:
 func _draw_ahead() -> void:
 	_drawing = true
 	await DrawAhead.once(screen.get_node("World"))
+	await FightWarm.know_gym(self, area)
 	_drawing = false
 
 
@@ -348,7 +369,7 @@ func go_now(id: String) -> void:
 		tamer.start = PlaceMaps.start(id)
 		tamer.other_doors.clear()
 		for i: int in place.houses.shapes.size():
-			tamer.other_doors.append((place.houses.get_child(i) as Node3D).global_position + place.houses.door_offset(i))
+			tamer.other_doors.append((place.houses.get_child(i) as Node3D).to_global(place.houses.door_offset(i)))
 		life.add_wild(place.wild)
 		var sound: StorySound = screen.get_node_or_null("World/Sound") as StorySound
 		if sound != null:

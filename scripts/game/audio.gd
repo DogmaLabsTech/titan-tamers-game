@@ -37,7 +37,7 @@ const CRIES: String = "cries/%s"
 ## The piece each screen plays. Story Mode is not here: StoryMusic chooses (town, wild, fights).
 const SECTION_MUSIC: Dictionary[String, String] = {
 	"menu": "title", "dex": "title", "pack": "title", "multiplayer": "title", "upload": "title",
-	"fusion": "title",
+	"fusion": "title", "clothes": "title",
 }
 ## How loud the music is while a jingle plays (a share of full), and how fast it comes back.
 const DUCK: float = 0.2

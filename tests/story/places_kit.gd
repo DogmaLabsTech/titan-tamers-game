@@ -416,7 +416,7 @@ func heal_shop_and_gym(id: String) -> void:
 	await enter("gym")
 	check(life().gym_id() == gym_id, "%s: its gym is %s" % [id, gym_id])
 	await tap(life().prompt)
-	check(life().panel.visible and life().panel_text.text.contains(str(gym["leader"])), "%s: the leader says who they are (%s)" % [id, life().panel_text.text])
+	check(life().panel.visible and life().asking.box.who_label.text == str(gym["leader"]), "%s: the box says who the leader is (%s)" % [id, life().asking.box.who_label.text])
 	await click(life().panel_buttons.get_node("Fight") as Button)
 	await steps(2)
 	if life().fight == null:

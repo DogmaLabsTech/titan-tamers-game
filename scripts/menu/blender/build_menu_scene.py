@@ -549,7 +549,7 @@ def grid_mesh(name, x0, x1, y0, y1, step, height, col, mat) -> bpy.types.Object:
     return mesh_object(name, verts, faces, col, mat, smooth=True)
 
 
-def grass_field(name: str, spots: list, height, col, colours) -> bpy.types.Object:
+def grass_field(name: str, spots: list, height, col, colours, shades: bool = True) -> bpy.types.Object:
     """Tufts of bent blades at `spots` (x, y, size, turn) in one mesh, lit as the ground under them is (their normals
     point up), so the grass reads as one soft meadow. `colours(x, y)` gives a tuft's root and tip."""
     verts, faces, paints = [], [], []
@@ -573,8 +573,9 @@ def grass_field(name: str, spots: list, height, col, colours) -> bpy.types.Objec
     ob = mesh_object(name, verts, faces, col, coloured(name), smooth=True)
     paint(ob, paints)
     ob.data.normals_split_custom_set_from_vertices([(0.0, 0.0, 1.0)] * len(verts))
-    # Under a low sun the blades would shade one another black, and nobody else's shadow would show on them.
-    ob.visible_shadow = False
+    # `shades`: whether the blades cast shadows. On the hill, under its low sun, they would shade one another black, and nobody
+    # else's shadow would show on them; the mode pictures' meadow looks bare without.
+    ob.visible_shadow = shades
     return ob
 
 
@@ -662,7 +663,7 @@ def build_hill(col, sources, rng) -> None:
         if y > crest_y(x) + 0.8 or on_path(x, y, -0.1):
             continue
         spots.append((x, y, rng.uniform(0.45, 0.95) * (0.75 + 0.5 * patches(x, y, 1.6)), rng.uniform(0.0, math.tau)))
-    grass_field("MenuGrass", spots, hill_z, col, meadow_colours)
+    grass_field("MenuGrass", spots, hill_z, col, meadow_colours, shades=False)
     # Flowers in drifts, as they seed themselves.
     kinds = [source("story/places/galecrest/models/flowers-%s.glb" % kind, sources) for kind in ("lace", "goldenrod", "chicory")]
     for k, (cx, cy, wide, count) in enumerate(FLOWERS):

@@ -33,6 +33,11 @@ const PULL_BIKE: float = 1.15
 const PAIR_BACK: float = 0.45
 const PAIR_TILT: float = 9.0
 const PULL_RATE: float = 3.0
+## All the way closer, and seeing the most: how far back it stands then (times its usual way), and how much more it looks down.
+const ZOOM_CLOSER: float = 0.5
+const ZOOM_WIDER: float = 2.1
+const ZOOM_WIDER_TILT: float = 9.0
+const ZOOM_RATE: float = 6.0
 ## How stiffly the middle trails the tamer: along the ground, up and down (slower: slopes and steps stay calm), and
 ## while people talk.
 const TRAIL_RATE: float = 9.0
@@ -130,7 +135,10 @@ var up_down: float = 1.0
 var floor_at: float = 1.0
 var _box: float = 0.0
 var _pair: float = 0.0
+var _zoom: float = 0.0
 var _box_top: float = 1.0
+## The player looks closer (up to 1) or sees more (down to -1): the triggers, as far as they are pulled.
+var zoom: float = 0.0
 ## The player holds the view with a finger or the mouse, moving it or not.
 var held_by_hand: bool = false
 var _yaw_to: float = 0.0
@@ -170,6 +178,7 @@ func _init() -> void:
 func place() -> Transform3D:
 	var tilt: float = pitch + (1.0 - _open) * LIFT_PITCH
 	tilt += PAIR_TILT * _pair * _open * (1.0 - smoothstep(18.0, 42.0, pitch))
+	tilt += ZOOM_WIDER_TILT * maxf(0.0, -_zoom) * _open * (1.0 - smoothstep(18.0, 42.0, pitch))
 	var at: Vector3 = _shoulder() + _way_back(yaw) * _open
 	if _open < 1.0 and talk_with == null:
 		var chest: Vector3 = tamer.drawn_position() + Vector3.UP * CHEST_UP - at
@@ -190,6 +199,18 @@ func look_level() -> void:
 	# Right after a talk (the ending's crests), it must not go back to how the player looked before it.
 	if _before_talk != null:
 		_before_talk = Vector2((_before_talk as Vector2).x, _pitch_to)
+
+
+## Behind the tamer again, looking where it looks, at the pace of coming back from a talk.
+func look_ahead() -> void:
+	_yaw_to = tamer.drawn_yaw()
+	_pitch_to = _own_pitch()
+	_rest = STEER_REST
+	_swing = 0.0
+	_slide = 0.0
+	_asked = 0.0
+	_coming_back = true
+	_keep_in_limits()
 
 
 ## How far from its middle it is now (m), and how much of the way back is free (tests and the look-round tool read them).
@@ -311,7 +332,8 @@ func advance(delta: float) -> void:
 		pull = PULL_BIKE
 	elif tamer.ground_speed() > Tamer.RUN_FROM:
 		pull = PULL_RUN
-	var back_to: float = _back_for(pull) + PAIR_BACK * _pair
+	_zoom = lerpf(_zoom, 0.0 if talking else zoom, 1.0 - exp(-ZOOM_RATE * delta))
+	var back_to: float = (_back_for(pull) + PAIR_BACK * _pair) * (lerpf(1.0, ZOOM_CLOSER, _zoom) if _zoom > 0.0 else lerpf(1.0, ZOOM_WIDER, -_zoom))
 	var side_to: float = float(framing["side"])
 	if talking:
 		back_to = TALK_BACK + TALK_BACK_PER_GAP * _flat(talk_with.global_position - tamer.drawn_position()).length()

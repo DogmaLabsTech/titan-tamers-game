@@ -1,6 +1,6 @@
 class_name StickerNote
 extends CanvasLayer
-## A little of the Team page's dark paper. Wait for the fight or the reveal to finish.
+## A little painted card (TextLook). Wait for the fight or the reveal to finish.
 ## Two stickers won together give one note. Nothing here takes a press.
 
 
@@ -35,11 +35,7 @@ func _process(_delta: float) -> void:
 	var plate := PanelContainer.new()
 	plate.theme = MenuLook.theme()
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var dark: StyleBoxFlat = TeamLook.face(Color(TeamLook.INK, 0.92), 24, TeamLook.SUN, 3)
-	dark.set_content_margin_all(10.0)
-	dark.content_margin_left = 22.0
-	dark.content_margin_right = 22.0
-	plate.add_theme_stylebox_override("panel", dark)
+	TextLook.card(plate, TextLook.GOLD, TeamLook.SUN, 12.0)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)

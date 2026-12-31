@@ -19,6 +19,9 @@ const SURF_SHADER: String = "res://assets/titans/look/look_toon_surf.gdshader"
 ## the start of their material's name): skin, hair, cloth and shoes each take the light their own way.
 const PERSON_SHADER: String = "res://assets/titans/look/look_toon_person.gdshader"
 const PERSON: String = "M_Folk_"
+## The same shading with the clothes' colours in it, for the player's own tamer (HERO, its material's name).
+const HERO_SHADER: String = "res://assets/titans/look/look_toon_hero.gdshader"
+const HERO: String = "M_Tamer"
 ## How much of the painted cloth's threads and folds a person's light shows.
 const PERSON_DEPTH: float = 0.7
 ## Where the titans' models are; the style's own props and the look test's block-outs lie in folders under it.
@@ -47,7 +50,7 @@ static var _clear_at: int = KEPT
 ## model's own resource stays as imported). Returns how many surfaces now use it.
 static func apply(root: Node) -> int:
 	# All of them at the first call (the tamer's, behind the loading screen), not when the first titan or fire comes near.
-	for path: String in [SHADER, TITAN_SHADER, FLAME_SHADER, SURF_SHADER, PERSON_SHADER]:
+	for path: String in [SHADER, TITAN_SHADER, FLAME_SHADER, SURF_SHADER, PERSON_SHADER, HERO_SHADER]:
 		_shader_at(path)
 	NightDust.get_ready()
 	TitanSurf.get_ready()
@@ -92,7 +95,7 @@ static func toon_of(old: BaseMaterial3D) -> ShaderMaterial:
 		toon.set_shader_parameter(&"heart_colour", old.emission if old.emission_enabled else old.albedo_color)  # (Godot drops the glow of a material that takes no light)
 		return toon
 	var person: bool = old.resource_name.begins_with(PERSON)
-	toon.shader = _shader_at(SURF_SHADER if TitanSurf.is_surf(old) else TITAN_SHADER if is_titans(old) else PERSON_SHADER if person else SHADER)
+	toon.shader = _shader_at(SURF_SHADER if TitanSurf.is_surf(old) else TITAN_SHADER if is_titans(old) else PERSON_SHADER if person else HERO_SHADER if old.resource_name == HERO else SHADER)
 	if person:
 		toon.set_shader_parameter(&"normal_depth", PERSON_DEPTH)
 	toon.resource_name = "%s (toon)" % old.resource_name

@@ -13,7 +13,7 @@ What you may do with this repository is in `NOTICE.md`. The things under "Made e
 | The opening film's orchestra | baked into `assets/story/opening/opening.ogv` | the FluidR3 GM sound font by Frank Wen | MIT |
 | The tamer's base shape (head, shirt, joggers, shoes) | in `assets/story/tamer/tamer.glb` | made with Tripo Studio, an AI tool, then remodelled and painted for this game | the base model itself is not in this repository |
 | Seven titans (Splashfin, Thornbeast, Tsunamaw, Blazehound, Zaplet, Grovecolossus, Emberclaw) and Sparkit's colours, eyes, whiskers, smile and static; the seven items; the card shop, binder and gem pictures | `assets/titans/`, `assets/items/`, `assets/pack/`, and their scripts in the `blender/` and `art/` folders under `scripts/` | made by mAgNiFiCeNtTaCo (GitHub) and sent in for this game | see "If you send in work" in `NOTICE.md` |
-| The titan that walks with you, opening 1, 3, 5 or 10 packs, the Tamer's album, the comfort switches, the rematches, sorting the Titan-dex and the card binder, the lighting, the ball-shaped screen change | their scripts and tests under `scripts/` and `tests/` | made by mAgNiFiCeNtTaCo (GitHub) and sent in for this game, with changes of our own | see "If you send in work" in `NOTICE.md` |
+| The titan that walks with you, opening 1, 3, 5 or 10 packs, the Tamer's album, the comfort switches, the rematches, sorting the Titan-dex and the card binder, the lighting, the ball-shaped screen change, the rain and snow, the fusion mixes Lilybob and Galeshark | their scripts and tests under `scripts/` and `tests/` | made by mAgNiFiCeNtTaCo (GitHub) and sent in for this game, with changes of our own | see "If you send in work" in `NOTICE.md` |
 | The cover picture in `README.md` | `docs/media/hero.jpg` | drawn by OpenAI's GPT-6.3 Astra from a picture of the game's own models; an illustration, not a screenshot | made for this game; it is not part of the game or its downloads |
 | Four pictures in `README.md` | `docs/media/readme/` | made with Kling AI from pictures of the game's own models | not for business use, and Kling's mark stays on them; they are not part of the game or its downloads |
 | Godot Engine 4.7 | runs the game; not in this repository | Godot Engine contributors | MIT; every download carries its licence text (`tools/make_release.sh`) |
@@ -36,7 +36,7 @@ The card art of the 39 titans in `data/titans.json`, in `assets/cards/` (fronts,
 up with Codex, an AI tool. The 3D models were made after the art. The drawings themselves are not in this repository.
 `from_drawing` in `data/titans.json` is a mark the game uses on nine of them (the Titan-dex's "Began as a drawing" line);
 it does not say who drew the others.
-The ten titans in `data/new_titans.json` and the six of the Fusion Lab have cards painted by a script from their own 3D models
+The ten titans in `data/new_titans.json` and the eight of the Fusion Lab have cards painted by a script from their own 3D models
 (`scripts/fusion/paint_cards.py`).
 
 ## Stand-ins

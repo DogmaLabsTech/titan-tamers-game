@@ -19,8 +19,10 @@ const ARENA: Array[String] = [
 	FightStage.LAWN_STROKES,
 	"res://assets/story/places/shellport/paint/plants.png",
 ]
+## An item that is handed over after a fight and wears a look of its own: the first badge.
+const WON: String = "badge-1"
 ## Where the shaders of a fight are.
-const SHADERS: Array[String] = ["res://assets/battle/arena/", "res://assets/battle/fx/", "res://assets/titans/look/"]
+const SHADERS: Array[String] = ["res://assets/battle/arena/", "res://assets/battle/fx/", "res://assets/titans/look/", "res://assets/battle/", "res://assets/items/"]
 ## And the town's own: written ahead too, first.
 const TOWN_SHADERS: String = "res://assets/story/shaders/"
 
@@ -45,6 +47,8 @@ static var in_scripts: bool = false
 static var _held: Dictionary[String, Resource] = {}
 static var _warmed: bool = false
 static var _drawn: bool = false
+## The places whose gym's fights were drawn already.
+static var _seen: Dictionary[String, bool] = {}
 ## The menu's hidden fight is being got ready (begin), and somebody waits for it in the dark (finish).
 static var _running: bool = false
 ## Which run of begin() it is: an older one is over (_cancel).
@@ -61,6 +65,29 @@ static var _looks: Dictionary[Resource, bool] = {}
 ## False under a test or tool script that did not ask for it.
 static func wanted() -> bool:
 	return in_scripts or Engine.get_main_loop().get_script() == null
+
+
+## Behind the closed circle of a trip to `area`: works out the ground of its gym's fights, unless LandCache has it still,
+## and on the first trip there draws them once where nobody sees it. Each gym wears looks no other has (a flume's water, a
+## house that glows), and the menu's hidden fight was of the gym the player began beside. `near` is in the tree.
+static func know_gym(near: Node, area: String) -> void:
+	if not wanted() or not GamePlaces.PLACES.has(area):
+		return
+	var stage := Node3D.new()
+	FightStage.add_to(stage, [BattleScreen.MINE_AT, BattleScreen.FOE_AT], BattleScreen.PAD_TOP, [], 40.0,
+			FightPlaces.where(area, false, GamePlaces.gym_of(area)))
+	if _seen.has(area):
+		stage.free()
+		return
+	_seen[area] = true
+	stage.add_child(_lens())
+	var view: SubViewport = _view()
+	view.add_child(stage)
+	near.add_child(view)
+	await DrawAhead.once(stage)
+	if is_instance_valid(stage):
+		_keep_looks(stage)
+		view.queue_free()
 
 
 ## False if it was done already.
@@ -125,6 +152,15 @@ static func _draw_stages(near: Node, area: String, who: Array[GameTitans.Titan],
 			await _draw_moves(tree, stage)
 		await DrawAhead.once(stage)
 		_keep_looks(stage)
+		if i > 0:
+			_seen[area] = true
+		if run > 0 and i == stages.size() - 1:
+			# Godot asks for a fight's programs without its smooth edges too (SMOOTH) as soon as the fight is there. None is
+			# ever used, but thirty at once keep every one of the computer's threads busy while the first fight begins.
+			_smooth(-1)
+			await tree.process_frame
+			if not _hurry:
+				await DrawAhead.made(tree, _is_hurried)
 		view.queue_free()
 		await tree.process_frame
 	return stages.size()
@@ -134,6 +170,7 @@ static func _draw_stages(near: Node, area: String, who: Array[GameTitans.Titan],
 static func files(party: Party) -> Array[String]:
 	var out: Array[String] = FILES.duplicate()
 	out.append_array(ARENA)
+	out.append(ItemModel.path_for(WON))
 	out.append_array(shaders(TOWN_SHADERS) + shaders())
 	for titan: GameTitans.Titan in team_of(party):
 		out.append(TitanModel.path_for(titan.id))
@@ -160,12 +197,14 @@ static func area_of(party: Party) -> String:
 ## The same from the main menu, beside the game: nothing is drawn before its programs are there, so the menu goes on.
 ## `ahead` reads its files first, and `asking` says when somebody is asked who plays: the fight is of that player's place
 ## and team. Story Mode's opening then has it behind it, or waits for the rest (finish). Another section opened meanwhile
-## stops it: the menu begins again when it is back.
+## stops it: the menu begins again when it is back. `asking` is a function of a node, never one written in place (menu.gd).
 static func begin(tree: SceneTree, ahead: ReadAhead, asking: Callable) -> void:
 	if _drawn and not _running and StoryScreen.shadows_soft:
 		return
 	# (The menu is new: what an earlier one began was left, and Godot threw its programs away.)
 	_cancel()
+	# Before anything is read: it throws away every program made so far.
+	StoryScreen.soften_shadows()
 	var run: int = _run
 	_running = true
 	_drawn = false
@@ -182,7 +221,6 @@ static func begin(tree: SceneTree, ahead: ReadAhead, asking: Callable) -> void:
 		while not _hurry and not _left(tree, run) and ahead.is_reading():
 			await tree.process_frame
 	if not _left(tree, run):
-		StoryScreen.soften_shadows()
 		_hold_files()
 		await _write_shaders(tree, run)
 	if not _left(tree, run):
@@ -248,12 +286,37 @@ static func _write_shaders(tree: SceneTree, run: int) -> void:
 		asked += 1
 		if asked % AT_A_TIME == 0:
 			await DrawAhead.made(tree, _is_hurried, 0)
+	for look: StandardMaterial3D in _titans_plain():
+		if _hurry or _left(tree, run):
+			return
+		_looks[look] = true
+		look.get_rid()
+		await tree.process_frame
 	for sky: Shader in skies:
 		await DrawAhead.made(tree, _is_hurried)
 		if _hurry or _left(tree, run):
 			return
 		sky.get_rid()
 	await DrawAhead.made(tree, _is_hurried)
+
+
+## The plain materials the titans' files come with. Nobody sees them (LookToon paints over them), but Godot writes the shader
+## of each kind as its first titan is read: 0.2 s, in the middle of a walk, when none of the team is of that kind.
+static func _titans_plain() -> Array[StandardMaterial3D]:
+	var out: Array[StandardMaterial3D] = []
+	for glows: bool in [false, true]:
+		for rough: bool in [false, true]:
+			var look := StandardMaterial3D.new()
+			look.vertex_color_use_as_albedo = true
+			look.normal_enabled = true
+			look.emission_enabled = glows
+			if glows:
+				look.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			if rough:
+				look.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+				look.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+			out.append(look)
+	return out
 
 
 ## Waits in the dark for what the menu began, without the pauses it leaves the menu.
@@ -297,6 +360,14 @@ static func _view() -> SubViewport:
 	return view
 
 
+static func _lens() -> Camera3D:
+	var camera := Camera3D.new()
+	camera.position = Vector3(0.0, 2.2, 7.0)
+	camera.rotation.x = -0.2
+	camera.current = true
+	return camera
+
+
 ## Puts the fight at `where` on `stage`: beside the game a piece a frame, else in one go.
 static func _stand(tree: SceneTree, stage: Node3D, where: Dictionary, who: Array[GameTitans.Titan], run: int) -> void:
 	var spots: Array[Vector3] = [BattleScreen.MINE_AT, BattleScreen.FOE_AT]
@@ -306,14 +377,20 @@ static func _stand(tree: SceneTree, stage: Node3D, where: Dictionary, who: Array
 			return
 	else:
 		FightStage.add_to(stage, spots, BattleScreen.PAD_TOP, [], 40.0, where)
-	var camera := Camera3D.new()
-	camera.position = Vector3(0.0, 2.2, 7.0)
-	camera.rotation.x = -0.2
-	camera.current = true
-	stage.add_child(camera)
+	stage.add_child(_lens())
 	var kid: FightTamer = FightTamer.make(BattleScreen.TAMER_AT, BattleScreen.FOE_AT)
 	if kid != null:
 		stage.add_child(kid)
+	# What only the fight itself has: its buttons and bars, and the ball in the kid's hand with its light and its shadow.
+	if run > 0 and not _hurry:
+		await DrawAhead.made(tree, _is_hurried)
+	stage.add_child(_hud())
+	stage.add_child(BallThrow.new())
+	# And what is won, or the first badge stops the game as it is handed over.
+	var won: Node3D = ItemModel.make(WON, 0.1)
+	if won != null:
+		won.position.z = -20.0
+		stage.add_child(won)
 	for i: int in who.size():
 		var figure: TitanFigure = TitanFigure.make(who[i], BattleScreen.tall_of(who[i]))
 		figure.stand_on_ground(true)
@@ -325,6 +402,17 @@ static func _stand(tree: SceneTree, stage: Node3D, where: Dictionary, who: Array
 				return
 
 
+## The fight's buttons, bars and flashes, all of them showing.
+static func _hud() -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.add_child(FightHud.new())
+	var over := FightScreenFx.new()
+	layer.add_child(over)
+	for flash: CanvasItem in over.find_children("*", "ColorRect", true, false):
+		flash.visible = true
+	return layer
+
+
 static func _draw_moves(tree: SceneTree, stage: Node3D) -> void:
 	var fx := FightFx.new()
 	stage.add_child(fx)
@@ -332,6 +420,8 @@ static func _draw_moves(tree: SceneTree, stage: Node3D) -> void:
 	for kind: String in FightScreenFx.TYPE_COLOURS:
 		fx.move(kind, BattleScreen.MINE_AT + up, BattleScreen.FOE_AT + up, FightFx.MOVE_TIME,
 				fx.impact.bind(BattleScreen.FOE_AT + up, FightScreenFx.type_colour(kind)))
+	# (And the number that rises from who was hit.)
+	fx.rise(BattleScreen.FOE_AT + up, "-1", FightFx.SUPER)
 	for i: int in MOVE_FRAMES:
 		fx.advance(MOVE_STEP)
 		await tree.process_frame

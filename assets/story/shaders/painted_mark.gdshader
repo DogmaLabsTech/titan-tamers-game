@@ -10,6 +10,8 @@ render_mode blend_mix, depth_draw_never;
 #include "res://assets/story/shaders/grass_paint.gdshaderinc"
 #include "res://assets/story/shaders/earth_paint.gdshaderinc"
 #include "res://assets/story/shaders/paving_paint.gdshaderinc"
+#include "res://assets/story/shaders/water_sky.gdshaderinc"
+#include "res://assets/story/shaders/weather_ground.gdshaderinc"
 
 const float KIND_STEP = 16.0;
 // 0: as painted. The rest, by what the picture's own maker calls them (GroundPaint.KINDS).
@@ -97,7 +99,21 @@ void fragment() {
 		}
 	}
 	ALPHA = clamp(paint.a - (blade - 0.5) * 1.1 * thin, 0.0, 1.0);
+	// The puddles of the ground round it run on over it.
+	float pool = 0.0;
+	float shine = 0.0;
+	vec2 rings = vec2(0.0);
+	if (weather_now.x + weather_now.z > 0.0) {
+		float paved = what >= KIND_PAVERS && what <= KIND_GRAVEL ? 1.0 : 0.0;
+		c = weather_on(c, p, paved, mix(blade, 0.7, paved), 1.0, pool, shine);
+		rings = weather_rings(p, max(length(dx), length(dy)), TIME);
+	}
 	ALBEDO = c * town_cloud_shade(p, TIME);
 	ROUGHNESS = rough;
-	SPECULAR = 0.2;
+	SPECULAR = 0.2 * (1.0 - max(pool, shine));
+	if (pool + shine > 0.0) {
+		vec4 sky = weather_mirror(p, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, rings, pool, shine);
+		ALBEDO = water_under(ALBEDO, sky.a);
+		EMISSION = LOOK_OUT(sky.rgb);
+	}
 }

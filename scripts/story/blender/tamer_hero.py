@@ -12,7 +12,9 @@ How it is made:
    and mouth are drawn strokes on the skin.
 3. What moves without a bone is a mesh shape (mesh_shapes()): the face (SHAPES), the breath, the raised shoulders and the
    shirt's hem. grow_ends() then makes the head as big as a kid's.
-4. Paint (KidPainter): each colour gets soft brush patches, a coloured shade in its creases, light edges where the
+4. Shoulders, armpits, arms, chest and hands then go where a child has them: tamer_shape.py and tamer_hands.py say where,
+   reshape() writes it down and settle() does it, after the paint's layout is made, so the layout stays the same.
+5. Paint (KidPainter): each colour gets soft brush patches, a coloured shade in its creases, light edges where the
    cloth turns, hand-placed folds (SHIRT_FOLDS, JOGGERS_FOLDS: short strokes at the elbows, armpits, waist and crotch),
    seams, stripes, strands of hair and the crest on the pack. The folds and seams are also in the normal map; the weave
    is not (its grain tore the toon light's edge).
@@ -31,7 +33,9 @@ import tamer_body as base
 import tamer_clothes
 import tamer_hair
 import tamer_head
-from tamer_body import (ELBOW, HEAD_CENTRE, HIP_X, KNEE_Z, SHOULDER, WRIST, Painter, bvh_of, ease, mirror, oriented, soft_box, surface, weigh)
+import tamer_shape
+from tamer_body import (HEAD_CENTRE, HIP_X, KNEE_Z, Painter, bvh_of, ease, mirror, oriented, soft_box, surface, weigh)
+from tamer_shape import ELBOW, SHOULDER, WRIST
 
 HX, HY, HZ = HEAD_CENTRE
 ## What the paint's sums take and give: a node's output, a number or a colour.
@@ -287,8 +291,9 @@ THUMB_R = (0.0150, 0.0118, 0.0102, 0.0082)
 
 
 def in_hand(s: float, down: float, across: float, out: float) -> Vector:
-    """A place in the hand's own measures as a point of the body at rest (palm to the thigh, thumb forwards)."""
-    wx, wy, wz = WRIST
+    """A place in the hand's own measures as a point of the body at rest (palm to the thigh, thumb forwards), where hand() makes
+    it: reshape() then takes the hand to the end of the arm (tamer_shape.HAND_SHIFT)."""
+    wx, wy, wz = base.WRIST
     return Vector((s * (wx + 0.003 + out), wy + across, wz - down))
 
 
@@ -719,9 +724,11 @@ SLEEVE_FROM = 0.33
 THIN_STRAP_TOP = 1.125
 
 
-def straps(bvh: BVHTree, top_ob: bpy.types.Object) -> list:
+def straps(bvh: BVHTree, top_ob: bpy.types.Object, round_to: float = 192.0, inwards: float = 0.0, lifts: dict = {}) -> list:
     """Two wide leather straps from the pack over the shoulders and down the chest, each with a buckle
-    where the thin strap takes over that runs back under the arm to the pack's foot."""
+    where the thin strap takes over that runs back under the arm to the pack's foot. The wide strap ends `round_to` degrees
+    round the shoulder, `inwards` metres nearer the middle there, at the pack.
+    `lifts`: how far each point of the shirt goes in a mesh shape, by its name; the straps go along."""
     bm = bmesh.new()
     buckles = bmesh.new()
     # The shirt without its sleeves: at rest a sleeve's inner side lies inside the wide body, so the
@@ -733,9 +740,9 @@ def straps(bvh: BVHTree, top_ob: bpy.types.Object) -> list:
     for s in (-1.0, 1.0):
         pts, nor = [], []
         for k in range(13):
-            deg = -34.0 + 226.0 * k / 12
+            deg = -34.0 + (round_to + 34.0) * k / 12
             a = math.radians(deg)
-            x = (0.099 + 0.004 * math.cos(a)) * s
+            x = (0.099 + 0.004 * math.cos(a) - inwards * tamer_shape.ease((deg - 110.0) / (round_to - 110.0))) * s
             p, n = surface(bvh, (x, 0.0, 1.135), (0.0, math.cos(a), math.sin(a)))
             n = Vector((n.x * 0.5, n.y, n.z)).normalized()
             pts.append(p + n * 0.0035)
@@ -763,30 +770,36 @@ def straps(bvh: BVHTree, top_ob: bpy.types.Object) -> list:
             v.co = m @ v.co
 
     bmesh.ops.recalc_face_normals(buckles, faces=buckles.faces)
-    near = KDTree(len(top_ob.data.vertices))
-    for v in top_ob.data.vertices:
-        near.insert(v.co, v.index)
-    near.balance()
+    def under(co: Vector) -> list:
+        """The points of the body's cloth that hold a strap's point up, each with its share."""
+        if co.z < THIN_STRAP_TOP:
+            # The body's cloth straight under it.
+            hit, _n, face_at, _d = cloth.ray_cast(Vector((0.0, 0.0, co.z)), Vector((co.x, co.y, 0.0)).normalized())
+        else:
+            hit, _n, face_at, _d = cloth.find_nearest(co)
+        shares = [1.0 / ((top_ob.data.vertices[i].co - hit).length + 1e-4) for i in trunk[face_at]]
+        return [(share / sum(shares), i) for share, i in zip(shares, trunk[face_at])]
+
+    def at_pack(co: Vector) -> float:
+        return ease((-co.y - 0.085) / 0.035)
 
     def strap_weights(co: Vector) -> dict:
         # On the shirt the straps move exactly as the cloth under them does; the part behind the
         # shoulders eases onto the backpack's bone.
-        if co.z < THIN_STRAP_TOP:
-            # The body's cloth straight under it.
-            hit, _n, face_at, _d = cloth.ray_cast(Vector((0.0, 0.0, co.z)), Vector((co.x, co.y, 0.0)).normalized())
-            under = [(1.0 / ((top_ob.data.vertices[i].co - hit).length + 1e-4), i) for i in trunk[face_at]]
-        else:
-            under = [(1.0, near.find(co)[1])]
         w: dict = {}
-        for share, i in under:
+        for share, i in under(co):
             for g in top_ob.data.vertices[i].groups:
                 bone = top_ob.vertex_groups[g.group].name
-                w[bone] = w.get(bone, 0.0) + g.weight * share / sum(q for q, _i in under)
-        if co.y < -0.085:
-            w = tamer_clothes.mixed(w, {"pack": 1.0}, ease((-co.y - 0.085) / 0.035))
+                w[bone] = w.get(bone, 0.0) + g.weight * share
+        w = tamer_clothes.mixed(w, {"pack": 1.0}, at_pack(co))
         return {b: v for b, v in w.items() if v > 0.0}
 
-    return [weigh(plain("straps", bm, ["leather"]), strap_weights), weigh(plain("strap_buckles", buckles, ["metal"]), strap_weights)]
+    made = [weigh(plain("straps", bm, ["leather"]), strap_weights), weigh(plain("strap_buckles", buckles, ["metal"]), strap_weights)]
+    for ob in made:
+        for name, by in lifts.items():
+            along = [sum((by[i] * share for share, i in under(v.co)), Vector()) * (1.0 - at_pack(v.co)) for v in ob.data.vertices]
+            ob.data.attributes.new(name, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", [c for d in along for c in d])
+    return made
 
 
 # ---------------------------------------------------------------- the whole kid
@@ -832,7 +845,89 @@ def build_parts() -> list:
     parts = [thin(p) for p in parts]
     marked = top.data.attributes.new(CLOTH, "BOOLEAN", "POINT")
     marked.data.foreach_set("value", [True] * len(top.data.vertices))
+    reshape(parts, top)
     return parts
+
+
+## Where each point of the mesh goes once the paint's layout is made: reshape() writes it down, settle() does it.
+PLACE = "place"
+## How far each point of the shirt goes in the shapes `lift_L` and `lift_R`, kept on the mesh until mesh_shapes() makes them.
+LIFT = "lift_"
+## The pack sits this much closer to the slimmer back.
+PACK_SHIFT = Vector((0.0, 0.010, 0.0))
+## How far round the slimmer shoulder the straps go (degrees), and how far they come in there (metres): behind the pack.
+STRAP_TO = 203.0
+STRAP_IN = 0.026
+
+
+def reshape(parts: list, top: bpy.types.Object) -> None:
+    """Works out where the points of the shirt (tamer_shape.py), the hands (tamer_hands.py), the straps and
+    the pack go, and gives shirt and straps their weights there. The points themselves stay where they are until settle(): the
+    paint's layout is made on the shapes as drawn, so it does not depend on the build."""
+    import tamer_hands  # it builds on this module
+
+    faces = [tuple(p.vertices) for p in top.data.polygons]
+    points = [v.co.copy() for v in top.data.vertices]
+    sleeves = tamer_clothes.on_sleeves(top.data)
+    fitted = tamer_shape.shirt(points, faces, sleeves)
+    on_arm = tamer_shape.on_arm(fitted, faces, sleeves)
+    tamer_clothes.weigh_shirt(top, fitted, on_arm)
+    lifts = {}
+    for s, tag in ((-1.0, "L"), (1.0, "R")):
+        lifted = tamer_shape.raised(fitted, faces, on_arm, s)
+        by = [lifted[i] - p if i in lifted else Vector() for i, p in enumerate(fitted)]
+        top.data.attributes.new(LIFT + tag, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", [c for d in by for c in d])
+        lifts[LIFT + tag] = by
+    copy = bpy.data.objects.new("fitted", top.data.copy())
+    bpy.context.collection.objects.link(copy)
+    for group in top.vertex_groups:
+        copy.vertex_groups.new(name=group.name)
+    copy.data.vertices.foreach_set("co", [c for p in fitted for c in p])
+    copy.data.update()
+    laid = straps(bvh_of(copy), copy, STRAP_TO, STRAP_IN, lifts)
+    places = {top.name: fitted}
+    for new in laid:
+        old = next(p for p in parts if p.name == new.name.rsplit(".", 1)[0])
+        if [tuple(p.vertices) for p in old.data.polygons] != [tuple(p.vertices) for p in new.data.polygons]:
+            raise RuntimeError("%s has other faces on the shaped shirt than on the drawn one" % old.name)
+        places[old.name] = [v.co.copy() for v in new.data.vertices]
+        for name in lifts:
+            along = [0.0] * 3 * len(new.data.vertices)
+            new.data.attributes[name].data.foreach_get("vector", along)
+            old.data.attributes.new(name, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", along)
+        names = {g.index: g.name for g in new.vertex_groups}
+        weights = [{names[g.group]: g.weight for g in v.groups} for v in new.data.vertices]
+        old.vertex_groups.clear()
+        hang(old, weights)
+    for ob in (copy, *laid):
+        bpy.data.objects.remove(ob)
+    for s, tag in ((-1.0, "L"), (1.0, "R")):
+        hand_ob, thumb_ob = (next(p for p in parts if p.name == name + tag) for name in ("hand.", "thumb."))
+        both = [v.co.copy() for ob in (hand_ob, thumb_ob) for v in ob.data.vertices]
+        n = len(hand_ob.data.vertices)
+        moved = [p + mirror(tamer_shape.HAND_SHIFT, s) for p in tamer_hands.reshaped(both, s, [i >= n for i in range(len(both))])]
+        places[hand_ob.name], places[thumb_ob.name] = moved[:n], moved[n:]
+    for ob in parts:
+        to = places.get(ob.name)
+        if to is None:
+            on_back = "pack" in ob.vertex_groups
+            to = [v.co + PACK_SHIFT * on_back for v in ob.data.vertices]
+        ob.data.attributes.new(PLACE, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", [c for p in to for c in p])
+
+
+def hang(ob: bpy.types.Object, weights: list) -> None:
+    """Gives each point of a part its bones' shares."""
+    for i, held in enumerate(weights):
+        for bone, w in held.items():
+            (ob.vertex_groups.get(bone) or ob.vertex_groups.new(name=bone)).add([i], w, "REPLACE")
+
+
+def settle(ob: bpy.types.Object) -> None:
+    """Moves every point to where reshape() wants it."""
+    at = [c for d in ob.data.attributes[PLACE].data for c in d.vector]
+    ob.data.vertices.foreach_set("co", at)
+    ob.data.attributes.remove(ob.data.attributes[PLACE])
+    ob.data.update()
 
 
 FACE_EGG = base.FACE_EGG
@@ -853,14 +948,6 @@ def breathed(p: Vector) -> Vector:
                    0.0110 * ease((p.z - 1.04) / 0.16)))
 
 
-def shoulder_kept(p: Vector) -> Vector:
-    """How far a point of the shoulder goes outwards with the arm straight up (the shapes `lift_L`, `lift_R`): the
-    skin between chest and arm folds in on itself there, and this keeps its roundness."""
-    s = 1.0 if p.x > 0.0 else -1.0
-    out = p - Vector((SHOULDER[0] * s, SHOULDER[1], SHOULDER[2] - 0.030))
-    return out.normalized() * 0.021 * math.exp(-(out.length / 0.085) ** 4)
-
-
 def hem_swung(p: Vector, way: float) -> Vector:
     """How far the shirt's loose hem swings when the body pulls away from it: outwards on the side it swings to
     (`way` 1 the front, -1 the back), lifting as it goes. The far side stays on the body."""
@@ -877,7 +964,7 @@ def cheek_lifted(p: Vector) -> Vector:
 
 def mesh_shapes(ob: bpy.types.Object) -> dict:
     """The mesh shapes: those of the face (SHAPES; their groups go into `head`, there are no such bones), and what the clothes do (`breath`: breathed(); `lift_L`, `lift_R`:
-    shoulder_kept(); `hem_front`, `hem_back`: hem_swung()). Returns how many points each moves."""
+    tamer_shape.raised(); `hem_front`, `hem_back`: hem_swung()). Returns how many points each moves."""
     ob.shape_key_add(name="Basis", from_mix=False)
     rest = [v.co.copy() for v in ob.data.vertices]
     names = {g.index: g.name for g in ob.vertex_groups}
@@ -915,8 +1002,11 @@ def mesh_shapes(ob: bpy.types.Object) -> dict:
     mark = ob.data.attributes[CLOTH]
     cloth = [i for i, d in enumerate(mark.data) if d.value]
     ob.data.attributes.remove(mark)
-    for tag, s in (("L", -1.0), ("R", 1.0)):
-        shape("lift_" + tag, {i: rest[i] + shoulder_kept(rest[i]) for i in cloth if rest[i].x * s > 0.06 and rest[i].z > 1.08})
+    for tag in "LR":
+        lifted = ob.data.attributes[LIFT + tag]
+        by = {i: Vector(d.vector) for i, d in enumerate(lifted.data)}
+        shape(LIFT + tag, {i: rest[i] + d for i, d in by.items() if d.length > 1e-5})
+        ob.data.attributes.remove(ob.data.attributes[LIFT + tag])
     for name, way in (("hem_front", 1.0), ("hem_back", -1.0)):
         shape(name, {i: rest[i] + hem_swung(rest[i], way) for i in cloth if rest[i].z < 0.985 and not any("arm" in g for g in held[i])})
     head = ob.vertex_groups["head"]
@@ -961,6 +1051,63 @@ def grow_ends(ob: bpy.types.Object) -> None:
                     co = points[i].co
                     grown = Vector(centre) + down + (co - Vector(centre)) * much
                     points[i].co = co.lerp(grown, share)
+
+
+## The neck's flare under the jaw: from the first height (metres) up it goes with the head, wholly at the second; from the third up
+## it reaches out to the open edge of the jaw, and lies this much inside it.
+JAW_HELD = (1.272, 1.312)
+JAW_MEETS = 1.288
+JAW_INSIDE = 0.0025
+
+
+def close_jaw(ob: bpy.types.Object) -> int:
+    """The head is open below, and the neck closes it from inside. This lets the neck's top go with the head and meet the jaw's
+    edge all round: with the head tipped back (jump, push) one could look past it into the head. After grow_ends() and the small
+    joints' weights. The head and its face are left alone. Returns how many points of the neck it moved."""
+    me = ob.data
+    names = {g.index: g.name for g in ob.vertex_groups}
+    held = [{names[g.group]: g.weight for g in v.groups if g.weight > 0.0} for v in me.vertices]
+    own = {"spine", "chest", "neck", "shoulder.L", "shoulder.R"}
+    faces: dict = {}
+    for p in me.polygons:
+        for e in p.edge_keys:
+            faces[e] = faces.get(e, 0) + 1
+    # (A model read back from its file is cut along its paint's seams too: those edges lie higher than the lowest one there.)
+    low: dict = {}
+    for e, count in faces.items():
+        for i in e:
+            c = me.vertices[i].co
+            if count == 1 and held[i].get("head", 0.0) > 0.99 and 1.26 < c.z < 1.32 and math.hypot(c.x, c.y) < 0.082:
+                turn = round(math.atan2(c.x, c.y), 3)
+                if turn not in low or c.z < low[turn].z:
+                    low[turn] = c.copy()
+    edge = sorted(low.items())
+    if len(edge) < 12:
+        raise SystemExit("close_jaw: the head's open edge has only %d points" % len(edge))
+    edge = [(edge[-1][0] - math.tau, edge[-1][1]), *edge, (edge[0][0] + math.tau, edge[0][1])]
+
+    def jaw(turn: float) -> Vector:
+        k = next((k for k in range(1, len(edge)) if edge[k][0] >= turn), len(edge) - 1)
+        (a, p), (b, q) = edge[k - 1], edge[k]
+        return p.lerp(q, (turn - a) / max(b - a, 1e-6))
+    shapes = [me.vertices] + [k.data for k in me.shape_keys.key_blocks]
+    head = ob.vertex_groups["head"]
+    moved = 0
+    for v in me.vertices:
+        c = v.co.copy()
+        if not held[v.index] or not set(held[v.index]) <= own or not JAW_HELD[0] < c.z < JAW_HELD[1] + 0.002 or math.hypot(c.x, c.y) > 0.090:
+            continue
+        with_head = ease((c.z - JAW_HELD[0]) / (JAW_HELD[1] - JAW_HELD[0]))
+        for name, share in held[v.index].items():
+            ob.vertex_groups[name].add([v.index], share * (1.0 - with_head), "REPLACE")
+        head.add([v.index], with_head, "REPLACE")
+        there = jaw(math.atan2(c.x, c.y))
+        there = there + Vector((there.x, there.y, 0.0)).normalized() * JAW_INSIDE + Vector((0.0, 0.0, JAW_INSIDE))
+        way = (there - c) * ease((c.z - JAW_MEETS) / (JAW_HELD[1] - JAW_MEETS))
+        for points in shapes:
+            points[v.index].co = points[v.index].co + way
+        moved += 1
+    return moved
 
 
 ## Colours whose shading normals are evened out over their neighbours, how many times over: the shade
@@ -1267,14 +1414,15 @@ def unwrap(ob: bpy.types.Object) -> None:
 
 ## Hand-placed folds, on the tamer's right (the paint mirrors them): from, to, width, strength.
 SHIRT_FOLDS = [
-    # From the armpit over the chest and the back, inside the elbow, over the hem, above the cuff.
-    ((0.142, 0.056, 1.130), (0.078, 0.104, 1.070), 0.021, 0.7), ((0.142, -0.055, 1.130), (0.088, -0.097, 1.062), 0.022, 0.55),
-    ((0.150, 0.026, 1.055), (0.128, 0.078, 0.955), 0.020, 0.45), ((0.156, 0.050, 0.872), (0.094, 0.118, 0.822), 0.018, 0.6),
-    ((0.056, 0.132, 0.765), (0.048, 0.129, 0.852), 0.015, 0.55), ((0.160, -0.040, 0.765), (0.152, -0.050, 0.872), 0.016, 0.6),
-    ((0.150, 0.040, 1.006), (0.226, 0.050, 1.018), 0.012, 1.0), ((0.160, 0.044, 0.968), (0.222, 0.050, 0.984), 0.012, 0.8),
-    ((0.232, -0.010, 1.032), (0.206, -0.056, 1.008), 0.012, 0.6), ((0.204, 0.050, 1.196), (0.214, 0.050, 1.112), 0.014, 0.55),
-    ((0.203, -0.050, 1.196), (0.212, -0.052, 1.112), 0.014, 0.55), ((0.168, 0.034, 0.834), (0.238, 0.030, 0.846), 0.010, 0.8),
-    ((0.166, -0.030, 0.856), (0.238, -0.028, 0.848), 0.010, 0.7),
+    # From the armpit over the chest and the back, down the side, over the hem.
+    ((0.136, 0.050, 1.108), (0.076, 0.094, 1.050), 0.020, 0.7), ((0.138, -0.052, 1.108), (0.086, -0.086, 1.044), 0.021, 0.55),
+    ((0.138, 0.024, 1.030), (0.126, 0.070, 0.945), 0.019, 0.4), ((0.156, 0.046, 0.872), (0.094, 0.110, 0.822), 0.018, 0.6),
+    ((0.056, 0.128, 0.765), (0.048, 0.118, 0.852), 0.015, 0.55), ((0.160, -0.038, 0.765), (0.152, -0.047, 0.872), 0.016, 0.6),
+    # From the armpit up over the sleeve, inside the elbow and round its back, above the cuff.
+    ((0.150, 0.050, 1.100), (0.186, 0.050, 1.150), 0.013, 0.45), ((0.152, -0.056, 1.098), (0.188, -0.056, 1.146), 0.013, 0.4),
+    ((0.160, 0.026, 0.972), (0.226, 0.026, 0.984), 0.011, 0.9), ((0.162, 0.028, 0.938), (0.222, 0.030, 0.952), 0.011, 0.75),
+    ((0.228, -0.022, 0.992), (0.204, -0.058, 0.972), 0.011, 0.5), ((0.170, 0.032, 0.816), (0.236, 0.028, 0.828), 0.010, 0.7),
+    ((0.168, -0.028, 0.838), (0.236, -0.026, 0.830), 0.010, 0.6),
 ]
 JOGGERS_FOLDS = [
     # Out from the crotch, front and back; round the knee; where the cloth bags over the ankle.
@@ -1291,9 +1439,11 @@ SHINE_AT = 0.36
 ## The stripes: each band is STRIPE metres high; the first charcoal one starts at STRIPE_FROM.
 STRIPE = 0.084
 STRIPE_FROM = 0.802
+## Further out than this, low down, it is a sleeve.
+SLEEVE_X = 0.170
 ## At the neck: from here up a thin red band, then the charcoal rib. The neck lies RIB_DROP lower at the throat than at the nape.
-RED_BAND = 1.224
-RIB_FROM = 1.237
+RED_BAND = 1.2365
+RIB_FROM = 1.2475
 RIB_DROP = 0.012
 ## Warm spots on the skin: (centre on the tamer's right, radius, strength); shade spots likewise.
 BLUSH = [((0.058, HY + 0.080, HZ - 0.060), 0.038, 1.0), ((0.112, HY - 0.006, HZ - 0.016), 0.030, 0.45),
@@ -1494,7 +1644,7 @@ class KidPainter(Painter):
     # lines of the pattern pieces
     def armhole(self) -> Value:
         """0 on the seam where a sleeve is sewn on, a slanted line down from the shoulder's end."""
-        return self.sub(self.absx, self.sub(0.166, self.mul(self.math("MAXIMUM", self.sub(self.z, 1.13), 0.0), 0.32)))
+        return self.sub(self.absx, self.sub(0.148, self.mul(self.math("MAXIMUM", self.sub(self.z, 1.10), 0.0), 0.12)))
 
     def toe_line(self) -> Value:
         """Under 0 on the shoe's toe cap."""
@@ -1514,6 +1664,8 @@ class KidPainter(Painter):
             up = self.add(self.sub(self.z, STRIPE_FROM), self.mul(self.noise(0.09, (1.0, 1.0, 0.4), 1.0), 0.0018))
             wave = self.sub(self.math("PINGPONG", self.sub(up, STRIPE / 2.0), STRIPE), STRIPE / 2.0)
             c = self.mix(c, COLOURS["stripe"], self.mul(self.less(wave, 0.0, 0.0007), self.more(self.z, STRIPE_FROM - 0.02)))
+            # The sleeves hang a little lower than the shirt's stripes begin: charcoal down to the cuff.
+            c = self.mix(c, COLOURS["stripe"], self.mul(self.more(self.absx, SLEEVE_X), self.less(self.z, STRIPE_FROM + 0.01)))
             level = self.add(self.z, self.mul(self.ramp(self.y, -0.05, 0.07), RIB_DROP))
             c = self.mix(c, COLOURS["shirt"], self.more(level, RED_BAND, 0.0007))
             return self.mix(c, COLOURS["trim"], self.more(level, RIB_FROM, 0.0007))
@@ -1526,14 +1678,14 @@ class KidPainter(Painter):
             return self.shade(c, self.mul(self.stroke(self.sub(self.z, 0.0300), 0.0018), 0.7))
         if name == "leather":
             u, v = self.x, self.sub(self.z, PACK.z - 0.087)
-            gate = self.less(self.y, PACK.y - 0.078, 0.001)
+            gate = self.less(self.y, PACK.y + PACK_SHIFT.y - 0.078, 0.001)
             mark = self.crest(u, v, 0.0215)
             return self.mix(c, COLOURS["metal"], self.mul(mark, gate))
         if name == "roll":
             bands = self.any_of(self.stroke(self.sub(self.absx, 0.104), 0.0040), self.stroke(self.sub(self.absx, 0.030), 0.0050), self.stroke(self.sub(self.absx, 0.018), 0.0022))
             return self.mix(c, COLOURS["roll_end"], bands)
         if name == "roll_end":
-            du, dv = self.sub(self.y, ROLL.y), self.sub(self.z, ROLL.z)
+            du, dv = self.sub(self.y, ROLL.y + PACK_SHIFT.y), self.sub(self.z, ROLL.z)
             r = self.math("SQRT", self.add(self.mul(du, du), self.mul(dv, dv)))
             turn = self.math("DIVIDE", self.math("ARCTAN2", dv, du), 2.0 * math.pi)
             ring = self.math("FRACT", self.add(self.math("DIVIDE", r, 0.0095), turn))
@@ -1631,6 +1783,10 @@ class KidPainter(Painter):
                 mouth_, _f = self.ellipse(self.x, self.sub(self.z, HZ + MOUTH_Z), 0.0, 0.0, 0.040, 0.0170, 0.12)
                 bare = self.math("MAXIMUM", self.math("MAXIMUM", eye_, brow_), mouth_)
                 open_ = self.math("MAXIMUM", open_, self.mul(bare, self.ramp(self.y, HY + 0.05, HY + 0.07)))
+            if name == "shirt":
+                # The armpit is shut at rest and open to the light with an arm up: only a little shade there.
+                bare = self.ramp(self.near_both(Vector((SHOULDER[0], 0.0, tamer_shape.PIT_Z)), 0.110), 0.0, 0.45)
+                open_ = self.math("MAXIMUM", open_, self.mul(bare, 0.72))
             soft = self.mix(spec.get("ao_tint", SHADE), (1.0, 1.0, 1.0), open_)
             c = self.mix(c, self.mix((1.0, 1.0, 1.0), soft, spec["ao"]), 1.0, "MULTIPLY")
         emit = self.node("ShaderNodeEmission")

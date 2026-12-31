@@ -68,6 +68,7 @@ static func ensure_actions() -> void:
 		m.axis_value = float(axis[1])
 		m.device = -1
 		InputMap.action_add_event(action, m)
+	PadLayout.fit()
 
 
 ## Where the player wants to walk on the ground: x east, y south (towards the camera), length 0 to 1.

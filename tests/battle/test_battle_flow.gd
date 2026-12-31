@@ -663,7 +663,7 @@ func a_leader_calls_their_strongest() -> void:
 			return battle.foe_index == next and fight.show_playing() != null, 900)
 		check(told.any(func(l: String) -> bool: return l.contains(" loses ")), "titan %d: the knock-out before it could be read (%s)" % [next + 1, " | ".join(told)])
 		check(fight._lines[-1] == ("The leader sends the next one!" if next == 1 else "The leader sends their strongest!"), "titan %d: and then what the leader does, in one line (%s)" % [next + 1, fight._lines[-1]])
-		check(fight.log_face._sent["picture"] == HudArt.face(battle.foe().species), "titan %d: with the face of the one that comes" % (next + 1))
+		check(fight.log_face.picture == HudArt.face(battle.foe().species), "titan %d: with the face of the one that comes" % (next + 1))
 		check(fight.show_playing() != null and fight.show_playing().kind == "send_out", "titan %d is sent out" % (next + 1))
 		length.append(fight.show_playing().length)
 		await wait_frames(4)
@@ -715,7 +715,7 @@ func a_level_up_between_two_foes_plays() -> void:
 					said_now.append(fight._lines[-1])
 			scenes[0] += int(fight._scene != null)
 			if fight._scene != null and fight._scene.evolving and fight._scene_t < GrowthScene.FLASH_AT:
-				spoilt[0] = spoilt[0] or fight._lines[-1].contains("Blazehound") or fight.log_face._sent["picture"] == HudArt.face(ours.species)
+				spoilt[0] = spoilt[0] or fight._lines[-1].contains("Blazehound") or fight.log_face.picture == HudArt.face(ours.species)
 			elif fight._scene != null and fight._scene.evolving:
 				seen[0] = fight._lines[-1]
 			early[0] = early[0] or (battle.foe_index == 1 and fight._growth_pending())

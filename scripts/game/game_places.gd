@@ -82,7 +82,7 @@ const ALL_DONE: String = "Finish your Titan-dex!"
 
 ## A room's name as the player says it.
 const ROOM_WORDS: Dictionary[String, String] = {
-	"home": "at home", "shop": "in the shop", "medical": "in the Medical Center", "gym": "in the gym",
+	"home": "at home", "shop": "in the shop", "medical": "in the Medical Center", "gym": "in the gym", "daycare": "at the Titan Daycare",
 }
 ## A saved spot further than this from the middle of the world is not a real spot.
 const WORLD_REACH: float = 500.0
@@ -215,7 +215,7 @@ static func clean(raw: Variant, open: Array[String] = [HEARTHFIELD]) -> Dictiona
 	var room: Variant = d.get("room", "")
 	if not area is String or not has(area) or not open.has(area):
 		return {}
-	if not room is String or (not (room as String).is_empty() and not BuildingList.NAMES.has(room)):
+	if not room is String or (not (room as String).is_empty() and not BuildingList.knows(room)):
 		return {}
 	var out: Dictionary = {"area": area, "room": room}
 	for key: String in ["x", "y", "z", "yaw"]:

@@ -130,17 +130,25 @@ def filled_out(pieces: list, much: float) -> None:
     """Makes a dressed body fuller (or slighter, below 0) by a share: every point moves away from the bone it lies round, so
     that all the layers keep their order. Hands, feet and the neck's top stay."""
     at = {n: (np.array(a), np.array(b)) for n, a, b, _p, _c in bones()}
+    crooks = [piece.crook for piece in pieces if getattr(piece, "crook", None) is not None]
+    crook = min(crooks) if crooks else None  # how high (m) a sculpted top's sleeves come free of its trunk (folk_layers.Top)
 
-    def moved(p: np.ndarray) -> np.ndarray:
+    def moved(p: np.ndarray, hangs: bool = False, bare: bool = False) -> np.ndarray:
         by = np.zeros_like(p)
-        for name, w in skin_weights(p).items():
+        for name, w in skin_weights(p, np.zeros(len(p)) if bare else None).items():
             kind = name.split(".")[0]
+            if hangs and kind in ("thigh", "shin", "foot"):  # a coat, an apron: round both legs, not round each
+                kind = "hips"
             if kind in ("hips", "spine", "chest"):
                 away = (p - vec(0.0, -0.004, 0.0)) * vec(1.0, 1.0, 0.0) * ease((1.262 - p[:, 2]) / 0.050)[:, None]
+                if crook is not None:  # beside the armpit there is no room: the trunk would come through the sleeve
+                    away[:, 0] *= 1.0 - 0.88 * ease((np.abs(p[:, 0]) - 0.075) / 0.050) * ease((p[:, 2] - crook + 0.135) / 0.110)
             elif kind in ("upper_arm", "forearm", "thigh", "shin"):
                 a, b = at[name]
                 t = np.clip(((p - a) @ (b - a)) / ((b - a) @ (b - a)), 0.0, 1.0)
                 away = p - a - t[:, None] * (b - a)
+                if kind == "upper_arm" and crook is not None:  # nor has the arm towards the trunk
+                    away[:, 0] *= np.where(away[:, 0] * p[:, 0] < 0.0, 0.25, 1.0)
                 if kind == "forearm":
                     away = away * (1.0 - ease((t - 0.70) / 0.30))[:, None]
                 if kind == "shin":
@@ -150,9 +158,25 @@ def filled_out(pieces: list, much: float) -> None:
             by += away * w[:, None]
         return p + by * much
     for piece in pieces:
-        piece.points = moved(piece.points)
+        hangs = getattr(piece, "hangs", False)
+        bare = getattr(piece, "sleeveless", False)  # a skirt beside a hand is no sleeve, or it stays narrow and the one under it comes through
+        if getattr(piece, "by_arm", 0.0):  # what a hand holds stays in the hand
+            continue
+        if getattr(piece, "carried", None) is not None:  # a bag keeps its shape: it goes along with the place it hangs at
+            far = moved(np.array([piece.carried]), True, True)[0] - piece.carried
+            piece.points, piece.carried = piece.points + far, piece.carried + far
+            if hasattr(piece, "high"):
+                piece.high = (piece.high[0] + far, *piece.high[1:])
+            continue
+        if getattr(piece, "tied", None) is not None:  # a strap goes with the bag its ends are fastened to: (where that hangs, each point's share)
+            hung, share = piece.tied
+            far = moved(np.array([hung]), True, True)[0] - hung
+            piece.points = moved(piece.points, hangs, bare) * (1.0 - share[:, None]) + (piece.points + far) * share[:, None]
+            piece.tied = (hung + far, share)
+            continue
+        piece.points = moved(piece.points, hangs, bare)
         if hasattr(piece, "high"):
-            piece.high = (moved(piece.high[0]), *piece.high[1:])
+            piece.high = (moved(piece.high[0], hangs, bare), *piece.high[1:])
 
 
 # ---------------------------------------------------------------- the body under the clothes
@@ -267,23 +291,29 @@ def neck_from(loop: np.ndarray) -> Piece:
     return neck
 
 
-def bare_arm(top: float = 0.55) -> Piece:
-    """The right arm's skin from `top` (0 the shoulder, 1 the elbow) into the hand."""
+def bare_arm(top: float = 0.55, field=None, around: int = 12, down: tuple = (0.0, 0.16, 0.36, 0.60, 0.82, 0.97)) -> Piece:
+    """The right arm's skin from `top` (0 the shoulder, 1 the elbow, 2 the wrist) into the hand; field: its shape; down: its rows from the
+    elbow (0) to the wrist (1), below 0 over the elbow."""
+    field = field or arm_field
     rows = []
-    for t in np.linspace(top, 1.0, max(2, int(6 * (1.0 - top)) + 1))[:-1]:
-        rows.append((F.shoulder + (F.elbow - F.shoulder) * t, F.elbow - F.shoulder))
-    for t in (0.0, 0.16, 0.36, 0.60, 0.82, 0.97):
-        rows.append((F.elbow + (F.wrist - F.elbow) * t, F.wrist - F.elbow))
+    if top <= 1.0:
+        for t in np.linspace(top, 1.0, max(2, int(6 * (1.0 - top)) + 1))[:-1]:
+            rows.append((F.shoulder + (F.elbow - F.shoulder) * t, F.elbow - F.shoulder))
+    else:
+        down = (top - 1.0,) + tuple(t for t in down if t > top - 0.95)
+    for t in down:
+        way = F.wrist - F.elbow if t >= 0.0 else F.elbow - F.shoulder
+        rows.append((F.elbow + way * t, way))
     loops = []
     for middle, way in rows:
         way = unit(way)
         u = unit(Y - way * way[1])
         loops.append((middle, u, np.cross(way, u)))
-    ringed = tube_rows(arm_field, loops, 12, 0.075)
+    ringed = tube_rows(field, loops, around, 0.075)
     if top < 1.0:  # thin where the sleeve hides it, so that it never comes through
         for row, (middle, _u, _v), k in zip(ringed, loops, (0.72, 0.86)):
             row[:] = middle + (row - middle) * k
-    return lofted("arm.R", ringed, arm_field, "skin", skin_weights, 1.1)
+    return lofted("arm.R", ringed, field, "skin", skin_weights, 1.1)
 
 
 def bare_leg(top: float, low: float, region: str = "skin", field=None, name: str = "leg", paint: str = "", rows: int = 9) -> Piece:
@@ -339,15 +369,17 @@ def hand_field(q: np.ndarray) -> np.ndarray:
     return d
 
 
-def hand(triangles: int = 900) -> Piece:
-    """The right hand, relaxed, its nails painted (extra "nail")."""
-    field = lambda p: hand_field((p - F.wrist) @ HAND)
-    points, faces, _ = sdf.solid(hand_field, (-0.060, -0.048, -0.145), (0.028, 0.062, 0.010), 0.0017)
+def hand(triangles: int = 900, shape=None, big: np.ndarray | None = None) -> Piece:
+    """The right hand, relaxed, its nails painted (extra "nail"); shape: a hand of their own, `big` times this one (out of its back, across, along)."""
+    shape, big = shape or hand_field, vec(1.0, 1.0, 1.0) if big is None else big
+    field = lambda p: shape((p - F.wrist) @ HAND)
+    points, faces, _ = sdf.solid(shape, vec(-0.060, -0.048, -0.145) * big, vec(0.028, 0.062, 0.010) * big, 0.0017)
     keep = np.all(points[faces][:, :, 2] < 0.0085, axis=1)
     points, faces = thinned(points, faces[keep], triangles)
     nail = np.zeros(len(points))
     piece = Piece("hand.R", points @ HAND.T + F.wrist, faces, None, "skin", None, 1.5, "hand")
     piece.normals = sdf.gradient(field, piece.points)
+    points = points / big
     along = {}
     fingers = np.min([capsule_chain_distance(points, path[1:]) - 0.009 for path, _r in finger_paths()], 0)
     down = ease((-0.058 - points[:, 2]) / 0.016)
@@ -396,9 +428,10 @@ def shoe_field(q: np.ndarray, high: float) -> np.ndarray:
     return d
 
 
-def shoes(high: float = 0.100, triangles: int = 860, style: str = "trainer") -> list:
+def shoes(high: float = 0.100, triangles: int = 860, style: str = "trainer", edge: int = 40, cords: int = 5, instep: bool = False) -> list:
     """The right shoe: upper, sole with a lifted toe, toe cap, laces with their bow, a heel tab, the collar's roll. style:
-    trainer; strap (two straps for laces); slip (nothing to tie); boot (higher, laced, its cap of the same leather)."""
+    trainer; strap (two straps for laces); slip (nothing to tie); boot (higher, laced, its cap of the same leather). edge, cords: how many points round the sole and round a lace.
+    instep: closed before the roll too. A low shoe is cut off flat a finger's length before it, and with every step one looks in there."""
     at, turn = shoe_axes()
     place = lambda q: q @ turn.T + at
     out = []
@@ -414,7 +447,10 @@ def shoes(high: float = 0.100, triangles: int = 860, style: str = "trainer") -> 
     points, faces, _ = sdf.solid(field, (-0.055, -0.075, 0.008), (0.060, 0.155, high + 0.006), 0.0026)
     n = np.cross(points[faces[:, 1]] - points[faces[:, 0]], points[faces[:, 2]] - points[faces[:, 0]])
     n = unit(n)
-    keep = ~((points[faces][:, :, 2].min(1) > high - 0.0012) | (points[faces][:, :, 2].max(1) < 0.0165))
+    lid = points[faces][:, :, 2].min(1) > high - 0.0012
+    if instep:
+        lid &= np.hypot(points[faces][:, :, 0] / 0.0345, (points[faces][:, :, 1] + 0.006) / 0.0365).min(1) < 0.97
+    keep = ~(lid | (points[faces][:, :, 2].max(1) < 0.0165))
     points, faces = thinned(points, faces[keep], triangles)
     upper = Piece("shoe.R", points, faces, None, "shoes", None, 1.1, "shoe")
     soft = lambda q: shoe_field(q, 1.0) if False else field(q)
@@ -432,7 +468,7 @@ def shoes(high: float = 0.100, triangles: int = 860, style: str = "trainer") -> 
     whole = np.concatenate([np.stack([outer, ys], -1), np.stack([inner, ys], -1)[1:-1][::-1]])
     step = np.linalg.norm(np.diff(np.concatenate([whole, whole[:1]]), axis=0), axis=1)
     far = np.concatenate([[0.0], np.cumsum(step)])
-    spots = np.linspace(0.0, far[-1], 40, endpoint=False)
+    spots = np.linspace(0.0, far[-1], edge, endpoint=False)
     ring = np.stack([np.interp(spots, far, np.append(whole[:, i], whole[0, i])) for i in range(2)], -1)
     for _ in range(2):
         ring = 0.5 * ring + 0.25 * (np.roll(ring, 1, 0) + np.roll(ring, -1, 0))
@@ -440,7 +476,7 @@ def shoes(high: float = 0.100, triangles: int = 860, style: str = "trainer") -> 
     tall = 0.0255 - 0.0040 * ease((ring[:, 1] - 0.0) / 0.10)
     rows = []
     middle = np.array([0.003, 0.040])
-    for h, shrink in ((0.0, 0.93), (0.10, 0.985), (0.45, 1.0), (0.82, 0.985), (1.0, 0.955), (1.0, 0.86)):
+    for h, shrink in ((0.0, 0.93), (0.10, 0.985), (0.45, 1.0), (0.82, 0.985), (1.0, 0.955), (1.0, 0.76 if instep else 0.86)):
         xy = middle + (ring - middle) * shrink
         rows.append(np.concatenate([xy, (lift * (1.0 - 0.35 * h) + tall * h)[:, None]], 1))
     sole = lofted("sole.R", np.array(rows), None, "trim", None, 1.0, "sole")
@@ -487,8 +523,8 @@ def shoes(high: float = 0.100, triangles: int = 860, style: str = "trainer") -> 
     p0 = sdf.march(field, vec(0.003, 0.030, 0.20)[None], vec(0, 0, -1.0)[None], 0.198)[0] + vec(0, 0.004, 0.0052)
     for s in (-1.0, 1.0) if style in ("trainer", "boot") else ():
         loop = np.array([p0, p0 + vec(s * 0.013, 0.006, 0.0075), p0 + vec(s * 0.0255, 0.006, 0.0010), p0 + vec(s * 0.018, 0.002, -0.0025), p0 + vec(s * 0.004, 0.0, 0.0)])
-        add(stick("bow.R", loop, [0.0024, 0.0030, 0.0032, 0.0028, 0.0022], 5, "trim", "lace"))
-        add(stick("tie.R", np.array([p0, p0 + vec(s * 0.010, 0.013, 0.000), p0 + vec(s * 0.017, 0.024, -0.0085)]), [0.0022, 0.0020, 0.0018], 5, "trim", "lace"))
+        add(stick("bow.R", loop, [0.0024, 0.0030, 0.0032, 0.0028, 0.0022], cords, "trim", "lace"))
+        add(stick("tie.R", np.array([p0, p0 + vec(s * 0.010, 0.013, 0.000), p0 + vec(s * 0.017, 0.024, -0.0085)]), [0.0022, 0.0020, 0.0018], cords, "trim", "lace"))
     # A stripe on each side.
     for s in (-1.0, 1.0) if style == "trainer" else ():
         z = np.linspace(0.0245, 0.0700, 6)

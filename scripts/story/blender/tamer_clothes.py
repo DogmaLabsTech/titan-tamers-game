@@ -12,7 +12,9 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-from tamer_body import ELBOW, HIP_X, HIP_Z, KNEE_Z, ease, torso_weights, weigh
+import tamer_body as base
+import tamer_shape
+from tamer_body import HIP_X, HIP_Z, KNEE_Z, ease, torso_weights, weigh
 
 SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "source", "tamer-clothes.glb")
 PARTS = ("shirt", "joggers", "shoe_L", "shoe_R")
@@ -90,10 +92,20 @@ def body_weights(p: Vector) -> dict:
     return mixed(torso_weights(p), {"thigh.R": right, "thigh.L": 1.0 - right}, share)
 
 
-def arm_weights(p: Vector) -> dict:
+def arm_weights(p: Vector, elbow: float) -> dict:
     tag = "R" if p.x > 0.0 else "L"
-    fore = ease((ELBOW[2] + 0.040 - p.z) / 0.080)
+    fore = ease((elbow + 0.036 - p.z) / 0.072)
     return {"upper_arm." + tag: 1.0 - fore, "forearm." + tag: fore}
+
+
+def weigh_shirt(ob: bpy.types.Object, at: list, on_arm: list, elbow: float = tamer_shape.ELBOW[2]) -> None:
+    """The shirt's bone weights with its points at `at`, `on_arm` of each going with an arm that bends at the height `elbow`."""
+    ob.vertex_groups.clear()
+    for i, (p, share) in enumerate(zip(at, on_arm)):
+        held = mixed(body_weights(p), arm_weights(p, elbow), share)
+        held = {bone: w for bone, w in held.items() if w > CRUMB}
+        for bone, w in held.items():
+            (ob.vertex_groups.get(bone) or ob.vertex_groups.new(name=bone)).add([i], w / sum(held.values()), "REPLACE")
 
 
 def leg_weights(p: Vector) -> dict:
@@ -146,7 +158,7 @@ def between(z: float, low: float, high: float) -> float:
 
 def sleeve_fold(p: Vector) -> float:
     """The sleeve bunches slantwise round the elbow."""
-    return ELBOW_FOLD * math.sin(2.0 * math.pi * (p.z + 0.35 * p.y) / 0.062) * between(p.z, ELBOW[2] - 0.115, ELBOW[2] + 0.095)
+    return ELBOW_FOLD * math.sin(2.0 * math.pi * (p.z + 0.35 * p.y) / 0.062) * between(p.z, base.ELBOW[2] - 0.115, base.ELBOW[2] + 0.095)
 
 
 def leg_fold(p: Vector) -> float:
@@ -205,7 +217,6 @@ def build(stand_in: Callable) -> tuple:
     """(shirt, joggers, [left shoe, right shoe]) as weighted objects."""
     parts = load(stand_in)
     top = parts["shirt"]
-    groups: dict = {}
     close_ends(top.data)
     shares = on_sleeves(top.data)
     push(top, [share * sleeve_fold(v.co) for v, share in zip(top.data.vertices, shares)])
@@ -216,10 +227,5 @@ def build(stand_in: Callable) -> tuple:
         v.co.y *= 1.0 + SLACK * (1.0 - share) * ease((SLACK_FROM - v.co.z) / 0.22)
         behind = max(0.0, -v.co.y / max(v.co.xy.length, 1e-6)) ** 4
         v.co.z += HEM_BACK * behind * (1.0 - share) * min(1.0, max(0.0, LONGER_FROM - v.co.z) / (LONGER_FROM - HEM_Z))
-        held = mixed(body_weights(v.co), arm_weights(v.co), share)
-        held = {bone: w for bone, w in held.items() if w > CRUMB}
-        for bone, w in held.items():
-            if bone not in groups:
-                groups[bone] = top.vertex_groups.new(name=bone)
-            groups[bone].add([v.index], w / sum(held.values()), "REPLACE")
+    weigh_shirt(top, [v.co.copy() for v in top.data.vertices], shares, base.ELBOW[2])
     return top, weigh(parts["joggers"], leg_weights), [weigh(parts["shoe_" + tag], "foot." + tag) for tag in "LR"]

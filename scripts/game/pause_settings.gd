@@ -101,6 +101,7 @@ func _build() -> void:
 	add_child(switches)
 	if GameSettings.can_full_screen():
 		_switch("FullScreen", "Full screen", &"full_screen")
+	_switch("BigWords", "Bigger words", &"big_words")
 	_switch("GentleEffects", "Gentle effects", &"gentle_effects")
 	_switch("EasyTiming", "Easy timing", &"easy_timing")
 	_switch("Rumble", "Rumble", &"rumble")

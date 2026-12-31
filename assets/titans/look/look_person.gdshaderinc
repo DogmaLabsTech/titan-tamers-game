@@ -19,13 +19,22 @@ vec4 person_of(float alpha) {
 	float skin = float(part == PART_SKIN);
 	float hair = float(part == PART_HAIR);
 	float shoes = float(part == PART_SHOES);
-	return vec4(mix(mix(0.115, 0.170, skin), 0.13, hair), mix(mix(0.44, 0.30, skin), 0.52, hair), mix(0.14 * shoes + 0.05 * skin, 0.85, hair), hair);
+	return vec4(mix(mix(0.115, 0.215, skin), 0.13, hair), mix(mix(0.44, 0.62, skin), 0.52, hair), mix(0.14 * shoes + 0.05 * skin, 0.85, hair), hair);
 }
 
 // Light skin glows red in the turn, dark skin a deep warm brown; cloth only a breath of its own colour.
 vec3 person_turn(float alpha, vec3 paint) {
 	float skin = float(floor(alpha * 255.0 + 0.5) == PART_SKIN);
-	return mix(vec3(0.05), vec3(0.34, 0.10, 0.06) * mix(0.35, 1.0, clamp(dot(paint, vec3(0.3, 0.6, 0.1)) * 1.6, 0.0, 1.0)), skin);
+	return mix(vec3(0.05), vec3(0.46, 0.13, 0.07) * mix(0.35, 1.0, clamp(dot(paint, vec3(0.3, 0.6, 0.1)) * 1.6, 0.0, 1.0)), skin);
+}
+
+// Light that has gone through skin comes out warm where it turns from the eye: a soft edge on cheeks, ears, arms and
+// legs, strongest towards the sky, and none on anything else.
+vec3 person_edge(float alpha, vec3 paint, float facing, float up) {
+	float skin = float(floor(alpha * 255.0 + 0.5) == PART_SKIN);
+	float edge = 1.0 - facing;
+	edge *= edge * (0.4 + edge);
+	return (paint * vec3(1.9, 0.92, 0.55) + vec3(0.11, 0.034, 0.014)) * edge * mix(0.10, 1.0, up) * skin;
 }
 
 // The shade keeps the form: what turns away from the eye and down lies deeper.

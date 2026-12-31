@@ -102,9 +102,17 @@ def spread(image: np.ndarray, have: np.ndarray, far: int = 12) -> np.ndarray:
     return image[iy, ix]
 
 
-def creases(pieces: list, count: int = 52000, rays: int = 30, far: float = 0.11) -> tuple:
-    """How open the person's surface is at many points spread over it: (points, normals, 0 in a deep crease to 1 in the open,
-    which piece each lies on)."""
+def leg_of(piece: Piece) -> np.ndarray:
+    """How far each point goes with one leg alone: 1 with the right one, -1 with the left one, 0 with both or neither."""
+    much = {s: sum((w for k, w in (piece.bones or {}).items() if k.endswith(s) and k.startswith(("thigh", "shin", "foot"))), np.zeros(len(piece.points))) for s in (".R", ".L")}
+    return much[".R"] - much[".L"]
+
+
+def creases(pieces: list, count: int = 52000, rays: int = 30, far: float = 0.11, strides: bool = False) -> tuple:
+    """How open the person's surface is at many points spread over it: (points, normals, 0 in a deep crease to 1 in the open, which piece
+    each lies on, how far it goes with one leg alone). What only some wear (Piece.choice) shades itself and what everybody wears, but leaves
+    no dark print on those who go without it. strides: one leg does not shade the other. Thinned, the inner sides of wide trousers run a
+    little through each other, and what is dark there shows as a stain as soon as they part."""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
     dice = np.random.default_rng(5)
@@ -115,7 +123,14 @@ def creases(pieces: list, count: int = 52000, rays: int = 30, far: float = 0.11)
         base += len(p.points)
     points, faces = np.concatenate(all_p), np.concatenate(all_f)
     normals = np.concatenate([p.normals for p in pieces])
-    tree = BVHTree.FromPolygons(points.tolist(), faces.tolist())
+    choice = [getattr(p, "choice", "") for p in pieces]
+    worn_with = ["" if c.endswith("_a") else c for c in choice]
+    leg = np.concatenate([leg_of(p) for p in pieces]) if strides else np.zeros(len(points))
+    trees, legs = {}, {}
+    for who in dict.fromkeys(worn_with):
+        there = [f for f, c in zip(all_f, choice) if not c or c == who or (c.endswith("_a") and c[:-1] + "b" != who)]
+        trees[who] = BVHTree.FromPolygons(points.tolist(), np.concatenate(there).tolist())
+        legs[who] = leg[np.concatenate(there)].mean(1).tolist()
     a, b, c = (points[faces[:, i]] for i in range(3))
     area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
     boost = np.concatenate([np.full(len(p.faces), p.detail ** 2) for p in pieces])
@@ -134,18 +149,22 @@ def creases(pieces: list, count: int = 52000, rays: int = 30, far: float = 0.11)
     t = unit(np.cross(helper, flat))
     bt = np.cross(flat, t)
     start = at + flat * 0.0012
-    cast = tree.ray_cast
+    casts = [trees[who].ray_cast for who in worn_with]
+    of = np.repeat(np.arange(len(pieces)), [len(p.faces) for p in pieces])[pick]
+    on_leg = leg[faces[pick]].mean(1)
+    other = (-on_leg).tolist()
     for i in range(count):
+        cast, theirs, across = casts[of[i]], legs[worn_with[of[i]]], other[i]
         ways = local[:, :1] * t[i] + local[:, 1:2] * bt[i] + local[:, 2:] * flat[i]
         s = Vector(start[i])
         shut = 0.0
         for w in ways.tolist():
-            d = cast(s, w, far)[3]
+            _at, _way, hit, d = cast(s, w, far)
             if d is not None:
-                shut += 1.0 - (d / far) ** 0.8
+                shut += (1.0 - (d / far) ** 0.8) * (1.0 - max(across * theirs[hit], 0.0) if across else 1.0)
         out[i] = 1.0 - shut / rays
     owner = np.repeat(np.arange(len(pieces)), [len(p.faces) for p in pieces])
-    return at, n, out, owner[pick]
+    return at, n, out, owner[pick], on_leg
 
 
 class Spots:
@@ -162,13 +181,15 @@ class Spots:
         self.open = open_
         self.fold = np.zeros(len(tri))  # -1 down in a fold to 1 up on its ridge
         self.high_n = self.n
+        self.carved = 0.0  # how much of high_n a painter wants in the normal texture
         if hasattr(piece, "high"):
             from scipy.spatial import cKDTree
             hp, hf, hn, soft = piece.high
             relief = getattr(piece, "relief", None)
             if relief is None:
                 relief = piece.relief = relief_of(hp, hf, hn)
-            d, i = cKDTree(np.concatenate([hp, hn * 0.006], 1)).query(np.concatenate([self.p, self.face_way(piece, tri) * 0.006], 1), k=3, workers=-1)
+            turned = getattr(piece, "sides", 0.006)  # how much it counts to which side a spot looks: thin cloth is not to read its folds off its lining
+            d, i = cKDTree(np.concatenate([hp, hn * turned], 1)).query(np.concatenate([self.p, self.face_way(piece, tri) * turned], 1), k=3, workers=-1)
             ww = 1.0 / np.maximum(d, 1e-5)
             ww /= ww.sum(1)[:, None]
             self.fold = (relief[i] * ww).sum(1)
@@ -235,9 +256,13 @@ def spot(s: Spots, at, r) -> np.ndarray:
 
 def skin(s: Spots) -> np.ndarray:
     face = s.person.face
+    if face.whiskers > 0.0 and s.piece.name.split(".")[0] in ("head", "neck", "ear", "rim", "scalp"):  # the shopkeeper's
+        import folk_keeper_face
+        return folk_keeper_face.skin(s)
     c = np.ones((len(s), 3)) * brushed(s, 0.045, 0.022)[:, None]
     neck = s.piece.name.startswith("neck")
-    c = shade(c, (1.0 - s.open) * (0.45 if neck else 0.85), WARM)
+    shut = 1.0 - s.open
+    c = shade(c, shut * (0.45 if neck else 0.85), WARM)
     if neck:  # it is always in the head's shade
         c *= 1.13
     up = s.n[:, 2]
@@ -301,6 +326,9 @@ def skin(s: Spots) -> np.ndarray:
             lip = s.extra["lip"]
             c = shade(c, 0.45 * (1 - lip), vec(0.86, 0.58, 0.54))
             c = shade(c, 0.85 * lip, vec(0.62, 0.30, 0.29))
+        if s.person.one_neck and s.piece.name in ("head", "neck"):
+            import folk_finish
+            c = folk_finish.one_neck(s, c)
     elif kind == "hand":
         q = s.extra["local"]
         tips = smooth(-0.098, -0.128, q[:, 2])
@@ -354,6 +382,76 @@ def aged(s: Spots, c: np.ndarray, face) -> np.ndarray:
     return c
 
 
+def whiskered(s: Spots, c: np.ndarray, face) -> np.ndarray:
+    """A short beard on the skin: single hairs, close where it is full, scattered where it runs out, in the shade of their roots."""
+    import folk_keeper as keeper
+    much = np.clip(face.whiskers * keeper.whiskers(face, s.head), 0.0, 1.0)
+    x, z = s.head[:, 0], s.head[:, 2]
+    m, w = face.mouth_at, face.mouth_wide
+    lip = smooth(m - 0.004, m + 0.004, z) * smooth(1.5 * w, 1.1 * w, np.abs(x))
+    # Which way they lie: down, a little back along the jaw; out and down over the lip.
+    lean = np.where(x < 0, -1.0, 1.0) * (lip * 1.15 * smooth(0.0, 0.3 * w, np.abs(x)) + (1.0 - lip) * 0.30 * smooth(0.0, 0.05, np.abs(x)))
+    run = np.stack([np.sin(lean), -np.cos(lean)], -1)
+    round_ = np.arctan2(x, s.head[:, 1] + 0.012) * 0.105  # the face laid flat, or the hairs would draw out on the jaw's side
+    q = np.stack([round_, z], -1)
+    q -= np.where((lip > 0.5)[:, None], np.stack([np.sign(x) * w * 0.8, np.full(len(x), m + 0.007)], -1), np.array([0.0, m]))  # turned about a place near them
+    full = smooth(0.42, 0.85, much)
+    q = q + 0.0011 * (1.0 - np.maximum(full, lip))[:, None] * np.stack([noise(s.head, 0.0052, 108), noise(s.head, 0.0052, 109)], -1)  # on the cheek no two lie quite alike
+    along, across = (q * run).sum(1), q[:, 0] * -run[:, 1] + q[:, 1] * run[:, 0]
+    hairs = np.zeros(len(s))
+    for seed, wide in ((101, 0.00068), (102, 0.00056), (103, 0.00080)):
+        n = noise(np.stack([across / wide, along / (wide * 6.5)], -1) + seed * 3.7, 1.0, seed)
+        hairs = np.maximum(hairs, smooth(0.70 - 0.95 * much, 0.88 - 0.95 * much, n))
+    stubble = np.zeros(len(s))
+    for seed, wide in ((104, 0.00046), (105, 0.00052)):  # short and fine
+        n = noise(np.stack([across / wide, along / (wide * 2.8)], -1) + seed * 3.7, 1.0, seed)
+        stubble = np.maximum(stubble, smooth(0.52 - 0.80 * much, 0.92 - 0.80 * much, n))
+    thick = np.maximum(full, lip)
+    hairs = hairs * thick + 0.62 * stubble * (1.0 - thick)
+    c = shade(c, 0.70 * smooth(0.0, 0.55, much) * (1.0 - thick), vec(0.52, 0.56, 0.66))  # stubble's grey shade under the skin
+    c = shade(c, 0.92 * much * thick, vec(0.17, 0.27, 0.42))
+    return shade(c, hairs * smooth(0.02, 0.16, much) * (0.66 + 0.34 * much), vec(0.060, 0.080, 0.110))
+
+
+def whisker(s: Spots) -> np.ndarray:
+    t = s.extra["along"]
+    return np.ones((len(s), 3)) * (1.0 + 0.19 * t)[:, None]
+
+
+def acetate(s: Spots) -> np.ndarray:
+    """Thick, dark, half-matt frames: a soft light on their upper edges."""
+    c = np.ones((len(s), 3)) * lin("1f2123")
+    c = lay(c, lin("70757a"), 0.80 * smooth(0.45, 1.0, s.extra["edge"]) * smooth(-0.20, 0.70, s.n[:, 2]))
+    return lay(c, lin("44474a"), 0.50 * smooth(0.5, 1.0, s.n[:, 1]) * smooth(-0.02, 0.02, s.head[:, 2] - 0.4 * s.head[:, 0] * s.lamp))
+
+
+def strands(s: Spots) -> np.ndarray:
+    """Hair laid lock by lock (folk_keeper.Strands): every lock dark at its root and its edges, light along its back, ruled with fine hairs."""
+    e = s.extra
+    n, lock, kind = len(s), np.round(e["lock"]), np.round(e["kind"])
+    u, v = e["across"] * e["wide"], e["along"] * e["long"]
+    at = np.stack([u + lock * 0.37, v * 0.050 + lock * 0.13], -1)  # a hair keeps its shade far down the lock
+    fine, thin, broad = noise(at, 0.0011, 13), noise(at, 0.00065, 14), noise(at, 0.0036, 15)
+    step = 0.0004
+    slope = (noise(at + vec(step, 0), 0.0024, 16) - noise(at - vec(step, 0), 0.0024, 16)) * 1.0 + (noise(at + vec(step, 0), 0.0011, 13) - noise(at - vec(step, 0), 0.0011, 13)) * 0.5
+    s.high_n = unit(s.n - e["side"] * (0.55 * slope)[:, None])
+    a = np.abs(e["across"])
+    back = np.where(kind > 0, 1.0 - smooth(0.30, 1.0, a), 0.25)
+    own = np.sin(lock * 12.9898) * 43758.5453
+    own = own - np.floor(own)
+    tone = np.where(kind > 0, 0.105 + 0.085 * back + 0.05 * own + 0.03 * (kind > 2), 0.075)
+    tone = tone * (1.0 + 0.60 * fine + 0.35 * thin + 0.55 * broad)
+    tone *= 1.0 - 0.80 * (1.0 - smooth(0.02, 0.40, e["along"])) * (kind > 0) * (kind < 4)
+    tone *= 1.0 - 0.45 * smooth(0.80, 1.0, a) * (kind > 0)
+    # The light of the room lies in a band where the lock turns over, broken by the hairs.
+    h = unit(vec(0.0, 0.45, 0.89)[None])[0]
+    turn = np.abs(e["way"] @ h)
+    band = np.exp(-(((turn - 0.18 + 0.10 * broad) / 0.24) ** 2)) * smooth(0.25, 0.85, s.n @ h) * back
+    tone += 0.85 * band * (0.25 + 0.75 * smooth(0.05, 0.35, e["along"])) * np.clip(0.55 + 0.9 * fine + 0.6 * thin, 0.0, 1.6)
+    c = np.maximum(tone, 0.02)[:, None] * np.ones((n, 3))
+    return np.minimum(shade(c, (1.0 - s.open) * 0.95, vec(0.30, 0.28, 0.30)), 1.6)
+
+
 def freckled(s: Spots, c: np.ndarray, much: float) -> np.ndarray:
     dice = np.random.default_rng(11)
     for _ in range(34):
@@ -396,7 +494,7 @@ def eye(s: Spots) -> np.ndarray:
     c = shade(c, 0.30 * smooth(0.004, 0.0, z - low), vec(0.80, 0.66, 0.66))
     c = shade(c, 0.55 * smooth(0.78, 1.0, -u) + 0.35 * smooth(0.82, 1.0, u), vec(0.95, 0.66, 0.62))
     # The iris: big, a touch towards the nose and up under the lid.
-    cx, cz, big = -0.0022, 0.0006 + 0.35 * (face.eye_up - face.eye_low) * 0.5, 0.0166 * face.eye_up / 0.0195
+    cx, cz, big = -0.0022, 0.0006 + 0.35 * (face.eye_up - face.eye_low) * 0.5, face.iris_big or 0.0166 * face.eye_up / 0.0195
     dx, dz = x - cx, z - cz
     r = np.hypot(dx, dz) / big
     a = np.arctan2(dz, dx)
@@ -412,7 +510,8 @@ def eye(s: Spots) -> np.ndarray:
     glint = 1.0 - smooth(0.88, 1.08, np.hypot((s.lamp * dx / big - 0.30) / 0.235, (dz / big - 0.40) / 0.265))
     small = 1.0 - smooth(0.80, 1.10, np.hypot((s.lamp * dx / big + 0.36) / 0.115, (dz / big + 0.42) / 0.125))
     c = lay(c, vec(1.0, 1.0, 1.0), glint)
-    c = lay(c, vec(1.0, 0.98, 0.95), 0.80 * small)
+    if face.glints > 1:
+        c = lay(c, vec(1.0, 0.98, 0.95), 0.80 * small)
     return c
 
 
@@ -617,6 +716,12 @@ def printed(s: Spots) -> np.ndarray:
             inside ^= ((z0 > z) != (z1 > z)) & (x < (x1 - x0) * (z - z0) / (z1 - z0 + 1e-12) + x0)
         flash = inside.astype(float)
         return lay(lay(pattern, a, ring * front), b, flash * front)
+    if kind == "cogs":  # a big and a small cog that turn each other
+        def cog(u, v, r, teeth, start):
+            far, at = np.hypot(x - u, z - v), np.arctan2(z - v, x - u)
+            rim = r * (1.0 + 0.15 * np.tanh(4.0 * np.cos(teeth * at + start)))
+            return (1.0 - smooth(-0.0005, 0.0005, far - rim)) * smooth(0.36 * r, 0.36 * r + 0.0010, far) * front
+        return lay(lay(pattern, a, cog(0.0110, -0.0080, 0.0215, 8, 0.0)), b, cog(-0.0215, 0.0150, 0.0132, 6, 0.6))
     if kind == "leaf":  # a sprig of three leaves
         out = pattern
         for turn, u, v, ink in ((0.0, 0.0, 0.010, a), (0.85, 0.0135, -0.004, b), (-0.85, -0.0135, -0.004, b)):
@@ -954,10 +1059,10 @@ HANDS = {"skin": skin, "ear": skin, "rim": skin, "hand": skin, "eye": eye, "dark
          "rolled": rolled, "tee": plain_top, "plain_top": plain_top, "jumper": jumper, "jacket": jacket, "vest": vest, "zip": zipper, "chino": lambda s: jeans(s, False), "joggers": lambda s: jeans(s, False),
          "bib": denim, "apron": apron, "strap_knit": knitted_edge, "knit_cap": knit_cap, "strap": denim, "belt": denim, "sock": sock, "cap_cloth": cap_cloth, "brim": brim, "badge": badge, "frame": plain, "plain": plain, "collar_round": pocket, "brass": flat("c99a45"),
           "turnup": lambda s: rolled(s, True), "collar": lambda s: shade(cloth(s, 0.6), 0.42 * np.ones(len(s)), vec(0.50, 0.56, 0.60)), "leggings": leggings, "shoe": shoe, "shoe_lining": plain, "sole": sole, "cap": cap, "lace": plain, "cord": plain,
-         "hair": hair, "brow": brow, "glass": glass, "button": flat("5b3a26"), "scrunchie": plain}
+         "hair": hair, "strands": strands, "whisker": whisker, "acetate": acetate, "brow": brow, "glass": glass, "button": flat("5b3a26"), "button_dark": flat("6a666c"), "scrunchie": plain}
 CLOTH = {"top": "fleece", "hood": "fleece", "shirt": "cotton", "under": "jersey", "tee": "jersey", "plain_top": "jersey", "jumper": "knit", "jacket": "denim", "vest": "nylon", "jeans": "denim", "chino": "chino",
          "joggers": "chino", "turnup": "denim", "skirt": "chino", "bib": "denim", "strap": "denim", "belt": "denim", "apron": "cotton", "cap_cloth": "cotton", "brim": "cotton", "knit_cap": "cable", "scrunchie": "velvet",
-         "collar": "cotton", "collar_round": "cotton", "rolled": "cotton", "pocket": "cotton", "shoe": "canvas"}
+         "collar": "cotton", "collar_round": "cotton", "rolled": "cotton", "pocket": "cotton", "shoe": "canvas", "denim": "denim", "hide": "leather"}
 """What each kind of piece is made of (folk_fabric.CLOTHS), where the person does not say otherwise (Person.cloths)."""
 LEGS = ("jeans", "chino", "joggers", "turnup")
 
@@ -971,7 +1076,7 @@ def cloth_of(piece: Piece, person) -> str:
     return kind
 
 
-RELIEF = {"top": 0.15, "hood": 0.25, "shirt": 0.28, "under": 0.22, "jeans": 0.32, "hair": 0.85, "tee": 0.22, "plain_top": 0.22, "jumper": 0.18, "jacket": 0.28, "chino": 0.25, "joggers": 0.28, "vest": 0.45}
+RELIEF = {"top": 0.15, "hood": 0.25, "shirt": 0.28, "under": 0.22, "jeans": 0.32, "hair": 0.85, "strands": 0.85, "tee": 0.22, "plain_top": 0.22, "jumper": 0.18, "jacket": 0.28, "chino": 0.25, "joggers": 0.28, "vest": 0.45, "skirt": 0.25, "denim": 0.22}
 """How much of the folds' own shape goes into the normal texture."""
 
 
@@ -979,7 +1084,8 @@ def paint(pieces: list, uvs: list, size: int, person) -> tuple:
     """(colour, normal) as (size, size, 3) pictures, 0 to 1, the colour in sRGB, the first row at the bottom."""
     from scipy.spatial import cKDTree
     texels = Texels(size, uvs, pieces)
-    at, an, all_open, owner = creases(pieces)
+    strides = bool(person.hands)
+    at, an, all_open, owner, on_leg = creases(pieces, strides=strides)
     colour = np.zeros((size, size, 3))
     normal = np.zeros((size, size, 3)) + vec(0.5, 0.5, 1.0)
     for n, piece in enumerate(pieces):
@@ -994,12 +1100,17 @@ def paint(pieces: list, uvs: list, size: int, person) -> tuple:
         if len(mine) < 24:
             mine = np.arange(len(at))
         open_ = all_open[mine]
-        d, i = cKDTree(np.concatenate([at[mine], an[mine] * 0.012], 1)).query(np.concatenate([p, nn * 0.012], 1), k=8, workers=-1)
+        turned = 0.040 if "back" in piece.extra else 0.012  # of thin cloth only its own side: the dark inside of a fold is a stain outside
+        near, spot = [at[mine], an[mine] * turned], [p, nn * turned]
+        if strides:  # nor may it look over to the other leg: that one's lining looks the same way as this one's inner side, 2 cm behind it
+            near.append(on_leg[mine][:, None] * 0.040)
+            spot.append((leg_of(piece)[f] * w).sum(1)[:, None] * 0.040)
+        d, i = cKDTree(np.concatenate(near, 1)).query(np.concatenate(spot, 1), k=8, workers=-1)
         ww = 1.0 / (d + 0.0015)
         s = Spots(piece, tri, w, (open_[i] * ww).sum(1) / ww.sum(1), person)
         s.head = person.in_head(s.p)
         s.lamp = -1.0 if piece.name.endswith(".R") else 1.0  # the light in both eyes lies on the same side
-        painted = HANDS[piece.paint](s)
+        painted = (person.hands.get(piece.paint) or HANDS[piece.paint])(s)
         if person.motif and piece.region == "top":
             painted = painted * motif(s)
         made_of = cloth_of(piece, person)
@@ -1009,7 +1120,7 @@ def paint(pieces: list, uvs: list, size: int, person) -> tuple:
             weave = Weave(made_of, s.p, arm, piece.paint in LEGS)
             painted = weave.painted(painted, PLUM)
         colour[yy, xx] = painted * level_of(piece.region)
-        much = RELIEF.get(piece.paint, 0.0)
+        much = s.carved or RELIEF.get(piece.paint, 0.0)
         if much > 0.0 or weave is not None:
             uv = uvs[n].reshape(-1, 3, 2)[tri]
             q = piece.points[f]

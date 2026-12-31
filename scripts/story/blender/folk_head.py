@@ -41,6 +41,11 @@ class Face:
         self.iris = ("6b4226", "c98f4e", "2c170d")  # its ring, its light lower half, its dark
         self.freckles, self.blush = 0.0, 1.0
         self.lines, self.stubble, self.rouge = 0.0, 0.0, 0.0  # an older face's lines; a shaved beard's shade; colour on the lips
+        self.hollow = (1.28, 0.0060)  # the dark behind the lips: how much wider than they, how far (m) its sides lie back
+        self.whiskers = 0.0  # a short beard's painted hairs (folk_keeper.whiskers)
+        self.neck_at, self.close, self.egg = NECK_AT, 1.0, 1.0  # where the head's skin ends; how far apart its points lie; how much it takes its light like an egg
+        self.under = (1.16, 1.36)  # the loops round the neck's on the head, each so many times as wide
+        self.iris_big, self.glints = 0.0, 2  # the iris's radius (0: as the lids stand open); the lights in the eye
         for name, value in own.items():
             assert hasattr(self, name), name
             setattr(self, name, value)
@@ -91,6 +96,23 @@ class Face:
         """The skin's points straight ahead of (x, z)."""
         start = np.stack([x, np.full_like(x, 0.17), z], -1)
         return sdf.march(field or self.field, start, np.tile(vec(0.0, -1.0, 0.0), (len(x), 1)), 0.2)
+
+    # ------------------------------------------------ what a face of its own shape gives (folk_keeper_face.py)
+
+    def neck_ring(self, theta: np.ndarray) -> np.ndarray:
+        """The head's last loop, all round the neck."""
+        return vec(0.0, -0.012, self.neck_at) + np.stack([np.sin(theta), np.cos(theta), np.zeros(NECK_N)], -1) * vec(0.0415, 0.0445, 0.0)
+
+    def ears(self) -> list:
+        return ears()
+
+    def lit(self, p: np.ndarray, n: np.ndarray) -> np.ndarray:
+        """Which way the skin at p takes the light, where it faces n."""
+        return n
+
+    def finished(self, pieces: list) -> list:
+        """The head's pieces, with what is their own."""
+        return pieces
 
     # ------------------------------------------------ the eye's opening
 
@@ -166,8 +188,8 @@ def rings_round(x, z, offsets, squash: float = 1.0) -> list:
     return [here + n * off * np.array([1.0, squash]) for off in offsets]
 
 
-def scatter(taken: np.ndarray, seed: int) -> np.ndarray:
-    """Points over the rest of the flat head, close together in the face and wide apart behind, none near `taken`."""
+def scatter(taken: np.ndarray, seed: int, close: float = 1.0) -> np.ndarray:
+    """Points over the rest of the flat head, close together in the face and wide apart behind, none near `taken`; close: how far apart (a share)."""
     dice = np.random.default_rng(seed)
     out = [t for t in taken]
     fresh = []
@@ -175,7 +197,7 @@ def scatter(taken: np.ndarray, seed: int) -> np.ndarray:
     def gap(q) -> float:
         r = math.hypot(q[0], q[1])
         near_nose = math.exp(-((q[0] / 0.20) ** 2 + ((q[1] + 0.26) / 0.24) ** 2))
-        return 0.088 + 0.16 * float(ease((r - 0.75) / 1.3)) - 0.052 * near_nose
+        return (0.088 + 0.16 * float(ease((r - 0.75) / 1.3)) - 0.052 * near_nose) * close
 
     tries = dice.uniform(-2.75, 2.75, (26000, 2))
     tries = tries[(np.linalg.norm(tries, axis=1) < 2.62) & (tries[:, 0] > -1e-9)]
@@ -224,13 +246,12 @@ def build_head(face: Face) -> list:
         tags += [("mouth", j, k, 1.0) for k in range(MOUTH_N)]
     # The neck's top loop.
     theta = np.linspace(0.0, 2.0 * math.pi, NECK_N, endpoint=False)
-    neck = np.stack([np.sin(theta), np.cos(theta), np.zeros(NECK_N)], -1)
-    neck_points = vec(0.0, -0.012, NECK_AT) + neck * vec(0.0415, 0.0445, 0.0)
+    neck_points = face.neck_ring(theta)
     points.append(neck_points)
     tags += [("neck", 0, k, 1.0) for k in range(NECK_N)]
-    # Two loops round it on the head, so that the chin's underside is even.
+    # Loops round it on the head, so that the chin's underside is even.
     loop = flat_of(neck_points)
-    for j, wide in enumerate((1.16, 1.36)):
+    for j, wide in enumerate(face.under):
         way = ways_of(loop.mean(0) + (loop - loop.mean(0)) * wide)
         points.append(sdf.march(face.field, MIDDLE + way * 0.2, -way, 0.199))
         tags += [("under", j + 1, k, 1.0) for k in range(NECK_N)]
@@ -243,7 +264,7 @@ def build_head(face: Face) -> list:
             other = [k for k, t in enumerate(tags) if (t[0], t[1], t[3]) != (tag[0], tag[1], tag[3]) and keep[k] and k != i]
             if np.min(((flat[other] - flat[i]) ** 2).sum(1)) < 0.030 ** 2 or (tag[0] == "eye" and flat[i, 0] * tag[3] < 0.035):
                 keep[i] = False
-    more = scatter(flat[keep], 7)
+    more = scatter(flat[keep], 7, face.close)
     # Not inside the openings, nor under the neck.
     def inside(q, poly) -> np.ndarray:
         x, y = q[:, 0], q[:, 1]
@@ -290,7 +311,12 @@ def build_head(face: Face) -> list:
     rim = rims(head, face, holes_of(head))
     shape_face(head, face)
     shape_piece(rim, head)
-    return [head, rim, lid] + eyes(face) + lashes(face) + brows(face) + mouth_inside(face)
+    return face.finished([head, rim, lid] + eyes(face) + lashes(face) + brows(face) + mouth_inside(face))
+
+
+def egg(q: np.ndarray) -> np.ndarray:
+    """Which way a smooth egg in the head's place faces: long and shallow below the eyes, so that at noon the jaw stays in the light, as a drawn face's does."""
+    return unit((q - vec(0, -0.010, -0.004)) / np.array([0.100, 0.112, 1.0]) ** 2 * vec(1.0, 1.0, 0.0) + np.stack([0 * q[:, 0], 0 * q[:, 0], (q[:, 2] + 0.004) / np.where(q[:, 2] > -0.004, 0.128, 0.215) ** 2], -1))
 
 
 def holes_of(head: Piece) -> dict:
@@ -555,11 +581,11 @@ def mouth_inside(face: Face) -> list:
     """Behind the lips: a dark hollow, the upper teeth in one soft piece, a tongue that goes down with the jaw."""
     w, mz = face.mouth_wide, face.mouth_at
     n, m = 9, 5
-    u = np.linspace(-1.28, 1.28, n)  # wider than the lips, so that no corner of an open mouth looks through the head
+    u = np.linspace(-face.hollow[0], face.hollow[0], n)  # wider than the lips, so that no corner of an open mouth looks through the head
     front = face.on_front(np.zeros(1), np.array([mz]))[0, 1]
     rows = np.zeros((m, n, 3))
     for i, v in enumerate(np.linspace(1.0, -1.0, m)):
-        bow = 0.0060 * u * u
+        bow = face.hollow[1] * u * u
         rows[i] = np.stack([u * w * 0.98, front - 0.0095 - bow - 0.0070 * (1.0 - v * v), mz + face.smile * u * u + v * 0.0046 * (1.0 - 0.16 * u * u)], -1)
     hollow = ribbon("hollow", rows, "fixed", 0.6, "hollow", vec(0, 1.0, 0))
     down = hollow.points.copy()
@@ -586,7 +612,7 @@ def mouth_inside(face: Face) -> list:
 
 # ---------------------------------------------------------------- ears and neck
 
-def ears(size: float = 1.0) -> list:
+def ears(size: float = 1.0, triangles: int = 420) -> list:
     """An ear that cups forward: the rim's roll, the fold inside it and the lobe."""
     tilt = sdf.turned("z", -24.0) @ sdf.turned("y", 7.0) @ sdf.turned("x", -10.0)
     at = vec(0.0985, -0.0120, -0.0165)
@@ -607,7 +633,7 @@ def ears(size: float = 1.0) -> list:
 
     from folk_mesh import thinned
     points, faces, _ = sdf.solid(field, at - 0.040, at + 0.040, 0.0016)
-    points, faces = thinned(points, faces, 420)
+    points, faces = thinned(points, faces, triangles)
     right = Piece("ear.R", points, faces, sdf.gradient(field, points), "skin", None, 1.6, "ear")
     right.extra["hollow"] = np.clip(((points - at) @ tilt)[:, 0] / 0.0095, 0.0, 1.0)
     return [right, right.mirrored("ear.L")]

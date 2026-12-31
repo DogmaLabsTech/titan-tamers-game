@@ -117,8 +117,7 @@ func _ready() -> void:
 		_warm.add_child(FxKit.piece(_dot(), FxKit.material(look, "")))
 	for code: String in [BACKDROP_SHADER, GrowthScene.DIM_SHADER]:
 		var m := ShaderMaterial.new()
-		m.shader = Shader.new()
-		m.shader.code = code
+		m.shader = FxKit.shader_of(code)
 		_warm.add_child(FxKit.piece(_dot(), m))
 	var lit: MeshInstance3D = FxKit.piece(_dot(), null)
 	lit.material_overlay = ShaderMaterial.new()
@@ -2069,8 +2068,7 @@ func show_backdrop(eye: Vector3, subject: Vector3, colour: Color, fov_degrees: f
 		_backdrop.name = "Backdrop"
 		_backdrop.mesh = QuadMesh.new()
 		_backdrop_material = ShaderMaterial.new()
-		_backdrop_material.shader = Shader.new()
-		_backdrop_material.shader.code = BACKDROP_SHADER
+		_backdrop_material.shader = FxKit.shader_of(BACKDROP_SHADER)
 		_backdrop.material_override = _backdrop_material
 		_backdrop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_backdrop)

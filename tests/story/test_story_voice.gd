@@ -27,8 +27,11 @@ func every_line_is_spoken() -> void:
 	var lines: Array[Array] = StoryLines.all()
 	check(lines.size() > 400, "the story has its lines (%d)" % lines.size())
 	var used: Dictionary[String, bool] = {}
+	var may_wait: Array[String] = StoryLines.of_quests()
 	for line: Array in lines:
 		var key: String = StoryVoice.key_of(line[0], line[1])
+		if key.is_empty() and may_wait.has("%s: %s" % line):
+			continue  # A quest's words without a recording are only read.
 		if key.is_empty() or not ResourceLoader.exists(StoryVoice.path_of(key)):
 			check(false, "not spoken as it is written now (run make_voices.py): %s: %s" % line)
 			continue

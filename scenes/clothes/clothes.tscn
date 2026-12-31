@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/clothes/clothes_shop.gd" id="1_g1pjl"]
+
+[node name="ClothesShop" type="Control" unique_id=1751001481]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_g1pjl")
+section = "clothes"
+
+[node name="BackButton" type="Button" parent="." unique_id=1619690395]
+custom_minimum_size = Vector2(176, 84)
+layout_mode = 0
+offset_left = 36.0
+offset_top = 30.0
+offset_right = 212.0
+offset_bottom = 114.0
+text = "Back"
+
+[node name="Title" type="Label" parent="." unique_id=1575091799]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 234.0
+offset_top = 30.0
+offset_bottom = 114.0
+theme_type_variation = &"HeadingLabel"
+text = "Clothing Shop"
+vertical_alignment = 1

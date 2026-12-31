@@ -180,6 +180,8 @@ const PROPS: Array[Array] = [
 	["hay-bale", Vector3(15.6, 0.0, 6.5), 0.0],
 	# Clear of the dogwood's trunk at (15.4, 9.0).
 	["picnic-table", Vector3(13.9, 0.0, 7.6), 90.0],
+	# (Not by the clock tower: the clothing shop's wagon stands there, ClothesDoor.)
+	["notice-kiosk", Vector3(15.5, 0.0, 3.1), 0.0],
 	# 5. Garden Park.
 	["picnic-table", Vector3(-13.2, 0.0, -10.9), 0.0],
 	["bench-park", Vector3(-5.0, 0.0, -12.4), 180.0],
@@ -195,7 +197,6 @@ const PROPS: Array[Array] = [
 	["scarecrow", Vector3(3.2, 0.0, -8.0), 0.0],
 	# 7. College corner (by the clock tower).
 	["bench-park", Vector3(15.0, 0.0, -5.4), 0.0],
-	["notice-kiosk", Vector3(14.6, 0.0, -4.2), 0.0],
 	["reading-statue", Vector3(15.3, 0.0, -10.8), 0.0],
 	# 8. The porch lawns' flower borders, along the houses' fronts and Tree Street.
 	["flower-border", Vector3(-9.75, 0.0, 8.75), 0.0],
