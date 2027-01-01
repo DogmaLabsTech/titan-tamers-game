@@ -144,6 +144,10 @@ func _show_heads() -> void:
 
 
 func _ready() -> void:
+	var bag: MenuTile = tiles["Bag"]
+	bag.focus_neighbor_top = bag.get_path_to(menu.camera_button)
+	menu.camera_button.focus_neighbor_bottom = menu.camera_button.get_path_to(bag)
+	menu.book_button.focus_neighbor_bottom = menu.book_button.get_path_to(bag)
 	var dealt: int = 0
 	for id: String in tiles:
 		tiles[id].arrive(PauseMenu.COVERED + 0.02 * dealt)

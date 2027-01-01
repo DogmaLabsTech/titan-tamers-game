@@ -174,7 +174,7 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   leaves Story Mode, closes the game or opens the menu, and the tamer comes back there (a spot with no floor or no
   room for the tamer, or a bad value, gives the town's start; `scripts/story/story_place.gd`). Script runs never read
   or write it unless a test turns it on (`StoryPlace.force_on`), so tours and stills never touch a real save. Stills
-  of every page: `tests/game/capture_pause.gd` (usage at its top). Its Map page (`pause_map.gd`) is a painted island
+  of the menu: `tests/game/capture_pause.gd` (usage at its top). Its Map page (`pause_map.gd`) is a painted island
   that slides and grows (`MapView`, `map_view.gd`, with `assets/game/map/board.gdshader`): places under their names
   and gym badges (`MapPin`), you-are-here, the goal's star and the road there (`MapLife`), and a card about the chosen
   place with Travel (`MapCard`). A closed place is a pencil drawing until it opens. Its art is made by scripts:
@@ -184,6 +184,13 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   gorge with its trestle and falls (`GORGE` in `island.py`) is laid into the finished picture: `render_map.py` with
   `--only gorge`, once more with `--plain`, then `paint_map.py <work> assets/game/map gorge`. Test:
   `tests/game/test_map.gd`; stills: `tests/game/capture_map.gd`.
+- Camera on the first pause page keeps the walk still. Drag, use a stick or press the arrows to look round.
+  The triggers, Q and E or the two zoom buttons bring the view closer or further away. Take photo reads one
+  frame without the buttons (`scripts/story/photo_camera.gd`). Back brings the menu back.
+  The Photo book (`scripts/game/pause_photos.gd`) holds up to 24 prints. Open one to see it big or throw it away.
+  `photo_book.gd` keeps the JPEGs (640 pixels wide) beside each player's save in `user://save-photos/`,
+  `user://save-2-photos/` and so on. Only the file names, the place, the weather and the names in view go in
+  the save's `photos` list. A missing picture leaves no gap.
 - Showers (`scripts/story/weather.gd`): the five towns, their wild areas and Lantern Hollow are clear most of the time
   and have a chance of a shower of two or three minutes twice a day: rain, on Starfall Summit snow. The place and the
   hour alone say when, so nothing is saved. It is dry in rooms (the rain is heard on the roof) and in fights. Tests
