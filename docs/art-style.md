@@ -528,7 +528,7 @@ draw call, per kind; trees and flowers one per kind and patch of ground, for the
   them, the body leans 2° further into each push, the feet ankle, the pushing hand squeezes) while the head stays
   steady; standing on the bike, the weight is on the foot on the ground and the body breathes and sways with the
   captured idle (one idle cycle long), looking about now and then; getting on (0.6 s): down into the knees and up with
-  the right foot over the saddle while the bike pops out of a puff of dust right under them (`scripts/story/bike.gd`),
+  the right foot over the saddle while the bike pops out of a puff of dust, mist or snow right under them (`scripts/story/bike.gd`),
   so no leg ever goes through it, one foot down and one on its pedal, a small sink past the seat and up. Getting off
   is the same move backwards.
 - **Smooth keys:** clips are keyed every frame at 30 fps; loops match at the seam (no pop).

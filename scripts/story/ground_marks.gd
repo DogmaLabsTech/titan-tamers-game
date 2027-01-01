@@ -1,11 +1,12 @@
 class_name GroundMarks
 extends Node3D
-## Footprints, tyre tracks and little dust puffs the tamer and its titan leave on soft ground. A print lands at
+## Footprints, tyre tracks and little puffs the tamer and its titan leave on soft ground. A dry print lands at
 ## each foot's landing on dirt and the muddy shores of the pond and the river, fainter on grass, none
 ## on cobbles, wood (the porch step, the bridge) or water (GroundKind says which); the bike leaves a
 ## tyre track on dirt. Old marks fade and their slots are reused: PRINTS prints and TRACKS pieces of track at most, all in one MultiMesh
 ## (one draw call, assets/story/shaders/ground_mark.gdshader). Each step on dry dirt also kicks up a
-## small puff of dust (PUFFS at most, a second MultiMesh). Marks lie on the ground as drawn (a ray down
+## small puff of dust (PUFFS at most, a second MultiMesh). Rain and snow take prints even on paving,
+## and drops and powder take the dust's place. Marks lie on the ground as drawn (a ray down
 ## to the town's ground or the wild area's), tipped to its slope. The tamer's own run dust (Look/Dust)
 ## is separate. Prints follow the tamer's footstep signal. The soft patches under all that moves lie here too (SoftPatches).
 
@@ -17,6 +18,9 @@ const TRACKS: int = 32
 const PRINT_LIFE: float = 8.0
 const TRACK_LIFE: float = 5.0
 const FADE: float = 2.5
+## A wet mark's life in seconds. Snow multiplies the usual life.
+const WET_LIFE: float = 2.0
+const SNOW_LIFE: float = 1.75
 ## A shoe print's size (across, along) and a piece of tyre track's; a piece every TRACK_STEP metres.
 const PRINT_SIZE: Vector2 = Vector2(0.13, 0.27)
 const TRACK_SIZE: Vector2 = Vector2(0.07, 0.42)
@@ -45,6 +49,11 @@ const PUFF_LIFE: float = 0.55
 const PUFF_SIZE: float = 0.3
 const PUFF_RISE: float = 0.25
 const DUST: Color = Color(0.76, 0.66, 0.52, 0.65)
+const POWDER: Color = Color(0.96, 0.98, 1.0)
+const DROP: Color = Color(0.74, 0.9, 1.0)
+const DROP_LIFE: float = 0.28
+const DROP_SIZE: float = 0.061
+const SPRAY_SIZE: float = 0.047
 
 var tamer: Tamer
 var _marks: MultiMeshInstance3D
@@ -56,6 +65,7 @@ var _born: PackedFloat32Array = []
 var _strength: PackedFloat32Array = []
 var _shown: PackedFloat32Array = []
 var _surface: PackedFloat32Array = []
+var _cover: PackedFloat32Array = []
 var _spots: Array[Transform3D] = []
 var _shape: PackedFloat32Array = []
 var _next_print: int = 0
@@ -65,6 +75,8 @@ var _puff_born: PackedFloat32Array = []
 var _puff_at: PackedVector3Array = []
 var _puff_drift: PackedVector3Array = []
 var _puff_size: PackedFloat32Array = []
+var _puff_cover: PackedFloat32Array = []
+var _spray_front: bool = false
 var _next_puff: int = 0
 var _clock: float = 0.0
 var _rolled: float = 0.0
@@ -76,6 +88,7 @@ func _ready() -> void:
 	tamer = get_parent().get_node_or_null("Tamer") as Tamer
 	if tamer != null:
 		tamer.footstep.connect(func(foot: int, _at: Vector3) -> void: foot_landed(foot))
+		tamer.touched_down.connect(_touchdown)
 		_warm_up.call_deferred()
 	_town_ground = get_parent().get_node_or_null("Ground")
 	_marks = _make_marks()
@@ -88,6 +101,7 @@ func _ready() -> void:
 	_strength.resize(PRINTS + TRACKS)
 	_shown.resize(PRINTS + TRACKS)
 	_surface.resize(PRINTS + TRACKS)
+	_cover.resize(PRINTS + TRACKS)
 	_spots.resize(PRINTS + TRACKS)
 	_shape.resize(PRINTS + TRACKS)
 	_puff_born.resize(PUFFS)
@@ -95,6 +109,7 @@ func _ready() -> void:
 	_puff_at.resize(PUFFS)
 	_puff_drift.resize(PUFFS)
 	_puff_size.resize(PUFFS)
+	_puff_cover.resize(PUFFS)
 
 
 ## Asks what is underfoot once while the screen still opens: the first answer takes some 50 ms, which would freeze the first step
@@ -178,17 +193,33 @@ func _physics_process(_delta: float) -> void:
 	_update_track()
 
 
-## Foot `foot` (0 left, 1 right) landed: a print where it is (if the ground takes one) and dust on
-## dry dirt (the tamer's footstep signal calls it).
+## Foot `foot` (0 left, 1 right) landed. A puddle splashes even at a walk.
 func foot_landed(foot: int) -> void:
 	var turn := Basis(Vector3.UP, tamer.drawn_yaw(1.0))
 	var side: float = -FOOT_SIDE if foot == 0 else FOOT_SIDE
 	var at: Vector3 = tamer.global_position + turn * Vector3(side, 0.0, -FOOT_AHEAD)
 	var size := Vector2(-PRINT_SIZE.x if foot == 0 else PRINT_SIZE.x, PRINT_SIZE.y)
 	var slot: int = _next_print
-	if _print(at, turn * Vector3.FORWARD, size, SHOE):
+	var cover: float = tamer.underfoot()
+	size *= Vector2.ONE + Vector2(0.5, 0.2) * maxf(cover, 0.0)
+	var kind: StringName = _print(at, turn * Vector3.FORWARD, size, SHOE, cover)
+	if kind == &"":
+		return
+	var spot: Transform3D = _spots[slot]
+	if cover < 0.0:
+		var depth: float = Puddles.depth(at, kind, -cover, spot.basis.y)
+		if depth > 0.0:
+			for i: int in PUFFS:
+				var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / PUFFS + side)
+				_add_puff(spot.origin + out * 0.045, out * (0.26 + 0.09 * (i % 3)), -depth)
+	elif (cover > 0.0 and tamer.move() == Tamer.RUN) or (cover == 0.0 and _surface[slot] == ON_DIRT):
 		for i: int in PUFFS_PER_STEP:
-			_add_puff(_spots[slot].origin, turn * Vector3(side * 2.0 * (i + 1), 0.0, 0.25))
+			_add_puff(spot.origin, turn * Vector3(side * 2.0 * (i + 1), 0.0, 0.25), cover)
+
+
+func _touchdown() -> void:
+	if tamer.underfoot() > 0.0:
+		puff(tamer.global_position)
 
 
 ## The walking titan shares the tamer's row of prints and dust.
@@ -204,28 +235,33 @@ func clear_paws() -> void:
 
 
 func puff(at: Vector3) -> void:
+	var cover: float = tamer.underfoot()
+	if cover < 0.0:
+		return
 	for i: int in PUFFS:
 		var out := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / PUFFS)
-		_add_puff(at + out * 0.16 + Vector3.UP * 0.12, out * 0.4)
+		_add_puff(at + out * 0.16 + Vector3.UP * 0.12, out * 0.4, cover)
 
 
-## True on dry dirt, where a shoe kicks up dust.
-func _print(at: Vector3, forward: Vector3, size: Vector2, shape: float) -> bool:
+## The ground that took the print, or nothing.
+func _print(at: Vector3, forward: Vector3, size: Vector2, shape: float, cover: float = 0.0) -> StringName:
 	var kind: StringName = GroundKind.at(at)
 	# GroundKind's cobble stops 0.25 m past a path; the painted stones wander further (PathEdge).
-	if kind == GroundKind.GRASS and at.z >= WildLayout.SOUTH and PathEdge.near_stones(Vector2(at.x, at.z)):
+	if cover == 0.0 and kind == GroundKind.GRASS and at.z >= WildLayout.SOUTH and PathEdge.near_stones(Vector2(at.x, at.z)):
 		kind = GroundKind.COBBLE
-	if not PRINT_STRENGTH.has(kind) or in_water(at):
-		return false
+	if not PRINT_STRENGTH.has(kind) and not (kind == GroundKind.COBBLE and cover != 0.0):
+		return &""
+	if in_water(at):
+		return &""
 	var mud: bool = is_mud(at)
 	var surface: float = ON_MUD if mud else (ON_DIRT if kind == GroundKind.DIRT else ON_GRASS)
-	var spot: Transform3D = _lying(at, forward, size)
-	_add_mark(_next_print, spot, PRINT_STRENGTH[kind], surface, shape)
+	var spot: Transform3D = _lying(at, forward, size, cover)
+	_add_mark(_next_print, spot, PRINT_STRENGTH.get(kind, 0.0), surface, shape, cover)
 	_next_print = (_next_print + 1) % PRINTS
-	return kind == GroundKind.DIRT and not mud
+	return kind
 
 
-## On the bike: a piece of track every TRACK_STEP metres the back wheel rolls on dirt.
+## A piece of track every TRACK_STEP metres. The wheels take turns throwing up spray.
 func _update_track() -> void:
 	var rolling: bool = tamer.is_riding() and tamer.ground_speed() >= TRACK_FROM
 	if not rolling:
@@ -243,18 +279,41 @@ func _update_track() -> void:
 	if _rolled < TRACK_STEP:
 		return
 	_rolled = fmod(_rolled, TRACK_STEP)
-	if not takes_track(wheel):
-		return
+	var cover: float = tamer.underfoot()
 	var heading := Basis(Vector3.UP, tamer.drawn_yaw(1.0)) * Vector3.FORWARD
-	# The piece lies just behind the wheel, in its wake.
-	var spot: Transform3D = _lying(wheel - heading * (TRACK_SIZE.y * 0.5), heading, TRACK_SIZE)
-	_add_mark(PRINTS + _next_track, spot, TRACK_STRENGTH, ON_MUD if is_mud(wheel) else ON_DIRT, TYRE)
+	if cover < 0.0:
+		_spray(heading, -cover)
+	# Keep the pieces joined even when a frame takes the wheel well past the next mark.
+	var size: Vector2 = TRACK_SIZE
+	if cover != 0.0:
+		wheel -= heading * _rolled
+		size.x *= 1.0 + 0.5 * maxf(cover, 0.0)
+	var kind: StringName = GroundKind.at(wheel)
+	if not _takes_track(wheel, kind, cover):
+		return
+	var spot: Transform3D = _lying(wheel - heading * (size.y * 0.5), heading, size, cover)
+	var strength: float = TRACK_STRENGTH if kind == GroundKind.DIRT else 0.0
+	_add_mark(PRINTS + _next_track, spot, strength, ON_MUD if is_mud(wheel) else ON_DIRT, TYRE, cover)
 	_next_track = (_next_track + 1) % TRACKS
 
 
-## True where a wheel leaves a track: dirt (and the muddy shore), never over the pond's water.
+func _spray(heading: Vector3, wet: float) -> void:
+	var at: Vector3 = tamer.bike().wheel(_spray_front).global_position
+	at.y = tamer.global_position.y
+	_spray_front = not _spray_front
+	var depth: float = Puddles.depth(at, GroundKind.at(at), wet, SoftPatches.lean_at(at))
+	if depth > 0.0 and not in_water(at):
+		var side: float = 0.3 if _next_puff % 2 == 0 else -0.3
+		_add_puff(at, -heading * 0.44 + heading.cross(Vector3.UP) * side, -depth)
+
+
+## Dirt, or grass and paving too under rain or snow. Never over the pond's water.
 static func takes_track(at: Vector3) -> bool:
-	return GroundKind.at(at) == GroundKind.DIRT and not in_water(at)
+	return _takes_track(at, GroundKind.at(at), 0.0)
+
+
+static func _takes_track(at: Vector3, kind: StringName, cover: float) -> bool:
+	return (kind == GroundKind.DIRT or (cover != 0.0 and kind in [GroundKind.GRASS, GroundKind.COBBLE])) and not in_water(at)
 
 
 ## True over the pond's water (GroundKind calls its whole disc dirt) or the river's: no print there.
@@ -283,8 +342,10 @@ static func is_mud(at: Vector3) -> bool:
 
 ## A flat square `size` big (across, along) lying on the ground at `at`, its toe towards `forward`,
 ## tipped to the slope there.
-func _lying(at: Vector3, forward: Vector3, size: Vector2) -> Transform3D:
-	var ground: Array = ground_at(at)
+func _lying(at: Vector3, forward: Vector3, size: Vector2, cover: float) -> Transform3D:
+	# The other places are flat. Their paths and painted marks lie just above the floor.
+	var away: bool = cover != 0.0 and not PlaceMaps.place_at(at).is_empty()
+	var ground: Array = [Vector3(at.x, PlaceArea.LIFT, at.z), Vector3.UP] if away else ground_at(at)
 	var up: Vector3 = ground[1]
 	var back: Vector3 = (-forward - up * (-forward).dot(up)).normalized()
 	var across: Vector3 = up.cross(back)
@@ -306,23 +367,28 @@ func ground_at(at: Vector3) -> Array:
 	return [WildLayout.ground_at(at.x, at.z), WildGround.normal_at(at.x, at.z)]
 
 
-func _add_mark(slot: int, spot: Transform3D, strength: float, surface: float, shape: float) -> void:
+func _add_mark(slot: int, spot: Transform3D, strength: float, surface: float, shape: float, cover: float) -> void:
 	_born[slot] = _clock
+	_cover[slot] = cover
+	strength = lerpf(strength, 1.0 if cover > 0.0 else 0.87, absf(cover))
 	_strength[slot] = strength
 	_shown[slot] = strength
 	_surface[slot] = surface
 	_spots[slot] = spot
 	_shape[slot] = shape
 	_marks.multimesh.set_instance_transform(slot, spot)
-	_marks.multimesh.set_instance_custom_data(slot, Color(shape, strength, surface, 0.0))
+	_marks.multimesh.set_instance_custom_data(slot, Color(shape, strength, surface, cover))
 	_marks.visible = true
 
 
-func _add_puff(at: Vector3, drift: Vector3) -> void:
+func _add_puff(at: Vector3, drift: Vector3, cover: float) -> void:
 	_puff_born[_next_puff] = _clock
+	_puff_cover[_next_puff] = cover
 	_puff_at[_next_puff] = at + Vector3.UP * 0.05
 	_puff_drift[_next_puff] = drift
 	_puff_size[_next_puff] = PUFF_SIZE * 0.4
+	if cover < 0.0:
+		_puff_size[_next_puff] = SPRAY_SIZE if tamer.is_riding() else DROP_SIZE
 	_next_puff = (_next_puff + 1) % PUFFS
 	_puffs.visible = true
 
@@ -337,24 +403,32 @@ func _process(delta: float) -> void:
 func _fade_marks() -> void:
 	if not _marks.visible:
 		return
-	var any: bool = false
+	var used: int = 0
 	for slot: int in _born.size():
 		if _born[slot] < 0.0:
 			continue
 		var age: float = _clock - _born[slot]
 		var life: float = PRINT_LIFE if slot < PRINTS else TRACK_LIFE
+		var cover: float = _cover[slot]
+		life = lerpf(life, life * SNOW_LIFE if cover > 0.0 else WET_LIFE, absf(cover))
 		if age >= life:
 			_born[slot] = -1.0
 			_marks.multimesh.set_instance_transform(slot, _hidden())
 			_marks.multimesh.set_instance_custom_data(slot, Color(0.0, 0.0, 0.0, 0.0))
 			continue
-		any = true
-		_shown[slot] = _strength[slot] * (1.0 - smoothstep(life - FADE, life, age))
-		_marks.multimesh.set_instance_custom_data(slot, Color(_shape[slot], _shown[slot], _surface[slot], 0.0))
-	_marks.visible = any
+		used = slot + 1
+		_shown[slot] = _strength[slot] * (1.0 - smoothstep(maxf(0.0, life - FADE), life, age))
+		_marks.multimesh.set_instance_custom_data(slot, Color(_shape[slot], _shown[slot], _surface[slot], cover))
+	# Skip empty slots at the end. After the last print fades, start at the front again.
+	if used != _marks.multimesh.visible_instance_count:
+		_marks.multimesh.visible_instance_count = used
+	_marks.visible = used > 0
+	if used == 0:
+		_next_print = 0
+		_next_track = 0
 
 
-## Puffs grow, rise, drift and fade out over PUFF_LIFE.
+## Puffs rise and drift. Drops travel in a short arc back to the ground.
 func _move_puffs() -> void:
 	if not _puffs.visible:
 		return
@@ -362,7 +436,8 @@ func _move_puffs() -> void:
 	for slot: int in PUFFS:
 		if _puff_born[slot] < 0.0:
 			continue
-		var t: float = (_clock - _puff_born[slot]) / PUFF_LIFE
+		var cover: float = _puff_cover[slot]
+		var t: float = (_clock - _puff_born[slot]) / (DROP_LIFE if cover < 0.0 else PUFF_LIFE)
 		if t >= 1.0:
 			_puff_born[slot] = -1.0
 			_puff_size[slot] = 0.0
@@ -371,10 +446,22 @@ func _move_puffs() -> void:
 			continue
 		any = true
 		var size: float = PUFF_SIZE * lerpf(0.4, 1.0, sqrt(t))
+		var at: Vector3 = _puff_at[slot] + _puff_drift[slot] * t
+		var colour: Color = Color(DUST, DUST.a * (1.0 - t))
+		var stretch: float = 1.0
+		if cover < 0.0:
+			size = _puff_size[slot]
+			stretch = 1.0 + 0.75 * absf(2.0 * t - 1.0)
+			at.y += 4.0 * t * (1.0 - t) * (0.11 + 0.05 * (slot % 3)) - 0.05 * t
+			colour = Color(DROP, -cover * (1.0 - smoothstep(0.65, 1.0, t)))
+		else:
+			at.y += PUFF_RISE * t
+			if cover > 0.0:
+				size *= 1.16
+				colour = Color(POWDER, cover * (1.0 - t * t))
 		_puff_size[slot] = size
-		var at: Vector3 = _puff_at[slot] + _puff_drift[slot] * t + Vector3.UP * PUFF_RISE * t
-		_puffs.multimesh.set_instance_transform(slot, Transform3D(Basis.from_scale(Vector3.ONE * size), at))
-		_puffs.multimesh.set_instance_color(slot, Color(DUST, DUST.a * (1.0 - t)))
+		_puffs.multimesh.set_instance_transform(slot, Transform3D(Basis.from_scale(Vector3(1.0, stretch, 1.0) * size), at))
+		_puffs.multimesh.set_instance_color(slot, colour)
 	_puffs.visible = any
 
 
@@ -399,12 +486,12 @@ func live_marks() -> Array[Dictionary]:
 	return out
 
 
-## How big each dust puff is now (0 for an empty slot).
+## How big each puff or drop is now (0 for an empty slot).
 func puff_sizes() -> PackedFloat32Array:
 	return _puff_size
 
 
-## How many dust puffs are in the air now.
+## How many puffs or drops are in the air now.
 func puffs_alive() -> int:
 	var count: int = 0
 	for born: float in _puff_born:

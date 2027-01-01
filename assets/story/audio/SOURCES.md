@@ -11,6 +11,8 @@ Rebuild: `python3 scripts/story/sound/make_sounds.py --out assets/story/audio` (
 | `step-cobble-1..4.ogg` | a hard heel tap on stone | self-made (`step_cobble`) | self-made |
 | `step-dirt-1..4.ogg` | a dull thud with grit | self-made (`step_dirt`) | self-made |
 | `step-wood-1..4.ogg` | a hollow knock on a plank (porch step) | self-made (`step_wood`) | self-made |
+| `step-wet.ogg` | a slap and a few drops over a wet step | self-made (`step_wet`) | self-made |
+| `step-snow.ogg` | the snow packing down under a shoe | self-made (`step_snow`) | self-made |
 | `tyre-grass.ogg` | loop, 2 s: tyres swishing over grass | self-made (`tyre_loop`) | self-made |
 | `tyre-cobble.ogg` | loop, 2 s: tyres drumming over cobbles | self-made (`tyre_loop`) | self-made |
 | `tyre-dirt.ogg` | loop, 2 s: tyres crunching on dirt | self-made (`tyre_loop`) | self-made |
