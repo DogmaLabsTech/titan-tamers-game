@@ -304,6 +304,8 @@ signal moved_to_start
 signal ride_refused
 ## Sent when a foot lands at a walk or a run (LEFT or RIGHT, where it lands on the ground).
 signal footstep(foot: int, at: Vector3)
+## Both feet down after a fall.
+signal touched_down
 ## Sent when the tamer stands on the ground again after getting off the bike.
 signal landed
 
@@ -328,6 +330,7 @@ var carried_to: Variant = null
 var view_yaw: float = 0.0
 ## True inside a building: the bike stays outside, so getting on is refused.
 var indoors: bool = false
+var weather: Weather
 ## Where the tamer starts, and goes back to after a fall.
 var start: Vector3 = TownLayout.START
 ## The doors of the place the tamer travelled to (PlaceTravel sets them, on the footprints' front
@@ -856,7 +859,7 @@ func _count_down(delta: float) -> void:
 	if _mount_left > 0.0:
 		var puffs_at: float = MOUNT_TIME * (Bike.PUFF_BACK if _getting_off else 1.0 - Bike.PUFF_AT)
 		if _mount_left > puffs_at and _mount_left - delta <= puffs_at:
-			_bike_puff.restart()
+			_pop_bike()
 		_mount_left = maxf(_mount_left - delta, 0.0)
 		if _mount_left == 0.0 and _getting_off:
 			_set_riding(false)
@@ -1080,6 +1083,7 @@ func _feel_air_and_walls(delta: float, push: Vector2) -> void:
 	if is_on_floor():
 		if _air_time > FALL_AFTER and not _riding:
 			_touchdown_left = _moves.length(TOUCHDOWN)
+			touched_down.emit()
 		_air_time = 0.0
 	else:
 		_air_time += delta
@@ -1306,7 +1310,26 @@ static func fade(from: StringName, to: StringName) -> float:
 	return FADES.get("%s>%s" % [from, to], BLEND_TIME)
 
 
+## What lies underfoot, from soaked (-1) through dry (0) to deep snow (1). Rooms stay dry.
+func underfoot() -> float:
+	return 0.0 if indoors or weather == null else weather.lies - weather.wet
+
+
+## The cloud that hides the bike as it comes and goes is mist on wet ground, powder in snow.
+func _pop_bike() -> void:
+	var cover: float = underfoot()
+	var colour: Color = dust().color_ramp.get_color(0)
+	colour = colour.lerp(Color(0.84, 0.92, 1.0), absf(cover))
+	var fade: Gradient = _bike_puff.color_ramp
+	for i: int in fade.get_point_count():
+		fade.set_color(i, Color(colour, fade.get_color(i).a))
+	_bike_puff.restart()
+
+
 func _update_dust() -> void:
+	if underfoot() != 0.0:
+		dust().emitting = false
+		return
 	var landing: bool = _move == TOUCHDOWN and _touchdown_left > _moves.length(TOUCHDOWN) - LANDING_DUST
 	var braking: bool = _move == STOP and _stop_left > STOP_TIME - BRAKING_DUST
 	var skidding: bool = _move == RIDE and _haste < -DUST_SKID

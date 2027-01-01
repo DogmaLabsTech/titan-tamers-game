@@ -471,7 +471,29 @@ def snow() -> Signal:
     return out
 
 
-HEARTH_ONE_SHOTS = {"train-horn": train_horn, "crossing-bell": crossing_bell, "tower-chime": tower_chime}
+def step_wet() -> Signal:
+    """A thin slap and the little drops that follow it, to mix with a footstep."""
+    n = seconds(0.18)
+    out = band(jnoise(n), 450, 5200) * envelope(n, 0.006, 0.023)
+    m = seconds(0.045)
+    t = times(m)
+    for _ in range(12):
+        freq = jrng.uniform(650, 2600)
+        drop = np.sin(2 * np.pi * freq * (t + 7 * t**2)) * envelope(m, 0.001, 0.007)
+        place(out, jrng.uniform(0.08, 0.28) * drop, seconds(jrng.uniform(0.01, 0.11)))
+    return out
+
+
+def step_snow() -> Signal:
+    """A soft squeeze as the snow packs down, with a few grains breaking."""
+    n = seconds(0.21)
+    press = band(jnoise(n), 160, 1500) * envelope(n, 0.018, 0.041)
+    grains = band(jnoise(n) * (jrng.random(n) > 0.94), 1000, 3600) * envelope(n, 0.042, 0.037)
+    return press + 0.7 * grains
+
+
+HEARTH_ONE_SHOTS = {"train-horn": train_horn, "crossing-bell": crossing_bell, "tower-chime": tower_chime,
+                    "step-wet": step_wet, "step-snow": step_snow}
 HEARTH_LOOPS = {"market": market, "porch": porch, "peepers": peepers, "rain": rain, "snow": snow}
 
 

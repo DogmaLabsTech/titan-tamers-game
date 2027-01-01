@@ -23,6 +23,10 @@ const STEP_TRIM: Dictionary[StringName, float] = {
 }
 ## Each step a little higher or lower, so a walk never sounds stamped.
 const STEP_PITCH_SPREAD: float = 0.08
+## How much of a step the slap of water or the squeeze of snow takes, and how much quieter in snow.
+const WET_STEP: float = 0.38
+const SNOW_STEP: float = 0.75
+const SNOW_TRIM: float = 0.7
 ## The bike: tyres at full speed, the freewheel's ticks while coasting, the bell when getting on.
 const TYRES: float = 0.4
 const TYRE_PITCH: Vector2 = Vector2(0.6, 1.2)
@@ -75,6 +79,8 @@ var _players: Dictionary[StringName, Node] = {}
 ## Each player's loudness before the volume setting (linear).
 var _gains: Dictionary[StringName, float] = {}
 var _step_streams: Dictionary[StringName, Array] = {}
+var _wet_step: AudioStream
+var _snow_step: AudioStream
 var _tyre_streams: Dictionary[StringName, AudioStream] = {}
 var _listener: AudioListener3D
 ## Feet the tamer said landed (its footstep signal) since the last frame, and where the last one did.
@@ -113,6 +119,8 @@ func _ready() -> void:
 
 
 func _load_streams() -> void:
+	_wet_step = load(FILES % "step-wet") as AudioStream
+	_snow_step = load(FILES % "step-snow") as AudioStream
 	for kind: StringName in GroundKind.ALL:
 		var takes: Array[AudioStream] = []
 		for i: int in STEP_TAKES:
@@ -126,7 +134,7 @@ func _load_streams() -> void:
 ## distance loudness off: this script sets it (so it is the same on every device and testable)
 ## and Godot only places them left or right.
 func _make_players() -> void:
-	for tag: StringName in [&"steps", &"tyres", &"freewheel", &"bell", &"birds", &"wind"]:
+	for tag: StringName in [&"steps", &"underfoot", &"tyres", &"freewheel", &"bell", &"birds", &"wind"]:
 		var flat := AudioStreamPlayer.new()
 		flat.name = String(tag).capitalize()
 		_add_player(tag, flat)
@@ -173,7 +181,7 @@ func _connect_one_shots() -> void:
 		push_error("StorySound: no Gate next to %s, so no gate sound" % get_path())
 
 
-## A sound player by its tag: steps, tyres, freewheel, bell, birds, wind, water, river, leaves, door,
+## A sound player by its tag: steps, underfoot, tyres, freewheel, bell, birds, wind, water, river, leaves, door,
 ## door2, gate (two door players, so one door's thud is not cut off by the next door's creak).
 func player(tag: StringName) -> Node:
 	return _players[tag]
@@ -228,6 +236,8 @@ func _process(delta: float) -> void:
 		_set_gain(tag, DOOR * near(_flat_distance(ears, (_players[tag] as Node3D).global_position), ONE_SHOT_REACH))
 	# Again every frame, so the volume setting reaches a footstep still sounding.
 	_set_gain(&"steps", _gains[&"steps"])
+	if _players[&"underfoot"].get(&"playing"):
+		_set_gain(&"underfoot", _gains[&"underfoot"])
 	_set_gain(&"gate", GATE * near(_flat_distance(ears, (_players[&"gate"] as Node3D).global_position), ONE_SHOT_REACH))
 
 
@@ -280,7 +290,19 @@ func _play_step(kind: StringName) -> void:
 	var steps: AudioStreamPlayer = _players[&"steps"] as AudioStreamPlayer
 	steps.stream = takes[_step_take]
 	steps.pitch_scale = 1.0 + _rng.randf_range(-STEP_PITCH_SPREAD, STEP_PITCH_SPREAD)
-	_set_gain(&"steps", lerpf(STEP_WALK, STEP_RUN, tamer.run_share()) * STEP_TRIM[kind])
+	var cover: float = tamer.underfoot()
+	var gain: float = lerpf(STEP_WALK, STEP_RUN, tamer.run_share()) * STEP_TRIM[kind]
+	var share: float = absf(cover) * (SNOW_STEP if cover > 0.0 else WET_STEP)
+	gain *= lerpf(1.0, SNOW_TRIM, maxf(cover, 0.0))
+	_set_gain(&"steps", gain * (1.0 - share))
+	var layer: AudioStreamPlayer = _players[&"underfoot"] as AudioStreamPlayer
+	if share > 0.0:
+		layer.stream = _snow_step if cover > 0.0 else _wet_step
+		layer.pitch_scale = steps.pitch_scale
+		_set_gain(&"underfoot", gain * share)
+		layer.play()
+	elif layer.playing:
+		layer.stop()
 	steps.play()
 	steps_played += 1
 	last_step_kind = kind
