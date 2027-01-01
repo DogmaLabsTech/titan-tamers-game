@@ -434,6 +434,11 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   and its cry; low on health it hangs its head and walks slowly. It has nothing to bump into, and stays out of rooms, story scenes, travel and
   fights. "Titan walks with you" in Settings starts on (`walk_with_titan`). Its paw prints share the tamer's (`ground_marks.gd`), and while it is
   out the low camera stands a little further back (`ShoulderRig.PAIR_BACK`). Test: `tests/story/test_buddy.gd`.
+  Standing still, it sits and looks up by day, yawns and curls up sooner at night and turns to a patch of tall grass
+  when it rustles. It sniffs the snow, shakes in the rain and shakes the last drops off when it stops. A hop through a
+  puddle leaves wet paw prints for a few steps. `GroundMarks.puddle` follows the low spots in `weather_ground.gdshaderinc`.
+  The little picture above its head lasts two seconds (`buddy_bubble.gd`). Walking on, talking or calling it ends a rest.
+  Nothing is saved. Test: `tests/story/test_buddy_feelings.gd`.
 - Wild titans (`scripts/battle/wild_life.gd`): wanderers walk with their model's walk at their feet's pace, turn
   smoothly, lean with the slope and keep clear of rocks, logs, trees, water and each other; flat stand-ins face the
   camera and bob a step at a time. A wanderer turns to the tamer and hops before the fight; a hidden one leaps out
