@@ -20,6 +20,7 @@ var _swaps: bool = false
 var _on_swap: Callable
 var _on_find: Callable
 var _flag: TextureRect
+var _hearts: FriendshipHearts
 var _words: Label
 
 
@@ -52,6 +53,8 @@ func _build() -> void:
 	add_child(row)
 	_flag = TeamLook.picture("flag", 36.0)
 	row.add_child(_flag)
+	_hearts = FriendshipHearts.make(26.0)
+	row.add_child(_hearts)
 	_words = TeamLook.light("Words", "", 26)
 	_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -72,7 +75,8 @@ func show_fighter(which: Fighter) -> void:
 	uid = which.uid
 	_swaps = true
 	var on_team: bool = party.on_team(uid)
-	_say("On your team" if on_team else "Lives in %s" % TeamSwap.LAND, "flag" if on_team else "home")
+	_hearts.show_for(which if on_team else null)
+	_say("On your team" if on_team else "Lives in %s" % TeamSwap.LAND, "" if on_team else "home")
 	button.text = LEAVE if on_team else JOIN
 	button.visible = TeamSwap.can_swap(party, uid)
 	page.team_slot.visible = true
@@ -85,12 +89,14 @@ func show_kind(species: String, caught: bool) -> void:
 	var ones: Array[Fighter] = party.fighters.filter(func(f: Fighter) -> bool: return f.species.id == species)
 	ones.sort_custom(func(a: Fighter, b: Fighter) -> bool: return a.level > b.level)
 	uid = ones[0].uid if not ones.is_empty() else ""
+	# The book leads to this very one in Glimmerland.
+	_hearts.show_for(ones[0] if party.on_team(uid) else null)
 	button.visible = not ones.is_empty() and _on_find.is_valid()
 	button.text = FIND
 	if ones.is_empty():
 		_say(ONLY_CARD if DexBook.owned_ids(party.save).has(species) else HAD_ONE, "")
 	else:
-		_say("You have one" if ones.size() == 1 else "You have %d" % ones.size(), "tick")
+		_say("You have one" if ones.size() == 1 else "You have %d" % ones.size(), "" if _hearts.visible else "tick")
 	page.team_slot.visible = caught
 	page.relink()
 

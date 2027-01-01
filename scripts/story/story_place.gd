@@ -113,7 +113,7 @@ func keep() -> Error:
 			or GamePlaces.feet(_kept).distance_to(GamePlaces.feet(_last_good)) > MOVED
 	if moved:
 		moved = party.set_place(_last_good)
-	if not moved and not party.save.unsaved and not party.album.walked() and not party.daycare.learned_more():
+	if not moved and not party.save.unsaved and not party.album.walked() and not party.daycare.learned_more() and not party.walked_together():
 		return OK
 	var result: Error = party.persist()
 	if result == OK and moved:

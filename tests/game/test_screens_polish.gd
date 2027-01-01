@@ -398,5 +398,5 @@ func the_save_keeps_its_shape() -> void:
 	for entry: Variant in data["fighters"]:
 		var keys: Array = (entry as Dictionary).keys()
 		keys.sort()
-		check(keys == ["hurt", "id", "level", "nickname", "uid", "xp"] or keys == ["hurt", "id", "level", "uid", "xp"], "a fighter keeps its fields (%s)" % [keys])
+		check(keys == ["friendship", "hurt", "id", "level", "nickname", "uid", "xp"] or keys == ["friendship", "hurt", "id", "level", "uid", "xp"], "a fighter keeps its fields (%s)" % [keys])
 	check(data["badges"] == ["first"], "one badge, once")
