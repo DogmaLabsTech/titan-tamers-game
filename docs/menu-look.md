@@ -77,4 +77,4 @@ stands on (knoll) and the five gyms' badges (one family, an outline and an emble
 
     blender -b --factory-startup --python-exit-code 1 -P scripts/game/blender/build_menu_icons.py -- --out assets/game/menu --blend-dir <scratch folder> [--only pack,map]
 
-Pictures of every page: `tests/game/capture_pause.gd` (usage at its top; `--bag` for the first page and the bag only).
+Pictures of the menu: `tests/game/capture_pause.gd` (usage at its top; `--bag` for the first page and the bag only).

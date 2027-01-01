@@ -91,6 +91,8 @@ var _look_finger: int = -1
 var _look_mouse: bool = false
 ## The on-screen bike button (StoryScreen sets it): its finger does not turn the camera.
 var ride_button: RideButton
+## While the walk stands still for a photo the walking keys can turn the view too.
+var taking_photos: bool = false
 ## The push the player held when the low camera last jumped (through a door, to another place): until it is let go or
 ## points elsewhere, or the player turns the view, it goes on walking the same way. Zero when there is none.
 var _kept_push: Vector2 = Vector2.ZERO
@@ -208,6 +210,9 @@ func _process(delta: float) -> void:
 		rig.stick = _look_stick() if _may_look() else Vector2.ZERO
 		_ask_settings()
 		rig.held_by_hand = _may_look() and (_look_finger >= 0 or _look_mouse)
+		if taking_photos:
+			rig.held_by_hand = true
+			rig.stick = (rig.stick + StoryControls.walk_vector(Vector2.ZERO)).limit_length(1.0)
 		rig.talk_with = talk_with
 		rig.advance(delta)
 		_show_rig()
@@ -339,7 +344,7 @@ static func _look_stick(pads: Array[int] = Input.get_connected_joypads()) -> Vec
 ## A drag with the mouse (either button) or a finger turns the low camera: not one that starts on a button (those never
 ## come here) nor the finger on the walking stick or the bike button.
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and OS.is_debug_build() and event.is_pressed() and not event.is_echo() and (event as InputEventKey).physical_keycode == STYLE_KEY:
+	if not taking_photos and event is InputEventKey and OS.is_debug_build() and event.is_pressed() and not event.is_echo() and (event as InputEventKey).physical_keycode == STYLE_KEY:
 		var all: Array = [HIGH] + ShoulderRig.FRAMINGS.keys()
 		set_style(all[(all.find(style) + 1) % all.size()])
 		return

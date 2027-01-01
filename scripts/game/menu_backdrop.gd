@@ -116,7 +116,8 @@ func _give_back() -> void:
 
 func _rest_world(on: bool) -> void:
 	if is_instance_valid(_covering):
-		_covering.disable_3d = on
+		# A quick press on Camera can already have uncovered the walk.
+		_covering.disable_3d = on and visible
 
 
 func _exit_tree() -> void:

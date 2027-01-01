@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Story Mode's pause menu: the Pause button (top left, only while a finger was used last), Escape or the controller's Start
 ## open it. The world stands still while it is open (the tree is paused; this layer keeps running) and
 ## is not drawn behind it (MenuBackdrop).
-## Its first page (PauseHome): Team, Bag, Map, Titan-dex, Card binder (CardBinder), Album, Settings and
+## Its first page (PauseHome): Camera and Photo book above Team, Bag, Map, Titan-dex, Card binder (CardBinder), Album, Settings and
 ## Quit to menu (the main menu; the only way there by keys or controller, B never leaves Story Mode).
 ## Each opens a page over it; cancel (B, Escape, Backspace) or a page's Back button steps back one page (or
 ## out of a page's own step, such as picking where a titan moves), and closes the menu from the first page.
@@ -66,6 +66,9 @@ var title: Label
 var coin: MenuIcon
 var coins_label: Label
 var back_button: Button
+var camera_button: Button
+var book_button: Button
+var finder: PhotoCamera
 var tab_bar: HBoxContainer
 var tabs: Dictionary[String, Button] = {}
 ## Where the buttons that turn the page are shown, on either side of the tabs.
@@ -224,6 +227,12 @@ func _top_bar() -> HBoxContainer:
 	title.clip_text = true
 	title.resized.connect(_fit_title)
 	top.add_child(title)
+	camera_button = _photo_button("Camera", 200.0)
+	book_button = _photo_button("Photo book", 252.0)
+	top.add_child(camera_button)
+	top.add_child(book_button)
+	camera_button.pressed.connect(open_camera)
+	book_button.pressed.connect(_open_page.bind("Photos"))
 	tab_bar = HBoxContainer.new()
 	tab_bar.name = "Tabs"
 	tab_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -274,6 +283,28 @@ func _top_bar() -> HBoxContainer:
 	return top
 
 
+func _photo_button(words: String, width: float) -> Button:
+	var b := Button.new()
+	b.text = words
+	b.name = words.replace(" ", "")
+	b.custom_minimum_size = Vector2(width, 84.0)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.add_theme_font_size_override("font_size", 30)
+	return MenuLook.rounded_button(b)
+
+
+## Keep the walk paused. Back from the camera brings the same cards back.
+func open_camera() -> void:
+	if finder != null or not is_open():
+		return
+	if PhotoBook.list_of(party.save).size() >= PhotoBook.MOST:
+		_open_page("Photos")
+		return
+	finder = PhotoCamera.new()
+	finder.menu = self
+	add_child(finder)
+
+
 static func _title_of(id: String) -> String:
 	for entry: Array in MAIN_PAGES:
 		if entry[0] == id:
@@ -282,6 +313,8 @@ static func _title_of(id: String) -> String:
 
 
 func _process(_delta: float) -> void:
+	if finder != null:
+		return
 	if _leaving and not GameRouter.of(self).is_busy():
 		_leaving = false
 		screen.tamer().held = false  # Still here with the router done: the screen did not change.
@@ -383,6 +416,8 @@ func open_at(id: String) -> void:
 func close() -> void:
 	if not is_open():
 		return
+	if finder != null:
+		finder.finish()
 	stack.clear()
 	_focus_before.clear()
 	_straight = false
@@ -569,6 +604,8 @@ func _turn_page(step: int) -> void:
 	var at: int = TABS.find(current)
 	if at >= 0:
 		go_to_tab(TABS[wrapi(at + step, 0, TABS.size())])
+	elif stack[-1] is PausePhotos:
+		go_to_tab(TABS[0] if step > 0 else TABS[-1])
 
 
 func _drop_top() -> void:
@@ -593,6 +630,8 @@ func _fit_title() -> void:
 
 func _mark_tab() -> void:
 	tab_bar.visible = stack.size() > 1
+	camera_button.visible = not tab_bar.visible
+	book_button.visible = not tab_bar.visible
 	for id: String in tabs:
 		tabs[id].set_pressed_no_signal(id == current)
 
@@ -656,7 +695,7 @@ func highlight() -> void:
 
 
 func _on_kind_changed(_kind: String) -> void:
-	if not is_open():
+	if not is_open() or finder != null:
 		return
 	show_hints()
 	if GameInput.of(self).wants_highlight() and get_viewport().gui_get_focus_owner() == null:
@@ -670,6 +709,8 @@ func _travel_panel_open() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if finder != null:
+		return
 	if not is_open():
 		# A fight, a talk panel, the shop's counter (BattleLife) or the travel panel (PlaceTravel) takes
 		# Escape for itself. Anywhere else in Story Mode Escape is the pause key: when the menu cannot
@@ -791,6 +832,8 @@ func _open_page(id: String, from: float = 1.0) -> void:
 			push(CardBinder.make(GameSave.of(self), GameTitans.of(self), back_button), "Card binder", from)
 		"Album":
 			push(PauseAlbum.make(self), "Album", from)
+		"Photos":
+			push(PausePhotos.make(self), "Photo book", from)
 		"Settings":
 			push(PauseSettings.make(self), "Settings", from)
 		"Quests":
