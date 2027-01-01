@@ -553,6 +553,10 @@ func _show_story() -> void:
 
 func _keep() -> void:
 	var battle: Battle = fight.battle if fight != null else null
+	if battle != null:
+		# A run or a loss counts too. Leave out anyone the trainer never sent out.
+		for i: int in range(battle.foe_index + 1):
+			party.handbook["type:" + battle.foes[i].species.type] = true
 	if battle != null and battle.is_trainer() and battle.outcome == "won":
 		# Saved with the prize, so a quit before the end card cannot pay it twice.
 		party.set_flag("beat_" + _against)

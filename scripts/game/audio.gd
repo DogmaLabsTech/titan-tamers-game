@@ -271,6 +271,14 @@ func music_player() -> AudioStreamPlayer:
 	return null if current.is_empty() else _music[_front]
 
 
+## The handbook plays its own sound on the Music bus. Keep the place in the story's tune.
+func pause_music(on: bool) -> void:
+	set_process(not on)  # The crossfade waits too.
+	for player: AudioStreamPlayer in _music:
+		player.stream_paused = on
+	_jingle.stream_paused = on
+
+
 ## Plays the short sound `sound` (one of SOUNDS), a little higher or lower with `pitch`.
 func sfx(sound: String, pitch: float = 1.0) -> void:
 	if not SOUNDS.has(sound):

@@ -23,6 +23,8 @@ var time: float = 0.0
 var seconds: float = 40.0
 ## Who played: put where the file says HeroName.HERO. "" for a save without a name; its comma goes too.
 var hero: String = ""
+## The handbook plays the tune itself while the story's music is paused.
+var play_tune: bool = true
 var _done: bool = false
 
 
@@ -91,7 +93,7 @@ func _line(words: String, font_size: int, colour: Color) -> void:
 
 func _ready() -> void:
 	var audio: GameAudio = GameAudio.of(self)
-	if audio != null:
+	if play_tune and audio != null:
 		audio.music(TUNE)
 	_place()
 

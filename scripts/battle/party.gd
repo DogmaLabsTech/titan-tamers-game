@@ -39,6 +39,8 @@ var bag: Dictionary[String, int] = {}
 var place: Dictionary = {}
 ## Every species the player ever had, as a set (DexBook.HAD_FIELD): only ever grows, for the Titan-dex.
 var kinds_had: Dictionary[String, bool] = {}
+## Tunes heard and types faced. Kept with the next change, like the list of kinds.
+var handbook: Dictionary[String, bool] = {}
 var album := TamerAlbum.new()
 ## The secret quests: a section of the save of their own (QuestLog).
 var quests := QuestLog.new()
@@ -83,6 +85,8 @@ func read() -> void:
 	badges.clear()
 	_unreadable.clear()
 	kinds_had = DexBook.caught_ids(save, titans)
+	handbook.clear()
+	_read_handbook()
 	quests = QuestLog.read(save)
 	_read_bag_and_flags()
 	coins = _count("coins", BattleRules.START_COINS)
@@ -493,6 +497,7 @@ func put() -> void:
 
 func _put() -> void:
 	_put_kinds_had()
+	_put_handbook()
 	quests.put(save)
 	var list: Array = []
 	for f: Fighter in fighters:
@@ -524,6 +529,27 @@ func _put() -> void:
 		save.set_field("bag", items)
 	if _put_more.is_valid():
 		_put_more.call(save)
+
+
+## Read again before a write in case another copy has added to the book.
+func _read_handbook() -> void:
+	var raw: Variant = save.get_field("handbook")
+	if raw is Array:
+		for entry: Variant in raw:
+			if entry is String:
+				handbook[entry] = true
+
+
+func _put_handbook() -> void:
+	var raw: Variant = save.get_field("handbook", [])
+	if handbook.is_empty() or not raw is Array:
+		return
+	_read_handbook()
+	var list: Array = (raw as Array).duplicate()
+	for entry: String in handbook:
+		if not list.has(entry):
+			list.append(entry)
+	save.set_field("handbook", list)
 
 
 ## Adds what the save holds (before this write changes it) and what the fighters are and were to the list of kinds.

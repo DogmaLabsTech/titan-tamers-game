@@ -26,6 +26,7 @@ var fights: BattleLife
 var travel: PlaceTravel
 var audio: GameAudio
 var _outdoors: String = "town"
+var _heard: String = ""
 
 
 static func attach(story: StoryScreen) -> StoryMusic:
@@ -42,6 +43,7 @@ func _ready() -> void:
 	fights = screen.get_node_or_null("BattleLife") as BattleLife
 	travel = screen.get_node_or_null("PlaceTravel") as PlaceTravel
 	audio = GameAudio.of(self)
+	_listen()  # The title tune may still be playing.
 
 
 ## "room" inside a building, "wild" past the town's north hedge (in any place), else "town" (EDGE
@@ -60,15 +62,24 @@ func place_now() -> String:
 
 func _process(_delta: float) -> void:
 	if fights != null and fights.fight != null:
+		_listen()
 		return
 	var story: StoryLife = screen.get_node_or_null("StoryLife") as StoryLife
 	if story != null and story.quiet:
 		audio.music("")
-		return
-	if story != null and not story.music_now.is_empty():
+	elif story != null and not story.music_now.is_empty():
 		audio.music(story.music_now)
+	else:
+		audio.music(piece_now())
+	_listen()
+
+
+## The tune has to start. A fight can have its piece waiting for the first clash.
+func _listen() -> void:
+	if fights == null or audio.waiting or audio.current.is_empty() or audio.current == _heard:
 		return
-	audio.music(piece_now())
+	_heard = audio.current
+	fights.party.handbook["tune:" + _heard] = true
 
 
 ## The piece for where the tamer is (place_now()): piece_for() in the place the tamer is in.
