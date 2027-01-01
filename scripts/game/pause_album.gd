@@ -1,7 +1,6 @@
 class_name PauseAlbum
 extends VBoxContainer
-## The whole sheet fits at once. The only button changes whether new stickers make a sound
-## and show a note. Even with notes off, the stickers go in the book.
+## One whole sheet at a time. Even with notes off, the stickers go in the book.
 
 ## Save name, sticker name, hint, picture. The gyms use their own names and colours.
 const STICKERS: Array[Array] = [
@@ -29,10 +28,41 @@ const STICKERS: Array[Array] = [
 	["ending", "Champion", "See the ending", "diamondknite"],
 	["gate", "Star traveller", "Try the star gate", "rooktan"],
 ]
+const MORE: Array[Array] = [
+	["quests1", "First secret", "Solve a quest", "secret"],
+	["quests5", "Five secrets", "Solve 5 quests", "pebblump"],
+	["quests_all", "Super sleuth", "Solve all quests", "tick"],
+	["hush", "The last egg", "Help the eggs", "hush"],
+	["daycare", "A little stay", "Try daycare", "vinelet"],
+	["daycare_level", "Growing up", "Daycare level up", "boulderback"],
+
+	["clothes", "New clothes", "Buy clothes", "shoes-red"],
+	["hat", "Hats on!", "Buy a hat", "trail-cap--berry"],
+	["outfit", "All dressed", "Wear 6 pieces", "jacket-blue"],
+	["buddy", "Side by side", "Walk with a pal", "cinderpup"],
+	["rain", "Raindrops", "Catch in rain", "splashfin"],
+	["snow", "Snowflakes", "Catch in snow", "frostnip"],
+
+	["hollow_lit", "Lantern Hollow", "Light 5 flowers", "grovecolossus"],
+	["cove_dry", "Moonlit cove", "Find 5 shells", "tsunamaw"],
+	["shelf_awake", "Storm rider", "Find 5 stones", "stormzilla"],
+	["deep_calm", "Ember Deep", "Cool the lava", "emberclaw"],
+	["garden_lit", "Star Garden", "Follow the star", "crownadon"],
+	["guardians", "Five guardians", "Wake all five", "cosmic"],
+
+	["night", "Night eyes", "Meet Nightdust", "zaplet*"],
+	["night_catch", "Night friend", "Catch Nightdust", "frostfang*"],
+	["rematch1", "Won again!", "Win a rematch", "voltjaw"],
+	["rematch10", "Ten more wins", "10 rematch wins", "galeforce"],
+	["mix4", "Four mixes", "Make 4 mixes", "lilybob"],
+	["mix8", "Eight mixes", "Make 8 mixes", "galeshark"],
+]
 const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const NUMBERS: Array[String] = ["Fights won", "Titans caught", "Packs ripped", "Steps"]
 
 var notes: Button
+var turn: Button
+var second: bool = false
 var grid: GridContainer
 var settings: GameSettings
 
@@ -42,6 +72,8 @@ static func make(menu: PauseMenu) -> PauseAlbum:
 	page.name = "Album"
 	page.settings = GameAudio.of(menu).settings
 	page._build(menu.party)
+	page.notes.focus_entered.connect(menu.show_hints)
+	page.turn.focus_entered.connect(menu.show_hints)
 	return page
 
 
@@ -97,7 +129,24 @@ func _build(party: Party) -> void:
 	MenuLook.rounded_button(notes)
 	notes.pressed.connect(_toggle)
 	bottom.add_child(notes)
+	turn = Button.new()
+	turn.name = "Turn"
+	turn.custom_minimum_size.x = 180.0
+	turn.add_theme_font_size_override("font_size", 27)
+	MenuLook.rounded_button(turn)
+	turn.pressed.connect(_turn.bind(party))
+	bottom.add_child(turn)
 	_say()
+
+
+func _turn(party: Party) -> void:
+	second = not second
+	for slot: Node in grid.get_children():
+		slot.free()
+	for entry: Array in MORE if second else STICKERS:
+		_slot(party, entry)
+	_say()
+	MenuLook.sound(self, "page")
 
 
 func _slot(party: Party, entry: Array) -> void:
@@ -133,7 +182,13 @@ func _slot(party: Party, entry: Array) -> void:
 			badge.tint = GameTheme.TYPE_COLORS.get(t.type, MenuLook.CATCHING)
 		elif art == "tamer-ball":
 			badge.picture = HudArt.item(art)
-		elif art in ["flag", "swap"]:
+		elif ClothesList.has(art):
+			badge.picture = ClothesTile.picture_of(ClothesList.slot(art), art)
+			badge.tint = MenuLook.BADGES
+		elif art in ["secret", "hush"]:
+			badge.picture = load(PauseQuests.HUSH_MARK if art == "hush" else "res://assets/story/quests/secret.svg") as Texture2D
+			badge.tint = PauseQuests.UNDER_WAY
+		elif art in ["flag", "swap", "tick", "cosmic"]:
 			badge.picture = TeamLook.icon(art)
 			badge.tint = MenuLook.HEALING
 		else:
@@ -160,6 +215,7 @@ static func _day(day: String) -> String:
 
 func _say() -> void:
 	notes.text = "Sticker notes " + ("on" if settings.sticker_notes else "off")
+	turn.text = "To page 1" if second else "To page 2"
 
 
 func _toggle() -> void:
@@ -177,11 +233,11 @@ func first_focus() -> Control:
 
 
 func acts() -> Array:
-	return [["pick", "Change notes"], ["back", "Back"]]
+	return [["pick", "Turn page" if turn.has_focus() else "Change notes"], ["back", "Back"]]
 
 
 func tip() -> String:
-	return "Tap the button to turn sticker notes on or off."
+	return "Tap the page button to see more stickers."
 
 
 class Sticker:

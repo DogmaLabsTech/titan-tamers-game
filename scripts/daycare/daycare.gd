@@ -181,6 +181,9 @@ func _teach(party: Party, xp: int) -> void:
 		# Up to the first step of the limit's level, never back: the limit may have gone home, or away in a trade.
 		var room: int = maxi(0, (top - one.fighter.level) * BattleRules.XP_PER_LEVEL - one.fighter.xp - one.learned)
 		one.learned += mini(xp, room)
+		# A pick-up can be the very next write, with the guest already gone.
+		if one.levels() > 0:
+			party.album.earn("daycare_level")
 
 
 # ---- bringing and picking up ----

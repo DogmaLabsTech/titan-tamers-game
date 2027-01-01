@@ -112,9 +112,9 @@ func read() -> void:
 	# A team that is all down (the game was closed at the wrong moment) wakes up healed.
 	if not has_healthy():
 		heal_all()
-	album = TamerAlbum.read(self)
 	daycare = Daycare.read(self)
 	clothes = Wardrobe.read(save)
+	album = TamerAlbum.read(self)
 	_remember()
 
 
@@ -409,6 +409,8 @@ func write() -> Error:
 		album.saved(save)
 		daycare.saved()
 		clothes.saved()
+	else:
+		album.failed(save)
 	return result
 
 

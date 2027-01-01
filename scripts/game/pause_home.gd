@@ -249,10 +249,11 @@ func refresh() -> void:
 	tiles["MainMenu"].say(LINES["MainMenu"] if menu.saved else "I could not save")
 	tiles["Bag"].say("%d thing%s inside" % [in_bag, "" if in_bag == 1 else "s"])
 	var earned: int = 0
-	for entry: Array in PauseAlbum.STICKERS:
+	var stickers: Array = PauseAlbum.STICKERS + PauseAlbum.MORE
+	for entry: Array in stickers:
 		if party.album.stickers.has(entry[0]):
 			earned += 1
-	tiles["Album"].say("%d of %d stickers" % [earned, PauseAlbum.STICKERS.size()])
+	tiles["Album"].say("%d of %d stickers" % [earned, stickers.size()])
 	var place: Dictionary = menu.keeper.here() if menu.keeper != null else {}
 	var area: String = str(place.get("area", GamePlaces.HEARTHFIELD))
 	tiles["Map"].say(GamePlaces.title(area))

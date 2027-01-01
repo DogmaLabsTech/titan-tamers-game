@@ -86,6 +86,7 @@ static func buy(party: Party, id: String) -> String:
 		return why
 	var me: Wardrobe = party.clothes
 	var before: Dictionary[String, String] = me.worn.duplicate()
+	var kept: Variant = party.save.get_field(FIELD, {})
 	var cost: int = ClothesList.price(id)
 	me.owned.append(ClothesList.base(id))
 	me._put_on(ClothesList.slot(id), id)
@@ -96,6 +97,8 @@ static func buy(party: Party, id: String) -> String:
 	me.owned.erase(ClothesList.base(id))
 	me.worn = before
 	party.coins += cost
+	# After a first purchase the wardrobe is empty again, so put() would leave the failed buy in memory.
+	party.save.set_field(FIELD, kept)
 	party.put()  # Out of the save's memory too.
 	return NOT_SAVED
 
