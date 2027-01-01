@@ -2,7 +2,7 @@ class_name PauseSettings
 extends VBoxContainer
 ## The pause menu's Settings page: music, sound and voice volume (sliders: drag, or left and right with the
 ## highlight on them), text speed (three buttons), how fast the view turns and whether up and down are flipped, Controls,
-## a page that shows the buttons for the device in use, the hero's name, the walking titan and the comfort switches.
+## a page that shows the buttons for the device in use, the hero's name, the walking titan, the handbook and the comfort switches.
 ## Kept in GameSettings (user://settings.json, never the save) through GameAudio, so
 ## the volumes change at once and stay after a restart.
 
@@ -31,6 +31,7 @@ var controls_button: Button
 var name_button: Button
 var switches: HBoxContainer
 var buddy_button: Button
+var handbook_button: Button
 var name_screen: HeroNameScreen
 var note: Label
 
@@ -93,6 +94,15 @@ func _build() -> void:
 	buddy_button.button_pressed = audio.settings.walk_with_titan
 	buddy_button.toggled.connect(set_walk_with_titan)
 	last.add_child(buddy_button)
+	handbook_button = Button.new()
+	handbook_button.name = "Handbook"
+	handbook_button.text = "Handbook"
+	handbook_button.custom_minimum_size.y = CHOICE_HEIGHT
+	handbook_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	handbook_button.pressed.connect(func() -> void: menu.push(PauseHandbook.make(menu), "Handbook"))
+	last.add_child(handbook_button)
+	for b: Button in last.get_children():
+		b.add_theme_font_size_override("font_size", 27)
 	_link_row(last)
 	_show_name()
 	switches = HBoxContainer.new()
@@ -148,11 +158,12 @@ func _link() -> void:
 	for b: Control in view_speeds.get_children():
 		b.focus_neighbor_top = b.get_path_to(talk)
 		b.focus_neighbor_bottom = b.get_path_to(controls_button)
-	for b: Control in [controls_button, name_button, buddy_button]:
+	for b: Control in [controls_button, name_button, buddy_button, handbook_button]:
 		b.focus_neighbor_top = b.get_path_to(look)
 	controls_button.focus_neighbor_bottom = controls_button.get_path_to(switches.get_node("GentleEffects"))
 	name_button.focus_neighbor_bottom = name_button.get_path_to(switches.get_node("EasyTiming"))
 	buddy_button.focus_neighbor_bottom = buddy_button.get_path_to(switches.get_node("Rumble"))
+	handbook_button.focus_neighbor_bottom = handbook_button.get_path_to(switches.get_node("Rumble"))
 	var above: Dictionary[StringName, Button] = {&"EasyTiming": name_button, &"Rumble": buddy_button}
 	for b: Control in switches.get_children():
 		b.focus_neighbor_top = b.get_path_to(above.get(b.name, controls_button))

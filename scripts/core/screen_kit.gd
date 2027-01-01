@@ -10,9 +10,14 @@ const MARGIN: int = 40
 ## Gives `control` the highlight once the screen has settled (end of this frame). Skips it when the
 ## player already left the screen by then, or it is resting under another one, which grab_focus would log.
 static func focus_soon(control: Control) -> void:
+	if not is_instance_valid(control):
+		return
+	# The first key after a tap can be Escape, closing the page in this same frame.
+	var target: WeakRef = weakref(control)
 	var focus_if_here: Callable = func() -> void:
-		if is_instance_valid(control) and control.is_inside_tree() and control.get_focus_mode_with_override() != Control.FOCUS_NONE:
-			control.grab_focus()
+		var button := target.get_ref() as Control
+		if button != null and button.is_inside_tree() and button.get_focus_mode_with_override() != Control.FOCUS_NONE:
+			button.grab_focus()
 	focus_if_here.call_deferred()
 
 

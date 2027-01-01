@@ -191,6 +191,11 @@ static func tip_flag(tip: Dictionary) -> String:
 	return "tip_" + str(tip.get("id", ""))
 
 
+## The bike's tip names the button this player uses, in the story and in the handbook.
+static func tip_words(tip: Dictionary) -> String:
+	return str(tip.get("text", "")).replace("or Y on a controller", "or %s on a controller" % PadLayout.name_of("y"))
+
+
 ## Lines as [{who, text}]: a line is a string (said by `speaker`) or {"who": id, "text": ...}.
 func lines(said: Variant, speaker: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

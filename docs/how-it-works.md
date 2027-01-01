@@ -54,7 +54,7 @@ button (`ThumbPlace`, `scripts/story/thumb_place.gd`), and stay at the bottom on
     own), `Purse` (`purse.gd`: the coins and balls as their models, counting when they change), `HealView`
     (`heal_view.gd`: the healer's team health bars) and `BadgeCard` (`badge_card.gd`: the badge screen). The pause menu:
     `PauseMenu` (`pause_menu.gd`) and its pages `pause_home.gd` (the first one), `pause_team.gd`, `pause_rename.gd`, `pause_bag.gd`,
-    `pause_map.gd`, `pause_settings.gd`, `pause_controls.gd` and `pause_choice.gd` (a list to pick from), built from the shared look in
+    `pause_map.gd`, `pause_settings.gd`, `pause_controls.gd`, `pause_handbook.gd` and `pause_choice.gd` (a list to pick from), built from the shared look in
     `menu_*.gd` (`MenuLook`, `MenuTile`, `MenuIcon`, `MenuStage`...; `docs/menu-look.md`). The
     hero's name: `HeroName` (`hero_name.gd`: the save's `hero_name` field, "Tamer" when left blank)
     and `HeroNameScreen` (`hero_name_screen.gd`: where it is typed, at the start of a new game and
@@ -72,6 +72,11 @@ button (`ThumbPlace`, `scripts/story/thumb_place.gd`), and stay at the bottom on
   fights and softens the flashes in fights, evolutions and card packs. Easy timing (`easy_timing`) gives a quarter more time to dodge, counter and
   tap a heartbeat (`BattleRules.EASY_TIMING`). Rumble (`rumble`, `scripts/core/rumble.gd`): a short pulse at a hit, a counter, each rock of the
   ball and its click, an evolution, a pack tearing and a legendary card.
+- Settings opens the Handbook (`pause_handbook.gd`, `tamer_handbook.gd`). Tips shows the tips already read. Types shows
+  which moves hit harder against the types the player has met (`BattleRules.BEATS`). Films plays the opening again
+  and, after the ending, the credits. Tunes plays music the player has heard. Stop goes quiet. Leaving brings the
+  story's tune back where it left off. The save's `handbook` list keeps tunes heard and types faced in fights.
+  The tip flags, the Titan-dex and the badges tell the rest. Test it with `tests/game/test_handbook.gd`.
 - The Album (`pause_album.gd`, worked out by `tamer_album.gd`): 24 stickers, an empty spot says how to fill it, a sticker shows the day it came or
   "Earlier" for one an old save had already earned. "New sticker!" (`sticker_note.gd`) can be turned off on the page. The save's `album` field holds
   `stickers`, `wins`, `catches`, `packs` and `steps`; an old save starts from what it can tell, so its counts may be low.

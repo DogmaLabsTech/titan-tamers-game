@@ -680,9 +680,7 @@ func _show_tip(tip: Dictionary) -> void:
 	if has(StoryBook.tip_flag(tip)) or not StoryBook.meets(tip.get("if", []), has):
 		return
 	_hold()
-	# The bike's tip names a controller's button: the one the player has for it.
-	var words: String = str(tip.get("text", "")).replace("or Y on a controller", "or %s on a controller" % PadLayout.name_of("y"))
-	await _say([{"who": "Tip", "text": words}] as Array[Dictionary])
+	await _say([{"who": "Tip", "text": StoryBook.tip_words(tip)}] as Array[Dictionary])
 	life.party.set_flag(StoryBook.tip_flag(tip))
 	await _persist()
 	_release()
