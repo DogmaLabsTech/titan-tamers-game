@@ -72,6 +72,8 @@ func _ready() -> void:
 func _on_step(_foot: int, _at: Vector3) -> void:
 	if not tamer.held:
 		party.album.counts["steps"] += 1
+		if tamer.buddy != null and tamer.buddy.is_visible_in_tree():
+			party.album.counts["buddy_steps"] += 1
 
 
 func _physics_process(_delta: float) -> void:

@@ -5,13 +5,15 @@ extends RefCounted
 
 const FIELD: String = "album"
 const EARLIER: String = "Earlier"
-const COUNTS: Array[String] = ["wins", "catches", "packs", "steps"]
+const COUNTS: Array[String] = ["wins", "catches", "packs", "steps", "rematches", "buddy_steps"]
 const GATE_VISITS: Array[String] = ["hollow_found", "cove_found", "shelf_found", "deep_found", "garden_found"]
+const GUARDIANS: Array[String] = ["hollow_lit", "cove_dry", "shelf_awake", "deep_calm", "garden_lit"]
 
 var counts: Dictionary[String, int] = {}
 var stickers: Dictionary[String, String] = {}
 var _base: Dictionary[String, int] = {}
 var _new: Array[String] = []
+var _before_put: int = 0
 
 
 func _init() -> void:
@@ -36,6 +38,14 @@ static func read(party: Party) -> TamerAlbum:
 					book.stickers[key] = day
 	else:
 		book._old_counts(party)
+	if not raw is Dictionary or not raw.has("rematches"):
+		# The champion's prize was given once at each gym.
+		for gym: String in GameGyms.ORDER:
+			if party.has_flag("rematch_%s_1" % gym):
+				book.counts["rematches"] += 1
+	if not book.stickers.has("night_catch") and book._caught_dark(party):
+		book.earn("night", true)
+		book.earn("night_catch", true)
 	book._check(party, true)
 	book._base = book.counts.duplicate()
 	return book
@@ -51,6 +61,14 @@ static func _is_day(day: String) -> bool:
 
 func walked() -> bool:
 	return counts["steps"] > _base["steps"]
+
+
+## A dark titan could also have come in a trade.
+func _caught_dark(party: Party) -> bool:
+	if stickers.has("trade") or party.save.get_field(TradeBook.DONE_FIELD) != null or party.save.get_field(TradeBook.PENDING_FIELD) != null:
+		return false
+	return party.fighters.any(func(f: Fighter) -> bool: return f.species.dark) \
+			or party.daycare.guests.any(func(g: Daycare.Guest) -> bool: return g.fighter.species.dark)
 
 
 ## Before the counts, a fighter could also be a gift, a fusion or a trade. The starter
@@ -132,17 +150,75 @@ func _check(party: Party, earlier: bool) -> void:
 	# The first four gates can be visited in any order, and the flags stay after coming home.
 	if GamePlaces.BEYOND.has(party.place.get("area", "")) or GATE_VISITS.any(party.has_flag):
 		earn("gate", earlier)
+	_second_page(party, earlier)
+
+
+func _second_page(party: Party, earlier: bool) -> void:
+	if not party.quests.done.is_empty():
+		var book: QuestBook = StoryBook.shared().quests
+		var solved: int = 0
+		for id: String in book.quests:
+			if book.is_done(id, party.quests):
+				solved += 1
+				if id == "last-egg":
+					earn("hush", earlier)
+		for n: int in [1, 5]:
+			if solved >= n:
+				earn("quests" + str(n), earlier)
+		if solved > 0 and solved == book.quests.size():
+			earn("quests_all", earlier)
+	for guest: Daycare.Guest in party.daycare.guests:
+		earn("daycare", earlier)
+		if guest.levels() > 0:
+			earn("daycare_level", earlier)
+	if not party.clothes.owned.is_empty():
+		earn("clothes", earlier)
+		if party.clothes.owned.any(func(id: String) -> bool: return ClothesList.slot(id) == "hat"):
+			earn("hat", earlier)
+		if ClothesList.SLOTS.all(func(slot: String) -> bool: return party.clothes.worn.has(slot)):
+			earn("outfit", earlier)
+	for flag: String in GUARDIANS:
+		if party.has_flag(flag):
+			earn(flag, earlier)
+	if GUARDIANS.all(party.has_flag):
+		earn("guardians", earlier)
+	if counts["buddy_steps"] >= 500:
+		earn("buddy", earlier)
+	for n: int in [1, 10]:
+		if counts["rematches"] >= n:
+			earn("rematch" + str(n), earlier)
+	# One card per mix, even after its titan goes away in a trade.
+	if not stickers.has("mix8") and party.save.titans.size() >= 4:
+		var cards: Dictionary = BinderBook.counts(party.save)
+		var mixes: int = 0
+		for mix: GameTitans.Titan in party.titans.fusions():
+			if cards.has(mix.id):
+				mixes += 1
+		for n: int in [4, 8]:
+			if mixes >= n:
+				earn("mix" + str(n), earlier)
 
 
 func put(party: Party) -> void:
+	_before_put = _new.size()
 	_check(party, false)
 	var raw: Variant = party.save.get_field(FIELD)
 	var data: Dictionary = raw.duplicate() if raw is Dictionary else {}
 	var days: Dictionary = data["stickers"].duplicate() if data.get("stickers") is Dictionary else {}
 	days.merge(stickers, true)
 	data["stickers"] = days
-	data.merge(counts, true)
+	for key: String in COUNTS:
+		if counts[key] > 0 or key not in ["rematches", "buddy_steps"]:
+			data[key] = counts[key]
 	party.save.set_field(FIELD, data)
+
+
+## The shop and the daycare undo a change that could not be written. Check again on the next try.
+func failed(save: GameSave) -> void:
+	while _new.size() > _before_put:
+		var id: String = _new.pop_back()
+		stickers.erase(id)
+		save.get_field(FIELD)["stickers"].erase(id)
 
 
 ## Another copy wrote first. Take its days and add only what this copy did.

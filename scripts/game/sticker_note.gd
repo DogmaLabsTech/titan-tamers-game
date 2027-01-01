@@ -8,7 +8,7 @@ static func show_for(save: GameSave) -> void:
 	if not save.is_inside_tree() or not GameAudio.of(save).settings.sticker_notes:
 		return
 	var screen: Node = save.get_tree().current_scene
-	if not (screen is StoryScreen or screen is PackScreen or screen is FusionScreen or screen is MultiplayerScreen):
+	if not (screen is StoryScreen or screen is PackScreen or screen is FusionScreen or screen is MultiplayerScreen or screen is ClothesShop):
 		return
 	if screen.has_node("StickerNote"):
 		return
@@ -26,6 +26,9 @@ func _process(_delta: float) -> void:
 	if screen is StoryScreen:
 		var menu := screen.get_node_or_null("PauseMenu") as PauseMenu
 		if menu == null or not menu.can_open():
+			return
+		var quests := screen.get_node_or_null("StoryLife/QuestLife") as QuestLife
+		if quests != null and (is_instance_valid(quests.note) or not quests.notes.is_empty()):
 			return
 	elif screen is PackScreen and screen.stage != PackScreen.Stage.DONE:
 		return
@@ -52,11 +55,16 @@ func _process(_delta: float) -> void:
 		top = screen.size.y - 84.0  # Clear of the end panel's buttons.
 	elif screen is FusionScreen:
 		top = 20.0
+	elif screen is ClothesShop:
+		# Between the shop's name and the coins.
+		plate.position.x = screen.size.x * 0.65 - plate.size.x * 0.5
+		top = ClothesShop.HEAD_TOP
 	elif screen is MultiplayerScreen:
 		plate.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, ScreenKit.MARGIN)
 		top = 66.0
 	plate.position.y = top + 20.0
-	MenuLook.sound(self, "badge")
+	if not screen is ClothesShop:  # The shop already plays it.
+		MenuLook.sound(self, "badge")
 	var tween := create_tween()
 	tween.tween_property(plate, "position:y", top, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_interval(1.6)

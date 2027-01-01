@@ -72,9 +72,12 @@ button (`ThumbPlace`, `scripts/story/thumb_place.gd`), and stay at the bottom on
   fights and softens the flashes in fights, evolutions and card packs. Easy timing (`easy_timing`) gives a quarter more time to dodge, counter and
   tap a heartbeat (`BattleRules.EASY_TIMING`). Rumble (`rumble`, `scripts/core/rumble.gd`): a short pulse at a hit, a counter, each rock of the
   ball and its click, an evolution, a pack tearing and a legendary card.
-- The Album (`pause_album.gd`, worked out by `tamer_album.gd`): 24 stickers, an empty spot says how to fill it, a sticker shows the day it came or
-  "Earlier" for one an old save had already earned. "New sticker!" (`sticker_note.gd`) can be turned off on the page. The save's `album` field holds
-  `stickers`, `wins`, `catches`, `packs` and `steps`; an old save starts from what it can tell, so its counts may be low.
+- The Album (`pause_album.gd`, worked out by `tamer_album.gd`) has two sheets of 24 stickers. The button beside "Sticker notes"
+  turns the page. An empty spot says how to fill it. A sticker shows the day it came or "Earlier" for one an old save had
+  already earned. "New sticker!" (`sticker_note.gd`) can be turned off on either page.
+  The save's `album` field holds `stickers`, `wins`, `catches`, `packs`, `steps`, `rematches` (wins against a trainer or leader
+  beaten before) and `buddy_steps` (500 steps with a titan earn the sticker). Old counts start from what the save can tell.
+  A catch goes by the weather when the fight began. The lab's cards count the different mixes, even after a trade.
 - `data/titans.json` and `data/new_titans.json`: every titan and move. The second file's titans come after the first's
   and are marked `is_new`; `GameTitans.all()` has them all. To add one: its builder in `scripts/titans/blender/`
   (`part_kit.py`: round solids joined into one skin, painted by code; `build_chugbug.py` is a small one),
@@ -167,7 +170,7 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   (every item as its 3D model in its pocket, with counts; the picked one stands big, turns under a finger and says
   what it does; a Potion or Berry is given from there; the five badges), Map (the island's places, where you are and
   the goal line), Titan-dex (its Back comes back to the same spot), Card binder (the cards you own, see Rip a Pack
-  below), Album (24 stickers and four counts), Settings (music and sound volume, text speed, how fast the view turns
+  below), Album (48 stickers and four counts), Settings (music and sound volume, text speed, how fast the view turns
   and up and down flipped, a Controls page for the device in use, and the hero's name) and Quit to menu. Text speed
   (`GameSettings.text_speed`) sets how fast the talking box types its lines. Cancel steps back one page; Start closes
   it. Every change is written at once. Where the tamer stands is kept in the save's `place` field when the player

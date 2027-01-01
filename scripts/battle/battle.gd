@@ -39,6 +39,9 @@ var gym_data: Dictionary = {}
 ## after another and cannot be caught; beating the last pays `trainer_prize` coins.
 var trainer_name: String = ""
 var trainer_prize: int = 0
+var trainer_again: bool = false
+## What was falling when the wild titan appeared.
+var shower: String = ""
 ## A Lucky Charm was used: the next throw gets this much more catch chance.
 var luck: float = 0.0
 var phase: Phase = Phase.CHOOSE
@@ -814,12 +817,22 @@ func _finish(how: String) -> void:
 	phase = Phase.OVER
 	if how in ["won", "badge"]:
 		party.album.counts["wins"] += 1
+		if trainer_again:
+			party.album.counts["rematches"] += 1
 	elif how == "caught":
 		party.album.counts["catches"] += 1
+		if shower in [Weather.RAIN, Weather.SNOW]:
+			party.album.earn(shower)
+	if not gym and foe().species.dark:
+		party.album.earn("night")
+		if how == "caught":
+			party.album.earn("night_catch")
 	if how == "badge":
 		# The big prize comes with the badge; a rematch pays a little.
 		var badge: String = str(gym_data.get("badge", ""))
 		had_badge = party.badges.has(badge)
+		if had_badge:
+			party.album.counts["rematches"] += 1
 		var first: bool = not badge.is_empty() and not had_badge
 		coins_won = int(gym_data.get("prize", BattleRules.REMATCH_COINS)) if first else BattleRules.REMATCH_COINS
 		party.coins += coins_won

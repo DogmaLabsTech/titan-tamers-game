@@ -469,6 +469,12 @@ func start_fight(their: Array[Fighter], is_gym: bool, opening: String, gym_id: S
 
 
 func _begin(battle: Battle, opening: String, against: String) -> void:
+	if battle.is_trainer():
+		battle.trainer_again = party.has_flag("beat_" + against)
+	elif not battle.gym:
+		var weather := screen.get_node_or_null("World/Weather") as Weather
+		if weather != null and doors.trip == BuildingDoors.Trip.OUTSIDE:
+			battle.shower = weather.kind
 	tamer.held = true
 	tamer.held_push = Vector2.ZERO
 	rooms.set_process_unhandled_input(false)
