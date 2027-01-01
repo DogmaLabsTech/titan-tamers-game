@@ -102,6 +102,9 @@ func read() -> void:
 			if f == null:
 				_unreadable.append(entry)
 			else:
+				# An old lead has come a long way already. Even zero is saved from now on.
+				if fighters.is_empty() and not entry.has("friendship") and f.level >= 20:
+					f.friendship = (3 if f.level >= 30 else 2) * Fighter.PER_HEART
 				fighters.append(f)
 	if fighters.is_empty():
 		var starter: Fighter = Fighter.make(titans, BattleRules.STARTER[0], BattleRules.STARTER[1])
@@ -280,6 +283,9 @@ func take_fighter(uid: String) -> Fighter:
 ## The healer: everyone healed, and balls for a player who has none and cannot buy one. Returns the
 ## balls given.
 func visit_healer() -> int:
+	for f: Fighter in fighters:
+		if f.hurt > 0:
+			f.befriend(Fighter.HEALED)
 	heal_all()
 	if balls > 0 or coins >= GameItems.price(GameItems.TAMER_BALL):
 		return 0
@@ -363,6 +369,7 @@ func use_item(item: String, index: int) -> String:
 		return ""
 	var target: Fighter = fighters[index]
 	take_item(item)
+	target.befriend(Fighter.HEALED)
 	if GameItems.effect(item) == "wake":
 		target.hurt = target.max_hp() - ceili(target.max_hp() * GameItems.amount(item))
 		return "%s is up again!" % target.title()
@@ -407,6 +414,10 @@ func write() -> Error:
 	var result: Error = save.save_game()
 	if result == OK:
 		album.saved(save)
+		for f: Fighter in fighters:
+			if f.new_heart:
+				f.new_heart = false
+				StickerNote.show_for(save, f.title())
 		daycare.saved()
 		clothes.saved()
 	return result
@@ -447,6 +458,12 @@ func _merge() -> void:
 	var mine: Dictionary = {}
 	for f: Fighter in fighters:
 		mine[f.uid] = f
+	# One copy may have left a titan at daycare while the other was still walking with it.
+	for guest: Daycare.Guest in theirs.daycare.guests:
+		var here: Fighter = mine.get(guest.fighter.uid)
+		if here != null:
+			guest.fighter.friendship = maxi(here.friendship, guest.fighter.friendship)
+			here.friendship = guest.fighter.friendship
 	var raw: Variant = save.get_field("fighters", [])
 	if not raw is Array:
 		return
@@ -457,23 +474,40 @@ func _merge() -> void:
 			continue
 		in_file[other.uid] = true
 		if not mine.has(other.uid):
+			var staying: Daycare.Guest = daycare.guest(other.uid)
+			if staying != null:
+				staying.fighter.friendship = maxi(staying.fighter.friendship, other.friendship)
 			if not _base_fighters.has(other.uid):
 				fighters.append(other)
 			continue
 		var f: Fighter = mine[other.uid]
-		if _base_fighters.get(f.uid) == f.to_dict():
+		if _unchanged(f):
 			f.species = other.species
 			f.id = other.id
 			f.nickname = other.nickname
 			f.level = other.level
 			f.xp = other.xp
 			f.hurt = other.hurt
+		f.friendship = maxi(f.friendship, other.friendship)
 	# The other copy took a fighter away (a trade) that this copy has not changed: it goes here too.
 	# Only one the file listed before: a starter made in memory was never in the file.
 	fighters = fighters.filter(func(f: Fighter) -> bool:
-		return in_file.has(f.uid) or not _base_in_file.has(f.uid) or _base_fighters.get(f.uid) != f.to_dict())
+		return in_file.has(f.uid) or not _base_in_file.has(f.uid) or not _unchanged(f))
 	daycare.merge(self, theirs.daycare)
 	clothes.merge(theirs.clothes)
+
+
+## Walking alone must not undo a rename or bring back a titan the other copy traded away.
+func _unchanged(f: Fighter) -> bool:
+	if not _base_fighters.has(f.uid):
+		return false
+	var now: Dictionary = f.to_dict()
+	now["friendship"] = _base_fighters[f.uid]["friendship"]
+	return now == _base_fighters[f.uid]
+
+
+func walked_together() -> bool:
+	return not fighters.is_empty() and fighters[0].friendship > _base_fighters.get(fighters[0].uid, {}).get("friendship", 0)
 
 
 static func _keys_of(lists: Array) -> Array[String]:

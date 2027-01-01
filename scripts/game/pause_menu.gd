@@ -750,12 +750,16 @@ func use_item(item: String, index: int) -> String:
 	# Held by itself: writing may read the save again, and another copy of the game may have changed the team.
 	var fighter: Fighter = party.fighters[index]
 	var hurt_before: int = fighter.hurt
+	var before: int = fighter.friendship
+	var waiting: bool = fighter.new_heart
 	var said: String = party.use_item(item, index)
 	if persist():
 		item_used = true
 		_to_cheer = [item, fighter.species.id]
 		return said
 	fighter.hurt = hurt_before
+	fighter.friendship = before
+	fighter.new_heart = waiting
 	party.add_item(item, 1)
 	refresh_purse()
 	return "This could not be saved."

@@ -92,6 +92,8 @@ var partner_name: String = ""
 ## Trade, on the receiver: the starter's seals from the ask (kept with the hold to check its proof later).
 var partner_seal: String = ""
 var partner_seal_back: String = ""
+## An older game turns away a fighter with even one more field. Ask first.
+var _with_hearts: bool = false
 ## Trade: my offered fighter's uid and wire form, theirs, who confirmed.
 var my_uid: String = ""
 var my_offer: Dictionary = {}
@@ -209,6 +211,7 @@ func ask(peer: int, kind: String) -> String:
 	stage = Stage.ASKING
 	var ask_message: Dictionary = {"k": "ask", "what": kind}
 	if kind == TRADE:
+		ask_message["hearts"] = true
 		ask_message["seal"] = TradeBook.seal_of(book.proof_of(deal_id, true))
 		ask_message["seal_back"] = TradeBook.seal_of(book.proof_of(deal_id, false))
 	_send(ask_message)
@@ -223,7 +226,10 @@ func answer(yes: bool) -> void:
 	if yes and what == TRADE and not can_trade():
 		yes = false
 		told.emit(ONE_FIGHTER)
-	_send({"k": "answer", "yes": yes})
+	var reply: Dictionary = {"k": "answer", "yes": yes}
+	if _with_hearts:
+		reply["hearts"] = true
+	_send(reply)
 	if yes:
 		stage = Stage.PICKING if what == TRADE else Stage.FIGHT_PICK
 		changed.emit()
@@ -243,7 +249,7 @@ func offer(uid: String) -> bool:
 	if mine == null:
 		return false
 	# The offer as the partner will read it (clean_fighter): their confirm then matches it exactly.
-	var wire: Dictionary = TradeBook.clean_fighter(TradeBook.wire_fighter(mine), titans)
+	var wire: Dictionary = TradeBook.clean_fighter(TradeBook.wire_fighter(mine, _with_hearts), titans)
 	if wire.is_empty() or _too_new(mine.species.look_id(), mine.species.name, [partner], party.fighters):
 		return false
 	my_uid = uid
@@ -425,7 +431,7 @@ func receive(from: int, m: Dictionary) -> void:
 	var id: Variant = m.get("id") if m.get("id") is String else ""
 	match kind:
 		"ask":
-			_on_ask(from, id, m.get("what"), m.get("seal"), m.get("seal_back"))
+			_on_ask(from, id, m.get("what"), m.get("seal"), m.get("seal_back"), _is_true(m.get("hearts")))
 		"hold?":
 			_on_hold_question(from, m.get("ids"))
 		"hold":
@@ -440,7 +446,7 @@ func receive(from: int, m: Dictionary) -> void:
 			_on_deal_message(kind, m)
 
 
-func _on_ask(from: int, id: Variant, kind: Variant, seal: Variant, seal_back: Variant) -> void:
+func _on_ask(from: int, id: Variant, kind: Variant, seal: Variant, seal_back: Variant, hearts: bool) -> void:
 	if not kind is String:
 		return
 	var good_id: bool = (kind == TRADE and TradeBook.is_trade_id(id) and TradeBook.is_hash(seal) and TradeBook.is_hash(seal_back) and seal != seal_back) \
@@ -464,6 +470,7 @@ func _on_ask(from: int, id: Variant, kind: Variant, seal: Variant, seal_back: Va
 	partner_name = _name(from)
 	partner_seal = seal if kind == TRADE else ""
 	partner_seal_back = seal_back if kind == TRADE else ""
+	_with_hearts = kind == TRADE and hearts
 	i_started = false
 	stage = Stage.ASKED
 	if wanted_too:
@@ -478,6 +485,7 @@ func _on_deal_message(kind: String, m: Dictionary) -> void:
 			if stage != Stage.ASKING:
 				return
 			if _is_true(m.get("yes")):
+				_with_hearts = what == TRADE and _is_true(m.get("hearts"))
 				stage = Stage.PICKING if what == TRADE else Stage.FIGHT_PICK
 				changed.emit()
 			else:
@@ -750,6 +758,7 @@ func _reset() -> void:
 	partner_name = ""
 	partner_seal = ""
 	partner_seal_back = ""
+	_with_hearts = false
 	i_started = false
 	my_uid = ""
 	my_offer = {}

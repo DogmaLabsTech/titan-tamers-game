@@ -434,6 +434,13 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   and its cry; low on health it hangs its head and walks slowly. It has nothing to bump into, and stays out of rooms, story scenes, travel and
   fights. "Titan walks with you" in Settings starts on (`walk_with_titan`). Its paw prints share the tamer's (`ground_marks.gd`), and while it is
   out the low camera stands a little further back (`ShoulderRig.PAIR_BACK`). Test: `tests/story/test_buddy.gd`.
+- Friendship shows as five little hearts on a team titan's card and in the Titan-dex. Each fighter saves one
+  number, `friendship`. A metre together adds 1, a hello 30, a heal 50 and a fight won 100 for each titan that
+  fought. Coming home from daycare adds 1 for each XP learned there. Every 500 fills a heart, up to five.
+  The sticker notes tell you when one fills. Hearts never run out or change how strong a titan is.
+  With two it sometimes walks beside you, with four it spins when you say hello and with five it has a heart
+  by its name on Team and in a fight. An old save starts at zero, except for the first titan, which gets two
+  hearts from level 20 or three from level 30. Trades carry the points when both games know hearts.
 - Wild titans (`scripts/battle/wild_life.gd`): wanderers walk with their model's walk at their feet's pace, turn
   smoothly, lean with the slope and keep clear of rocks, logs, trees, water and each other; flat stand-ins face the
   camera and bob a step at a time. A wanderer turns to the tamer and hops before the fight; a hidden one leaps out

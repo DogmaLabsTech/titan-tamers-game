@@ -26,7 +26,7 @@ const ID_PATTERN: String = "^[0-9a-f]{16}-[0-9a-f]{8}$"
 const KEY_PATTERN: String = "^[0-9a-f]{16}$"
 ## The secret, a proof and a seal: 64 letters (sha-256 in hex).
 const HASH_PATTERN: String = "^[0-9a-f]{64}$"
-## The only fields a fighter has on the wire. Moves come with the species.
+## The fields every fighter has on the wire. Only a trade between two games that know hearts adds friendship.
 const WIRE_FIELDS: PackedStringArray = ["id", "nickname", "level", "xp"]
 
 var party: Party
@@ -256,8 +256,11 @@ func put(save: GameSave) -> void:
 
 ## A fighter as it is sent: species id, nickname, level and xp.
 ## (A dark titan goes under its look_id: a game from before the dark ones turns that offer away, so nobody's dust is lost in a trade.)
-static func wire_fighter(f: Fighter) -> Dictionary:
-	return {"id": f.species.look_id(), "nickname": f.nickname, "level": f.level, "xp": f.xp}
+static func wire_fighter(f: Fighter, with_hearts: bool = false) -> Dictionary:
+	var out: Dictionary = {"id": f.species.look_id(), "nickname": f.nickname, "level": f.level, "xp": f.xp}
+	if with_hearts and f.friendship > 0:
+		out["friendship"] = f.friendship
+	return out
 
 
 ## A fighter another device sent, checked: exactly the wire fields, a titan that exists in this game,
@@ -266,7 +269,7 @@ static func clean_fighter(raw: Variant, titans: GameTitans) -> Dictionary:
 	if not raw is Dictionary or titans == null:
 		return {}
 	var d: Dictionary = raw
-	if d.size() != WIRE_FIELDS.size():
+	if d.size() != WIRE_FIELDS.size() + int(d.has("friendship")):
 		return {}
 	for field: String in WIRE_FIELDS:
 		if not d.has(field):
@@ -282,7 +285,13 @@ static func clean_fighter(raw: Variant, titans: GameTitans) -> Dictionary:
 	if level < 1 or level > BattleRules.MAX_LEVEL or xp < 0 or xp >= BattleRules.XP_PER_LEVEL:
 		return {}
 	var clean_nickname: String = LobbySession.clean_nickname(nickname)
-	return {"id": id, "nickname": clean_nickname, "level": level, "xp": xp}
+	var out: Dictionary = {"id": id, "nickname": clean_nickname, "level": level, "xp": xp}
+	if d.has("friendship"):
+		var points: int = whole(d["friendship"])
+		if points < 0 or points > Fighter.FULL_HEARTS * Fighter.PER_HEART:
+			return {}
+		out["friendship"] = points
+	return out
 
 
 ## A whole number from JSON, or -1 for anything else (text, a fraction, too big).

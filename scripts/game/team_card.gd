@@ -34,16 +34,16 @@ var _shake: Tween
 var _no: bool = false
 
 
-static func make(fighter: Fighter, index: int) -> TeamCard:
+static func make(fighter: Fighter, index: int, with_hearts: bool = false) -> TeamCard:
 	var card := TeamCard.new()
 	card.name = "Row%d" % index
 	card.uid = fighter.uid
 	card._title = fighter.title()
-	card._build(fighter, index)
+	card._build(fighter, index, with_hearts)
 	return card
 
 
-func _build(f: Fighter, index: int) -> void:
+func _build(f: Fighter, index: int, with_hearts: bool) -> void:
 	custom_minimum_size = Vector2(0.0, TALL)
 	# In a list a finger may start on a card and scroll.
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -62,6 +62,15 @@ func _build(f: Fighter, index: int) -> void:
 	face = TeamFace.make(f.species)
 	face.custom_minimum_size = Vector2(104.0, 0.0)
 	row.add_child(face)
+	if with_hearts:
+		var hearts := FriendshipHearts.make(20.0)
+		hearts.show_for(f)
+		face.add_child(hearts)
+		hearts.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		hearts.offset_left = -50.0
+		hearts.offset_right = 50.0
+		hearts.offset_top = -12.0
+		hearts.offset_bottom = 8.0
 	var words := VBoxContainer.new()
 	words.name = "Words"
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -76,7 +85,10 @@ func _build(f: Fighter, index: int) -> void:
 	name_label = TeamLook.plump(TeamLook.ink("Name", _title, _name_size))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.clip_text = true
-	name_label.resized.connect(func() -> void: TeamLook.fit(name_label, _name_size))
+	if with_hearts:
+		name_label.resized.connect(func() -> void: FriendshipHearts.fit_name(name_label, _name_size))
+	else:
+		name_label.resized.connect(func() -> void: TeamLook.fit(name_label, _name_size))
 	first.add_child(name_label)
 	var second := HBoxContainer.new()
 	second.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -607,7 +607,7 @@ func saves_keep_their_shape() -> void:
 	keys_before.sort()
 	keys_after.sort()
 	check(keys_before == keys_after, "the save's fields are the same (%s, then %s)" % [keys_before, keys_after])
-	var entry_keys: Array = ["hurt", "id", "level", "nickname", "uid", "xp"]
+	var entry_keys: Array = ["friendship", "hurt", "id", "level", "nickname", "uid", "xp"]
 	for list_name: String in ["fighters"]:
 		for entry: Variant in after.get(list_name, []):
 			var keys: Array = (entry as Dictionary).keys()

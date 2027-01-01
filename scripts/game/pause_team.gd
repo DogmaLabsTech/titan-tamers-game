@@ -41,6 +41,7 @@ var halves: BoxContainer
 var stage: TeamStage
 var facts: VBoxContainer
 var name_label: Label
+var _friend: TextureRect
 var species_label: Label
 var level_label: Label
 var type_pill: PanelContainer
@@ -215,11 +216,13 @@ func _build_facts() -> void:
 	top.name = "Top"
 	top.add_theme_constant_override("separation", 14)
 	facts.add_child(top)
+	_friend = FriendshipHearts.badge(40.0)
+	top.add_child(_friend)
 	name_label = TeamLook.plump(TeamLook.ink("Name", "", 46))
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.clip_text = true
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_label.resized.connect(func() -> void: TeamLook.fit(name_label, _name_size))
+	name_label.resized.connect(func() -> void: FriendshipHearts.fit_name(name_label, _name_size))
 	top.add_child(name_label)
 	level_label = TeamLook.ink("Level", "", 34)
 	level_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -303,7 +306,7 @@ func _lay_out() -> void:
 	for bar: TeamMeter in [hp_bar, xp_bar]:
 		bar.custom_minimum_size.y = 32.0 if side else 26.0
 	species_label.add_theme_font_size_override("font_size", 29 if side else 25)
-	TeamLook.fit(name_label, _name_size)
+	FriendshipHearts.fit_name(name_label, _name_size)
 	# A long name is written smaller; what stands under it stays where it is.
 	name_label.custom_minimum_size.y = name_label.get_theme_font("font").get_height(_name_size)
 	if turned:
@@ -368,7 +371,7 @@ func refresh() -> void:
 			_heading("Team", "Team")
 		elif i == BattleRules.TEAM_SIZE:
 			_heading("AtHome", "In %s" % TeamSwap.LAND)
-		var made: TeamCard = TeamCard.make(party.fighters[i], i)
+		var made: TeamCard = TeamCard.make(party.fighters[i], i, i < BattleRules.TEAM_SIZE)
 		made.pressed.connect(_on_row_pressed.bind(i))
 		made.focus_entered.connect(_on_row_focused.bind(i))
 		made.dropped.connect(_on_dropped.bind(i))
@@ -697,8 +700,9 @@ func show_fighter(index: int) -> void:
 	var f: Fighter = party.fighters[index]
 	var other: bool = _shown != f.uid
 	_shown = f.uid
+	_friend.visible = f.hearts() == Fighter.FULL_HEARTS
 	name_label.text = f.title()
-	TeamLook.fit(name_label, _name_size)
+	FriendshipHearts.fit_name(name_label, _name_size)
 	level_label.text = "Level %d" % f.level
 	_say_where()
 	var type: String = TeamLook.type_icon(f.species.type)

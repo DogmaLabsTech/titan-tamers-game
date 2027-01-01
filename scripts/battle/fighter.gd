@@ -6,6 +6,12 @@ extends RefCounted
 ## The save's own field for a dark titan (GameTitans.Titan.dark). A plain one has none, so an old save stays as it was,
 ## and a game from before the dark ones keeps it in `extra` and shows the plain titan.
 const DARK_FIELD: String = "dark"
+## A metre walked together is one point.
+const PER_HEART: int = 500
+const FULL_HEARTS: int = 5
+const HELLO: int = 30
+const HEALED: int = 50
+const WON: int = 100
 
 var uid: String = ""
 var id: String = ""
@@ -13,6 +19,9 @@ var nickname: String = ""
 var level: int = 1
 var xp: int = 0
 var hurt: int = 0
+var friendship: int = 0
+## A note to give once the change is saved.
+var new_heart: bool = false
 ## Fields this version does not know, kept as they were.
 var extra: Dictionary = {}
 var species: GameTitans.Titan
@@ -50,9 +59,10 @@ static func from_dict(titans: GameTitans, raw: Variant) -> Fighter:
 	f.level = clampi(_number(entry.get("level"), 1), 1, BattleRules.MAX_LEVEL)
 	f.xp = clampi(_number(entry.get("xp"), 0), 0, BattleRules.XP_PER_LEVEL - 1)
 	f.hurt = clampi(_number(entry.get("hurt"), 0), 0, f.max_hp())
+	f.friendship = clampi(_number(entry.get("friendship"), 0), 0, FULL_HEARTS * PER_HEART)
 	if f.uid.is_empty():
 		f.uid = "%x%08x" % [int(Time.get_unix_time_from_system()), randi()]
-	for key: String in ["id", "uid", "nickname", "level", "xp", "hurt"]:
+	for key: String in ["id", "uid", "nickname", "level", "xp", "hurt", "friendship"]:
 		entry.erase(key)
 	if entry.get(DARK_FIELD) is bool:  # anything else is not this version's: kept as it is
 		entry.erase(DARK_FIELD)
@@ -67,6 +77,7 @@ static func _number(value: Variant, default: int) -> int:
 func to_dict() -> Dictionary:
 	var out: Dictionary = extra.duplicate()
 	out.merge({"uid": uid, "id": id, "nickname": nickname, "level": level, "xp": xp, "hurt": hurt}, true)
+	out["friendship"] = friendship
 	if species.dark:
 		out[DARK_FIELD] = true
 	return out
@@ -74,6 +85,20 @@ func to_dict() -> Dictionary:
 
 func title() -> String:
 	return species.name if nickname.is_empty() else nickname
+
+
+func hearts() -> int:
+	return floori(float(friendship) / PER_HEART)
+
+
+## True on the step that fills a heart.
+func befriend(points: int) -> bool:
+	var before: int = hearts()
+	friendship += clampi(points, 0, FULL_HEARTS * PER_HEART - friendship)
+	if hearts() == before:
+		return false
+	new_heart = true
+	return true
 
 
 func max_hp() -> int:

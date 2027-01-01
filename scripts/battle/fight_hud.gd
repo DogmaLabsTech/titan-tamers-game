@@ -484,6 +484,7 @@ class Plate:
 	var foe: bool = false
 	var slab: HudSlab
 	var emblem: HudSlab
+	var friend: TextureRect
 	var icon: TextureRect
 	var title: Label
 	var level: Label
@@ -533,6 +534,9 @@ class Plate:
 		title = HudArt.label("title", 34)
 		title.name = "Title"
 		add_child(title)
+		if not foe:
+			friend = FriendshipHearts.badge(34.0)
+			add_child(friend)
 		level = HudArt.label("number", 28, HudArt.GOLD)
 		level.name = "Level"
 		add_child(level)
@@ -560,6 +564,8 @@ class Plate:
 	## Fills it for `f`: `status` ("" none) and, for a leader's or trainer's side, `count` titans of
 	## which `left` are still to fight.
 	func show_fighter(f: Fighter, status: String, count: int = 0, left: int = 0) -> void:
+		if not foe:
+			friend.visible = f.hearts() == Fighter.FULL_HEARTS
 		if f.uid != _who:
 			# Another titan: its plate slides in, its XP does not count up from the last one's.
 			_who = f.uid
@@ -603,12 +609,18 @@ class Plate:
 		level.size = level.get_minimum_size()
 		level.position = Vector2(_right - level_wide + 4.0, 12.0)
 		var room: float = _right - _left - level_wide - 16.0
+		var best_friend: bool = not foe and friend.visible
+		if best_friend:
+			room -= 40.0
 		title.add_theme_font_size_override("font_size", 34)
 		var wide: float = HudArt.width_of(title)
 		if wide > room:
-			title.add_theme_font_size_override("font_size", maxi(18, floori(34.0 * room / wide)))
+			title.add_theme_font_size_override("font_size", maxi(23 if best_friend else 18, floori(34.0 * room / wide)))
 		title.size = title.get_minimum_size()
+		title.scale.x = minf(1.0, room / maxf(1.0, title.size.x)) if best_friend else 1.0
 		title.position = Vector2(_left + 4.0, 29.0 - title.size.y * 0.5)
+		if best_friend:
+			friend.position = Vector2(title.position.x + title.size.x * title.scale.x + 6.0, 12.0)
 		health.size = health.get_minimum_size()
 		health.position = Vector2(_right - HudArt.width_of(health) - 6.0, 85.0)
 

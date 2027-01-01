@@ -18,7 +18,12 @@ var figure: TitanFigure
 var tired: bool = false
 var _tamer: Tamer
 var _marks: GroundMarks
-var _uid: String
+var _lead: Fighter
+var _party: Party
+var _walk := BuddyWalk.new()
+var _feet: Vector3
+var _metres: float = 0.0
+var _spin: bool = false
 var _kind: GameTitans.Titan
 var _trail: Array[Vector3] = []
 var _left: float = 0.0
@@ -63,6 +68,7 @@ static func make(story: StoryLife) -> Buddy:
 	var one := Buddy.new()
 	one.name = "Buddy"
 	one._tamer = story.tamer
+	one._party = story.life.party
 	# This part of World travels with the tamer and rests during fights.
 	one._marks = story.screen.get_node("World/GroundMarks") as GroundMarks
 	one._marks.add_child(one)
@@ -74,7 +80,11 @@ func _change(lead: Fighter) -> void:
 		figure.free()
 		if visible:
 			_marks.puff(global_position)
-	_uid = lead.uid
+		if _walk.gap() < GAP:
+			_start(_tamer.global_position)
+	_lead = lead
+	_metres = 0.0
+	_walk = BuddyWalk.new()
 	_kind = lead.species
 	_hop = 0.0
 	_step = 0.0
@@ -104,15 +114,21 @@ func step(lead: Fighter, free: bool, delta: float) -> void:
 		return
 	process_mode = Node.PROCESS_MODE_INHERIT
 	var feet: Vector3 = _tamer.global_position
-	if _trail.is_empty() or feet.distance_to(_trail.back()) > 0.5:
+	if _trail.is_empty() or feet.distance_to(_feet) > 0.5:
 		_start(feet)
-	if lead.uid != _uid or lead.species != _kind:
+	if lead != _lead or lead.species != _kind:
 		_change(lead)
 	tired = lead.health_share() <= BattleRules.LOW_HEALTH
-	var distance: float = feet.distance_to(_trail.back())
-	if distance > 0.02:
-		_trail.append(feet)
-		_left += distance
+	var stride: Vector3 = feet - _feet
+	if stride.length() > 0.02:
+		_feet = feet
+		_metres += Vector2(stride.x, stride.z).length()
+		if _metres >= 1.0:
+			_metres -= 1.0
+			_earn(1)
+		var at: Vector3 = _walk.track(_tamer, stride, lead.hearts() >= 2 and not tired and not _tamer.is_riding())
+		_left += at.distance_to(_trail.back())
+		_trail.append(at)
 	var went: float = _follow(delta)
 	var gap: float = global_position.distance_to(feet)
 	# When the tamer doubles back through it, tuck away until there is room again.
@@ -127,6 +143,8 @@ func step(lead: Fighter, free: bool, delta: float) -> void:
 ## No trail yet (coming out of a door, say). Only stand behind the tamer if there is room and
 ## ground there. Otherwise wait for the first few steps.
 func _start(feet: Vector3) -> void:
+	_feet = feet
+	_walk = BuddyWalk.new()
 	_trail.assign([feet])
 	_blocked = 0.0
 	_left = 0.0
@@ -134,22 +152,16 @@ func _start(feet: Vector3) -> void:
 	rotation.y = _tamer.rotation.y + PI
 	_hop = 0.0
 	_rest = 0.0
-	var back: Vector3 = _tamer.basis.z * GAP
-	if _tamer.test_move(_tamer.global_transform, back):
+	var at: Vector3 = BuddyWalk.ground(_tamer, _tamer.basis.z * GAP)
+	if at == Vector3.INF:
 		return
-	var at: Vector3 = feet + back
-	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.4)
-	ray.exclude = [_tamer.get_rid()]
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(ray)
-	if hit.is_empty() or GroundKind.at(at) == GroundKind.WATER or GroundMarks.in_water(at):
-		return
-	global_position = hit.position
+	global_position = at
 	_left = global_position.distance_to(feet)
 
 
 ## Leave a few steps for later. Never take a shortcut across a bend.
 func _follow(delta: float) -> float:
-	var extra: float = _left - GAP
+	var extra: float = _left - _walk.gap()
 	if extra <= 0.01:
 		return 0.0
 	var speed: float = minf(extra * 8.0, Tamer.RIDE_SPEED + 1.0)
@@ -218,11 +230,14 @@ func _move(went: float, delta: float) -> void:
 		rotation.y = rotate_toward(rotation.y, atan2(to.x, to.z) + look, delta * 2.8)
 	if _gaze != null:
 		_gaze.nod = TitanGaze.ALL_HEAD.get(_kind.id, TeamSleep.BOW) if tired else 0.0
-		_gaze.target = _tamer.global_position + Vector3.UP * 1.2 if _hop > 0.0 else Vector3.INF
+		_gaze.target = _tamer.global_position + Vector3.UP * 1.2 if _hop > 0.0 and not _spin else Vector3.INF
 	elif figure.model != null:
 		# A fish or cloud with no separate head bows as a whole.
 		figure.model.rotation.x = move_toward(figure.model.rotation.x, 0.28 if tired else 0.0, 1.5 * delta)
 	_hop = maxf(0.0, _hop - delta)
+	if _spin:
+		figure.rotation.y = -TAU * smoothstep(0.0, LandTitan.HOP_TIME, _hop)
+		_spin = _hop > 0.0
 	var up: float = LandTitan.HOP * figure.height * sin(PI * _hop / LandTitan.HOP_TIME)
 	# walk_pace is zero for the titans with no walking feet.
 	figure.position.y = up + (0.18 if _pace <= 0.01 else 0.0)
@@ -254,5 +269,13 @@ func come_here() -> void:
 
 func greet() -> void:
 	if _hop <= 0.0:
+		_earn(Fighter.HELLO)
+		_spin = _lead.hearts() >= 4
 		_hop = LandTitan.HOP_TIME
 		FightSound.cry(_kind.look_id())
+
+
+## Save a whole heart at once. Smaller steps go with the next place save.
+func _earn(points: int) -> void:
+	if _lead.befriend(points) and StoryPlace.active(self):
+		_party.persist()

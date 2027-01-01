@@ -324,10 +324,12 @@ func use_item(item: String, index: int = -1) -> bool:
 		"heal":
 			var target: Fighter = party.team()[index]
 			var got: int = target.heal(ceili(target.max_hp() * GameItems.amount(item)))
+			target.befriend(Fighter.HEALED)
 			_say("%s +%d" % [target.title(), got])
 		"wake":
 			var target: Fighter = party.team()[index]
 			target.hurt = target.max_hp() - ceili(target.max_hp() * GameItems.amount(item))
+			target.befriend(Fighter.HEALED)
 			_say("%s is up again!" % target.title())
 		"luck":
 			luck = GameItems.amount(item)
@@ -370,6 +372,8 @@ func play(index: int) -> void:
 			guarding = true
 		"heal":
 			var got: int = mine().heal(roundi(mine().max_hp() * BattleRules.MEND_SHARE))
+			if got > 0:
+				mine().befriend(Fighter.HEALED)
 			_say("+%d" % got, "me")
 		_:
 			_attack_foe(move)
@@ -814,6 +818,9 @@ func _finish(how: String) -> void:
 	phase = Phase.OVER
 	if how in ["won", "badge"]:
 		party.album.counts["wins"] += 1
+		_mark_used(mine())
+		for f: Fighter in _used:
+			f.befriend(Fighter.WON)
 	elif how == "caught":
 		party.album.counts["catches"] += 1
 	if how == "badge":

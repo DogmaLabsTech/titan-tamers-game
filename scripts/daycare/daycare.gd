@@ -262,6 +262,8 @@ static func pick_up(party: Party, uid: String) -> PickUp:
 	out.from_id = one.fighter.id
 	out.from_level = one.fighter.level
 	out.fighter = one.grown(party.titans, out.levels)
+	# The whole stay counts, even if the player cannot pay for all the levels.
+	out.fighter.befriend(one.learned)
 	var at: int = party.daycare.guests.find(one)
 	party.daycare.guests.remove_at(at)
 	party.fighters.append(out.fighter)
@@ -329,6 +331,7 @@ func merge(party: Party, theirs: Daycare) -> void:
 		if mine == null and _base.has(uid):
 			continue  # Picked up here.
 		if mine != null:
+			other.fighter.friendship = maxi(other.fighter.friendship, mine.fighter.friendship)
 			other.learned = maxi(other.learned, other.learned + mine.learned - _base.get(uid, 0))
 		all.append(other)
 	for mine: Guest in guests:

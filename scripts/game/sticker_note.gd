@@ -3,16 +3,23 @@ extends CanvasLayer
 ## A little painted card (TextLook). Wait for the fight or the reveal to finish.
 ## Two stickers won together give one note. Nothing here takes a press.
 
+## An empty name is the album's note. Hearts wait their turn behind it.
+var _waiting: Array[String] = []
 
-static func show_for(save: GameSave) -> void:
+
+static func show_for(save: GameSave, who: String = "") -> void:
 	if not save.is_inside_tree() or not GameAudio.of(save).settings.sticker_notes:
 		return
 	var screen: Node = save.get_tree().current_scene
 	if not (screen is StoryScreen or screen is PackScreen or screen is FusionScreen or screen is MultiplayerScreen):
 		return
-	if screen.has_node("StickerNote"):
+	var current := screen.get_node_or_null("StickerNote") as StickerNote
+	if current != null:
+		if not who.is_empty() or not current._waiting.has(""):
+			current._waiting.append(who)
 		return
 	var note := StickerNote.new()
+	note._waiting.append(who)
 	note.name = "StickerNote"
 	note.layer = 25
 	screen.add_child(note)
@@ -39,8 +46,13 @@ func _process(_delta: float) -> void:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 12)
-	row.add_child(TeamLook.picture("cosmic", 42.0))
-	row.add_child(MenuLook.rounded(MenuLook.light("Words", "New sticker!", 30)))
+	var who: String = _waiting[0]
+	var picture: TextureRect = TeamLook.picture("cosmic", 42.0)
+	if not who.is_empty():
+		picture.texture = MenuLook.heart_sticker()
+	row.add_child(picture)
+	var words: String = "New sticker!" if who.is_empty() else "%s feels closer to you!" % who
+	row.add_child(MenuLook.rounded(MenuLook.light("Words", words, 30)))
 	plate.add_child(row)
 	add_child(plate)
 	plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -56,9 +68,16 @@ func _process(_delta: float) -> void:
 		plate.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, ScreenKit.MARGIN)
 		top = 66.0
 	plate.position.y = top + 20.0
-	MenuLook.sound(self, "badge")
+	if who.is_empty():
+		MenuLook.sound(self, "badge")
 	var tween := create_tween()
 	tween.tween_property(plate, "position:y", top, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_interval(1.6)
 	tween.tween_property(plate, "modulate:a", 0.0, 0.25)
-	tween.tween_callback(queue_free)
+	tween.tween_callback(func() -> void:
+		plate.queue_free()
+		_waiting.pop_front()
+		if _waiting.is_empty():
+			queue_free()
+		else:
+			set_process(true))
