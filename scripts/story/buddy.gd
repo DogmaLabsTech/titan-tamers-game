@@ -8,6 +8,11 @@ const FAR: float = 3.5
 const TURN: float = 9.0
 const REST: float = 3.5
 const BLOCKED: float = 0.45
+## How long it stands before sitting by day or curling up at night. Leave a good while between pictures.
+const SIT: float = 6.0
+const YAWN: float = 2.5
+const QUIET: float = 16.0
+const FIRST_SHAKE: float = 4.0
 ## Leave room for the tallest one's tail between the tamer and the low camera.
 const TALLEST: float = 1.12
 ## It stands nearer the camera than anything else, so it is drawn in full; the heaviest models a little lighter. (Much
@@ -29,6 +34,20 @@ var _step: float = 0.0
 var _side: float = 1.0
 var _gaze: TitanGaze
 var _blocked: float = 0.0
+var _day: DayCycle
+var _story: StoryLife
+var _legs: TitanLegs
+var _bubble: BuddyBubble
+var _doing: String = ""
+var _age: float = 0.0
+var _quiet: float = 0.0
+var _patch: Vector3
+var _moving: bool = false
+var _raining: bool = false
+var _shake_in: float = FIRST_SHAKE
+var _sniffed: bool = false
+var _in_pool: bool = false
+var _wet: float = 0.0
 
 
 static func follow(story: StoryLife, free: bool, delta: float) -> void:
@@ -66,10 +85,15 @@ static func make(story: StoryLife) -> Buddy:
 	# This part of World travels with the tamer and rests during fights.
 	one._marks = story.screen.get_node("World/GroundMarks") as GroundMarks
 	one._marks.add_child(one)
+	one._story = story
+	one._day = one._marks.get_node("../DayCycle") as DayCycle
+	one._bubble = BuddyBubble.new()
+	one.add_child(one._bubble)
 	return one
 
 
 func _change(lead: Fighter) -> void:
+	_stop()
 	if figure != null:
 		figure.free()
 		if visible:
@@ -84,12 +108,20 @@ func _change(lead: Fighter) -> void:
 	for part: Node in figure.find_children("*", "MeshInstance3D", true, false):
 		(part as MeshInstance3D).lod_bias = DETAIL.get(_kind.id, 1.0)
 	add_child(figure)
-	var day := _marks.get_node("../DayCycle") as DayCycle
-	day.light_newcomer(figure)
+	_day.light_newcomer(figure)
 	_pace = figure.walk_pace()
 	_gaze = null
+	_legs = null
 	var bones := figure.find_child("Skeleton3D", true, false) as Skeleton3D
 	if bones != null:
+		_legs = TitanLegs.new()
+		_legs.body = figure.model
+		if _legs.find_bones(bones):
+			_legs.active = false
+			bones.add_child(_legs)
+		else:
+			_legs.free()
+			_legs = null
 		_gaze = TitanGaze.new()
 		bones.add_child(_gaze)
 		if not _gaze.find_bones():
@@ -99,6 +131,8 @@ func _change(lead: Fighter) -> void:
 
 func step(lead: Fighter, free: bool, delta: float) -> void:
 	if not free or _tamer.indoors or _tamer.held:
+		_stop()
+		_raining = false
 		visible = false
 		process_mode = Node.PROCESS_MODE_DISABLED
 		return
@@ -127,6 +161,10 @@ func step(lead: Fighter, free: bool, delta: float) -> void:
 ## No trail yet (coming out of a door, say). Only stand behind the tamer if there is room and
 ## ground there. Otherwise wait for the first few steps.
 func _start(feet: Vector3) -> void:
+	_stop()
+	_quiet = 0.0
+	_in_pool = false
+	_raining = false
 	_trail.assign([feet])
 	_blocked = 0.0
 	_left = 0.0
@@ -208,12 +246,15 @@ func _in_way(from: Vector3, to: Vector3) -> bool:
 func _move(went: float, delta: float) -> void:
 	var going: bool = went > 0.001
 	_rest = 0.0 if going else _rest + delta
+	_notice(going, delta)
 	var rate: float = went / delta / _pace if _pace > 0.01 else 1.0
 	figure.walk(going, clampf(rate, 0.65, 1.3 if tired else 2.4))
 	if not going:
 		var to: Vector3 = _tamer.global_position - global_position
 		var look: float = 0.0
-		if not tired and _hop <= 0.0 and _rest < REST:
+		if _doing == "listen":
+			to = _patch - global_position
+		elif not tired and _hop <= 0.0 and _rest < REST and _doing.is_empty():
 			look = 0.55 * sin(TAU * _rest / REST)
 		rotation.y = rotate_toward(rotation.y, atan2(to.x, to.z) + look, delta * 2.8)
 	if _gaze != null:
@@ -224,15 +265,167 @@ func _move(went: float, delta: float) -> void:
 		figure.model.rotation.x = move_toward(figure.model.rotation.x, 0.28 if tired else 0.0, 1.5 * delta)
 	_hop = maxf(0.0, _hop - delta)
 	var up: float = LandTitan.HOP * figure.height * sin(PI * _hop / LandTitan.HOP_TIME)
+	if not _doing.is_empty():
+		up += _pose()
 	# walk_pace is zero for the titans with no walking feet.
 	figure.position.y = up + (0.18 if _pace <= 0.01 else 0.0)
 	figure.ground_y = global_position.y
-	if visible and going and _pace > 0.01 and _hop <= 0.0:
+	if visible and going and _pace > 0.01 and up <= 0.0:
 		_step += went
 		if _step >= 0.55 * figure.height:
 			_step = 0.0
 			_side = -_side
-			_marks.paw(global_position + basis.x * _side * figure.height * 0.17, basis.z, figure.height * 0.24)
+			_marks.paw(global_position + basis.x * _side * figure.height * 0.17, basis.z, figure.height * 0.24, _wet > 0.0)
+
+
+func _stop() -> void:
+	_rest = 0.0
+	_wet = 0.0
+	if _doing.is_empty():
+		return
+	_doing = ""
+	_bubble.clear()
+	_pose()
+
+
+func _begin(what: String, picture: String) -> void:
+	_stop()
+	_doing = what
+	_age = 0.0
+	_quiet = QUIET
+	_bubble.pop(picture, what == "dry", what == "shake" and _kind.type == "fire")
+
+
+## A puddle hop goes on over the walk. The next walk ends whatever it was doing.
+func _notice(going: bool, delta: float) -> void:
+	_age += delta
+	_quiet = maxf(0.0, _quiet - delta)
+	_wet = maxf(0.0, _wet - delta)
+	var sky: Weather = _day.weather
+	var rain: bool = sky.kind == Weather.RAIN
+	var ended: bool = _raining and sky.kind == Weather.CLEAR
+	_raining = rain
+	_shake_in = _shake_in - delta if rain else FIRST_SHAKE
+	if sky.kind != Weather.SNOW:
+		_sniffed = false
+	if tired or not visible or _hop > 0.0:
+		_stop()
+		return
+	var moving: bool = going or _tamer.asked != Vector2.ZERO or _tamer.ground_speed() > 0.01
+	if moving and not _moving:
+		_stop()
+		# Starting off in a puddle is not stepping into one.
+		_in_pool = GroundMarks.puddle(global_position, sky.wet)
+	_moving = moving
+	if ended:
+		_begin("dry", "drop")
+		return
+	if going and _pace > 0.01 and sky.wet > 0.0:
+		var pool: bool = GroundMarks.puddle(global_position, sky.wet)
+		# Two pools on the same patch of path get one hop between them.
+		if pool and not _in_pool and _doing.is_empty() and _quiet <= QUIET - 5.0:
+			_begin("jump", "drop")
+			_wet = 1.6
+		_in_pool = pool
+	elif sky.wet <= 0.0:
+		_in_pool = false
+	if _age >= BuddyBubble.LASTS and _doing not in ["", "sit", "sleep"]:
+		_stop()
+	if moving or _rest < 0.15:
+		return
+	var night: bool = _day.night() >= NightDust.FROM
+	if (_doing == "sit" and night) or (_doing == "sleep" and not night):
+		_stop()
+	if _quiet > 0.0 or _doing == "sleep":
+		return
+	var travel: PlaceTravel = _story.travel
+	var wild: WildLife = travel.place.wild if travel != null and travel.place != null else _story.life.wild
+	if wild.rustling() and _hear(wild):
+		_begin("listen", "!")
+		return
+	if rain and _shake_in <= 0.0:
+		_shake_in = 35.0
+		_begin("shake", "drop")
+		return
+	if sky.kind == Weather.SNOW and not _sniffed and _rest >= 1.5:
+		_sniffed = true
+		_begin("sniff", "!")
+		return
+	if _doing.is_empty() and _rest >= (YAWN if night else SIT):
+		_begin("sleep" if night else "sit", "z" if night else "heart")
+
+
+## Only the patch the blades belong to. Never look at the hiding spot itself.
+func _hear(wild: WildLife) -> bool:
+	var feet := Vector2(global_position.x, global_position.z)
+	var blades: Vector3 = wild.rustle.global_position
+	for patch: Array in wild.grass_patches():
+		var middle: Vector2 = patch[0]
+		var grass := Rect2(middle - (patch[1] as Vector2) / 2.0, patch[1])
+		if grass.grow(StoryLife.GRASS_NEAR).has_point(feet) and grass.has_point(Vector2(blades.x, blades.z)):
+			_patch = wild.ground_at(middle) + Vector3.UP * 0.9
+			return true
+	return false
+
+
+## Over the idle or the walk. Only the puddle lifts the feet.
+func _pose() -> float:
+	var up: float = 0.0
+	var press: float = 0.0
+	var fold: float = 0.0
+	var tuck: float = 0.0
+	var nod: float = 0.0
+	var tilt: float = 0.0
+	var turn: float = 0.0
+	var target: Vector3 = Vector3.INF
+	match _doing:
+		"shake", "dry":
+			var u: float = minf(1.0, _age / (0.92 if _doing == "dry" else 0.65))
+			turn = sin(u * TAU * 3.0) * sin(u * PI) * (0.38 if _doing == "dry" else 0.24)
+			press = 0.6 * sin(u * PI)
+		"jump":
+			var u: float = clampf((_age - 0.08) / LandTitan.HOP_TIME, 0.0, 1.0)
+			var spring: float = 4.0 * u * (1.0 - u)
+			up = LandTitan.HOP * figure.height * spring
+			press = 0.6 * (sin(PI * minf(_age / 0.1, 1.0)) + TitanBounce.landing((_age - 0.08 - LandTitan.HOP_TIME) / TitanBounce.LAND_TIME))
+			tuck = spring * 0.38
+		"sniff":
+			var low: float = smoothstep(0.0, 0.45, _age) * (1.0 - smoothstep(0.95, 1.5, _age))
+			nod = low * (0.5 + 0.12 * sin(_age * 22.0))
+			fold = low * 0.4
+			press = low * 0.55
+		"listen":
+			press = -0.9 * TitanBounce.overshoot(_age / 0.7)
+			target = _patch
+			tilt = 0.22 * sin(PI * _age / BuddyBubble.LASTS)
+		"sit":
+			fold = 0.65 * smoothstep(0.0, 0.6, _age)
+			press = fold * 0.8
+			target = _tamer.global_position + Vector3.UP * 1.4
+			tilt = 0.15 * sin(minf(PI, _age * 1.6))
+		"sleep":
+			var yawn: float = sin(PI * minf(_age / 1.15, 1.0))
+			fold = 0.84 * smoothstep(0.85, 1.85, _age)
+			press = fold - 0.6 * yawn
+			nod = 0.6 * fold - 0.38 * yawn
+			tilt = fold * 0.3
+			turn = fold * 0.28
+	figure.squash(press)
+	figure.rotation.y = turn
+	if _legs != null:
+		_legs.active = fold > 0.0 or tuck > 0.0
+		_legs.fold = fold
+		_legs.sits = fold
+		_legs.tuck = tuck
+		_legs.tail_side = -fold * 0.65
+	if _gaze != null:
+		_gaze.target = target
+		_gaze.nod = minf(nod, TitanGaze.ALL_HEAD.get(_kind.id, TeamSleep.BOW))
+		_gaze.tilt = tilt
+		_gaze.shake = turn
+	elif figure.model != null:
+		figure.model.rotation.x = -0.2 if target.is_finite() else nod * 0.5
+	return up
 
 
 func can_greet() -> bool:
@@ -253,6 +446,7 @@ func come_here() -> void:
 
 
 func greet() -> void:
+	_stop()
 	if _hop <= 0.0:
 		_hop = LandTitan.HOP_TIME
 		FightSound.cry(_kind.look_id())

@@ -38,6 +38,8 @@ const TYRE: float = 1.0
 const ON_DIRT: float = 0.0
 const ON_GRASS: float = 0.5
 const ON_MUD: float = 1.0
+## The same dark ink as mud, but gone in FADE seconds.
+const WET_PAW: float = 0.9
 ## Dust: puffs at once at most, per step, how long one lasts, its size and colour.
 const PUFFS: int = 6
 const PUFFS_PER_STEP: int = 2
@@ -192,8 +194,44 @@ func foot_landed(foot: int) -> void:
 
 
 ## The walking titan shares the tamer's row of prints and dust.
-func paw(at: Vector3, forward: Vector3, wide: float) -> void:
-	_print(at, forward, Vector2.ONE * wide, PAW)
+func paw(at: Vector3, forward: Vector3, wide: float, wet: bool = false) -> void:
+	_print(at, forward, Vector2.ONE * wide, PAW, wet)
+
+
+## Low spots in weather_ground.gdshaderinc. Sample the middle of a puddle, clear of its rim.
+static func puddle(at: Vector3, wet: float) -> bool:
+	if wet <= 0.0:
+		return false
+	var p := Vector2(at.x, at.z)
+	var low: float = _soft(p * 0.42 + Vector2.ONE * 17.0) * 0.8 + _soft(p * 1.3 + Vector2.ONE * 3.0) * 0.2
+	if low < 0.64:
+		return false
+	var kind: StringName = GroundKind.at(at)
+	var full: float = 0.6 if kind == GroundKind.COBBLE else (0.624 if kind == GroundKind.DIRT else 0.68)
+	return low >= lerpf(0.86, full, wet * wet) + 0.04 and kind != GroundKind.WOOD and kind != GroundKind.WATER \
+			and not GroundMarks.in_water(at) and SoftPatches.lean_at(at).y > 0.995
+
+
+## town_noise.gdshaderinc, with the shader's single precision.
+static func _hash(p: Vector2) -> float:
+	p *= Vector2(123.34, 456.21)
+	p -= p.floor()
+	p += Vector2.ONE * p.dot(p + Vector2.ONE * 45.32)
+	return fposmod(p.dot(Vector2(p.y, 0.0)), 1.0)
+
+
+static func _corner(p: Vector2, f: Vector2) -> float:
+	var h: float = _hash(p)
+	return (Vector2(h, _hash(p + Vector2.ONE * (h * 19.19))) * 2.0 - Vector2.ONE).dot(f)
+
+
+static func _soft(p: Vector2) -> float:
+	var cell: Vector2 = p.floor()
+	var f: Vector2 = p - cell
+	var u: Vector2 = f * f * f * (f * (f * 6.0 - Vector2.ONE * 15.0) + Vector2.ONE * 10.0)
+	var a: float = lerpf(_corner(cell, f), _corner(cell + Vector2.RIGHT, f - Vector2.RIGHT), u.x)
+	var b: float = lerpf(_corner(cell + Vector2.DOWN, f - Vector2.DOWN), _corner(cell + Vector2.ONE, f - Vector2.ONE), u.x)
+	return clampf(lerpf(a, b, u.y) * 1.4 + 0.5, 0.0, 1.0)
 
 
 func clear_paws() -> void:
@@ -210,17 +248,17 @@ func puff(at: Vector3) -> void:
 
 
 ## True on dry dirt, where a shoe kicks up dust.
-func _print(at: Vector3, forward: Vector3, size: Vector2, shape: float) -> bool:
+func _print(at: Vector3, forward: Vector3, size: Vector2, shape: float, wet: bool = false) -> bool:
 	var kind: StringName = GroundKind.at(at)
 	# GroundKind's cobble stops 0.25 m past a path; the painted stones wander further (PathEdge).
 	if kind == GroundKind.GRASS and at.z >= WildLayout.SOUTH and PathEdge.near_stones(Vector2(at.x, at.z)):
 		kind = GroundKind.COBBLE
-	if not PRINT_STRENGTH.has(kind) or in_water(at):
+	if (not PRINT_STRENGTH.has(kind) and not (wet and kind == GroundKind.COBBLE)) or in_water(at):
 		return false
 	var mud: bool = is_mud(at)
 	var surface: float = ON_MUD if mud else (ON_DIRT if kind == GroundKind.DIRT else ON_GRASS)
 	var spot: Transform3D = _lying(at, forward, size)
-	_add_mark(_next_print, spot, PRINT_STRENGTH[kind], surface, shape)
+	_add_mark(_next_print, spot, 1.0 if wet else PRINT_STRENGTH[kind], WET_PAW if wet else surface, shape)
 	_next_print = (_next_print + 1) % PRINTS
 	return kind == GroundKind.DIRT and not mud
 
@@ -343,6 +381,8 @@ func _fade_marks() -> void:
 			continue
 		var age: float = _clock - _born[slot]
 		var life: float = PRINT_LIFE if slot < PRINTS else TRACK_LIFE
+		if is_equal_approx(_surface[slot], WET_PAW):
+			life = FADE
 		if age >= life:
 			_born[slot] = -1.0
 			_marks.multimesh.set_instance_transform(slot, _hidden())
