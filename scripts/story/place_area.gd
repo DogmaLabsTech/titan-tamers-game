@@ -120,6 +120,7 @@ func _build(titans: GameTitans) -> void:
 	if data.has("storm"):
 		add_child(StormClouds.make(self, data["storm"]))
 	sounds = _add_kit(PlaceKit.ambient(self)) as PlaceSounds
+	_add_kit(TownAnimals.make(self))
 
 
 ## Adds a kit part when the place has it (null: nothing is added) and gives it back.

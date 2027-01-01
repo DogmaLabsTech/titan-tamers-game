@@ -189,6 +189,11 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   hour alone say when, so nothing is saved. It is dry in rooms (the rain is heard on the roof) and in fights. Tests
   and stills stay clear unless they ask: `Weather.force("rain")`, `"snow"`, `"auto"` for the hour's own, `""` puts it
   back. After an idea by mAgNiFiCeNtTaCo.
+- Small animals (`scripts/story/town_animals.gd`): gulls lift off the millrace rail and crabs scuttle along
+  the river in Shellport. A lizard basks on Cinder Hollow's clock tower by day and moths circle the lamps
+  at night. Hill birds hop along Galecrest's wall and leaves blow across the street. At Starfall Summit
+  bees visit the hives and a snow hare bounds away. They never block the tamer or start a fight.
+  Each kind is one row of props, with no shadow cast. Nothing is saved.
 - Travel: besides Hearthfield there are Shellport, Cinder Hollow, Galecrest and Starfall Summit, each a town (home,
   shop, Medical Center, gym; their doors lead into the same rooms as Hearthfield's) with a wild area of its own north
   of it (its own tall grass, titans and levels). A signpost by each town's start (Hearthfield's is the sign at the
