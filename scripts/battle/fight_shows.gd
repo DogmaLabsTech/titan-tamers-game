@@ -147,7 +147,8 @@ static func _trainer(screen: BattleScreen, show: FightShow) -> float:
 	show.at(0.3, func() -> void:
 		var s: Vector2 = screen.screen_fx.screen_size()
 		screen.screen_fx.speed_burst(Color(0.6, 0.85, 1.0), Vector2(0.7, 0.35), 0.7)
-		screen.screen_fx.shout(TRAINER_LINE % who, Vector2(s.x * 0.32, s.y * 0.3), Color(0.55, 0.85, 1.0), 1.3, 46)
+		var line: String = screen.friendly.hello if screen.friendly != null else TRAINER_LINE % who
+		screen.screen_fx.shout(line, Vector2(s.x * 0.32, s.y * 0.3), Color(0.55, 0.85, 1.0), 1.3, 46)
 		screen.screen_fx.slam(who.to_upper(), Color(0.6, 0.85, 1.0), Vector2(s.x * 0.5, s.y * 0.72), 100, 0.9, -6.0)
 		FightSound.shout())
 	return _send_out_into(screen, show, 1.6, 1)

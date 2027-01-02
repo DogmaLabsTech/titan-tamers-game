@@ -186,7 +186,8 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   `tests/game/test_map.gd`; stills: `tests/game/capture_map.gd`.
 - Showers (`scripts/story/weather.gd`): the five towns, their wild areas and Lantern Hollow are clear most of the time
   and have a chance of a shower of two or three minutes twice a day: rain, on Starfall Summit snow. The place and the
-  hour alone say when, so nothing is saved. It is dry in rooms (the rain is heard on the roof) and in fights. Tests
+  hour alone say when, so nothing is saved. It is dry in rooms (the rain is heard on the roof) and in fights
+  except when a trainer outdoors asks "Battle again?". Tests
   and stills stay clear unless they ask: `Weather.force("rain")`, `"snow"`, `"auto"` for the hour's own, `""` puts it
   back. After an idea by mAgNiFiCeNtTaCo.
 - Travel: besides Hearthfield there are Shellport, Cinder Hollow, Galecrest and Starfall Summit, each a town (home,
@@ -371,7 +372,10 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   (`Battle.start_trainer`: their titans come one after another, cannot be caught, and the last pays a prize); once
   beaten they wait for Talk: after their usual chat they ask "Battle again?" ("Not now" comes first, and Back is Not now).
   Yes fights the same team at the same levels, as often as the player likes: the usual XP, no coins, and the story does not
-  move on (`StoryLife._ask_rematch`). A loss ends at the Medical Center as usual. First-time tips (moving, the bike, catching, grass, healing, the bag, the shop) show once
+  move on (`StoryLife._ask_rematch`). The stage takes its landmarks from where the trainer stands. The sky, light,
+  rain and snow follow the walk outside (`scripts/battle/trainer_rematch.gd`). The trainer greets the player again
+  and says goodbye on the "Friendly battle" card. A loss ends at the Medical Center as usual.
+  First-time tips (moving, the bike, catching, grass, healing, the bag, the shop) show once
   each. Chapter 1: Grandpa Rowan walks up with a welcome and 5 Tamer Balls and 2 Potions; after the first catch (or
   30 m into the meadow) Juno, the rival, walks up and fights; four townspeople, three meadow trainers; Hazel talks
   before the gym fight and hands over the Sprout Badge after the badge screen; at home Rowan's closing talk points to Shellport.

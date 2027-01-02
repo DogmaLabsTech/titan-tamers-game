@@ -442,7 +442,8 @@ func start_gym() -> void:
 
 ## A trainer's fight (Battle.start_trainer): `team` is [[species, level], ...]; their titans
 ## cannot be caught and beating them pays `prize`. `id` comes back in fight_done.
-func start_trainer(id: String, who: String, team: Array, prize: int) -> bool:
+## For "Battle again?", `again_at` is where the trainer stands.
+func start_trainer(id: String, who: String, team: Array, prize: int, again_at: Vector3 = Vector3.INF) -> bool:
 	var their: Array[Fighter] = []
 	for entry: Variant in team:
 		var f: Fighter = Fighter.make(GameTitans.of(self), str(entry[0]), int(entry[1]))
@@ -452,7 +453,7 @@ func start_trainer(id: String, who: String, team: Array, prize: int) -> bool:
 			push_error("BattleLife: trainer '%s' has a titan the data does not know: %s" % [id, entry[0]])
 	if their.is_empty() or fight != null:
 		return false
-	_begin(Battle.start_trainer(party, their, who, prize), "%s wants to fight!" % who, id)
+	_begin(Battle.start_trainer(party, their, who, prize), "%s wants to fight!" % who, id, again_at)
 	return true
 
 
@@ -468,14 +469,17 @@ func start_fight(their: Array[Fighter], is_gym: bool, opening: String, gym_id: S
 	_begin(Battle.start(party, their, is_gym, -1, gym_id), opening, gym_id if is_gym else "")
 
 
-func _begin(battle: Battle, opening: String, against: String) -> void:
+func _begin(battle: Battle, opening: String, against: String, again_at: Vector3 = Vector3.INF) -> void:
 	tamer.held = true
 	tamer.held_push = Vector2.ZERO
 	rooms.set_process_unhandled_input(false)
 	rooms.set_physics_process(false)
 	_hide_story()
 	fight = BattleScreen.new()
-	fight.where = fight_where(battle)
+	fight.where = fight_where(battle, again_at)
+	if again_at != Vector3.INF:
+		fight.friendly = TrainerRematch.new(against)
+		opening = "%s: %s" % [battle.trainer_name, fight.friendly.hello]
 	add_child(fight)
 	fight.finished.connect(_on_finished)
 	fight.changed.connect(_keep)
@@ -483,6 +487,8 @@ func _begin(battle: Battle, opening: String, against: String) -> void:
 	_against = against
 	battle.ease_by = _losses.get(against, 0)
 	fight.begin(battle, opening)
+	if fight.friendly != null:
+		fight.friendly.dress(fight.stage_set, screen.get_node("World") as Node3D)
 	FightButtons.attach(fight)
 	var who: String = against if not against.is_empty() else "wild " + battle.foe().species.look_id()
 	if BattleScreen.shows_on():
@@ -497,11 +503,12 @@ func _exit_tree() -> void:
 
 
 ## Where `battle` stands (FightPlaces): the place the tamer is in, its town or wild area, its gym.
-func fight_where(battle: Battle) -> Dictionary:
+func fight_where(battle: Battle, again_at: Vector3 = Vector3.INF) -> Dictionary:
 	var travel: PlaceTravel = screen.get_node_or_null("PlaceTravel") as PlaceTravel
 	var area: String = GamePlaces.HEARTHFIELD if travel == null else travel.area
 	var room: String = doors.building if doors.trip == BuildingDoors.Trip.INSIDE else ""
-	return FightPlaces.of_fight(area, room, tamer.global_position, battle)
+	var at: Vector3 = tamer.global_position if again_at == Vector3.INF else again_at
+	return FightPlaces.of_fight(area, room, at, battle)
 
 
 ## The fight covers the screen: the world behind it is not drawn, and the walking controls go.

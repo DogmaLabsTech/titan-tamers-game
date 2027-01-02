@@ -908,7 +908,7 @@ func _ask_rematch(id: String, figure: StoryFigure) -> void:
 ## Straight to the fight, with the same team. Only the first win pays coins.
 func _fight_again(id: String) -> void:
 	life.close_panel()
-	_rematch = life.start_trainer(id, book.name_of(id), book.trainers[id]["team"], 0)
+	_rematch = life.start_trainer(id, book.name_of(id), book.trainers[id]["team"], 0, figures[id].global_position)
 
 
 ## A trainer not yet beaten sees the tamer in range: "!", walks up, and the fight begins.
