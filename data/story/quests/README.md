@@ -12,7 +12,7 @@ Stakes, but nothing gruesome. No puzzle may lock a player in, run out, or need a
 - `people`, `trainers`, `events`, `triggers`, `tips`: as in a chapter (`data/story/README.md`), and also:
   - a person may be one of the passers-by who stand in every town (`TownFolk.PAIRS`): `"where": "passer-by"`, `"as":
     "folk_hearthfield_2a"` (place, pair, which of the two). They get a name, the Talk button and `lines`. `passers-by.json` gives
-    small talk to those who have no secret, so nobody can tell who has one.
+    them small talk, so nobody can tell who has a secret.
   - `"wears"`: a hood of their own (a model made round the head's middle), `"size"`: how big they are (1 is as others are). How they
     look is in `scripts/story/people_looks.gd`; `"as"` says whose look it is (`pinch`, for `pinch_1`, `pinch_2`).
   - a trainer's `"match"`: how many levels over (or, under 0, below) the player's best titan theirs are, never under the levels in
@@ -20,7 +20,8 @@ Stakes, but nothing gruesome. No puzzle may lock a player in, run out, or need a
   - an event's `"from": "quest:<thing>"`: who comes walks out of that thing's door. `"show": "quest:<thing>"`: that thing's show.
     `"look": "<thing>"`: the view goes close to that thing while the event talks and shows (its `shot`: `[toward the tamer, aside, up,
     how high it looks]` in m), and stays there when the next event looks too.
-- `asks`: `{"<person of a chapter>": [line sets]}`: what somebody of the story says while a quest wants them to, before their own lines.
+- `asks`: `{"<person>": [line sets]}` gives someone lines for a quest before their own. They must already be in the book.
+  The files are read by name, so `skip-skip-plop.json` can use Winnie, Olga and Lottie from `passers-by.json`.
 - `quest`: `title`; `about` (one sentence); `prize` (in words); `clue` (what the player found out); `hush` (`true`: the group is behind
   it); `order` (its place in the list); `parts`: two to four of `{"name", "steps": [{"goal", "until"}]}`. The goal line shows the first
   step whose flag (`until`) is not set. The quest begins with the flag `quest.<id>.started`.

@@ -1,0 +1,59 @@
+{
+	"quest": {
+		"title": "Skip, Skip, Plop!",
+		"order": 11,
+		"hush": false,
+		"about": "Help Winnie finish her picture book in Shellport.",
+		"prize": "a Lucky Charm",
+		"parts": [
+			{"name": "A little stone", "steps": [{"goal": "Show the book to Olga by Skipper Finn", "until": "quest.skip-skip-plop.skips"}]},
+			{"name": "Halfway across", "steps": [{"goal": "Show the book to Lottie by Granny Pearl", "until": "quest.skip-skip-plop.shell"}]},
+			{"name": "The last page", "steps": [{"goal": "Take the book back to Winnie in Shellport", "until": "quest.skip-skip-plop.done"}]}
+		]
+	},
+	"asks": {
+		"olga": [
+			{"if": ["quest.skip-skip-plop.started", "!quest.skip-skip-plop.skips"], "say": [
+				{"who": "", "text": "Olga draws the stone skipping over the water."},
+				{"who": "", "text": "Skip, skip... Plop! It only got halfway."},
+				{"who": "", "text": "Olga points to Lottie. She knows all about shells!"}
+			], "then": "skip_stone"}
+		],
+		"lottie": [
+			{"if": ["quest.skip-skip-plop.skips", "!quest.skip-skip-plop.shell"], "say": [
+				{"who": "", "text": "Lottie draws a big pink shell under the stone."},
+				{"who": "", "text": "A boat! The little stone sails all the way across."},
+				{"who": "", "text": "One page left. Back to Winnie!"}
+			], "then": "skip_boat"}
+		],
+		"winnie": [
+			{"if": ["quest.skip-skip-plop.shell", "!quest.skip-skip-plop.done"], "say": [
+				{"who": "", "text": "Winnie draws you waving from the far bank."}
+			], "then": "skip_end"}
+		]
+	},
+	"triggers": [
+		{"on": "talk:winnie", "if": ["quest.lamp-riddle.done", "!quest.skip-skip-plop.started"], "do": "skip_begin"}
+	],
+	"events": {
+		"skip_begin": {
+			"say": [
+				"Winnie shows you the first page of her book.",
+				"A little stone wants to cross the river.",
+				"The next page is blank! So is the one after it.",
+				"Winnie hands you the book and points to Olga."
+			],
+			"set": ["quest.skip-skip-plop.started"]
+		},
+		"skip_stone": {"set": ["quest.skip-skip-plop.skips"]},
+		"skip_boat": {"set": ["quest.skip-skip-plop.shell"]},
+		"skip_end": {
+			"say": [
+				"She writes four names on the cover. One is yours!",
+				"Winnie slips a Lucky Charm into your hand."
+			],
+			"give": {"lucky-charm": 1},
+			"set": ["quest.skip-skip-plop.done"]
+		}
+	}
+}
