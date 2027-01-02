@@ -476,6 +476,8 @@ func _begin(battle: Battle, opening: String, against: String) -> void:
 	_hide_story()
 	fight = BattleScreen.new()
 	fight.where = fight_where(battle)
+	party.journal.meet(battle.foe().id, screen)
+	battle.sent_out.connect(party.journal.meet.bind(screen))
 	add_child(fight)
 	fight.finished.connect(_on_finished)
 	fight.changed.connect(_keep)

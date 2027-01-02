@@ -467,6 +467,11 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   painted art is made by `scripts/dex/paint_dex_art.py`. Speed profile: `tests/dex/profile_dex_model.gd`;
   screenshots of it with a made-up collection: `tests/dex/capture_dex.gd` (same `xvfb-run` line, `-- --out <folder>
   --shots grid,cinderpup,cinderpup-home`), a film with its sound: `tests/dex/film_page.gd`.
+  In the book, My journal sits under Grows. The first time a kind comes out to fight, the journal keeps the place,
+  the weather and whether it was day or night. Until the player has one, that line sits under the clue.
+  The save's `journal` field (`DexJournal`) also keeps the first catch day, how many the player caught and the best
+  level one reached, even after it grew up or went away. A card alone tells nothing. For a kind the player had
+  before the journal, only later catches count and the old place and day stay blank.
   Over the cards a row of buttons (`CollectionFilters`, `scripts/game/collection_filters.gd`) shows all of them, one type,
   Caught or Not yet. Up from the first row reaches it. The cards keep their numbers, and Before and Next on a page turn through the ones
   showing. The book opens on All each time, and the save keeps nothing of it. On a wide screen (the ROG) the buttons are bigger.

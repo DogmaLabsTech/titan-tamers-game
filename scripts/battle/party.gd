@@ -40,6 +40,7 @@ var place: Dictionary = {}
 ## Every species the player ever had, as a set (DexBook.HAD_FIELD): only ever grows, for the Titan-dex.
 var kinds_had: Dictionary[String, bool] = {}
 var album := TamerAlbum.new()
+var journal := DexJournal.new()
 ## The secret quests: a section of the save of their own (QuestLog).
 var quests := QuestLog.new()
 ## The titans that stay at the Titan Daycare: not among `fighters` while they are there.
@@ -114,6 +115,7 @@ func read() -> void:
 		heal_all()
 	album = TamerAlbum.read(self)
 	daycare = Daycare.read(self)
+	journal = DexJournal.read(save)
 	clothes = Wardrobe.read(save)
 	_remember()
 
@@ -406,6 +408,7 @@ func write() -> Error:
 	album.put(self)
 	var result: Error = save.save_game()
 	if result == OK:
+		journal.saved(save)
 		album.saved(save)
 		daycare.saved()
 		clothes.saved()
@@ -421,6 +424,7 @@ func _merge() -> void:
 	theirs.titans = titans
 	theirs.read()
 	album.merge(theirs.album)
+	journal.merge(theirs.journal)
 	quests.merge(theirs.quests)
 	coins = maxi(0, theirs.coins + coins - _base_coins)
 	balls = maxi(0, theirs.balls + balls - _base_balls)
@@ -493,6 +497,7 @@ func put() -> void:
 
 func _put() -> void:
 	_put_kinds_had()
+	journal.put(self)
 	quests.put(save)
 	var list: Array = []
 	for f: Fighter in fighters:

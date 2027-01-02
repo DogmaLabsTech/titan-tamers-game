@@ -25,6 +25,8 @@ enum Plan { NONE, GATHER, GUARD }
 
 ## Each line as it is added to `news` (FightSound plays the hits, heals and dodges by it).
 signal said(text: String, who: String)
+## A trainer or leader sends out another titan.
+signal sent_out(id: String)
 
 var party: Party
 var titans: GameTitans
@@ -689,6 +691,7 @@ func send_next() -> void:
 		return
 	if not foe().is_up():
 		foe_index += 1
+		sent_out.emit(foe().id)
 		_foe_mended = false
 		foe_plan = Plan.NONE
 		_foe_turns = 0
@@ -758,6 +761,7 @@ func land_calm(calm: float) -> bool:
 		target.hurt = mini(target.hurt, target.max_hp() - ceili(target.max_hp() * BattleRules.LOW_HEALTH))
 		_award(BattleRules.WIN_XP)
 		party.fighters.append(target)
+		party.journal.caught(target.id)
 		_finish("caught")
 		return true
 	_say("Oh! %s broke free!" % target.title())
