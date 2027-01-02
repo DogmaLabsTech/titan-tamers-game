@@ -439,6 +439,11 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   camera and bob a step at a time. A wanderer turns to the tamer and hops before the fight; a hidden one leaps out
   of the grass at it. A video from the game camera (or close up): `tests/battle/wild_titans_tour.gd` (how to run it
   is at its top).
+- Fishing (`scripts/story/fishing.gd`) starts on foot by the fish sign just north of Shellport's dock. Talk becomes Fish.
+  Pull when the float dips. Easy timing gives a quarter more time. A miss costs nothing. The Water titans and
+  their levels come from the place's own wild list. A bite starts the usual wild fight if the player pulls in time.
+  `fishing_line.gd` draws the rod, float and rings together. `take_fishing.gd` draws the buttons and words on one
+  sheet (`assets/story/fishing.png`). See `tests/story/test_fishing.gd`.
 - Dark titans at night (`NightDust`, `scripts/titans/night_dust.gd`): from nightfall to dawn the dust falls on one
   of a wild area's three wanderers and it turns dark, and three in ten of those in the tall grass are dark: black
   and purple dust all over, red eyes, a deeper cry, two levels above the others, met in a fight at night
