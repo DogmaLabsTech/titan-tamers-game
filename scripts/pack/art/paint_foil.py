@@ -26,6 +26,8 @@ v = (np.arange(H) + 0.5)[:, None] / H
 X = np.broadcast_to(u, (H, W))
 Y = np.broadcast_to(v * H / W, (H, W))
 TOP_Y, FOOT_Y, TALL = TOP * H / W, (1.0 - FOOT) * H / W, H / W
+# Distance into either pressed end, negative on the face.
+SEAM = np.maximum(TOP_Y - Y, Y - FOOT_Y)
 
 
 def smooth(a, b, x):
@@ -79,7 +81,13 @@ def surface():
     z += crease(0.97, FOOT_Y - 0.06, 0.55, FOOT_Y - 0.4, 0.007)
     # The pressed ends lie flat, with ribs from the sealing iron.
     flat = np.clip((TOP_Y - Y) / 0.012, 0, 1) + np.clip((Y - FOOT_Y) / 0.012, 0, 1)
-    return z * (1 - flat) + flat * (0.5 - 0.5 * np.cos(X * RIBS * math.tau)) * 0.0032
+    # Two rails pressed across the corrugations, with a diamond knurl between.
+    rails = np.exp(-((SEAM - .026) / .007) ** 2) + np.exp(-((SEAM - .096) / .007) ** 2)
+    knurl = np.cos(X * RIBS * math.tau) * np.cos(SEAM * RIBS * math.tau)
+    middle = smooth(.031, .044, SEAM) * smooth(.091, .078, SEAM)
+    ribs = .5 - .5 * np.cos(X * RIBS * math.tau)
+    seal = .0032 * ribs * (1 - .75 * rails) + .007 * rails + .0032 * middle * knurl
+    return z * (1 - flat) + flat * seal
 
 
 def blur(a, r):
@@ -108,6 +116,8 @@ def main():
     n = np.stack([-dx, dy, np.ones_like(z)], axis=2)
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     open_ = np.clip(0.82 + (z - blur(z, 14)) * 26.0, 0.0, 1.0)
+    # The underside of each rail is recessed into the seal.
+    open_ -= .4 * (np.exp(-((SEAM - .017) / .005) ** 2) + np.exp(-((SEAM - .086) / .005) ** 2))
     save(pathlib.Path(a.out) / "foil.png", np.stack([n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, open_], axis=2), OUT)
     if a.preview:
         rx, ry = 2 * n[..., 2] * n[..., 0], 2 * n[..., 2] * n[..., 1]

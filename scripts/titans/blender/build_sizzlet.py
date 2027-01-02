@@ -14,10 +14,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fuse_kit as f
 import titan_kit as k
 
-DEEP, BLUE, SKY, PALE, WHITE = (0.05, 0.13, 0.50), (0.08, 0.36, 0.86), (0.20, 0.62, 0.98), (0.62, 0.92, 1.0), (0.97, 1.0, 1.0)
-WATER = [(0.0, DEEP), (0.18, (0.06, 0.22, 0.68)), (0.36, BLUE), (0.52, SKY), (0.70, PALE), (0.9, WHITE)]
-LAVA = [(0.0, (0.36, 0.02, 0.05)), (0.3, (0.78, 0.13, 0.03)), (0.5, (0.96, 0.36, 0.04)), (0.7, (1.0, 0.62, 0.10)), (0.9, (1.0, 0.92, 0.55))]
-MOLTEN = [(0.0, (0.40, 0.03, 0.0)), (0.35, (0.62, 0.16, 0.0)), (0.7, (0.74, 0.30, 0.0)), (1.0, (0.95, 0.60, 0.05))]  # the splash
+DEEP, BLUE, SKY, PALE, WHITE = (0.025, 0.06, 0.32), (0.025, 0.24, 0.76), (0.03, 0.51, 0.92), (0.48, 0.91, 1.0), (0.97, 1.0, 1.0)
+WATER = [(0.0, DEEP), (0.18, (0.025, 0.12, 0.55)), (0.36, BLUE), (0.52, SKY), (0.76, PALE), (0.9, WHITE)]
+MOLTEN = [(0.0, (0.49, 0.015, 0.03)), (0.35, (0.83, 0.16, 0.0)), (0.7, (0.98, 0.39, 0.0)), (1.0, (1.0, 0.70, 0.05))]
 CRUST = (0.13, 0.07, 0.09)
 CROWN_AT, CROWN_SIZE = Vector((0.0, 0.0, 0.60)), 1.0
 
@@ -37,9 +36,18 @@ def skin(paint: f.Paint) -> None:
     # The light that dances on the floor of a pool, stronger towards the top.
     web = f.step(0.13, 0.0, np.abs(f.noise(p, 0.13, 13) + 0.5 * f.noise(p, 0.07, 14)))[..., None] * f.step(0.0, 0.7, p[..., 2])[..., None]
     water = water * (1 - 0.34 * web) + 0.34 * web * np.array(PALE)
-    water = bubbles(p, water)
+    # The yellow seams of Magmite's flows become pale curling waves on this half.
+    # Follow the parent's baked glow so the paint stays on the ridges even at the sides.
+    belly = f.step(0.37, 0.25, p[..., 2]) + f.step(0.14, 0.21, np.abs(p[..., 0]))
+    seam = f.step(0.32, 0.46, paint.glow[..., 1]) * np.minimum(belly, 1.0)
+    water += (PALE - water) * (0.58 * seam[..., None])
+    bubbles(p, water)
+    # Keep the hot lines gold while pushing the orange between them towards red.
+    lava = was * (1.06, 0.78, 0.38)
+    gold = np.maximum(seam, f.step(0.55, 0.79, was[..., 1]))
+    lava += (np.array((1.0, 0.85, 0.18)) - lava) * gold[..., None]
     wet = f.step(0.004, -0.004, s)[..., None]
-    out = was * (1 - wet) + water * wet
+    out = lava * (1 - wet) + water * wet
     # Where they meet: crust on the lava's side, foam on the water's.
     rim = 0.024 + 0.016 * f.noise(p, 0.045, 7) + 0.006 * f.noise(p, 0.02, 8)
     crust = (f.step(0.0, 0.003, s) * f.step(rim + 0.003, rim, s))[..., None]
@@ -55,27 +63,34 @@ def skin(paint: f.Paint) -> None:
     crack, wet = crack * (1 - mouth), np.maximum(wet, mouth)
     paint.colour[:] = out
     g = paint.glow
-    g *= 1 - wet
+    g *= (1 - wet) * (0.78, 0.76, 0.35)
+    g += (0.08, 0.12, 0.0) * (seam[..., None] * (1 - wet))
     g[:] = g * (1 - crust) + crack * np.array((1.0, 0.45, 0.08)) * 0.9
 
 
-def bubbles(p: np.ndarray, colour: np.ndarray) -> np.ndarray:
-    rng = np.random.default_rng(4)
-    for _ in range(46):
-        c = np.array([rng.uniform(-0.52, -0.02), rng.uniform(-0.27, 0.27), rng.uniform(0.03, 0.72)])
-        r = rng.uniform(0.007, 0.019)
-        d = np.linalg.norm(p - c, axis=-1)
-        near = d < 0.075
-        if not near.any():
+def bubbles(p: np.ndarray, colour: np.ndarray) -> None:
+    """Small rising groups on the belly, the dripping arm and the back. Leave the eye clear."""
+    for x, y, z, r in [(-0.10, -0.26, 0.18, 0.013), (-0.15, -0.25, 0.23, 0.023),
+                       (-0.21, -0.21, 0.28, 0.011), (-0.19, -0.21, 0.32, 0.016),
+                       (-0.44, -0.11, 0.34, 0.012), (-0.47, -0.11, 0.40, 0.021),
+                       (-0.40, -0.12, 0.43, 0.009), (-0.48, 0.10, 0.38, 0.014),
+                       (-0.31, 0.01, 0.21, 0.016), (-0.30, 0.05, 0.27, 0.026),
+                       (-0.27, 0.12, 0.32, 0.011), (-0.13, 0.26, 0.14, 0.015),
+                       (-0.17, 0.24, 0.20, 0.024), (-0.15, 0.25, 0.25, 0.009),
+                       (-0.10, 0.24, 0.43, 0.028), (-0.14, 0.23, 0.49, 0.015)]:
+        near = np.sum((p - (x, y, z)) ** 2, axis=-1) < 0.12 ** 2
+        points = p[near]
+        if not len(points):
             continue
-        # The point of the skin nearest to c is the bubble's middle.
-        q = p[near][np.argmin(d[near])]
-        d = np.linalg.norm(p - q, axis=-1)
-        ring = (f.step(r, r * 0.86, d) * f.step(r * 0.55, r * 0.78, d))[..., None]
-        shine = f.step(r * 0.32, r * 0.18, np.linalg.norm(p - q - np.array([-r * 0.3, 0, r * 0.35]), axis=-1))[..., None]
-        colour = colour * (1 - 0.75 * ring) + 0.75 * ring * np.array(PALE)
-        colour = colour * (1 - shine) + shine * np.array(WHITE)
-    return colour
+        centre = points[np.argmin(np.linalg.norm(points - (x, y, z), axis=-1))]
+        local = (points - centre) / r
+        d = np.linalg.norm(local, axis=-1)
+        rim = f.step(1.06, 0.84, d) * f.step(0.47, 0.72, d)
+        # Thick crescent at the base, a smaller one on top.
+        rim *= 0.38 + 0.62 * f.step(0.05, 0.68, np.abs(local[:, 2] + 0.20 * local[:, 0]))
+        light = f.step(0.05, 0.5, local[:, 2]) * f.step(0.72, 0.3, d)
+        ink = colour[near] * (1 - 0.25 * f.step(0.9, 0.45, d)[:, None])
+        colour[near] = ink + (PALE - ink) * (0.86 * rim + light)[:, None]
 
 
 def main() -> None:
@@ -93,10 +108,10 @@ def main() -> None:
     crown = f.Paint(d.ob, "M_Splash", 1024)
     t = f.light(crown.colour)
     hot = f.step(-0.004, 0.004, side(crown.at))[..., None]
-    crown.colour[:] = crown.colour * (1 - hot) + f.ramp(np.clip(t * 1.9 - 0.95, 0, 1), MOLTEN) * hot
+    crown.colour[:] = crown.colour * (0.57, 0.87, 1.0) * (1 - hot) + f.ramp(t * 1.9 - 0.95, MOLTEN) * hot
     crown.save("sizzlet", a.blend_dir, "splash")
     f.split(d.ob, "M_Splash", "M_SplashHot", f.of_faces(d.ob, side(d.points())) > 0,
-            glow=(0.42, 0.13, 0.0))  # lava is not clear, as water is
+            glow=(0.29, 0.074, 0.0))  # lava is not clear, as water is
     for name in ("M_Foam", "M_Sparkle"):
         f.paint_points(d.ob, d.faces_of(name), lambda p, n, c: np.where(side(p)[:, None] > 0, np.array((1.0, 0.66, 0.12)), c))
 

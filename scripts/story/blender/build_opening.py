@@ -106,24 +106,43 @@ def graduation() -> list:
     m.span((-0.4, 0.4), (STAGE_H, STAGE_H + 0.012), (-0.7, STAGE_R - 0.02), hk.NAVY)
     for side in (-1, 1):
         m.span((side * 0.4 - 0.025, side * 0.4 + 0.025), (STAGE_H, STAGE_H + 0.016), (-0.7, STAGE_R - 0.02), hk.GOLD)
+    # The runner ends in a stitched star. Carry the gold trim down the step.
+    for i in range(5):
+        a = math.tau * i / 5
+        points = [(0, STAGE_H + .013, 1.20)]
+        for angle, radius in ((a-.628, .11), (a, .26), (a+.628, .11)):
+            points.append((radius * math.sin(angle), STAGE_H + .013, 1.20 - radius * math.cos(angle)))
+        m.quad_slab(points, .003, hk.BUTTER)
+    m.span((-.41, .41), (.15, .156), (1.78, 2.15), hk.NAVY)
+    m.span((-.41, .41), (.156, .16), (2.08, 2.12), hk.GOLD)
     # The arch: two posts and a round band in navy with gold edges.
     for side in (-1, 1):
         x = side * ARCH_R
         m.span((x - 0.11, x + 0.11), (0.0, ARCH_UP), (ARCH_Z - 0.09, ARCH_Z + 0.09), hk.NAVY, bevel=0.02)
         m.span((x - 0.17, x + 0.17), (0.0, 0.16), (ARCH_Z - 0.15, ARCH_Z + 0.15), hk.LIMESTONE_DARK, bevel=0.03)
         m.span((x - 0.14, x + 0.14), (ARCH_UP - 0.05, ARCH_UP + 0.05), (ARCH_Z - 0.12, ARCH_Z + 0.12), hk.GOLD, bevel=0.015)
+        # A swallowtail pennant under each of the first and last crests.
+        for scale, tone, front in ((1, hk.GOLD, .127), (.88, "183574", .14)):
+            for d in (-1, 1):
+                edge = x + d * .22 * scale
+                m.plate([(x, 2.16), (edge, 2.16), (edge, 2.16 - 1.13 * scale), (x, 2.16 - .89 * scale)],
+                        ARCH_Z + front-.013, ARCH_Z + front, tone)
+        m.plate([(x, 1.79), (x+.10, 1.57), (x, 1.35), (x-.10, 1.57)], ARCH_Z+.14, ARCH_Z+.15, hk.BUTTER)
+        for y in (.25, .34):
+            m.box((x, y, ARCH_Z), (.25, .045, .21), hk.GOLD)
     m.arch(0.0, ARCH_UP, ARCH_R - 0.11, ARCH_R + 0.11, ARCH_Z - 0.09, ARCH_Z + 0.09, hk.NAVY, sides=28)
     m.arch(0.0, ARCH_UP, ARCH_R + 0.1, ARCH_R + 0.14, ARCH_Z - 0.1, ARCH_Z + 0.1, hk.GOLD, sides=28)
     m.arch(0.0, ARCH_UP, ARCH_R - 0.14, ARCH_R - 0.1, ARCH_Z - 0.1, ARCH_Z + 0.1, hk.GOLD, sides=28)
     m.sign("Graduation Day", (0.0, ARCH_UP + 0.92, ARCH_Z - 0.04), 1.9, 0.36, hk.RED, hk.WHITE, hk.GOLD)
     for side in (-1, 1):
-        m.rod((side * 0.8, ARCH_UP + 1.1, ARCH_Z), (side * 0.8, ARCH_UP + 1.62, ARCH_Z), 0.012, hk.WOOD_DARK)
+        m.rod((side * 0.8, ARCH_UP + 1.1, ARCH_Z), (side * 0.8, ARCH_UP + 1.62, ARCH_Z), 0.018, hk.GOLD)
     # Balloons tied to the posts.
     for side, dx, up, hexc in [(-1, -0.42, 2.75, hk.RED), (-1, -0.12, 3.05, hk.GOLD), (-1, -0.62, 3.2, hk.BLUE),
                                (1, 0.42, 2.85, hk.BLUE), (1, 0.14, 3.15, hk.RED), (1, 0.64, 3.25, hk.GOLD)]:
         x, z = side * ARCH_R + dx, ARCH_Z + 0.25
         m.rod((side * ARCH_R + side * 0.12, 1.1, z - 0.1), (x, up - 0.2, z), 0.006, CREAM, sides=4)
         m.ball((x, up, z), 0.17, hexc, squash=(1.0, 1.2, 1.0), detail=14)
+        m.ball((x-.056, up+.086, z+.137), .035, CREAM, squash=(.8, 1.32, .55), detail=6)
         m.cylinder((x, up - 0.235, z), 0.03, 0.035, hexc, top=0.008, sides=6)
     return [m.finish()] + [crest(i) for i in range(5)]
 
@@ -131,7 +150,10 @@ def graduation() -> list:
 def gradcap() -> list:
     m = Model("Gradcap")
     m.cylinder((0.0, -0.085, 0.0), 0.172, 0.13, hk.NAVY, top=0.15, sides=24)
+    m.cylinder((0, -.07, 0), .1718, .021, hk.GOLD, top=.1684, sides=24)
     m.box((0.0, 0.055, 0.0), (0.37, 0.022, 0.37), hk.NAVY, bevel=0.006)
+    m.box((0, .044, 0), (.363, .005, .363), hk.BUTTER)
+    m.cylinder((.2, -.062, .065), .014, .016, "dd7720", sides=5)
     m.ball((0.0, 0.07, 0.0), 0.02, hk.GOLD, detail=8)
     m.rod((0.0, 0.07, 0.0), (0.188, 0.07, 0.06), 0.006, hk.GOLD, sides=5)
     m.rod((0.188, 0.07, 0.06), (0.2, -0.05, 0.065), 0.006, hk.GOLD, sides=5)
@@ -197,7 +219,22 @@ def cloth_picture(path: str, long: float) -> bpy.types.Image:
     cream = np.array([0xF7, 0xE6, 0xD2]) / 255.0
     rng = np.random.default_rng(1223)
     weave = 0.02 * np.sin(x * 900.0) * np.sin(y * 900.0) + rng.normal(0.0, 0.008, (n, n))
-    img = red[None, None, :] * (1.0 + weave[..., None])
+    # Alternating warm patches, with a little eight-point compass sewn into every other panel.
+    fx, fy = x / CELL[0], y / CELL[1]
+    patch = (np.floor(fx) + np.floor(fy)) % 2
+    dx, dy = fx % 1 - .5, fy % 1 - .5
+    dy -= .045 * (fy < 1)
+    radius = np.hypot(dx, dy)
+    angle = np.arctan2(dx, dy)
+    star = radius * (1 + .62 * np.abs(np.sin(4 * angle))) - .245
+    cloth = red + patch[..., None] * np.array([-.11, -.105, -.01])
+    for edge, thread in ((.026, [.61, .14, .12]), (.0, cream), (-.092, [1., .65, .22])):
+        mask = (patch * np.clip((edge - star) * 80, 0, 1))[..., None]
+        cloth = cloth * (1 - mask) + thread * mask
+    puff = .965 + .055 * np.cos(dx * math.pi) * np.cos(dy * math.pi)
+    # Fine shadow under the piping, above the first row of patches.
+    puff -= .16 * np.exp(-((y-.085)/.011)**2)
+    img = cloth * (puff + weave * .38)[..., None]
     shade = np.ones((n, n))
     for flat, other, cell in ((x, y, CELL[0]), (y, x, CELL[1])):
         off = (flat + cell / 2) % cell - cell / 2

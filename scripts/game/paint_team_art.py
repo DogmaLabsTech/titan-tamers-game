@@ -234,6 +234,12 @@ def nature():
     for k in range(4):  # The sun falls through the leaves.
         beam = np.exp(-((((U - .20 - k * .13) * WIDE - (V * .55)) / (.028 + .02 * (k % 2))) ** 2)) * step(.05, .3, V) * step(.88, .45, V)
         p.rgb += (rgb("fff7cc") - p.rgb) * (.20 * beam)[..., None]
+    # Drifts of daisies just inside the square crop, with a cool pool of shade below.
+    for x, y in ((.235, .795), (.65, .84), (.18, .865)):
+        d = np.hypot((U - x) * 1.25, (V - y) * 3)
+        p.rgb *= (1 - .24 * step(.11, .025, d))[..., None]
+        for k, c in enumerate(("fff9ce", "ff9c83", "fff9ce", "ffd04a", "fff9ce")):
+            bloom(p, x + .027 * (k - 2), y + .019 * np.sin(5 * k + x), .017 + .005 * (k % 2), c, "ed872b")
     f = Paint(12)
     blades(f, bottom(.94, .10), "2f7f34", "6cba47", 74, 10, .75)
     blades(f, bottom(.965, .08), "4c9f3c", "a6dc5c", 62, 8, .55)
@@ -260,7 +266,11 @@ def fire():
     p.glow(.29, .355, .10, "ffd46a", .75)
     for k in range(6):
         t = k / 5
-        cloud(p, .29 + t * .10 + .01 * np.sin(k * 2), .335 - t * .20, .07 + t * .12, .05 + t * .05, "ffe2c4", "c48a94", 6, ((34, 13, 1.4), (18, 7, 1.0)))
+        cloud(p, .29 + t * t * .15 + .014 * np.sin(k * 2), .335 - t * .20, .05 + t * .14, .06 + t * .07, "ffe2c4", "a8627e", 6, ((34, 13, 1.4), (18, 7, 1.0)))
+    for x, y in ((.23, .27), (.254, .31), (.33, .29), (.346, .255), (.38, .31)):
+        p.glow(x, y, .028, "ff823d", .66)
+        spark = np.hypot((U - x) * WIDE - .22 * (V - y), (V - y) * .48)
+        p.rgb = mix(p.rgb, rgb("fff39a"), step(.005, .0025, spark))
     for base, top, low, waves in ((.60, "c8716a", "e79a72", ((.024, 1.6, 1.0), (.010, 4.2, .4))), (.64, "8f4f56", "c97553", ((.018, 1.2, 3.6), (.009, 5.1, 1.1)))):
         edge = ridge(p.rng, base, *waves)
         edge = (edge - .012 * np.abs(((x * 17 + base * 9) % 1) - .5) * 2).astype(np.float32)
@@ -302,6 +312,11 @@ def water():
     near = np.exp(-((U - .66) / .42) ** 2)
     glitter = ((np.sin(U * 200 + V * 900) + np.sin(U * 77 - V * 1300)) > 1.72 - .42 * near) * sea * near * (V < HORIZON)
     p.rgb += (rgb("fffdf0") - p.rgb) * (.72 * glitter)[..., None]
+    # The sun catches the crests of the waves before they break.
+    for k in range(3):
+        wave = .577 + .025 * k + .006 * np.sin(U * 17 + k) + .002 * np.sin(U * 67)
+        crest = step(.005, .001, np.abs(V - wave)) * step(-.2, .6, np.cos(U * 43 + k * 9))
+        p.rgb = mix(p.rgb, rgb("c3fff9"), .86 * crest)
     shore = HORIZON + .016 * np.sin(U * 7 + .5) + .006 * np.sin(U * 23)
     ground(p, "f5dfae", "dcb377", edge=shore, light="fff6d2")
     wet = step(.05, .0, V - shore) * step(-.004, .004, V - shore)
@@ -313,6 +328,9 @@ def water():
         sx, sy = p.rng.random(), p.rng.uniform(.74, .97)
         if abs(sx - .5) > .2:
             stone(p, sx, sy, (.008 + .03 * (sy - .66)) * p.rng.uniform(.7, 1.5), "8a8f9c", "c3c0bb", "fff6e4")
+    for x, y, r in ((.225, .816, .045), (.698, .76, .026)):
+        bloom(p, x + .003, y + .006, r, "b78762", "b78762")
+        bloom(p, x, y, r, "ff8052", "ffdc82")
     f = Paint(32)
     for x, y, r in ((.0, 1.0, .13), (.10, 1.03, .08), (1.0, 1.01, .12)):
         stone(f, x, y, r, "4c6680", "8fa6b5", "eef6f2", moss="8cc47e")
@@ -330,14 +348,16 @@ def storm():
     for x, y, w, t in ((.80, .40, .50, .34), (.16, .30, .46, .26), (.52, .16, .50, .16)):
         cloud(p, x, y, w, t, "d9b9b8", "3d4678", 12, lift=.34)
     # Lightning, far off and thin.
-    for x0, seed in ((.80, 3), (.105, 8)):
+    for x0, seed in ((.838, 3), (.207, 8)):
         r = np.random.default_rng(seed)
-        ys = np.linspace(.40 if x0 > .5 else .30, .60, 9)
-        xs = x0 + np.cumsum(r.normal(0, .010, 9))
+        ys = np.linspace(.40 if x0 > .5 else .29, .60, 9)
+        xs = x0 + np.cumsum(r.normal(0, .010, 9)) + .018 * np.sin(np.arange(9) * 2.5)
         at = np.interp(V[:, 0], ys, xs)[:, None]
         on = step(ys[0] - .01, ys[0], V) * step(ys[-1], ys[-1] - .01, V)
         d = np.abs(U - at) * WIDE
-        p.rgb += (rgb("fff3b8") - p.rgb) * (on * np.clip(.35 * np.exp(-(d / .020) ** 2) + step(.0045, .002, d), 0, 1))[..., None]
+        fork = np.abs(U - at - (V - ys[3]) * .54) * WIDE
+        flash = np.minimum(d, fork + .004 * step(ys[3], ys[6], V) + step(ys[3], ys[2], V))
+        p.rgb += (rgb("fff9c7") - p.rgb) * (on * np.clip(.52 * np.exp(-(flash / .026) ** 2) + step(.006, .002, flash), 0, 1))[..., None]
     for base, top, low, waves in ((.57, "77819f", "a59f9a", ((.03, 1.3, .3), (.012, 3.7, 1.5))), (.62, "8a7f62", "cba860", ((.022, 1.0, 2.8), (.008, 4.0, .2)))):
         line = ridge(p.rng, base, *waves)
         p.cover(mix(rgb(low), rgb(top), step(.0, .08, V - line[None])).astype(np.float32), below(line), ((70, 18, 1.2), (36, 10, 1.1)), lambda x, y: .25 * np.sin(x * 9), loose=.04)
@@ -362,6 +382,13 @@ def cosmic():
         x, y, r = p.rng.random(), p.rng.random() ** 1.3 * .52, p.rng.choice((.0016, .0022, .0034), p=(.6, .3, .1))
         d = np.hypot((U - x) * WIDE, V - y)
         p.rgb += (rgb("fff7dc") - p.rgb) * np.clip(step(r, r * .4, d) + .30 * np.exp(-(d / (r * 3)) ** 2), 0, 1)[..., None]
+    # Twin falling stars, with tapered tails in the band of stardust.
+    for x, y, length in ((.36, .225, .19), (.405, .28, .09)):
+        t = (U - x) / length
+        tail = np.exp(-((V - y + .57 * (U - x)) / .003) ** 2) * step(1, 0, t) * step(-.02, .01, t)
+        p.rgb = mix(p.rgb, rgb("94ecff"), tail)
+        p.glow(x, y, .045, "85deff", .65)
+        bloom(p, x, y, .019, "fff6ca", "ffffff", 4)
     # A big soft moon with its painted seas.
     d = np.hypot((U - .77) * WIDE, V - .24) / .125
     p.glow(.77, .24, .30, "ffe0f0", .45)
@@ -414,6 +441,9 @@ def main():
     os.makedirs(out, exist_ok=True)
     for name in sys.argv[2:] or PLACES:
         back, front = PLACES[name]()
+        # Shade at the foot and corners frames the model as the two layers slide.
+        shade = .24 * step(.77, 1, V) + .12 * step(.22, .50, np.abs(U - .5))
+        back.rgb *= 1 - shade[..., None] * np.array([1, .85, .45], np.float32)
         save(os.path.join(out, f"place_{name}.webp"), back.rgb)
         save(os.path.join(out, f"front_{name}.webp"), front.rgb, front.on)
         print("painted", name)

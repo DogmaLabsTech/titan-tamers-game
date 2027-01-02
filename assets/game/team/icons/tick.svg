@@ -3,6 +3,7 @@
 <clipPath id="c"><path d="M14 50 L30 34 L42 47 L68 16 L85 31 L44 81Z"/></clipPath></defs>
 <path d="M14 50 L30 34 L42 47 L68 16 L85 31 L44 81Z" fill="#21264a" stroke="#21264a" stroke-width="12" stroke-linejoin="round"/>
 <path d="M14 50 L30 34 L42 47 L68 16 L85 31 L44 81Z" fill="url(#g)" stroke="url(#g)" stroke-width="2" stroke-linejoin="round"/>
-<g clip-path="url(#c)"><path d="M14 50 L30 34 L42 47 L68 16 L85 31 L44 81Z" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="7" transform="translate(3.5 4)"/></g>
+<g clip-path="url(#c)" fill="none"><path d="M14 50 L30 34 L42 47 L68 16 L85 31 L44 81Z" stroke="#fff" stroke-opacity=".68" stroke-width="7" transform="translate(3.5 4)"/>
+<path d="M14 50 L30 34 L42 47 L68 16 L85 31 L44 81Z" stroke="#391653" stroke-linejoin="round" stroke-opacity=".20" stroke-width="5" transform="translate(-2.5 -3)"/></g>
 
 </svg>
