@@ -142,7 +142,8 @@ The style light is `LookLight` (`scripts/titans/look_light.gd`). A scene gets it
   sky): rows of round puffs, each shaded as a ball, bright on the sun's side, soft blue-grey at the foot, their feet in
   the haze; a few heaps float higher, over them a thin veil. The clouds stand still, so the sky's light is worked out
   once. A fight's sky takes its place's haze and sun (`LookLight.paint_sky`): Cinder Hollow's low red sun gets a warm
-  evening sky, Starfall Summit's cold one stays blue. The sky also lights the ground's and grass's shade (all of it:
+  evening sky, Starfall Summit's cold one stays blue. A friendly rematch outdoors keeps the walk's sky and sun instead.
+  The sky also lights the ground's and grass's shade (all of it:
   Godot does not scale it by the ambient energy), so their
   shadows are blue-tinted, never black. Toon-shaded models and tree crowns use their own shade colour instead.
 - **Haze:** depth fog from 20 m, full at 240 m, colour `b8dbe6`: the far hills fade into the sky's own haze. Story

@@ -13,7 +13,8 @@ extends Node3D
 ##   dark and the first drop stops nothing.
 ## - On the ground: `weather_now`, a shader global that every ground and water reads (weather_ground.gdshaderinc).
 ## - To hear: a loop of its own, softer through a room's walls; the birds hush.
-## Dry in rooms, in fights and in the other places behind the star gates. Tests and stills stay clear unless they ask:
+## Dry in rooms, in fights except friendly rematches and in the other places behind the star gates.
+## Tests and stills stay clear unless they ask:
 ## Weather.force("rain"), "snow", "clear", or "auto" for the hour's own; "" puts it back.
 
 const RAIN: String = "rain"
@@ -197,8 +198,8 @@ func _exit_tree() -> void:
 	_tell(Vector4.ZERO)
 
 
-## One row of `count` cards, hidden, with a random spot each (rain.gdshader).
-func _row(called: String, count: int, shader: String, card: Mesh) -> MultiMeshInstance3D:
+## A random spot for each card (rain.gdshader). A rematch has a smaller box of them.
+static func cards(count: int, card: Mesh, rng: RandomNumberGenerator) -> MultiMesh:
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.use_custom_data = true
@@ -206,12 +207,17 @@ func _row(called: String, count: int, shader: String, card: Mesh) -> MultiMeshIn
 	multi.instance_count = count
 	for i: int in count:
 		multi.set_instance_transform(i, Transform3D.IDENTITY)
-		multi.set_instance_custom_data(i, Color(_rng.randf(), _rng.randf(), _rng.randf(), _rng.randf()))
+		multi.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
 	# The shader puts them where they are: there is no box to leave out of the view.
 	multi.custom_aabb = AABB(Vector3.ONE * -1000.0, Vector3.ONE * 2000.0)
+	return multi
+
+
+## One row of `count` cards, hidden.
+func _row(called: String, count: int, shader: String, card: Mesh) -> MultiMeshInstance3D:
 	var row := MultiMeshInstance3D.new()
 	row.name = called
-	row.multimesh = multi
+	row.multimesh = cards(count, card, _rng)
 	row.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var look := ShaderMaterial.new()
 	look.shader = load(shader) as Shader
@@ -248,6 +254,11 @@ func update(day: DayCycle) -> void:
 	_drops.visible = kind == RAIN and not day.indoors
 	_splashes.visible = _drops.visible
 	_flakes.visible = kind == SNOW and not day.indoors
+
+
+## What falls over the walk now, for a friendly battle too.
+func falling_row() -> MultiMeshInstance3D:
+	return _drops if kind == RAIN else _flakes if kind == SNOW else null
 
 
 ## Moves the drops with the camera and gives them the hour's light (DayCycle, after it has lit the world).

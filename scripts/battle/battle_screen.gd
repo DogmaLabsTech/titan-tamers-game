@@ -192,6 +192,8 @@ var _stage: Node3D
 ## and the stage's live parts it built (FightStage: ring, particles, spotlights).
 var where: Dictionary = {}
 var stage_set: FightSet
+## Only when a beaten trainer outdoors asked "Battle again?".
+var friendly: TrainerRematch
 var _shown: Array = ["", ""]
 var _bars: Array[ProgressBar] = []
 ## The health each bar shows now (it runs to the real health), and whose it is.
@@ -2026,6 +2028,10 @@ func _show_end() -> void:
 		"fled": "You got away", "caught": "You caught %s!" % battle.foe().title(),
 	}.get(battle.outcome, "Done")
 	var lines: Array[String] = []
+	if friendly != null:
+		if battle.outcome != "fled":
+			lines.append(title)
+		title = "Friendly battle"
 	if battle.outcome == "caught":
 		lines.append("It joins your team." if battle.party.team().has(battle.foe()) else "Your team is full.\nIt lives in %s now." % TeamSwap.LAND)
 	if battle.outcome == "lost":
@@ -2034,7 +2040,7 @@ func _show_end() -> void:
 	var choices: Array = [["GoOn", "Go on", _finish, {"icon": "next", "colour": Color(0.16, 0.6, 0.42)}]]
 	if battle.outcome == "caught" and not battle.party.on_team(battle.foe().uid):
 		choices.append(["ToTeam", "Put it on my team", _ask_team, {"icon": "team", "colour": Color(0.86, 0.6, 0.12)}])
-	_open_popup(title, "\n".join(lines), choices, Callable(), true)
+	_open_popup(title, _end_text(lines), choices, Callable(), true)
 	popup_title.add_theme_color_override("font_color", HudArt.GOLD if battle.outcome in ["won", "badge", "caught"] else HudArt.WORDS)
 	_show_end_art()
 	# The one thing left to press is painted all over.
@@ -2060,6 +2066,13 @@ func _ask_team() -> void:
 	popup.get_parent().add_child(_team_swap)
 
 
+## A trainer says goodbye after the news, even when an evolution takes the card.
+func _end_text(lines: Array[String]) -> String:
+	if friendly != null:
+		lines.append("%s: %s" % [battle.trainer_name, friendly.goodbye])
+	return "\n".join(lines)
+
+
 ## The end card's pictures: who evolved (before and after), who was caught, or who fought, with rays of
 ## light behind a happy one, and the coins won.
 func _show_end_art() -> void:
@@ -2074,13 +2087,16 @@ func _show_end_art() -> void:
 		if who.species.dark:
 			old = battle.titans.dark_of(old.id)
 		var named: String = who.nickname if not who.nickname.is_empty() else old.name
-		popup_title.text = "%s evolved!" % named
 		# The title and the two faces say it: of its own lines, only what it is now stays.
 		var lines: Array[String] = ["Meet %s, level %d!" % [who.species.name, who.level]]
+		if friendly == null:
+			popup_title.text = "%s evolved!" % named
+		else:
+			lines.push_front("%s evolved!" % named)
 		lines.append_array(battle.growth)
 		for own: String in ["%s is now level %d." % [named, who.level], "%s evolved into %s!" % [named, who.species.name]]:
 			lines.erase(own)  # one of each: a namesake's stays
-		popup_text.text = "\n".join(lines)
+		popup_text.text = _end_text(lines)
 		var small := Control.new()
 		small.custom_minimum_size = Vector2(156.0, 122.0)
 		small.size_flags_vertical = Control.SIZE_SHRINK_CENTER
