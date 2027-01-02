@@ -15,6 +15,7 @@ const T: String = DIR + "plants/"
 const M: String = DIR + "marks/"
 ## The blocking box of a post drawn inside a scene model (a lantern, a sign): an empty marker model.
 const POST: String = P + "block.glb"
+const FISHING_POST: Vector2 = Vector2(-5.6, -49.34)
 ## The covered bridge roof's box (from the bridge's foot): from 2.6 m (SPLIT in
 ## blender/build_house_marks.py, over the tamer's head) to the ridge, the bridge's length and the eaves.
 const ROOF_BOX: Vector3 = Vector3(5.6, 3.3, 15.2)
@@ -39,7 +40,7 @@ const PLACE: Dictionary = {
 	# The town, the trail and the falls draw their own copies of the props and trees (a row is drawn whole).
 	"cuts": [-16.5, -36.0],
 	# What lies flat or stands no higher than the grass and reeds casts no shadow (nor does the empty blocking marker).
-	"no_shadow": [POST, P + "fallen-leaves.glb", P + "lily-pads.glb", P + "trillium.glb", P + "foxfire.glb", P + "stepping-stone.glb",
+	"no_shadow": [POST, P + "fishing-post.glb", P + "fallen-leaves.glb", P + "lily-pads.glb", P + "trillium.glb", P + "foxfire.glb", P + "stepping-stone.glb",
 			P + "river-rocks.glb", P + "driftwood.glb", T + "tuft.glb", T + "meadow.glb", T + "fern-clump.glb", T + "cattails.glb"],
 	# The kit's hedges are not drawn: the town's walls and banks and the gorge's cliffs stand on their line.
 	"edge": "none",
@@ -256,6 +257,8 @@ const PLACE: Dictionary = {
 		# W9 the beaver lodge against the west bank (its land side blocks).
 		{"model": POST, "at": Vector2(-15.4, -25.0), "block": Vector3(0.8, 1.0, 1.6)},
 		# W10 the fishing dock (gorge-scenes): a creel and net, a lantern at the dock's foot.
+		# The fish sign stands against the water at the north end of the dock.
+		{"model": P + "fishing-post.glb", "at": FISHING_POST, "turn": 35.0, "block": Vector3(0.2, 1.1, 0.2), "against": true},
 		{"model": P + "creel.glb", "at": Vector2(-5.0, -45.9), "turn": 20.0, "block": Vector3(0.5, 1.2, 0.4)},
 		{"model": P + "lantern-post.glb", "at": Vector2(-4.4, -47.2), "block": Vector3(0.3, 2.2, 0.3)},
 		[P + "lily-pads.glb", Vector2(-8.8, -51.8), 60.0],

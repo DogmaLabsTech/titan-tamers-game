@@ -61,6 +61,8 @@ var book: StoryBook
 var box: TalkBox
 var talk_button: Button
 var _greeting: bool = false
+var _fish_button: Button
+var _talk: Button
 var goal_label: Label
 ## The gym's members and gates (null in a scene without a gym hall).
 var gym: GymLife
@@ -177,6 +179,7 @@ func _build() -> void:
 	TextLook.button(talk_button, TextLook.PLAIN, "a", BattleLife.PROMPT_INSET)
 	talk_button.pressed.connect(talk_to_near)
 	layer.add_child(talk_button)
+	_talk = talk_button
 	goal_label = screen.get_node_or_null("Title") as Label
 	if goal_label != null:
 		goal_label.add_theme_font_size_override("font_size", GOAL_SIZE)
@@ -413,15 +416,21 @@ func _physics_process(delta: float) -> void:
 		TalkFace.ahead([book.name_of(beside)] as Array[String])  # They may be spoken to next.
 	near = beside
 	Buddy.follow(self, free, delta)
-	var greet: bool = free and near.is_empty() and _can_greet()
+	var by_post: bool = free and near.is_empty() and Fishing.by_post(self)
+	var greet: bool = free and near.is_empty() and not by_post and _can_greet()
 	if greet != _greeting:
 		_greeting = greet
 		# At the bottom in the middle, Talk would hide the little hop.
 		if greet:
-			ThumbPlace.put(talk_button, 0)
+			ThumbPlace.put(_talk, 0)
 		else:
-			life._place(talk_button, 0)
-	talk_button.visible = not near.is_empty() or greet
+			life._place(_talk, 0)
+	if by_post and _fish_button == null:
+		_fish_button = Fishing.prompt(self)
+	if _fish_button != null:
+		_fish_button.visible = by_post
+	_talk.visible = not near.is_empty() or greet
+	talk_button = _fish_button if by_post else _talk
 	# One thing at a time: each of these marks the story busy before it waits on anything.
 	if not _queue.is_empty() and not busy():
 		_run_next()
@@ -827,7 +836,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_accept") and not event.is_echo() and (not near.is_empty() or _greeting) and not busy():
+	if event.is_action_pressed("ui_accept") and not event.is_echo() and talk_button.visible and not busy():
 		get_viewport().set_input_as_handled()
 		talk_to_near()
 
@@ -853,7 +862,11 @@ func talk_to_near() -> void:
 	if busy():
 		return
 	if near.is_empty():
-		if _can_greet():
+		if talk_button == _fish_button and Fishing.by_post(self):
+			_busy = true
+			await Fishing.play(self)
+			_busy = false
+		elif _can_greet():
 			tamer.buddy.greet()
 		return
 	var id: String = near

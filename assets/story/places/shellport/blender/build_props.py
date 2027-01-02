@@ -615,6 +615,24 @@ def rowboat() -> list:
     return [m.finish()]
 
 
+def fishing_post() -> list:
+    """A golden fish cut from a board, on a cedar post with two turns of rope."""
+    m = Model("FishingPost")
+    m.cylinder((0.0, 0.0, 0.0), 0.095, 1.1, CEDAR, top=0.08, sides=8)
+    m.cylinder((0.0, 1.1, 0.0), 0.08, 0.035, "c59562", top=0.065, sides=8)
+    for y in (0.51, 0.56):
+        m.cylinder((0.0, y, 0.0), 0.105, 0.044, "e4bf82", sides=8)
+    m.box((0.0, 0.84, 0.08), (0.8, 0.41, 0.09), DARK)
+    m.box((0.0, 0.84, 0.13), (0.76, 0.37, 0.025), "21616b")
+    m.paint = "plain"
+    m.slab([(-0.32, 0.84, 0.14), (-0.16, 0.97, 0.14), (0.03, 0.95, 0.14),
+            (0.19, 0.84, 0.14), (0.03, 0.73, 0.14), (-0.16, 0.71, 0.14)], 0.034, "ffd56a")
+    m.slab([(0.14, 0.84, 0.145), (0.31, 0.96, 0.145), (0.28, 0.84, 0.145),
+            (0.31, 0.72, 0.145)], 0.035, "ff9848")
+    m.cylinder((-0.18, 0.87, 0.17), 0.036, 0.015, IRON, sides=8, axis="south")
+    return [m.finish()]
+
+
 def foxfire() -> list:
     """Foxfire: a fan of small shelf mushrooms on a mossy stick, pale teal by day, glowing teal at night
     (the real gorge woods' glowing wood)."""
@@ -640,5 +658,5 @@ kit.run({
     "hat-cream-cap": hat_cream_cap, "hat-helmet": hat_helmet,
     "stump-mushrooms": stump_mushrooms, "hollow-log": hollow_log, "river-rocks": river_rocks, "mossy-boulder": mossy_boulder,
     "driftwood": driftwood, "creel": creel, "trillium": trillium, "trail-blaze": trail_blaze, "lily-pads": lily_pads,
-    "lantern-post": lantern_post, "rowboat": rowboat, "foxfire": foxfire,
+    "lantern-post": lantern_post, "rowboat": rowboat, "foxfire": foxfire, "fishing-post": fishing_post,
 }, "props")
