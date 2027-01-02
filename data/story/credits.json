@@ -3,12 +3,13 @@
 	"parts": [
 		{"head": "Titan Tamers", "lines": ["The Five Crests"]},
 		{"head": "Made by", "lines": ["Benny"]},
-		{"head": "All 39 titans drawn by", "lines": ["Benson"]},
+		{"head": "39 of the titans drawn by", "lines": ["Benson"]},
 		{"head": "Their card art cleaned up with", "lines": ["Codex"]},
+		{"head": "Sent in by mAgNiFiCeNtTaCo", "lines": ["Eight titans, the items and the card shop", "The walking titan, the pack choice and the Tamer's album", "The comfort switches, rematches and sorting", "The lighting and the screen change", "The rain and snow, and two fusion mixes"]},
 		{"head": "The people of Starfall Isle", "lines": ["Grandpa Rowan", "Juno", "Hazel of Hearthfield", "Marlo of Shellport",
 			"Bram of Cinder Hollow", "Wren of Galecrest", "Sol of Starfall Summit"]},
 		{"head": "Music and sounds", "lines": ["Every tune and sound made for this game", "Notes written by hand",
-			"The opening's orchestra: the FluidR3 GM sound font by Frank Wen (MIT)", "Glim's voice: Kokoro, an open speech model (Apache License 2.0)"]},
+			"The opening's orchestra: the FluidR3 GM sound font by Frank Wen (MIT)", "Glim's and the people's voices: Kokoro, an open speech model (Apache License 2.0)"]},
 		{"head": "Made with", "lines": ["Godot Engine (godotengine.org/license)", "Blender", "The Inter font (SIL Open Font License)", "Character animations: Mixamo (Adobe)"]},
 		{"head": "Thank you for playing, {hero}!", "lines": ["Your titans are waiting in Hearthfield."]}
 	]

@@ -12,13 +12,13 @@ extends SectionScreen
 const SHADOW_FILTER: RenderingServer.ShadowQuality = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
 const SHADOW_ATLAS: int = 4096
 
-## True while Story Mode's soft shadows are switched on (tests read it).
+## True once Story Mode's soft shadows are switched on (tests read it).
 static var shadows_soft: bool = false
 
 
 func _ready() -> void:
 	super()
-	soften_shadows(true)
+	soften_shadows()
 	StoryControls.ensure_actions()
 	var walker: Tamer = tamer()
 	walker.stick = stick()
@@ -36,11 +36,15 @@ func _ready() -> void:
 	walker.back_to_start()
 	BattleLife.attach(self)
 	PlaceTravel.attach(self)
+	Weather.attach(self)
 	StarGate.attach(self)
+	DaycareLife.attach(self)
 	(get_node("RoomLife") as RoomLife).come_back()
 	LabDoor.attach(self)
+	ClothesDoor.attach(self)
 	StoryPlace.attach(self)
 	PauseMenu.attach(self)
+	TownButtons.attach(self)
 	if StoryLife.wanted():
 		StoryLife.attach(self)
 	else:
@@ -50,7 +54,6 @@ func _ready() -> void:
 		if title != null:
 			title.visible = false
 	StoryMusic.attach(self)
-	TownPieces.apply_wind(get_node("World"))
 	dress_tamer(walker)
 	var fader: SeeThrough = see_through()
 	fader.camera = camera()
@@ -64,7 +67,22 @@ func _ready() -> void:
 static func dress_tamer(walker: Tamer) -> int:
 	var count: int = LookToon.apply(walker.get_node("Look"))
 	Tamer.soften(walker.find_child("Skeleton3D", true, false) as Skeleton3D)
+	HeroClothes.dress(walker.get_node("Look/Model"))
 	return count
+
+
+## The Router asks for this while its veil is still down: everything here is drawn once, so nothing stops the game to be
+## drawn for the first time in the middle of a walk (DrawAhead).
+func get_ready_to_show() -> void:
+	if DrawAhead.wanted():
+		var story: StoryLife = get_node_or_null("StoryLife") as StoryLife
+		if story != null:
+			Buddy.get_ready(story)
+		await DrawAhead.once(get_node("World"))
+		var life: BattleLife = get_node("BattleLife") as BattleLife
+		var travel: PlaceTravel = get_node("PlaceTravel") as PlaceTravel
+		await FightWarm.draw(self, travel.area, FightWarm.team_of(life.party))
+		await PortraitTaker.first_taken(get_tree())
 
 
 ## No Back button here: the pause menu leads out.
@@ -80,21 +98,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _exit_tree() -> void:
-	soften_shadows(false)
-
-
-## Switches the soft shadow filter and a sharp shadow map on (or back to the project's settings).
-static func soften_shadows(on: bool) -> void:
-	var filter: int = SHADOW_FILTER
-	var atlas: int = SHADOW_ATLAS
-	if not on:
-		filter = ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")
-		atlas = ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/size")
-	RenderingServer.directional_soft_shadow_filter_set_quality(filter as RenderingServer.ShadowQuality)
-	var sixteen_bits: bool = ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/16_bits")
-	RenderingServer.directional_shadow_atlas_set_size(atlas, sixteen_bits)
-	shadows_soft = on
+## Switches the soft shadow filter and a sharp shadow map on, for the rest of the game: with every filter it is told, the
+## same one too, Godot throws away all the graphics card's programs it has made. The main menu does it before it gets
+## Story Mode's fight ready (FightWarm.begin), so what it made is still there; no other section switches it back.
+static func soften_shadows() -> void:
+	if shadows_soft:
+		return
+	RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTER)
+	RenderingServer.directional_shadow_atlas_set_size(SHADOW_ATLAS,
+			ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/16_bits"))
+	shadows_soft = true
 
 
 func tamer() -> Tamer:

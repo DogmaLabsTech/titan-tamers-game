@@ -38,6 +38,7 @@ const ROOM_ALL: float = 4.0 / 3.0
 const SHAKE_REACH: float = 0.10
 ## How much a shake tilts it at strength 1 (degrees).
 const SHAKE_TILT: float = 0.9
+const GENTLE_SHAKE: float = 0.15
 ## A held camera's sway, in every shot but the fight's own still view: metres and degrees.
 const SWAY: float = 0.014
 const SWAY_TILT: float = 0.22
@@ -45,11 +46,24 @@ const SWAY_TILT: float = 0.22
 ## They look so far (m, for a titan of the usual size) to its left, so that there is room for both.
 const BEHIND_OURS: Array[String] = ["mine_hit", "mine_low", "mine_close"]
 const ROOM_FOR_KID: float = 0.40
+## The player looks round the arena in the fight's own view (gaze): so far to each side, up and down (degrees), round
+## the middle between the two titans, so that both stay in the picture. What is seen from out there is kept in the stage
+## and checked as shots of their own ("round ..."): no edge of the world, nothing in the way.
+const GAZE_SIDE: float = 20.0
+const GAZE_UP: float = 6.0
+const GAZE_DOWN: float = 12.0
+## How fast it follows the stick, and goes back when it is let go or the turn is over (a second).
+const GAZE_SPEED: float = 7.0
 
 ## It has cut to another shot.
 signal was_cut
 
 var shots: Dictionary[String, Shot] = {}
+var gentle: bool = false
+## Where the player looks (FightButtons): x to the right, y down, each -1..1; zero is the fight's own view.
+var gaze: Vector2 = Vector2.ZERO
+## How far it has come there.
+var _gaze: Vector2 = Vector2.ZERO
 ## The shot the camera is at or going to.
 var shot_name: String = "wide"
 ## Whether the shot it cut to has the kid right behind our titan, so that it must stand aside (BEHIND_OURS).
@@ -140,6 +154,9 @@ func set_up(mine: Vector3, foe: Vector3, mine_tall: float = 1.75, foe_tall: floa
 		"tamer_end": _of_tamer("tamer_end", kid, 4.0),
 		"sky": Shot.new(foe + f_face * 5.0 * k + Vector3(0.0, 0.6, 0.0), foe + Vector3(0.0, 3.0, 0.0), 58.0, 0.0),
 	}
+	var still: Shot = shots["wide"]
+	for corner: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0), Vector2(1.0, 1.0)]:
+		shots["round %d %d" % [corner.x, corner.y]] = Shot.new(_round(still.eye, still.look, corner), still.look, still.fov)
 	for shot: String in BEHIND_OURS:
 		var s: Shot = shots[shot]
 		var left: Vector3 = Vector3.UP.cross(s.look - s.eye).normalized() * ROOM_FOR_KID * m
@@ -155,6 +172,32 @@ func set_up(mine: Vector3, foe: Vector3, mine_tall: float = 1.75, foe_tall: floa
 static func _of_tamer(name: String, kid: Vector3, turn: float) -> Shot:
 	var shot: Array = FightStage.TAMER_SHOTS[name]
 	return Shot.new(kid + (shot[0] as Vector3), kid + (shot[1] as Vector3), shot[2], turn)
+
+
+## `eye` swung round `look` as far as the player looks round (gaze): to the right the eye goes left, up it goes down.
+static func _round(eye: Vector3, look: Vector3, to: Vector2) -> Vector3:
+	if to.is_zero_approx():
+		return eye
+	var out: Vector3 = (eye - look).rotated(Vector3.UP, deg_to_rad(-to.x * GAZE_SIDE))
+	var across: Vector3 = Vector3.UP.cross(out).normalized()
+	return look + out.rotated(across, deg_to_rad(-to.y * (GAZE_DOWN if to.y > 0.0 else GAZE_UP)))
+
+
+## Where the shot it holds has its eye, however the player looks round just now.
+func still_eye() -> Vector3:
+	return _eye
+
+
+## Where `at` is on the screen once the player no longer looks round: for what is put there to stay.
+func still_position(at: Vector3) -> Vector2:
+	var now: Transform3D = transform
+	var there: Vector2 = _gaze
+	_gaze = Vector2.ZERO
+	_aim(Vector3.ZERO)
+	var on: Vector2 = unproject_position(at)
+	_gaze = there
+	transform = now
+	return on
 
 
 ## Every shot's camera, as the stage needs them to know what is in view.
@@ -186,6 +229,7 @@ func cut(shot: String) -> void:
 	_drift = Vector3.ZERO
 	_orbit = 0.0
 	_end_lean()
+	_gaze = Vector2.ZERO
 	_place(s.eye, s.look, s.fov, s.roll)
 	was_cut.emit()
 
@@ -198,7 +242,8 @@ func glide(shot: String, time: float) -> void:
 	shot_name = shot
 	kid_behind = kid_behind and shot in BEHIND_OURS
 	# From what is on the screen now, a lean and all.
-	_from = Shot.new(_eye, _look + _lean_look, _lens - _lean_zoom, _roll)
+	_from = Shot.new(_round(_eye, _look, _gaze), _look + _lean_look, _lens - _lean_zoom, _roll)
+	_gaze = Vector2.ZERO
 	_to = s
 	_glide_time = maxf(time, 0.001)
 	_glide_t = 0.0
@@ -225,7 +270,7 @@ func orbit(speed: float) -> void:
 
 ## A quick zoom punch: the lens narrows by `amount` degrees and comes back over `time` s.
 func punch(amount: float = 8.0, time: float = 0.25) -> void:
-	_punch = amount
+	_punch = amount * GENTLE_SHAKE if gentle else amount
 	_punch_time = maxf(time, 0.001)
 	_punch_t = 0.0
 
@@ -253,6 +298,8 @@ func _end_lean() -> void:
 
 
 func shake(strength: float, time: float = 0.4) -> void:
+	if gentle:
+		strength *= GENTLE_SHAKE
 	_shake = maxf(_shake if _shake_left > 0.0 else 0.0, strength)
 	_shake_left = maxf(_shake_left, time)
 	_shake_time = maxf(_shake_left, 0.001)
@@ -271,6 +318,11 @@ func moving() -> bool:
 
 func advance(step: float) -> void:
 	_clock += step
+	# Only in the fight's own view, at rest there.
+	var wanted: Vector2 = gaze.limit_length(1.0) if shot_name == "wide" and _glide_t < 0.0 else Vector2.ZERO
+	_gaze = _gaze.lerp(wanted, 1.0 - exp(-GAZE_SPEED * step))
+	if wanted.is_zero_approx() and _gaze.length() < 0.001:
+		_gaze = Vector2.ZERO
 	if _glide_t >= 0.0:
 		_glide_t = minf(_glide_t + step / _glide_time, 1.0)
 		# Off quickly, then a long soft landing.
@@ -346,7 +398,8 @@ func _place(eye: Vector3, look: Vector3, lens: float, roll: float) -> void:
 func _aim(offset: Vector3, tilt: float = 0.0, look_off: Vector3 = Vector3.ZERO) -> void:
 	if _eye.distance_to(_look) < 0.01:
 		return
-	var basis_now: Basis = Basis.looking_at(_look + look_off - _eye, Vector3.UP)
-	transform = Transform3D(basis_now, _eye + basis_now * offset)
+	var eye: Vector3 = _round(_eye, _look, _gaze)
+	var basis_now: Basis = Basis.looking_at(_look + look_off - eye, Vector3.UP)
+	transform = Transform3D(basis_now, eye + basis_now * offset)
 	if not is_zero_approx(_roll + tilt):
 		rotate_object_local(Vector3.FORWARD, deg_to_rad(_roll + tilt))

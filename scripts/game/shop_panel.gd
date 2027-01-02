@@ -2,7 +2,7 @@ class_name ShopPanel
 extends PanelContainer
 ## The shop's counter: every item of GameItems in a row, its 3D model turning (ItemPicture), what it
 ## does, how many the player has and a Buy button with its price and the coin; the player's coins and
-## balls on top (Purse). A Buy that the coins do not cover is greyed (its words still dark and
+## balls on top (Purse). A Buy that the coins do not cover is greyed (its words still
 ## readable) and says how many coins it needs; every Buy is the same width, whatever it says. A buy
 ## makes the item jump, its count flash and the purse count down. Each buy is written at once
 ## (Party.persist). Done (or cancel, which the screen it is on passes to close()) closes it.
@@ -17,8 +17,6 @@ const TURN_SPEED: float = 0.8
 const BUY_SIZE: Vector2 = Vector2(380.0, 96.0)
 ## The coin on the Buy buttons (pixels).
 const COIN_ICON: int = 44
-## Greyed button words: dark on the grey, so they can be read.
-const GREYED_INK: Color = Color(0.3, 0.32, 0.4)
 ## How long a bought item's count stays gold.
 const FLASH_TIME: float = 0.9
 
@@ -40,7 +38,7 @@ static func make(of_party: Party) -> ShopPanel:
 
 func _build() -> void:
 	name = "Shop"
-	add_theme_stylebox_override("panel", GameTheme.box(Color(GameTheme.NIGHT, 0.96), GameTheme.CREAM, 6))
+	TextLook.card(self, TextLook.GOLD)
 	custom_minimum_size = Vector2(980.0, 0.0)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
@@ -54,6 +52,8 @@ func _build() -> void:
 	var top := HBoxContainer.new()
 	var title := Label.new()
 	title.text = "Benny's counter"
+	title.add_theme_font_override("font", HudArt.font("title"))
+	title.add_theme_font_size_override("font_size", 40)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	purse = Purse.make()
@@ -77,6 +77,7 @@ func _build() -> void:
 	done_button.name = "Done"
 	done_button.text = "Done"
 	done_button.custom_minimum_size = Vector2(0.0, float(GameTheme.BUTTON_MIN_HEIGHT))
+	TextLook.button(done_button, TextLook.QUIET)
 	done_button.pressed.connect(close)
 	column.add_child(done_button)
 	refresh()
@@ -118,7 +119,7 @@ func _row(item: String) -> Control:
 	buy_button.icon = coin_view.get_texture()
 	buy_button.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	buy_button.expand_icon = false
-	buy_button.add_theme_color_override("font_disabled_color", GREYED_INK)
+	TextLook.button(buy_button, HudArt.HEAL.darkened(0.2), "", 0.0, 34)
 	buy_button.add_theme_color_override("icon_disabled_color", Color(1.0, 1.0, 1.0, 0.6))
 	buy_button.pressed.connect(buy.bind(item))
 	row.add_child(buy_button)

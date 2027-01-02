@@ -51,7 +51,17 @@ const EMPTY_TEXT: String = "No packs right now. Come back soon!"
 const SHORT_TEXT: String = "A pack costs %d coins. You have %d."
 ## The coins corner: the player's coins and a pack's price.
 const PURSE_TEXT: String = "Coins %d\nA pack costs %d"
+## The same corner with several packs picked: what they cost together.
+const PURSE_TEXT_MANY: String = "Coins %d\n%d packs cost %d"
 const PURSE_COIN: int = 66
+## How many packs one rip can open. The player picks beside the pack; a choice costing more coins than
+## they have is greyed out.
+const COUNTS: Array[int] = [1, 3, 5, 10]
+## The words on a choice, and the end panel's heading after one pack and after several.
+const COUNT_TEXT: String = "%d packs"
+const COUNT_TEXT_ONE: String = "1 pack"
+const DONE_TEXT: String = "You got %d titans!"
+const DONE_TEXT_MANY: String = "You got %d titans!\nHere are the best %d."
 ## What the warning says when the cards could not be saved, by the save's result.
 const SAVE_WARNINGS: Dictionary[Error, String] = {
 	ERR_UNAVAILABLE: "This save is from a newer version of the game, so the pack was not opened. Your coins are safe.",
@@ -60,23 +70,23 @@ const SAVE_WARNINGS: Dictionary[Error, String] = {
 const SAVE_WARNING_OTHER: String = "The pack could not be saved, so it was not opened. Your coins are safe. Ask a grown-up to check this device has space."
 
 ## The hint by what the player uses; "any" names both ways, for the ROG before its first touch or press.
-## In "next" and "last" %s is the card just uncovered ("Gold Obsidraan"); "sides" stands under the edges.
+## {pick} is the controller's button that picks now. In "next" and "last" %s is the card just uncovered ("Gold Obsidraan"); "sides" stands under the edges.
 const HINTS: Dictionary[String, Dictionary] = {
 	"ready": {"touch": "Swipe across the pack to rip it!", "mouse": "Drag across the pack to rip it!",
-			"controller": "Hold A to rip the pack!", "keyboard": "Hold Enter to rip the pack!",
-			"any": "Swipe the pack or hold A to rip it!"},
+			"controller": "Hold {pick} to rip the pack!", "keyboard": "Hold Enter to rip the pack!",
+			"any": "Swipe the pack or hold {pick} to rip it!"},
 	"peel": {"touch": "Slide the top card away, slowly!", "mouse": "Drag the top card away, slowly!",
-			"controller": "Press A to slide the top card away!", "keyboard": "Press Enter to slide the top card away!",
-			"any": "Slide the top card away, or press A!"},
+			"controller": "Press {pick} to slide the top card away!", "keyboard": "Press Enter to slide the top card away!",
+			"any": "Slide the top card away, or press {pick}!"},
 	"next": {"touch": "%s! Tap for the next card.", "mouse": "%s! Click for the next card.",
-			"controller": "%s! Press A for the next card.", "keyboard": "%s! Press Enter for the next card.",
-			"any": "%s! Tap or press A for the next card."},
+			"controller": "%s! Press {pick} for the next card.", "keyboard": "%s! Press Enter for the next card.",
+			"any": "%s! Tap or press {pick} for the next card."},
 	"last": {"touch": "%s! Tap to see all five.", "mouse": "%s! Click to see all five.",
-			"controller": "%s! Press A to see all five.", "keyboard": "%s! Press Enter to see all five.",
-			"any": "%s! Tap or press A to see all five."},
+			"controller": "%s! Press {pick} to see all five.", "keyboard": "%s! Press Enter to see all five.",
+			"any": "%s! Tap or press {pick} to see all five."},
 	"sides": {"touch": "The top card is first. Tap to go back.", "mouse": "The top card is first. Click to go back.",
-			"controller": "The top card is first. Press A to go back.", "keyboard": "The top card is first. Press Enter to go back.",
-			"any": "The top card is first. Tap or press A to go back."},
+			"controller": "The top card is first. Press {pick} to go back.", "keyboard": "The top card is first. Press Enter to go back.",
+			"any": "The top card is first. Tap or press {pick} to go back."},
 }
 const KEEP_HOLDING: String = "Keep holding!"
 ## "Keep holding!" stays at least this long, then (once the tear has closed) the usual hint returns.
@@ -91,6 +101,8 @@ var draw_pack: Callable = func() -> PackedStringArray:
 var draw_prints: Callable = func() -> PackedStringArray:
 	return PackPrints.roll(func() -> float: return randf())
 var stage: Stage = Stage.READY
+## How many packs the next rip opens (one of COUNTS).
+var count: int = 1
 ## The last pack pulled, in reveal order (rarest last).
 var pulled: PackedStringArray = []
 ## The version of each of those cards, plainest first.
@@ -139,6 +151,8 @@ var _peeling: bool = false
 @onready var card_layer: Control = $Stage/Cards
 @onready var pile: PileEdges = $Stage/Pile
 @onready var peek_button: Button = $PeekButton
+@onready var skip_button: Button = $SkipButton
+@onready var count_box: Control = $CountBox
 @onready var sides: PileSides = $Sides
 @onready var new_tag: Label = $NewTag
 @onready var keeper: ShopKeeper = $Keeper
@@ -172,9 +186,13 @@ func _ready() -> void:
 	dex_button.pressed.connect(_on_dex_pressed)
 	binder_button.pressed.connect(open_binder)
 	peek_button.pressed.connect(open_sides)
+	skip_button.pressed.connect(show_all)
+	for n: int in COUNTS:
+		count_button(n).pressed.connect(set_count.bind(n))
 	sides.dismissed.connect(close_sides)
 	resized.connect(_on_resized)
 	GameInput.of(self).kind_changed.connect(_on_kind_changed)
+	GameInput.of(self).buttons_changed.connect(_on_kind_changed.bind(""))
 	_make_purse()
 	# A controller player's A goes to the pack, not to Back (d-pad up reaches Back).
 	ScreenKit.highlight_when_wanted(tap_area)
@@ -404,7 +422,8 @@ func _nudge() -> void:
 
 
 func _on_kind_changed(_kind: String) -> void:
-	_update_hint()
+	if is_inside_tree():
+		_update_hint()
 
 
 func _update_hint() -> void:
@@ -417,10 +436,13 @@ func _update_hint() -> void:
 		var card: CardView = _cards[_seen - 1]
 		var said: String = "%s %s" % [PackPrints.NAMES[card.version], card.titan_name]
 		hint.text = _hint_for("next" if _seen < _cards.size() else "last") % said
+		if _cards.size() > PackRules.PACK_SIZE:
+			# After several packs the end row holds the best five, not every card.
+			hint.text = hint.text.replace("all five", "the best five")
 
 
 func _hint_for(key: String) -> String:
-	return HINTS[key].get(hint_kind(), HINTS[key]["any"])
+	return str(HINTS[key].get(hint_kind(), HINTS[key]["any"])).replace("{pick}", PadLayout.name_of("a"))
 
 
 ## Which hint wording fits: what the player used last, but on the ROG (controller and touch screen)
@@ -459,8 +481,43 @@ func coins() -> int:
 	return PackOpening.coins(GameSave.of(self), GameTitans.of(self))
 
 
+## The choice for `n` packs (one of COUNTS).
+func count_button(n: int) -> Button:
+	return count_box.get_node("Count%d" % n) as Button
+
+
+## What the next rip costs: every pack of it.
+func price() -> int:
+	return GameItems.PACK_PRICE * count
+
+
+## The player picks how many packs the next rip opens. Only while a sealed pack waits, and only a
+## number they can pay for.
+func set_count(n: int) -> void:
+	if stage == Stage.READY and n in COUNTS and coins() >= GameItems.PACK_PRICE * n:
+		count = n
+	_show_counts()
+
+
+## The choices show beside a sealed pack only. One the coins do not cover is greyed out, and the
+## pick falls back to the most packs the player can pay for.
+func _show_counts() -> void:
+	count_box.visible = stage == Stage.READY
+	var have: int = coins()
+	while count > 1 and have < GameItems.PACK_PRICE * count:
+		count = COUNTS[COUNTS.find(count) - 1]
+	for n: int in COUNTS:
+		var button: Button = count_button(n)
+		button.disabled = have < GameItems.PACK_PRICE * n
+		button.set_pressed_no_signal(n == count)
+		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
+	_show_purse()
+	# D-pad right from the pack reaches the choices.
+	tap_area.focus_neighbor_right = tap_area.get_path_to(count_button(count)) if count_box.visible else NodePath(".")
+
+
 func _show_purse() -> void:
-	purse.text = PURSE_TEXT % [coins(), GameItems.PACK_PRICE]
+	purse.text = PURSE_TEXT % [coins(), GameItems.PACK_PRICE] if count == 1 else PURSE_TEXT_MANY % [coins(), count, price()]
 	purse.reset_size()
 	purse.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
 	purse.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -497,6 +554,7 @@ func _to_ready() -> void:
 	pile.count = 0
 	sides.visible = false
 	peek_button.visible = false
+	skip_button.visible = false
 	new_tag.visible = false
 	pack_view.visible = true
 	pack_view.tear = 0.0
@@ -523,12 +581,14 @@ func _to_ready() -> void:
 		_show_short()
 		return
 	stage = Stage.READY
+	_show_counts()
 	_update_hint()
 
 
 ## No pack can be pulled: the pack goes and the hint says so (Back still works).
 func _show_empty() -> void:
 	stage = Stage.EMPTY
+	_show_counts()
 	pack_view.visible = false
 	pack_view.tear = 0.0
 	hint.text = EMPTY_TEXT
@@ -538,6 +598,7 @@ func _show_empty() -> void:
 ## Too few coins: the pack stays shut, and the hint says how to earn some (Back still works).
 func _show_short() -> void:
 	stage = Stage.SHORT
+	_show_counts()
 	hint.text = SHORT_TEXT % [GameItems.PACK_PRICE, coins()]
 	_say("short")
 
@@ -550,20 +611,27 @@ func _rip() -> void:
 	_dragging = false
 	_stop_nudge()
 	pack_view.tear = 1.0
-	var ids: PackedStringArray = draw_pack.call()
-	if ids.is_empty():
-		_show_empty()
-		return
+	# Every pack of the rip is pulled first; they are paid for and saved together, in one write.
+	var ids: PackedStringArray = []
+	var prints: PackedStringArray = []
+	for n: int in count:
+		var pack: PackedStringArray = draw_pack.call()
+		if pack.is_empty():
+			_show_empty()
+			return
+		var looks: PackedStringArray = draw_prints.call()
+		while looks.size() < pack.size():
+			looks.insert(0, "normal")
+		ids.append_array(pack)
+		prints.append_array(looks)
 	var owned: Dictionary[String, bool] = {}
 	for titan: GameSave.OwnedTitan in GameSave.of(self).titans:
 		owned[titan.id] = true
 	# The versions are rolled before the save, so each card is saved with its own.
 	pulled = _in_reveal_order(ids)
-	versions = draw_prints.call()
-	while versions.size() < pulled.size():
-		versions.insert(0, "normal")
+	versions = _plainest_first(prints)
 	warning.visible = false  # A warning from an earlier failed rip goes, whatever this one does.
-	save_result = PackOpening.buy(GameSave.of(self), GameTitans.of(self), ids, _in_pull_order(ids, versions))
+	save_result = PackOpening.buy(GameSave.of(self), GameTitans.of(self), ids, _in_pull_order(ids, versions), price())
 	if save_result != OK:
 		# Not paid, not kept: the pack closes again (too few coins shows how to earn some).
 		_to_ready()
@@ -576,9 +644,29 @@ func _rip() -> void:
 	for id: String in pulled:
 		_new.append(not owned.has(id))
 		owned[id] = true
+	count_box.visible = false
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	if focused != null and count_box.is_ancestor_of(focused):
+		# The highlight was on a choice (a mouse rip with the d-pad parked there): back to the pack.
+		tap_area.grab_focus()
 	keeper.cheer()
 	_say("opening")
 	_start_build_up()
+
+
+## Several packs' versions as one pile's: plainest first, so the most special is the last card
+## uncovered (one pack's come sorted already and stay as they are).
+func _plainest_first(prints: PackedStringArray) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for rank: int in PackPrints.VERSIONS.size():
+		for version: String in prints:
+			if PackPrints.rank(version) == rank:
+				out.append(version)
+	# A version the game does not know keeps its place at the plain end.
+	for version: String in prints:
+		if PackPrints.rank(version) < 0:
+			out.insert(0, version)
+	return out
 
 
 ## Rarest last, so the best card is the final turn; same rarity keeps the pulled order.
@@ -642,6 +730,7 @@ func _start_build_up() -> void:
 	front_fx.focus = back_fx.focus
 	back_fx.rays_color = color
 	_play("rip")
+	Rumble.roll(self)
 	if _build_up.drumroll:
 		_play("drumroll")
 	_show = create_tween()
@@ -655,7 +744,8 @@ func _start_build_up() -> void:
 		var at: float = _build_up.seconds * i / maxf(_build_up.blips - 1, 1)
 		_show.parallel().tween_callback(_play.bind("charge")).set_delay(at)
 	_show.tween_callback(_burst)
-	_show.tween_property(front_fx, "flash", 1.0, 0.08)
+	var gentle: bool = GameAudio.of(self).settings.gentle_effects
+	_show.tween_property(front_fx, "flash", 0.12 if gentle else 1.0, 0.32 if gentle else 0.08)
 	_show.parallel().tween_property(pack_view, "burst", 1.0, PackShow.BURST_SECONDS)
 	# The cards are dealt as the flash fades (_enter_reveal fades it).
 	_show.tween_callback(_enter_reveal)
@@ -685,7 +775,7 @@ func _enter_reveal() -> void:
 		return
 	_stop_show()
 	stage = Stage.REVEAL
-	create_tween().tween_property(front_fx, "flash", 0.0, 0.3)
+	create_tween().tween_property(front_fx, "flash", 0.0, 0.5 if GameAudio.of(self).settings.gentle_effects else 0.3)
 	pack_view.visible = false
 	pack_view.shake_offset = Vector2.ZERO
 	back_fx.rays = 0.0
@@ -719,6 +809,9 @@ func _enter_reveal() -> void:
 	_show_aura_of(0)
 	back_fx.aura = 0.12
 	peek_button.visible = true
+	# Several packs make a tall pile: the player may jump to the end.
+	skip_button.visible = _cards.size() > PackRules.PACK_SIZE
+	peek_button.focus_neighbor_right = peek_button.get_path_to(skip_button) if skip_button.visible else NodePath(".")
 	_say("reveal")
 	hint.visible = true
 	_place_hint(true)
@@ -819,9 +912,10 @@ func _uncovered(gone: CardView) -> void:
 		_cards[_seen].visible = true
 	else:
 		pile.count = 0
-		peek_button.visible = false
-		if peek_button.has_focus():
+		if peek_button.has_focus() or skip_button.has_focus():
 			tap_area.grab_focus()
+		peek_button.visible = false
+		skip_button.visible = false
 	_hold_top_card()
 	_flourish(_seen - 1)
 	_update_hint()
@@ -837,6 +931,8 @@ func _show_aura_of(index: int) -> void:
 ## The card's show, the moment it is uncovered: banner, sparks, sounds, rays, flash.
 func _flourish(index: int) -> void:
 	var card: CardView = _cards[index]
+	if card.rarity == "legendary":
+		Rumble.thump(self)
 	var tier: int = PackShow.tier(card.version, card.rarity)
 	var show: PackShow.Reveal = PackShow.reveal(card.version, card.rarity)
 	var color: Color = PackShow.TIER_COLORS[tier]
@@ -859,7 +955,11 @@ func _flourish(index: int) -> void:
 		back_fx.rays_color = color
 		_flourish_tween.tween_property(back_fx, "rays", 1.0, 0.4)
 	if show.flash:
-		_flourish_tween.tween_property(front_fx, "flash", 0.0, 0.5).from(0.8)
+		if GameAudio.of(self).settings.gentle_effects:
+			_flourish_tween.tween_property(front_fx, "flash", 0.12, 0.2)
+			_flourish_tween.tween_property(front_fx, "flash", 0.0, 0.5).from(0.12).set_delay(0.2)
+		else:
+			_flourish_tween.tween_property(front_fx, "flash", 0.0, 0.5).from(0.8)
 		var shakes: Tween = card.create_tween()
 		for x: float in [-14.0, 12.0, -9.0, 6.0, -3.0, 0.0]:
 			shakes.tween_property(card, "shake_offset", Vector2(x, -x / 2.0), 0.07)
@@ -945,21 +1045,45 @@ func close_sides() -> void:
 
 # ---- the end -----------------------------------------------------------------------------------
 
+## "Show them all" on a pile of several packs: straight to the end panel. Every card is in the save
+## and the binder already, so nothing is lost by not turning each one.
+func show_all() -> void:
+	if stage != Stage.REVEAL or sides.visible:
+		return
+	_land_deal()
+	_sliding = false
+	_pressed = false
+	_peeling = false
+	_show_done()
+
+
+## The cards of the end row: all five of one pack, or the best five of several (the pile is
+## rarest last, so they are its last five).
+func row_cards() -> Array[CardView]:
+	return _cards.slice(maxi(_cards.size() - PackRules.PACK_SIZE, 0))
+
+
 func _show_done() -> void:
 	stage = Stage.DONE
 	_stop_slide()
 	_leave_card()
 	hint.visible = false
 	peek_button.visible = false
+	skip_button.visible = false
 	pile.count = 0
+	var row: Array[CardView] = row_cards()
+	(done_box.get_node("Heading") as Label).text = DONE_TEXT % _cards.size() if _cards.size() == row.size() \
+			else DONE_TEXT_MANY % [_cards.size(), row.size()]
 	done_box.visible = true
 	_say("")
 	_stand_keeper_aside()
 	room.decor = false
 	_cover.visible = false
 	_hold_top_card()
-	for i: int in _cards.size():
-		var card: CardView = _cards[i]
+	for card: CardView in _cards:
+		card.visible = false
+	for i: int in row.size():
+		var card: CardView = row[i]
 		card.visible = true
 		card.modulate.a = 1.0
 		card.rotation = 0.0
@@ -980,7 +1104,7 @@ func _show_done() -> void:
 	_fade_shop(ROW_DIM, 0.3)
 	# The best card keeps its light.
 	_show_aura_of(_cards.size() - 1)
-	back_fx.focus = _slot_centre(_cards.size() - 1)
+	back_fx.focus = _slot_centre(row.size() - 1)
 	back_fx.aura_size = CardView.DESIGN * BEST_SCALE * Vector2(1.5, 1.4)
 	_fade_tween.tween_property(back_fx, "rays", 0.0, 0.3)
 	_fade_tween.tween_property(back_fx, "aura", 0.6, 0.5).from(0.0)
@@ -997,11 +1121,12 @@ func _on_resized() -> void:
 	for move: Tween in _row_moves:
 		move.kill()
 	_row_moves.clear()
-	for i: int in _cards.size():
-		_cards[i].position = _slot_centre(i) - CardView.DESIGN / 2.0
-		_cards[i].scale = Vector2.ONE * _row_scale(i)
-		_cards[i].rotation = 0.0
-	back_fx.focus = _slot_centre(_cards.size() - 1)
+	var row: Array[CardView] = row_cards()
+	for i: int in row.size():
+		row[i].position = _slot_centre(i) - CardView.DESIGN / 2.0
+		row[i].scale = Vector2.ONE * _row_scale(i)
+		row[i].rotation = 0.0
+	back_fx.focus = _slot_centre(row.size() - 1)
 	_stand_keeper_aside.call_deferred()
 
 
@@ -1050,7 +1175,7 @@ func open_binder() -> void:
 
 ## The shop's own words and buttons fade behind the binder, so that none shows through its.
 func _show_signs(shown: bool) -> void:
-	for part: CanvasItem in [title, shop_sign, purse, hint, done_box, bubble, get_node("BackButton")]:
+	for part: CanvasItem in [title, shop_sign, purse, hint, done_box, bubble, count_box, get_node("BackButton")]:
 		part.modulate.a = 1.0 if shown else 0.0
 
 
@@ -1086,10 +1211,10 @@ func _spot_centre() -> Vector2:
 
 func _slot_centre(slot: int) -> Vector2:
 	var area: Vector2 = get_rect().size
-	var count: int = maxi(_cards.size(), 1)
-	var width: float = ROW_GAP * (count - 1)
+	var slots: int = maxi(row_cards().size(), 1)
+	var width: float = ROW_GAP * (slots - 1)
 	var before: float = ROW_GAP * slot
-	for i: int in count:
+	for i: int in slots:
 		var wide: float = CardView.DESIGN.x * _row_scale(i)
 		width += wide
 		before += wide if i < slot else (wide / 2.0 if i == slot else 0.0)
@@ -1098,7 +1223,7 @@ func _slot_centre(slot: int) -> Vector2:
 
 
 func _row_scale(slot: int) -> float:
-	return BEST_SCALE if slot == _cards.size() - 1 else ROW_SCALE
+	return BEST_SCALE if slot == row_cards().size() - 1 else ROW_SCALE
 
 
 # ---- helpers -----------------------------------------------------------------------------------

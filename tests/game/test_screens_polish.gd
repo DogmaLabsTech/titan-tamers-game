@@ -152,7 +152,7 @@ func shop_counter(size: Vector2i) -> void:
 	var greyed: Button = shop.buy_button(GameItems.LUCKY_CHARM)
 	check(greyed.disabled and greyed.text == "Need 10 more", "%s: the charm is greyed and says how many more" % size)
 	var ink: Color = greyed.get_theme_color("font_disabled_color")
-	var paper: Color = (greyed.get_theme_stylebox("disabled") as StyleBoxFlat).bg_color
+	var paper: Color = HudArt.GREY_FACE.lightened(0.08)  # TextLook.button's, when off
 	check(absf(ink.get_luminance() - paper.get_luminance()) >= 0.35, "%s: greyed words can be read (ink %.2f on %.2f)" % [size, ink.get_luminance(), paper.get_luminance()])
 	check(shop.purse.coins_picture.model != null and shop.purse.coins == 290, "%s: the coins show as the coin model and the count" % size)
 	var width_before: float = shop.size.x
@@ -202,7 +202,7 @@ func coins_show_after_a_win() -> void:
 	check(not purse.visible, "the purse waits while the fight is on")
 	life().fight._finish()
 	await steps(3)
-	check(purse.visible and purse.coins == 55, "back from the win, the purse shows the new coins (%s, %d)" % [purse.visible, purse.coins])
+	check(purse.visible and purse.coins == 75, "back from the win, the purse shows the new coins (%s, %d)" % [purse.visible, purse.coins])
 	var area := Rect2(Vector2.ZERO, screen().size)
 	check(area.encloses(purse.get_global_rect()), "and it is on the screen")
 	var pause: Control = (screen().get_node("PauseMenu") as PauseMenu).button
@@ -211,9 +211,9 @@ func coins_show_after_a_win() -> void:
 	var words: float = title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title.get_theme_font_size("font_size")).x
 	var title_words := Rect2(title.get_global_rect().get_center() - Vector2(words / 2.0, title.size.y / 2.0), Vector2(words, title.size.y))
 	check(not purse.get_global_rect().intersects(pause.get_global_rect()) and not purse.get_global_rect().intersects(title_words), "clear of Pause and the title (%s, %s)" % [purse.get_global_rect(), title_words])
-	check(purse.coins_label.text != "55", "it counts up to them (%s)" % purse.coins_label.text)
+	check(purse.coins_label.text != "75", "it counts up to them (%s)" % purse.coins_label.text)
 	await until(func() -> bool: return not purse.visible, "the purse to go", int(Purse.HOLD * 60.0 * 2.0))
-	check(purse.coins_label.text == "55", "it reached 55 before going")
+	check(purse.coins_label.text == "75", "it reached 75 before going")
 
 
 ## In the shop, "Shop" stands on the row of "Rip a pack", the same size.
@@ -272,7 +272,7 @@ func healer_shows_the_team() -> void:
 	life().accept()
 	await steps(2)
 	check(heard.has("heal"), "healing hurt titans sounds")
-	var healing: HealView = life().panel.find_child("Healing", true, false) as HealView
+	var healing: HealView = life().asking.find_child("Healing", true, false) as HealView
 	check(life().panel.visible and healing != null, "the healer's panel shows the team")
 	if healing == null:
 		return
@@ -283,8 +283,8 @@ func healer_shows_the_team() -> void:
 	var area := Rect2(Vector2.ZERO, screen().size)
 	await until(func() -> bool: return healing.bars.all(func(bar: ProgressBar) -> bool: return bar.value >= 1.0), "the bars to fill", 200)
 	check((healing.get_node("Titan2/State") as Label).text == "Up again!", "the worn-out one is up again")
-	check(area.encloses(life().panel.get_global_rect()), "the panel fits on the screen")
-	check(life().panel_buttons.get_node("Done").get_index() == 0 and life().panel_buttons.get_index() > healing.get_parent().get_index(), "the bars stand above the button")
+	check(area.encloses(life().asking.box.get_global_rect()) and area.encloses(life().panel_buttons.get_global_rect()), "the question and its answers fit on the screen")
+	check(not life().panel_buttons.get_global_rect().intersects(healing.get_global_rect()), "the bars stand clear of the button")
 	await click(life().panel_buttons.get_node("Done") as Button)
 	await steps(3)
 	heard.clear()
@@ -313,10 +313,10 @@ func healer_shows_the_team() -> void:
 	p.balls = 0
 	life().accept()
 	await steps(2)
-	healing = life().panel.find_child("Healing", true, false) as HealView
+	healing = life().asking.find_child("Healing", true, false) as HealView
 	check(life().panel_text.text.begins_with("Your titans were already healthy."), "nobody hurt: the healer says they were fine (%s)" % life().panel_text.text)
 	check(healing != null and healing.gift != null and healing.gift.model != null and (healing.get_node("Gift/Words") as Label).text == "+3 Tamer Balls", "the gift shows the ball's model and +3")
-	check(life().panel.find_children("Healing", "", true, false).size() == 1, "one healing picture, the old one gone")
+	check(life().asking.find_children("Healing", "", true, false).size() == 1, "one healing picture, the old one gone")
 	await click(life().panel_buttons.get_node("Done") as Button)
 	await steps(3)
 	p.coins = 40
@@ -328,7 +328,7 @@ func the_badge_screen() -> void:
 	await enter("gym")
 	life().accept()
 	await steps(2)
-	check(life().panel_text.text.contains("Hazel"), "the leader says who they are (%s)" % life().panel_text.text)
+	check(life().asking.box.who_label.text == "Hazel", "the box says who the leader is (%s)" % life().asking.box.who_label.text)
 	await click(life().panel_buttons.get_node("Fight") as Button)
 	await steps(2)
 	check(life().fight != null, "the gym fight starts")
@@ -391,7 +391,7 @@ func the_save_keeps_its_shape() -> void:
 	check(data is Dictionary, "the save reads")
 	if not data is Dictionary:
 		return
-	var known: Array[String] = ["version", "titans", "fighters", "coins", "balls", "badges", "bag", "flags", "kinds_had"]
+	var known: Array[String] = ["version", "titans", "fighters", "coins", "balls", "badges", "bag", "flags", "kinds_had", "album"]
 	for key: String in (data as Dictionary).keys():
 		check(known.has(key), "the save holds only the game's fields (found %s)" % key)
 	check((data["titans"] as Array).is_empty(), "the card collection is untouched")

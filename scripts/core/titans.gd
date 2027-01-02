@@ -1,6 +1,7 @@
 class_name GameTitans
 extends Node
-## Autoload "Titans": every titan species and move, read from data/titans.json.
+## Autoload "Titans": every titan species and move, read from data/titans.json and
+## data/new_titans.json.
 ## Read only: the player's own titans live in the save (autoload "Save"), which points here by id.
 
 const DATA_PATH: String = "res://data/titans.json"
@@ -9,6 +10,9 @@ const DARK_MARK: String = "*"
 ## The titans that only come out of the Fusion Lab (scripts/fusion/), in the same shape plus "from": the two they are made of. They
 ## have a file of their own, so titans.json holds only the titans there are to catch.
 const FUSIONS_PATH: String = "res://data/fusions.json"
+## More titans and their moves, in titans.json's shape. They are caught and counted like the others and come after them, so no card
+## changes its number.
+const NEW_PATH: String = "res://data/new_titans.json"
 
 
 ## One titan species.
@@ -35,6 +39,7 @@ class Titan:
 	var lore: String
 	var from_drawing: bool
 	var in_packs: bool
+	var is_new: bool = false  # from data/new_titans.json: an older version of the game does not know it
 	var fused_from: PackedStringArray  # the two titans it is made of in the Fusion Lab; empty for every other titan
 	## The dark one of its kind that the night brings out (dark_of): the same titan in black and purple dust (NightDust).
 	var dark: bool = false
@@ -76,6 +81,8 @@ static func of(node: Node) -> GameTitans:
 func _ready() -> void:
 	if not load_from(DATA_PATH):
 		push_error("Titans: could not load " + DATA_PATH)
+	if not load_new(NEW_PATH):
+		push_error("Titans: could not load " + NEW_PATH)
 	if not load_fusions(FUSIONS_PATH):
 		push_error("Titans: could not load " + FUSIONS_PATH)
 
@@ -109,6 +116,31 @@ func load_from(path: String) -> bool:
 	for t: Titan in _fusions:
 		_by_id[t.id] = t
 	return not _titans.is_empty()
+
+
+## Adds the titans and moves of a file like titans.json to the ones there are. One with an id another has is left out.
+func load_new(path: String) -> bool:
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		push_warning("Titans: not a JSON object: " + path)
+		return false
+	var found: int = 0
+	for raw: Variant in _list(json.data, "moves"):
+		if raw is Dictionary and not _moves.has(str(raw.get("id", ""))):
+			var m: Move = _move_from(raw)
+			_moves[m.id] = m
+	for raw: Variant in _list(json.data, "titans"):
+		if not raw is Dictionary:
+			continue
+		var t: Titan = _titan_from(raw)
+		if t.id.is_empty() or _by_id.has(t.id):
+			push_warning("Titans: '%s' in %s is there already; left out" % [t.id, path])
+			continue
+		t.is_new = true
+		_titans.append(t)
+		_by_id[t.id] = t
+		found += 1
+	return found > 0
 
 
 ## Reads the fused titans. Same rules as load_from(); one with an id another titan has, or not made of two known titans, is left out.
@@ -150,7 +182,7 @@ func all_with(had: Dictionary) -> Array[Titan]:
 	return found
 
 
-## Every species there is to catch, in Titan-dex order (the data file's), without the fusions.
+## Every species there is to catch, in Titan-dex order (data/titans.json's, then data/new_titans.json's), without the fusions.
 func all() -> Array[Titan]:
 	return _titans.duplicate()
 

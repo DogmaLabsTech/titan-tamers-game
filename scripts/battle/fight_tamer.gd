@@ -135,7 +135,9 @@ func _build() -> void:
 	_thing = TamerThing.new(skeleton)
 	Tamer.soften(skeleton)
 	# Its own copies, in full light: the hour of the town (DayCycle) is written on the looks it shares with the walking tamer.
+	HeroClothes.dress(_model)
 	TitanFigure.in_full_light(_model)
+	HeroClothes.dye(_model)
 	Tamer.cheap_shadow(skeleton)
 	_contact = MeshInstance3D.new()
 	_contact.name = "Contact"

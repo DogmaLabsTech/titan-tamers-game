@@ -4,6 +4,7 @@ extends GameTest
 ## - the collar bones lift with raised arms and hardly move standing;
 ## - pointing leaves one finger out, an open hand spreads its fingers, a loose one bends no two of them alike;
 ## - a hand on the bike's grip stays there whatever the shoulders do;
+## - with the head tipped back (jump, push) the neck still meets the jaw all round, so nobody looks into the head from below;
 ## - the eyes are big, look up and down as well as aside, and the mouth is one line that opens with teeth and tongue facing out.
 
 const MODEL: String = "res://assets/story/tamer/tamer.glb"
@@ -24,6 +25,11 @@ const SPREAD: float = 14.0
 const UNLIKE: float = 8.0
 ## The wrists on the bike, over a whole turn of the crank, move no more than this (metres).
 const GRIP_SLIP: float = 0.004
+## No point of the head's open lower edge is further than this from the neck's nearest one, in every move (metres; the neck's own
+## points lie up to 15 mm apart).
+const JAW_GAP: float = 0.015
+## About where the tip of the nose is at rest.
+const NOSE := Vector3(0.0, 1.38, -0.13)
 ## Each open eye is at least so wide and so high (metres).
 const EYE := Vector2(0.060, 0.038)
 ## How far the middle of the eye goes up with the whole of `peer`, at least (metres).
@@ -43,6 +49,7 @@ func run() -> void:
 	collars_lift_with_the_arms()
 	fingers_go_their_own_ways()
 	hands_stay_on_the_grips()
+	neck_meets_the_jaw()
 	eyes_are_big_and_look_up()
 	mouth_opens_outwards()
 	model.queue_free()
@@ -132,6 +139,68 @@ func points(shape: StringName = &"") -> PackedVector3Array:
 		for i: int in moved.size():
 			moved[i] -= rest[i]
 	return moved
+
+
+## The head's open lower edge, and the skin of the neck: both as point numbers of the body.
+func jaw_and_neck(body: MeshInstance3D) -> Array[PackedInt32Array]:
+	var arrays: Array = body.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var first: Dictionary[Vector3, int] = {}
+	var same := PackedInt32Array()
+	var part: Array[int] = []  # an Array: a lambda gets its own copy of a packed one
+	for i: int in verts.size():
+		same.append(first.get_or_add(verts[i].snappedf(0.00001), i))
+		part.append(i)
+	var root_of: Callable = func(i: int) -> int:
+		while part[i] != i:
+			part[i] = part[part[i]]
+			i = part[i]
+		return i
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var faces: Dictionary[Vector2i, int] = {}
+	for t: int in range(0, index.size(), 3):
+		for k: int in 3:
+			var a: int = same[index[t + k]]
+			var b: int = same[index[t + (k + 1) % 3]]
+			var edge := Vector2i(mini(a, b), maxi(a, b))
+			faces[edge] = faces.get(edge, 0) + 1
+			part[root_of.call(a)] = root_of.call(b)
+	# The head is the piece that has the skin at the middle of the face; the neck's points are those just under it in other pieces.
+	var chin: int = 0
+	for i: int in verts.size():
+		if verts[i].distance_squared_to(NOSE) < verts[chin].distance_squared_to(NOSE):
+			chin = i
+	var head: int = root_of.call(same[chin])
+	var jaw: Dictionary[int, bool] = {}
+	for edge: Vector2i in faces:
+		if faces[edge] == 1 and root_of.call(edge.x) == head and verts[edge.x].y < 1.32 and Vector2(verts[edge.x].x, verts[edge.x].z).length() < 0.082:
+			jaw[edge.x] = true
+			jaw[edge.y] = true
+	var neck := PackedInt32Array()
+	for i: int in verts.size():
+		if same[i] == i and root_of.call(i) != head and verts[i].y > 1.24 and verts[i].y < 1.34 and Vector2(verts[i].x, verts[i].z).length() < 0.09:
+			neck.append(i)
+	return [PackedInt32Array(jaw.keys()), neck]
+
+
+func neck_meets_the_jaw() -> void:
+	var body: MeshInstance3D = SkinKit.skinned_body(skeleton)
+	var both: Array[PackedInt32Array] = jaw_and_neck(body)
+	check(both[0].size() >= 12 and both[1].size() >= 24, "the jaw's edge and the neck are found (%d and %d points)" % [both[0].size(), both[1].size()])
+	var worst: float = 0.0
+	var worst_in: String = ""
+	for move: StringName in player.get_animation_list():
+		for part: float in [0.0, 0.25, 0.5, 0.75]:
+			pose(move, seconds_of(move) * part)
+			var skin: PackedVector3Array = SkinKit.posed_skin(skeleton, body)
+			for j: int in both[0]:
+				var near: float = INF
+				for n: int in both[1]:
+					near = minf(near, skin[j].distance_squared_to(skin[n]))
+				if sqrt(near) > worst:
+					worst = sqrt(near)
+					worst_in = "%s at %d%%" % [move, part * 100.0]
+	check(worst < JAW_GAP, "the neck meets the jaw all round in every move (furthest %.1f mm, %s)" % [worst * 1000.0, worst_in])
 
 
 func eyes_are_big_and_look_up() -> void:

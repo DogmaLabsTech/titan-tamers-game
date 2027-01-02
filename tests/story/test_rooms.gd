@@ -2,7 +2,7 @@ extends GameTest
 ## What the rooms show and do (scripts/story/room_life.gd): an empty save leaves the card wall's
 ## frames and the beds empty; a made-up save's titans fill the home's card wall (its first four, in
 ## save order) and the beds; the healer, the gym leader and Benny stand at their Npc spots, Benny as
-## his flat picture until shop/benny.glb exists and as that model (idle, LookToon) once it does; at
+## his own model (idle, LookToon), or as his flat picture without one; at
 ## the shop's counter "Rip a pack" (button or accept) opens the pack screen and its Back returns into
 ## the shop at the counter; leaving Story Mode any other way comes back in the town; the save file
 ## stays byte for byte the same. Uses made-up saves of its own, never the player's.
@@ -132,22 +132,21 @@ func the_people_stand_at_their_spots() -> void:
 		var keeper: Node3D = room(room_name).find_child(RoomLife.KEEPER_NODE, true, false) as Node3D
 		check(keeper != null and keeper.get_parent().name == "Npc", "%s's person stands at its Npc spot" % room_name)
 	var benny: Node3D = room("Shop").find_child(RoomLife.KEEPER_NODE, true, false) as Node3D
-	check(not ResourceLoader.exists(RoomLife.KEEPERS["Shop"]), "Benny's 3D figure is not in the game yet (shop/benny.glb)")
-	check(benny is Sprite3D, "until then Benny stands as his flat picture (%s)" % benny)
-	if benny is Sprite3D:
-		var picture: Sprite3D = benny as Sprite3D
-		check(picture.texture.resource_path == RoomLife.KEEPER_PICTURE, "the picture is his shopkeeper picture (%s)" % picture.texture.resource_path)
-		var tall: float = picture.texture.get_height() * picture.pixel_size
-		check(is_equal_approx(tall, RoomLife.PICTURE_HEIGHT) and is_equal_approx(picture.position.y, tall / 2.0), "the picture stands %.2f m tall, its feet on the floor" % tall)
-		var behind: float = picture.global_position.z - life().counter_spot("shop").z
-		check(behind < -1.0, "Benny stands behind the counter (%.2f m north of where the tamer stands)" % behind)
+	check(benny != null and benny.scene_file_path == RoomLife.KEEPERS["Shop"], "Benny stands in his shop as his own 3D figure (%s)" % benny)
+	for room_name: String in RoomLife.KEEPERS:
+		var keeper: Node3D = life().keeper_of(room_name)
+		var bones: Skeleton3D = keeper.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var out: Vector3 = (keeper.get_parent() as Node3D).global_transform.basis.z
+		check(PersonLife.give(keeper)._front(bones).dot(out) > 0.7, "%s's person looks out of the room" % room_name)
+	var behind: float = benny.global_position.z - life().counter_spot("shop").z
+	check(behind < -1.0, "Benny stands behind the counter (%.2f m north of where the tamer stands)" % behind)
 
 
-## Benny's model path: a model file that exists loads as a model (idle playing, LookToon) instead
-## of the picture. The healer's model stands in for benny.glb, which is not made yet.
+## A model file that exists loads as a model (idle playing, LookToon), the same one again stays as it is, and without
+## one Benny's flat picture stands there.
 func benny_is_his_model_once_it_exists() -> void:
-	var planted: String = RoomLife.KEEPERS["Medical"]
-	var model: Node3D = life().place_keeper("Shop", planted, RoomLife.KEEPER_PICTURE)
+	var model: Node3D = life().place_keeper("Shop", RoomLife.KEEPERS["Shop"], RoomLife.KEEPER_PICTURE)
+	check(model == life().keeper_of("Shop") and life().place_keeper("Shop", RoomLife.KEEPERS["Shop"]) == model, "the same model is not loaded anew")
 	await steps(2)
 	check(model != null and not (model is Sprite3D), "with a model file Benny is the model, not the picture")
 	if model == null:
@@ -158,7 +157,7 @@ func benny_is_his_model_once_it_exists() -> void:
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
 		for s: int in mesh_node.get_surface_override_material_count():
 			var look: ShaderMaterial = mesh_node.get_surface_override_material(s) as ShaderMaterial
-			toon = toon or (look != null and look.shader.resource_path == LookToon.SHADER)
+			toon = toon or (look != null and look.shader.resource_path == LookToon.PERSON_SHADER)
 	check(toon, "the model is in LookToon's shading")
 	for found: Node in model.find_children("*", "AnimationPlayer", true, false):
 		var player: AnimationPlayer = found as AnimationPlayer
@@ -167,6 +166,11 @@ func benny_is_his_model_once_it_exists() -> void:
 	check(life().place_keeper("Shop", "res://no/such/benny.glb") == null, "no model and no picture: no one stands there")
 	var back: Node3D = life().place_keeper("Shop", "res://no/such/benny.glb", RoomLife.KEEPER_PICTURE)
 	check(back is Sprite3D, "a missing model falls back to the picture")
+	if back is Sprite3D:
+		var picture: Sprite3D = back as Sprite3D
+		check(picture.texture.resource_path == RoomLife.KEEPER_PICTURE, "the picture is his shopkeeper picture (%s)" % picture.texture.resource_path)
+		var tall: float = picture.texture.get_height() * picture.pixel_size
+		check(is_equal_approx(tall, RoomLife.PICTURE_HEIGHT) and is_equal_approx(picture.position.y, tall / 2.0), "the picture stands %.2f m tall, its feet on the floor" % tall)
 
 
 func the_save_fills_the_card_wall_and_beds() -> void:
@@ -180,11 +184,16 @@ func the_save_fills_the_card_wall_and_beds() -> void:
 	check(life().titans_shown["Home"] == ["bubbo"], "the titan bed holds the first titan (%s)" % [life().titans_shown["Home"]])
 	check(life().titans_shown["Medical"] == first_four, "the nursery beds hold the player's titans (%s)" % [life().titans_shown["Medical"]])
 	var titan: Node3D = room("Home").find_child("TitanSpot1", true, false).get_node("Shown/Titan") as Node3D
+	var bed: Transform3D = (titan.get_parent() as Node3D).global_transform.affine_inverse()
 	var tall: float = 0.0
+	var low: float = INF
 	for found: Node in titan.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node: MeshInstance3D = found as MeshInstance3D
-		tall = maxf(tall, (titan.global_transform.affine_inverse() * mesh_node.global_transform * mesh_node.get_aabb()).end.y * titan.scale.y)
+		var part: AABB = bed * mesh_node.global_transform * mesh_node.get_aabb()
+		tall = maxf(tall, part.end.y)
+		low = minf(low, part.position.y)
 	check(tall > 0.3 and tall <= RoomLife.TITAN_HEIGHT + 0.05, "a titan on its bed is bed-sized (%.2f m)" % tall)
+	check(low < 0.01, "it lies on its bed, also one that floats when it is awake (%.2f m over it)" % low)
 
 
 ## The buildings and the room models cast their shadows from a lowest-detail copy (BuildingList.

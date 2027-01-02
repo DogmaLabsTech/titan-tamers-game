@@ -20,7 +20,9 @@ const PIECE_BUDGET: int = 4500
 const LIMIT_X: float = 8.5
 const LIMIT_Z: float = 8.0
 const OUTSIDE_TRIANGLES: int = 12000
-const INSIDE_TRIANGLES: int = 30000
+## The hall has 32,935: panelled walls, a moulding all round and six high windows (the wild and the towns draw
+## several times that).
+const INSIDE_TRIANGLES: int = 33000
 const LEADER_TRIANGLES: int = 18000
 const MOST_MATERIALS: int = 6
 const ROOM: Vector2 = Vector2(9.0, 12.0)

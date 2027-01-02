@@ -3,6 +3,8 @@ extends GameTest
 ## all-common pack turns its last card rare or better) and only the titans that belong in
 ## packs. Every random number comes from a seeded source, so a run is the same every time.
 
+## The titans that come in packs: those with in_packs in data/titans.json and data/new_titans.json.
+const IN_PACKS: int = 21
 const SEED: int = 1128
 const DRAWS: int = 10000
 ## The titans that never come from packs.
@@ -53,7 +55,7 @@ func pool_holds_only_pack_titans() -> void:
 			var t: GameTitans.Titan = titans.get_titan(id)
 			check(t != null and t.in_packs and t.rarity == rarity, "%s belongs in the %s pool" % [id, rarity])
 			check(not id in NEVER_IN_PACKS, "%s is never in packs" % id)
-	check(total == 17, "17 titans can be pulled (got %d)" % total)
+	check(total == IN_PACKS, "%d titans can be pulled (got %d)" % [IN_PACKS, total])
 
 
 ## 10,000 single card draws land within 1 point of 70/22/7/1.
@@ -101,7 +103,7 @@ func packs_over_many_pulls() -> void:
 	check(bad_size == 0, "every pack has 5 cards (%d did not)" % bad_size)
 	check(all_common == 0, "no pack is all common (got %d)" % all_common)
 	check(outsiders.is_empty(), "no titan outside the pack list is pulled (got %s)" % [outsiders])
-	check(seen.size() == 17, "every pack titan is pulled at least once (got %d of 17)" % seen.size())
+	check(seen.size() == IN_PACKS, "every pack titan is pulled at least once (got %d of %d)" % [seen.size(), IN_PACKS])
 	# One pack in 0.7^5 is all common; its last card then rolls rare/epic/legendary at 22:7:1.
 	var pity: float = pow(0.7, 5.0) / PackRules.PACK_SIZE
 	var expected: Dictionary[String, float] = {

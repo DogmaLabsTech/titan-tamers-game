@@ -74,6 +74,22 @@ static func title(text: String) -> Label:
 	return l
 
 
+## The circle that closes over a change of screen or place. Move color.a from 0 to 1 and back.
+static func veil() -> ColorRect:
+	var look := ShaderMaterial.new()
+	look.shader = preload("res://assets/ui/iris.gdshader")
+	look.set_shader_parameter(&"sky", GameTheme.SKY)
+	look.set_shader_parameter(&"sun", GameTheme.SUN)
+	var rect := ColorRect.new()
+	rect.name = "Veil"
+	rect.color = Color(GameTheme.INK, 0.0)
+	rect.material = look
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.visible = false
+	return rect
+
+
 ## A full-screen top-to-bottom gradient from `top` to a darker `bottom`.
 static func backdrop(top: Color, bottom: Color) -> TextureRect:
 	var gradient := Gradient.new()

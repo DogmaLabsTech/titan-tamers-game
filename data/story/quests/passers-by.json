@@ -1,0 +1,133 @@
+{
+	"people": {
+		"mabel": {
+			"name": "Mabel",
+			"area": "hearthfield",
+			"where": "passer-by",
+			"as": "folk_hearthfield_0a",
+			"lines": [
+				{"if": ["badge:first"], "say": ["You have a badge! Can I touch it?", "Wow. It is so shiny!"]},
+				{"say": ["I count the birds on the roof.", "Four! No, five. One was behind the chimney."]}
+			]
+		},
+		"clementine": {
+			"name": "Clementine",
+			"area": "hearthfield",
+			"where": "passer-by",
+			"as": "folk_hearthfield_1a",
+			"lines": [
+				{"if": ["badge:first"], "say": ["People tell me all sorts of secrets.", "Talk to everybody twice. You never know!"]},
+				{"say": ["I baked a pie, and then a Bubbo sat on it.", "It was still tasty!"]}
+			]
+		},
+		"barnaby": {"name": "Barnaby", "area": "hearthfield", "where": "passer-by", "as": "folk_hearthfield_1b", "lines": [{"say": ["I lost my hat again.", "Oh. It is on my head. Thank you!"]}]},
+		"sunny": {
+			"name": "Sunny",
+			"area": "hearthfield",
+			"where": "passer-by",
+			"as": "folk_hearthfield_2b",
+			"lines": [
+				{"if": ["quest.gray-egg.done"], "say": ["Poppy smiles again! What did you do?"]},
+				{"if": ["badge:first"], "say": ["Poppy is so quiet today. Maybe you can ask her why?"]},
+				{"say": ["Poppy draws titans, and I name them.", "This one is called Sir Wiggles."]}
+			]
+		},
+		"winnie": {
+			"name": "Winnie",
+			"area": "shellport",
+			"where": "passer-by",
+			"as": "folk_shellport_0a",
+			"lines": [
+				{"if": ["quest.lamp-riddle.done"], "say": ["The shore lamps shine again. I read my book by them!"]},
+				{"say": ["The skipper looks at the river all day.", "I think he lost something. Or somebody!"]}
+			]
+		},
+		"milo": {
+			"name": "Milo",
+			"area": "shellport",
+			"where": "passer-by",
+			"as": "folk_shellport_0b",
+			"lines": [
+				{"if": ["quest.sleepy-bay.done"], "say": ["A Bubbo splashed me. My new shoes!", "I am not even angry. Ha, ha!"]},
+				{"say": ["The river is so quiet. No splash at all.", "Granny Pearl says that is not normal."]}
+			]
+		},
+		"olga": {"name": "Olga", "area": "shellport", "where": "passer-by", "as": "folk_shellport_1b", "lines": [{"say": ["I try to skip stones. One, two... plop.", "My record is two and a half."]}]},
+		"lottie": {
+			"name": "Lottie",
+			"area": "shellport",
+			"where": "passer-by",
+			"as": "folk_shellport_2a",
+			"lines": [
+				{"if": ["game_complete"], "say": ["You beat the Darklord? You?!", "Can you write your name on my hand?"]},
+				{"say": ["I collect shells. This one hums!", "Listen. Hmmm, hmmm."]}
+			]
+		},
+		"edda": {
+			"name": "Edda",
+			"area": "cinder-hollow",
+			"where": "passer-by",
+			"as": "folk_cinder-hollow_0a",
+			"lines": [
+				{"if": ["quest.upside-down-storehouse.done"], "say": ["No more thumps at night. I sleep so well!"]},
+				{"say": ["Toby tells everybody that the mill goes thump.", "He is not a boy who makes things up."]}
+			]
+		},
+		"hanna": {
+			"name": "Hanna",
+			"area": "cinder-hollow",
+			"where": "passer-by",
+			"as": "folk_cinder-hollow_1b",
+			"lines": [
+				{"if": ["quest.who-ate-the-pie.done"], "say": ["Two pies a day! Best town in the world."]},
+				{"say": ["It smells of berry pie. And somebody is crying.", "Go and ask the old baker!"]}
+			]
+		},
+		"robert": {"name": "Robert", "area": "cinder-hollow", "where": "passer-by", "as": "folk_cinder-hollow_2a", "lines": [{"say": ["Leaves, leaves, leaves! I jump in every pile.", "And I am forty-two!"]}]},
+		"gilda": {"name": "Gilda", "area": "cinder-hollow", "where": "passer-by", "as": "folk_cinder-hollow_2b", "lines": [{"say": ["The clock tower is one minute late.", "So I am never late. The clock is!"]}]},
+		"willa": {
+			"name": "Granny Willa",
+			"area": "galecrest",
+			"where": "passer-by",
+			"as": "folk_galecrest_0a",
+			"lines": [
+				{"if": ["quest.runaway-kite.done"], "say": ["Did you see the red kite? So high!", "Jasper laughs all day."]},
+				{"say": ["Something red flew over my head. Whoosh!", "And then Jasper ran after it."]}
+			]
+		},
+		"walt": {
+			"name": "Walt",
+			"area": "galecrest",
+			"where": "passer-by",
+			"as": "folk_galecrest_1a",
+			"lines": [
+				{"if": ["quest.shh-tiptoe.done"], "say": ["The big rock does not snore any more.", "Odette was right all the time!"]},
+				{"say": ["My friend says that a rock snores.", "I say it is the wind. Or is it?"]}
+			]
+		},
+		"percy": {"name": "Percy", "area": "galecrest", "where": "passer-by", "as": "folk_galecrest_2a", "lines": [{"say": ["The wind took my hat, my map and my sandwich.", "I only want the sandwich back."]}]},
+		"mina": {"name": "Mina", "area": "galecrest", "where": "passer-by", "as": "folk_galecrest_2b", "lines": [{"say": ["Lean into the wind like this. Look, no hands!", "Oops."]}]},
+		"arla": {
+			"name": "Arla",
+			"area": "starfall-summit",
+			"where": "passer-by",
+			"as": "folk_starfall-summit_0a",
+			"lines": [
+				{"if": ["quest.torn-star-map.done"], "say": ["I made a wish on the star bird last night.", "I will not tell you what. Or it will not come true!"]},
+				{"say": ["Nana Vesper tells the best star stories.", "But today she only looks at her torn map."]}
+			]
+		},
+		"gregor": {"name": "Gregor", "area": "starfall-summit", "where": "passer-by", "as": "folk_starfall-summit_0b", "lines": [{"say": ["I count the stars every night.", "I fall asleep at forty. Every time!"]}]},
+		"emil": {
+			"name": "Emil",
+			"area": "starfall-summit",
+			"where": "passer-by",
+			"as": "folk_starfall-summit_1b",
+			"lines": [
+				{"if": ["quest.last-egg.done"], "say": ["A doctor lives by the ruins now. She is so kind!"]},
+				{"say": ["I saw a gray hood up by the old ruins.", "It walked so quietly. Brrr."]}
+			]
+		},
+		"samuel": {"name": "Samuel", "area": "starfall-summit", "where": "passer-by", "as": "folk_starfall-summit_2b", "lines": [{"say": ["The air up here smells like snow and pine.", "Take a big nose full. Aaah!"]}]}
+	}
+}

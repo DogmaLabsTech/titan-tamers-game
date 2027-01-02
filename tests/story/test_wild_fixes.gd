@@ -110,7 +110,7 @@ func tank_and_lamps_fade() -> void:
 ## The shared include loops with Godot's TIME restart; every Story Mode shader uses TIME only
 ## through the include's looping helpers, or through the town wind's piece_sway, whose speeds are
 ## all whole turns an hour, or the grass's gusts (town_waves only) or water_at, whose pictures slide a whole number
-## of tiles an hour (the pattern below takes only whole numbers).
+## of tiles an hour (the pattern below takes only whole numbers), or the weather's rings and drops, checked here too.
 func shader_time_never_jumps() -> void:
 	var rollover: float = float(ProjectSettings.get_setting("rendering/limits/time/time_rollover_secs", 3600.0))
 	var include: String = FileAccess.get_file_as_string(INCLUDE)
@@ -124,12 +124,16 @@ func shader_time_never_jumps() -> void:
 	check(gust.count("time") == 1 + gust.count("town_wave(time,") and gust.contains("town_wave(time,"), "the grass's gusts move only by town_wave")
 	var water: String = FileAccess.get_file_as_string(SHADERS + "water_paint.gdshaderinc")
 	check(water.contains("fract(tiles * time / TOWN_LOOP)"), "the water's pictures slide by tiles an hour")
+	var weather: String = FileAccess.get_file_as_string(SHADERS + "weather_ground.gdshaderinc")
+	var drops: float = float(RegEx.create_from_string("RING_RATE = ([\\d.]+) / 3600.0;").search(weather).get_string(1))
+	check(is_zero_approx(fmod(drops, _constant(weather, "RING_SPOTS"))), "the rain's rings take whole rounds an hour (%.0f drops)" % drops)
+	check(FileAccess.get_file_as_string(SHADERS + "rain.gdshader").contains("fract(round(way * TOWN_LOOP / box) * (time / TOWN_LOOP))"), "the drops slide through their box whole times an hour")
 	var checked: int = 0
 	for file: String in DirAccess.get_files_at(SHADERS):
 		if not file.ends_with(".gdshader"):
 			continue
 		var text: String = _without_comments(FileAccess.get_file_as_string(SHADERS + file))
-		var looped := RegEx.create_from_string("town_wave\\(TIME,|town_cloud_shade\\([^;]*?, TIME\\)|TIME \\* town_loop_rate\\(|piece_sway\\([^;]*?, TIME\\)|town_grass_gust\\([^;]*?, TIME\\)|water_at\\([^;]*?, vec2\\(-?\\d+\\.0, -?\\d+\\.0\\), TIME\\)")
+		var looped := RegEx.create_from_string("town_wave\\(TIME,|town_cloud_shade\\([^;]*?, TIME\\)|TIME \\* town_loop_rate\\(|piece_sway\\([^;]*?, TIME\\)|town_grass_gust\\([^;]*?, TIME\\)|weather_rings\\([^;]*?, TIME\\)|rain_slide\\([^;]*?, TIME\\)|water_at\\([^;]*?, vec2\\(-?\\d+\\.0, -?\\d+\\.0\\), TIME\\)")
 		var raw: String = looped.sub(text, "", true)
 		check(not raw.contains("TIME"), "%s uses TIME only through the looping helpers" % file)
 		checked += 1
@@ -159,7 +163,7 @@ func _wind_loops(rollover: float) -> void:
 		check(bare == turns, "%s turns things with time only at whole turns an hour (%d of %d)" % [file, turns, bare])
 		for found: RegExMatch in raw.search_all(text):
 			check(found.get_string().begins_with("town_gust("), "%s: raw time goes into %s" % [file, found.get_string()])
-	check(read >= 2, "the wind's includes were read (%d)" % read)
+	check(read >= 1, "the wind's include was read (%d)" % read)
 
 
 func _constant(text: String, name: String) -> float:

@@ -351,10 +351,21 @@ func lamp_glow_drawn() -> float:
 
 
 ## How brightly each house's windows glow as drawn now.
+## Each house's window material (its "Glow" surface; a painted house has more that follow the day: its lamplit walls, its leaves).
+func windows() -> Array[BaseMaterial3D]:
+	var out: Array[BaseMaterial3D] = []
+	for house: Node in screen().get_node("World/Houses").get_children():
+		for material: BaseMaterial3D in DayCycle.glow_materials(house):
+			if DayCycle.is_glow(material):
+				out.append(material)
+				break
+	return out
+
+
 func window_glows() -> Array[float]:
 	var out: Array[float] = []
-	for house: Node in screen().get_node("World/Houses").get_children():
-		out.append(DayCycle.glow_materials(house)[0].emission_energy_multiplier)
+	for material: BaseMaterial3D in windows():
+		out.append(material.emission_energy_multiplier)
 	return out
 
 
@@ -362,8 +373,14 @@ func windows_and_lamps_light_up_at_dusk() -> void:
 	var houses: int = screen().get_node("World/Houses").get_child_count()
 	set_time(NOON)
 	await steps(1)
-	for glow: float in window_glows():
-		check(is_equal_approx(glow, DayCycle.DAY_GLOW), "at noon the windows have their day glow (%.2f)" % glow)
+	for window: BaseMaterial3D in windows():
+		var glow: float = window.emission_energy_multiplier
+		check(is_equal_approx(glow, DayCycle.glow_by_day(window)) and glow <= DayCycle.DAY_GLOW, "at noon the windows have their day glow (%.2f)" % glow)
+	# The lamplight painted on a wall is there at midnight and gone at noon.
+	for house: Node in screen().get_node("World/Houses").get_children():
+		for material: BaseMaterial3D in DayCycle.glow_materials(house):
+			if material.resource_name == "Palette":
+				check(material.emission_energy_multiplier == 0.0, "at noon no lamplight lies on the walls (%.2f)" % material.emission_energy_multiplier)
 	check(lamp_glow_drawn() == 0.0, "at noon the lamps are off (%.2f)" % lamp_glow_drawn())
 	check(window_glows().size() == houses, "every house's windows are found (%d)" % window_glows().size())
 	for at: float in [DUSK, MIDNIGHT]:
@@ -419,10 +436,11 @@ func a_house_faded_at_night_keeps_its_night_glow() -> void:
 	await steps(3)
 	await a_drawn_frame()
 	var noon_glow: float = drawn_window_glow(0)
-	check(absf(noon_glow - DayCycle.DAY_GLOW) < 0.05, "still faded at noon, its windows follow the day (%.2f, wanted %.2f)" % [noon_glow, DayCycle.DAY_GLOW])
+	var by_day: float = DayCycle.glow_by_day(windows()[0])
+	check(absf(noon_glow - by_day) < 0.05, "still faded at noon, its windows follow the day (%.2f, wanted %.2f)" % [noon_glow, by_day])
 	walker.place_at(Vector3(house.x - 0.5, 0.0, TownLayout.house_box(0).end.z + 1.5))
 	await steps(STEPS_PER_SECOND)
-	check(is_equal_approx(drawn_window_glow(0), DayCycle.DAY_GLOW), "solid again, it has its own glow (%.2f)" % drawn_window_glow(0))
+	check(is_equal_approx(drawn_window_glow(0), by_day), "solid again, it has its own glow (%.2f)" % drawn_window_glow(0))
 	# A faded lamp's see-through copy glows like the row.
 	set_time(MIDNIGHT)
 	props().set_faded(TownLayout.LAMP_MODEL, 0, 0.7)

@@ -1,12 +1,12 @@
 class_name PauseHome
 extends HBoxContainer
 ## The pause menu's first page: the pages as cards with their pictures (two across, PauseMenu.MAIN_PAGES
-## in reading order, Quit to menu a low card under them) and, beside them, the titan in front of the team in 3D
+## in reading order, Quit to menu and Settings below) and, beside them, the titan in front of the team in 3D
 ## on a patch of grass, where the tamer is, what to do next, and the five badges.
 
 const LINES: Dictionary[String, String] = {
 	"Dex": "Where your titans live", "Binder": "The cards you own", "Settings": "Sound and buttons",
-	"MainMenu": "Your game is saved",
+	"MainMenu": "Game saved", "Album": "Your stickers",
 }
 const PICTURES: Dictionary[String, String] = {
 	"Team": "team", "Bag": "pack", "Map": "map", "Dex": "dex", "Binder": "binder",
@@ -17,7 +17,7 @@ const LOW: float = 104.0
 const BESIDE: Dictionary[String, Array] = {"Bag": ["potion", "wake-up-berry"]}
 const SCENES: Dictionary[String, MenuScene.Kind] = {
 	"Team": MenuScene.Kind.MEADOW, "Bag": MenuScene.Kind.MEADOW, "Map": MenuScene.Kind.STUDY, "Dex": MenuScene.Kind.LIBRARY,
-	"Binder": MenuScene.Kind.HOBBY, "Settings": MenuScene.Kind.WORKSHOP, "MainMenu": MenuScene.Kind.MEADOW,
+	"Binder": MenuScene.Kind.HOBBY, "Album": MenuScene.Kind.SKY, "Settings": MenuScene.Kind.WORKSHOP, "MainMenu": MenuScene.Kind.MEADOW,
 }
 ## The cards are this wide together at most: on a wide screen the titan's picture gets the rest.
 const CARDS_WIDE: float = 760.0
@@ -35,6 +35,8 @@ var health: MenuMeter
 var health_words: Label
 var where_label: Label
 var goal_label: Label
+## To the secret quests (PauseQuests): not there until this player has found one.
+var quests_button: Button
 var badge_row: HBoxContainer
 var cards: VBoxContainer
 ## The first three of the team on the Team card (where: shares of its window, the middle one in front).
@@ -67,11 +69,14 @@ func _build() -> void:
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 18)
 	left.add_child(grid)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 18)
+	left.add_child(bottom)
 	for entry: Array in PauseMenu.MAIN_PAGES:
 		var id: String = entry[0]
-		var low: bool = id == "MainMenu"
+		var low: bool = id in ["Settings", "MainMenu"]
 		var tile: MenuTile = MenuTile.make(id, PICTURES.get(id, ""), MenuLook.PAGE_COLOURS.get(id, MenuLook.CATCHING), entry[1],
-				LINES.get(id, " "), low, 110 if low else 180)
+				LINES.get(id, " "), low, 64 if low else 180)
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		MenuLook.rounded(tile.name_label)
 		tile.show_name(tile.name_label.text, 28 if low else 32)
@@ -80,12 +85,18 @@ func _build() -> void:
 		_add_beside(tile, BESIDE.get(id, []))
 		if low:
 			tile.custom_minimum_size = Vector2(0.0, LOW)
-			left.add_child(tile)
+			tile.line_label.add_theme_font_size_override("font_size", MenuLook.SMALLEST)
+			bottom.add_child(tile)
 		else:
 			tile.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			tile.stand_out(34.0)
 			if id == "Team":
 				tile.pin(PICTURES[id])
+			if id == "Album":
+				var sticker := PauseAlbum.cover()
+				sticker.set_anchors_preset(Control.PRESET_FULL_RECT)
+				sticker.offset_top = -18.0
+				tile.window.add_child(sticker)
 			grid.add_child(tile)
 		tiles[id] = tile
 	_link()
@@ -142,15 +153,14 @@ func _ready() -> void:
 		dealt += 2
 
 
-## The highlight's way: two across, Quit to menu under both columns.
+## The highlight's way: two across, even in the bottom row.
 func _link() -> void:
 	var ids: Array = PauseMenu.MAIN_PAGES.map(func(e: Array) -> String: return e[0])
 	for i: int in ids.size():
 		var tile: MenuTile = tiles[ids[i]]
-		var low: bool = i == ids.size() - 1
 		var ways: Dictionary[Side, int] = {
-			SIDE_LEFT: i - 1 if i % 2 == 1 else i, SIDE_RIGHT: i + 1 if i % 2 == 0 and not low else (i - 1 if low else i),
-			SIDE_TOP: i - 2, SIDE_BOTTOM: mini(i + 2, ids.size() - 1),
+			SIDE_LEFT: i - 1 if i % 2 == 1 else i, SIDE_RIGHT: i + 1 if i % 2 == 0 else i,
+			SIDE_TOP: i - 2, SIDE_BOTTOM: i + 2 if i + 2 < ids.size() else i,
 		}
 		for side: Side in ways:
 			if ways[side] >= 0:
@@ -205,6 +215,14 @@ func _build_front() -> void:
 	goal_label = MenuLook.light("Goal", "", 25, MenuLook.SUN)
 	goal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lines.add_child(goal_label)
+	quests_button = Button.new()
+	quests_button.name = "Quests"
+	quests_button.text = "Secret quests"
+	quests_button.custom_minimum_size = Vector2(0.0, 68.0)
+	quests_button.add_theme_font_size_override("font_size", 28)
+	quests_button.pressed.connect(menu._open_page.bind("Quests"))
+	quests_button.visible = false
+	lines.add_child(quests_button)
 	badge_row = HBoxContainer.new()
 	badge_row.name = "Badges"
 	badge_row.add_theme_constant_override("separation", 10)
@@ -228,14 +246,20 @@ func refresh() -> void:
 		in_bag += party.item_count(item)
 	tiles["Team"].say("%d titan%s" % [party.fighters.size(), "" if party.fighters.size() == 1 else "s"])
 	_show_heads()
-	tiles["MainMenu"].say(LINES["MainMenu"] if menu.saved else "This game could not be saved")
+	tiles["MainMenu"].say(LINES["MainMenu"] if menu.saved else "I could not save")
 	tiles["Bag"].say("%d thing%s inside" % [in_bag, "" if in_bag == 1 else "s"])
+	var earned: int = 0
+	for entry: Array in PauseAlbum.STICKERS:
+		if party.album.stickers.has(entry[0]):
+			earned += 1
+	tiles["Album"].say("%d of %d stickers" % [earned, PauseAlbum.STICKERS.size()])
 	var place: Dictionary = menu.keeper.here() if menu.keeper != null else {}
 	var area: String = str(place.get("area", GamePlaces.HEARTHFIELD))
 	tiles["Map"].say(GamePlaces.title(area))
 	where_label.text = GamePlaces.where(area, str(place.get("room", "")),
 			Vector3(place.get("x", 0.0), place.get("y", 0.0), place.get("z", 0.0)))
 	goal_label.text = menu.goal()
+	_show_quests_button()
 	for i: int in GameGyms.ORDER.size():
 		var won: bool = PauseBag.has_badge(party, GameGyms.ORDER[i])
 		(badge_row.get_child(i).get_child(0) as MenuIcon).lock(not won, PauseBag.tint_of_gym(GameGyms.ORDER[i]))
@@ -256,6 +280,19 @@ func refresh() -> void:
 	MenuLook.say(level_pill, "Lv %d" % front.level)
 	health.show_share(front.health_share())
 	health_words.text = "%d / %d" % [front.hp(), front.max_hp()] if front.is_up() else "Worn out"
+
+
+## The highlight reaches it from the cards on the right, and goes back to the one it lies beside.
+func _show_quests_button() -> void:
+	if quests_button.visible or not PauseQuests.any_found(party):
+		return
+	quests_button.visible = true
+	for id: String in ["Bag", "Dex", "Album", "Settings"]:
+		tiles[id].set_focus_neighbor(SIDE_RIGHT, tiles[id].get_path_to(quests_button))
+	for side: Side in [SIDE_LEFT, SIDE_TOP]:
+		quests_button.set_focus_neighbor(side, quests_button.get_path_to(tiles["Album"]))
+	for side: Side in [SIDE_RIGHT, SIDE_BOTTOM]:
+		quests_button.set_focus_neighbor(side, quests_button.get_path_to(quests_button))
 
 
 ## A long name is a little smaller, never cut off.

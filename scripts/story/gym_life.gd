@@ -16,10 +16,13 @@ extends Node
 ## The room in the scene.
 const ROOM: String = "World/Rooms/Gym"
 const BUILDING: String = "gym"
-## A member notices the tamer this close (m); after a fight that was not won, again once the tamer has
-## been this much further away.
+## A member notices a tamer who walks on this close to them (m); after a fight that was not won, again once the
+## tamer has been this much further away.
 const SPOT: float = 1.8
 const SPOT_AGAIN: float = 0.7
+## Walking on: a push of at least this much (0 to 1), and not one back to the door (its share that way).
+const WALKS_ON: float = 0.1
+const WALKS_BACK: float = 0.5
 const EXCLAIM_TIME: float = 0.6
 ## While people talk here the camera leans this far south (m): the tamer stands over the talk box.
 const TALK_LEAN: float = 2.2
@@ -112,6 +115,8 @@ const NOT_SEATED: Array[String] = ["cristallord", "galeforce"]
 const GUESTS: Dictionary[String, Array] = {"nature": ["rockcor"], "storm": ["cinderpup"], "cosmic": ["bubbo", "frostnip"]}
 const FAN_SIZE: Vector2 = Vector2(0.85, 0.68)
 const FAN_TURN: float = 40.0
+## This near the gym's door (m) its fights are got ready (_look_ahead).
+const READ_FROM: float = 14.0
 
 var story: StoryLife
 var room: Node3D
@@ -144,6 +149,8 @@ var _fans: Array[Node3D] = []
 ## The gym whose titans sit on the benches: seated as the tamer first comes in.
 var _fans_of: String = ""
 var _sound: AudioStreamPlayer3D
+## Reads what the fights in here need beside the game.
+var ahead: GymAhead
 
 
 ## Adds it to `life`, or nothing (null) when the scene has no gym room with gates.
@@ -161,6 +168,8 @@ static func attach(life: StoryLife) -> GymLife:
 
 
 func _ready() -> void:
+	ahead = GymAhead.new()
+	add_child(ahead)
 	var body := StaticBody3D.new()
 	body.name = "Gates"
 	room.add_child(body)
@@ -415,6 +424,11 @@ func leader() -> Node3D:
 	return story.rooms.keeper_of("Gym") if story.rooms != null else null
 
 
+## The life in the leader (their mouth goes with their voice), or null.
+func leader_life() -> PersonLife:
+	return PersonLife.give(leader()) if leader() != null else null
+
+
 ## The goal line's words while the tamer is in the gym ("" once the badge is won: the story's own).
 func goal() -> String:
 	if not in_gym() or won():
@@ -432,11 +446,37 @@ func in_gym() -> bool:
 
 ## What the leader says to someone who has not beaten the members yet.
 func first_the_members() -> Array[Dictionary]:
-	var names: Array = GameGyms.members_of(gym).slice(passed()).map(func(m: Dictionary) -> String: return str(m["name"]))
-	return [{"who": str(GameGyms.of(gym).get("leader", "")), "text": "First beat %s. Then it's my turn!" % " and ".join(names)}]
+	return members_first(gym, passed())
+
+
+## The same for the gym `of_gym` with `beaten` of its members beaten.
+static func members_first(of_gym: String, beaten: int) -> Array[Dictionary]:
+	var names: Array = GameGyms.members_of(of_gym).slice(beaten).map(func(m: Dictionary) -> String: return str(m["name"]))
+	return [{"who": str(GameGyms.of(of_gym).get("leader", "")), "text": "First beat %s. Then it's my turn!" % " and ".join(names)}]
+
+
+## What the leader of `of_gym` calls out on the first visit.
+static func welcome_lines(of_gym: String) -> Array[Dictionary]:
+	var names: Array = GameGyms.members_of(of_gym).map(func(m: Dictionary) -> String: return str(m["name"]))
+	var leader: String = str(GameGyms.of(of_gym).get("leader", ""))
+	return [{"who": leader, "text": "Welcome to my gym!"},
+			{"who": leader, "text": "First beat %s, then %s. Then it's my turn!" % names}]
+
+
+## Near the gym's door, or in it, its fights are got ready beside the game.
+func _look_ahead() -> void:
+	if ahead.gym == gym or not ReadAhead.wanted():
+		return
+	var near: bool = in_gym()
+	if story.doors.trip == BuildingDoors.Trip.OUTSIDE:
+		var door: int = story.doors.houses.buildings.find(BUILDING)
+		near = door >= 0 and story.tamer.global_position.distance_to(story.doors.houses.door_of(door)[0]) < READ_FROM
+	if near:
+		ahead.get_ready((story.screen.get_node("PlaceTravel") as PlaceTravel).area, story.life.party)
 
 
 func _physics_process(delta: float) -> void:
+	_look_ahead()
 	if _fans_of != gym and story.doors.is_inside() and story.doors.building == BUILDING:
 		_set_fans()  # Behind the door's dark, not on every trip to a town.
 	if not in_gym():
@@ -483,14 +523,10 @@ func _come_in() -> void:
 func _welcome() -> void:
 	if not in_gym() or passed() > 0 or story.life.party.has_flag(HELLO + gym):
 		return
-	var names: Array = GameGyms.members_of(gym).map(func(m: Dictionary) -> String: return str(m["name"]))
-	var leader: String = str(GameGyms.of(gym).get("leader", ""))
-	var lines: Array[Dictionary] = [{"who": leader, "text": "Welcome to my gym!"},
-			{"who": leader, "text": "First beat %s, then %s. Then it's my turn!" % names}]
 	_lean = WELCOME_LEAN
 	GymCheer.play(leader(), GymCheer.Move.WAVE, WELCOME_WAVE)
 	story.tamer.act(Tamer.WAVE)
-	await story.tell_once(lines, HELLO + gym)
+	await story.tell_once(welcome_lines(gym), HELLO + gym)
 	_lean = 0.0
 
 
@@ -505,7 +541,9 @@ func _watch_the_tamer(delta: float) -> void:
 			figure.face(story.tamer.global_position)
 
 
-## The member whose turn it is sees the tamer walk up: "!", then their lines and the fight.
+## The member whose turn it is sees the tamer walk up: "!", then their lines and the fight. Only a tamer who walks:
+## one who woke up beside them (a saved spot), or rolled up to them through the door while the view still melted,
+## is left alone until the next push, however near.
 func _spot_tamer() -> void:
 	var id: String = next_member()
 	var figure: StoryFigure = story.figures.get(id)
@@ -513,14 +551,18 @@ func _spot_tamer() -> void:
 		return
 	var feet: Vector3 = story.tamer.global_position
 	var gap: float = Vector2(feet.x - figure.global_position.x, feet.z - figure.global_position.z).length()
-	if not _resting.has(id):
-		_resting[id] = gap <= SPOT  # Woken up right before them (a saved spot): no fight at once.
 	if gap > SPOT + SPOT_AGAIN:
 		_resting[id] = false
-	if gap > SPOT or _resting[id]:
+	if gap > SPOT or _resting.get(id, false) or not _walks_on():
 		return
 	_resting[id] = true
 	story.queue_job(_meet.bind(id, figure))
+
+
+## True while the player pushes the tamer anywhere but back to the door (the room's +z).
+func _walks_on() -> bool:
+	var way: Vector2 = story.tamer.asked
+	return way.length() >= WALKS_ON and way.normalized().y < WALKS_BACK
 
 
 func _meet(id: String, figure: StoryFigure) -> void:

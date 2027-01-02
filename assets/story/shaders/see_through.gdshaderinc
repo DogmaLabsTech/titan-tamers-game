@@ -22,6 +22,11 @@ uniform float cut_soft = 0.35;
 const float HOLE_FROM = 0.8;
 const float HOLE_TO = 1.2;
 const float TAMER_MIDDLE = 0.85;
+// What hangs over the tamer's head (m over the feet) right before the lens is out of the picture up to HOLE_NEAR m
+// from it and whole from HOLE_FAR: a banner over the street must not lie across the screen like a sheet.
+const float HOLE_HIGH = 1.9;
+const float HOLE_NEAR = 2.2;
+const float HOLE_FAR = 3.2;
 
 // How much of the part over the walls is left out at `at` (world).
 float see_high(vec3 at) {
@@ -38,7 +43,9 @@ float see_share(vec3 at, vec3 hole_eye) {
 	// Never the floor the tamer stands on.
 	hole *= smoothstep(0.1, 0.4, at.y - tamer_at.y);
 	// And what is right before the lens.
-	hole = max(hole, 1.0 - smoothstep(0.35, 0.7, length(at - hole_eye)));
+	float near = length(at - hole_eye);
+	hole = max(hole, 1.0 - smoothstep(0.35, 0.7, near));
+	hole = max(hole, (1.0 - smoothstep(HOLE_NEAR, HOLE_FAR, near)) * smoothstep(HOLE_HIGH - 0.2, HOLE_HIGH + 0.2, at.y - tamer_at.y));
 	return fade * max(see_high(at), hole);
 }
 

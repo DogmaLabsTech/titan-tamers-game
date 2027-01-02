@@ -4,7 +4,8 @@ extends RefCounted
 ## mesh's kind, file and size, each MultiMesh's copies, each collision shape and each label's words,
 ## rounded to millimetres. Two builds of the same data give the same hash; the world kit's test
 ## (test_world_kit.gd) compares a place built without any of the kit's keys with the hash
-## kept for it. The wild titans (WildLife) are left out: they come and go on their own.
+## kept for it. The wild titans (WildLife) and the arrows at the doors (DoorHint) are left out:
+## they come and go on their own.
 
 
 static func of(root: Node) -> String:
@@ -21,7 +22,7 @@ static func lines_of(root: Node) -> PackedStringArray:
 
 
 static func _walk(node: Node, path: String, lines: PackedStringArray) -> void:
-	if node is WildLife:
+	if node is WildLife or node is DoorHint:
 		return
 	var here: String = path + "/" + str(node.name)
 	var line: String = "%s %s" % [here, node.get_class()]

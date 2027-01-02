@@ -35,16 +35,18 @@ How a titan is built step by step is in `docs/titan-bar.md`; how a place is put 
   spikes, a shield rim) are the only flat faces.
 - **Parts are joined, never floating.** Arms grow out of the shoulders; held things sit in a closed fist or on a grip
   that starts inside it (Diamondknite's shield: a grip 0.155 m long from the fist's middle to the shield's back).
-- **Tamer (a kid):** 1.64 m to the top of the hair; hips at 0.80 m (half the height); shoulders 0.33 m apart; hands
-  reach mid-thigh (wrists at 0.77 m). The head, with its thick hair, is a little bigger than life: about 4.5 to the
-  body (not a big-head chibi). Limbs are kid-sturdy, never stick-thin; the shirt and the joggers sit loose over them.
-  Source: `scripts/story/blender/tamer_hero.py` (the face, the paint and the backpack; the hair's locks are in
-  `tamer_hair.py`) on the measures at the top of `tamer_body.py`, which the healer, the leaders and the shopkeeper
-  share. The shape of the head, shirt, joggers and shoes comes from a stylised base model that isn't in the
+- **Tamer (a kid):** 1.64 m to the top of the hair; hips at 0.80 m (half the height); shoulder joints 0.31 m apart, 5
+  cm inside the sleeve; hands reach mid-thigh (wrists at 0.75 m). The head, with its thick hair, is a little bigger
+  than life: about 4.5 to the body (not a big-head chibi). Limbs are kid-sturdy, never stick-thin; the shirt and the
+  joggers sit loose over them. Source: `scripts/story/blender/tamer_hero.py` (the face, the paint and the backpack;
+  the hair's locks are in `tamer_hair.py`), its shoulders, armpits, arms and chest from `tamer_shape.py` and its hands
+  from `tamer_hands.py`; the rest on the measures at the top of `tamer_body.py`, which the healer, the leaders and the
+  shopkeeper share. The shape of the head, shirt, joggers and shoes comes from a stylised base model that isn't in the
   repository; the finished model is.
-- **Stance:** at rest a character stands at ease, never at attention or in an A-pose: weight on one leg (the hips tilt,
-  the free knee bends and its foot stands a little forward and out), elbows bent at least 15° (the tamer's about 16 to
-  20°), arms a little away from the body. `tests/story/test_tamer.gd` checks the tamer's (elbows, hips, free knee).
+- **Stance:** at rest a character stands at ease, never at attention or in an A-pose: weight on one leg (the hips
+  tilt, the free knee bends and its foot stands a little forward and out), elbows bent at least 15° (the tamer's about
+  16 to 20°), arms a little away from the body. `tests/story/test_tamer.gd` checks the tamer's (elbows, hips, free
+  knee).
 - **Titans:** chunky and toy-like, wide stance, short legs, a head about a third of the body's width or more.
   Diamondknite: 1.85 m to the crest, helmet 0.58 m wide, feet 0.56 m apart. Source:
   `scripts/titans/blender/build_diamondknite.py`.
@@ -159,13 +161,20 @@ The style light is `LookLight` (`scripts/titans/look_light.gd`). A scene gets it
 tint them (`docs/world-kit.md`, "sky and light"). What each hour is for:
 
 - **Noon:** the style's light: friendly colour, soft blue shade.
-- **Evening (0.65 to 0.73):** a low amber sun, long violet shadows. The light never comes from lower than 22°
+- **Evening (0.65 to 0.73):** a low amber sun under a rose sky, long violet shadows. The light never comes from lower than 22°
   (`LOWEST_LIGHT`), or the ground would get no sun at all.
-- **Night:** moonlit blue you can read, lit by warm lamps. Shade and moonlight hold more green than a plain blue
+- **Night:** moonlit blue you can read, with warm lamps, warm light on the tamer and a soft halo round the brightest stars. Shade and moonlight hold more green than a plain blue
   would: green grass throws no blue back, so under a blue light it goes black.
 - **Shadows** are 0.86 dark by day and 0.6 by moonlight (`SHADOW_DAY`, `SHADOW_NIGHT`): a full moon shadow cuts black
   slabs through the lamplight. A titan always has a soft dark patch under its feet, and in a fight the sun's own shadow
   too (`TitanFigure.stand_on_ground`).
+- **Nothing that moves floats:** the same patch lies under everything else that moves in Story Mode (`SoftPatches`,
+  `scripts/story/soft_patches.gd`): the tamer on foot, on the bike and carried by the wind, the people, the staff in the
+  rooms, the villains, the animals, the pushed crystals. All of them are one draw call. It leans with the ground, draws in and fades under a leap
+  (gone 1.2 m up), is 0.5 dark where the sun's own shadow lies too and 0.6 without or past it (the low camera's shadows
+  end at 16 m), and its dark blue is darker than the ground at night, or moonlight would lose it. Something new that moves:
+  `SoftPatches.put_under(node, size)` once (`tests/story/test_soft_patches.gd` finds what has none). What stands still for good has its
+  shade baked into its paint instead.
 - **Rooms** keep noon's light with a softer shade (`room_values`): their lamps do the rest.
 - **Shade by direction** (`SKY_SHADE`, outdoors): 0.7 of the shade's light comes from the sky's small light picture:
   cooler from above, warmer from the sun's side, the ground's bounce from below. So a wall, a roof and the ground each
@@ -200,6 +209,92 @@ Every person and titan is drawn with the toon shader (`assets/titans/look/look_t
 - **Mobile renderer only:** no SSAO, SSR or volumetric fog. Soft contact shade comes from the baked crease shade in
   each texture and the sky light.
 
+## People's skin, hair and cloth
+
+The townspeople, the gym leaders, the healer and Benny (`assets/story/folk`, materials named `M_Folk_...`) have their own shader,
+`look_toon_person.gdshader`: the same toon light plus `assets/titans/look/look_person.gdshaderinc`, which reads from the points'
+colour (alpha) whether they are skin, hair, cloth or shoes. The hero keeps the plain one.
+
+- **Skin:** a wide, warm edge between light and shade, so a cheek turns round instead of being cut in two.
+- **Hair:** painted strands and a soft shine across the locks.
+- **Cloth:** real threads (`folk_fabric.py`), a different one for each cloth, in the colour and in the normal map (`PERSON_DEPTH` 0.7),
+  under the same broad folds; a faint sheen where it turns away. Threads are finer than a finger is wide: across a street they
+  must melt into one plain colour.
+- **Shoes:** a sole, a toe cap, panels, stitches and laces.
+- It must be named in `DayCycle`'s shader lists and in `StoryAhead.LOOKS`, like the titans' own.
+
+How the townspeople, the leaders and the healer are built (Benny in his shop has builders and settings of his own):
+
+- **Outline first.** Everybody is known at 64 px by hair, build and clothes alone; no two outlines have more than 80 % in common. A hook smaller
+  than 10 cm (3 px) is not there. The arms make a gap beside the trunk.
+- **A raised hand does something one can name** (`folk_stances.py`): it holds a strap, lies in a pocket, on the belt or behind the back, or the
+  arm hangs with a soft bend. A forearm across the belly with a hand that touches nothing is what the eye catches first. `HOLDS` find the
+  finished clothes with a ray, so the hand lies on the strap and not before it; a manner's `spots` moves the place. A hand that tells or
+  swings is kept outside the clothes (`kept_clear`): it is found where it would go through, and gives way early and softly. Other hands move an
+  outline by only 2 to 5 %; where two people are alike it takes other clothes (shorter or wider trousers: 10 %), so measure after every change.
+- **An arm that hangs, hangs as the hero's does**: close to the trousers, the elbow softly bent backwards and not out, the thumb in front, the fingers
+  loose. A hand made for a bag's handles is only half closed, or it is a fist when no bag is in it.
+- **An arm turns as a real one does** (`folk_arms.py`): the elbow is a hinge, the upper arm turns in its shoulder so that the forearm can fold, the
+  palm turns with the whole forearm and never at the wrist alone, and the wrist only bends. A wave swings from the elbow and the hand trails a
+  moment behind it with open, loose fingers. People wave in five ways (`HELLOS`), tell with one of four gestures (`TALKS`) and have a habit of
+  their own (`HABITS`: a scratched head, a hand at the chin, a stroked beard, glasses pushed up, hair behind the ear).
+- **Clothes are solid** (`folk_layers.py`): cloth 8 to 14 mm thick with an inside, over a second layer, with cuffs, hems, pockets, straps and
+  buttons that stand off. A sleeve and its trunk become two surfaces only where the sleeve comes free of it (`Top.leaves`), and in the crook the
+  cloth passes softly from the arm to the trunk (`softened`), or it gapes and tears when the arm moves. A cuff goes with the arm, all of it, and
+  is at most one and a half times the wrist; a short sleeve ends well over an elbow that bends far. A short sleeve's edge stands 1 cm free of the
+  trunk (else the trunk bites a piece out of it), and a stout person does not grow into the armpits (`piece.crook`). What hangs over both legs
+  says so (`piece.hangs`), what has no sleeves too (`piece.sleeveless`), and what is carried keeps its shape on a stout person (`piece.carried`).
+  Shoulders fall from the neck and round over into the arm (`Grown.fall`), or they are a coat hanger. One function a person in `folk_outfits.py`.
+- **Cloth has one side: what is seen from behind is not there.** With every stride one looks in, so an open front, a skirt, a shawl and a wide
+  short sleeve keep their inside, a low shoe is closed before its roll (`shoes(instep=True)`), a pack has a side towards the back, and a lock
+  must not reach out of the box it is worked out in (`Mane`), or it is a tube cut open. **What lies over another layer has to know it**: a
+  shirt's collar over a waistcoat (`collar(over=)`), a pocket over the highest fold under it (`padded`), else that comes through in islands.
+- **Walk everybody before you call them done.** Below the crotch the cloth of a trouser leg goes with that leg alone (`leg_only`): by the
+  nearest bone a wide hem is pulled to the other shin with every stride. Up a lifted trouser leg one sees a sock and dark cloth, not the
+  street behind it (`Legs.inside`). Each leg is shaded for itself (`creases(strides=)`), or the other one's shade shows on it as soon as
+  they part. Trousers that end at the knee hang from the thigh alone, a long skirt or coat swings out behind with the calves (`follow`,
+  `calf`), or they come through it. A cape goes with the trunk and only on the shoulders half with a raised arm (`behind_arms`), and ends
+  before a puffed sleeve; hands clasped behind the back hold it in (`cape(held=)`), or it passes between them. A point's weights add up to
+  1: what one bone gives up another takes, or that part follows the first one all the way. A vest is the trunk's cloth with an oval hole for
+  the arm (`Top(hole=)`), not a jacket with a stump of a sleeve.
+- **Thin or flat things are not carved.** Marching cubes and thinning keep cloth, hair and bodies; a hat's brim, a bag's flap or a cape's folds
+  they smear into dents. Those are laid out: `sheet` (a cape, a cap's peak), `slab` (a bag, its flap, its pocket), `turned` (a hat, a basket).
+  The painter reads a fold off the nearest points of the fine surface, so its rows lie as close as its columns, or the shade comes in blocks.
+- **A dark dent or slit in the cloth** is nearly always a triangle that thinning left as long as a hand and a few mm high: it tips over when the
+  body grows, and the normals round it turn to nonsense. `tidied` flips them; deep folds near a hem need a smooth inside (`shell(inner=)`). A small
+  hole one looks through is a jump in the shape: folds measured along the arm must meet at the elbow (`arm_at`), and a sleeve that draws in fast
+  needs its slope taken out (`Top.arm`). `mended` closes what the thinning still tears.
+- **A dark wedge with straight edges**, as between the legs in every stride: the thinning left one corner for two sides of the cloth, and its
+  normal suits only one of them. `parted` gives it a twin. **A hem with dark teeth**: some of the cut edge's triangles run round to the inside. A
+  sewn hem in even rows lies over it (`turned_hem`, after `straight_hem`).
+- **A stain with a sharp edge** is another place's paint: a patch of the texture that lies over itself. `charts(single=True)` takes it apart.
+  Or the lining's: the painter reads shade and folds off the nearest points, so each side of thin cloth has to find its own (`piece.sides`).
+- **A build that hangs or dies without a word** met a perfectly even ring or row of points: SciPy's `cKDTree` cannot take one inside Blender.
+  Make the ring a little uneven.
+- **Prints** (`folk_prints.py`): one bold pattern a person, at least 4 cm a figure. Paint can only darken a part's colour: for a light print the
+  part's colour is the print's and the ground is laid darker.
+- **Hair is clumps** (`folk_manes.py`, `folk_tresses.py`): broad, flat, of different widths, tapering, over a layer of its own about half as
+  light. Many alike read as ropes, clumps wrapped sideways as a turban, thin tips that stand off as horns. The dark layer goes down to the
+  nape (`to_the_nape`), or skin shows up into the hair from behind; with a long beard down to the collar (`to_the_collar`), or a slit of
+  neck shows between the two, and over the wide foot of a strong neck (`foot`). Long open hair swings in three parts, less at its roots and
+  later at its ends (`hair_calm`), or it swings like a board.
+- **Things only some wear** (`piece.choice`, `folk_extras.py`), so that people who share a model differ too. Only what reaches outside the body
+  counts at 64 px: it takes a sixth of the body's own area to bring two outlines down to 86 %. So a scarf's ends show beside an arm, a cape is
+  longer on one side, a bag shows beside the hip, and a net, a kite, a basket, a lute or wings stand up behind a shoulder; a second hair differs
+  in volume. But a thing hangs as it would in a room: a scarf's ends lie over the shoulder and fall behind the arm at 45 to 60 degrees, at most
+  0.22 m beside it (`thrown`; ends that stand out sideways look like a storm). Only `wren`'s blows in the wind (`blown`).
+- **One sees what carries them.** A handbag's handles go through the fingers of the left hand (`handbag`; the manner says `carry`, and that arm
+  hangs), any other bag hangs by rings on a strap that lies on the clothes, also on dungarees or a shawl over them (`slung`, `Over`); on a stout
+  person its ends stay at the bag (`piece.tied`). The bag lies flat against the hip or the skirt, its top leaning in (`lean`): measure the gap
+  on the finished, posed person, for growing changes it by up to 10 cm, and a bag a hand's width away looks as if it floats.
+- **A hat of a model's own fits the hair it is worn with** (the game presses hair flat only under a place's hat): the straw hats of both grannies
+  over their low bun (`hair_b`); `snow_grandpa`'s flat cap, `short_lady`'s straw hat and `curtains_boy`'s felt hat over their own hair (`hair_a`);
+  `beard_man`'s over either. `cap_boy`'s cap belongs to his first hair; `knit_grandpa`'s is a `hat`, and he looks finished without it.
+- **What one person wears, things included, has at most 28,500 triangles, 27,000 on average** (two towns stand full of them). Cheapest places to
+  save: curls under curls, linings nobody sees, soles.
+- **One family of builds:** small kids 1.42 to 1.48 m without hair, middle 1.52 to 1.58, big 1.60 to 1.68, women 1.70 to 1.80, men 1.78 to 1.90,
+  older people 1.55 to 1.70; the head shrinks a little with age.
+
 ## Titan skin
 
 A titan's own model (`assets/titans/<id>.glb`) has a shader of its own, `look_toon_titan.gdshader`: the same toon
@@ -233,6 +328,12 @@ all night.
 - **Fire** (`M_BurningFire...`, `look_toon_flame.gdshader`): the model is only the hull; rising noise eats its edges
   into tongues and colours it by heat (pale heart, the paint's colour, deep rim). At the root it is the coat, lit like
   the coat. Cut out, never blended; the cutting fades with distance.
+- **The water it stands in** (Tsunamaw's wave: `TitanSurf`, `look_toon_surf.gdshader`, `look_surf.gdshaderinc`): moves
+  by itself, never a stiff ring on the body. Crests and foam run round it, pale lanes and rings of foam run down and
+  out. The outer water hangs behind the titan by up to 0.32 s and catches up, the lip sloshes when it starts, stops,
+  bites or is hit, a whirl drags it round, and under a leap it rises as a column with its foot on the ground. It never
+  tips. No move has to tell it: it goes by where the body was. Stirred water is whiter and throws more drops. Look at
+  it with `tests/battle/capture_surf.gd`.
 - `tests/titans/test_titan_skin.gd` checks that every titan has the skin and people and props do not, and the painted
   eyes and flames of Cinderpup, Driplet and Vinelet (add a titan with such eyes to `KIT_BUILT`);
   `tests/titans/capture_titan_kit.gd` takes close pictures in Story Mode by day and night. The Titan-dex, the Team
@@ -272,7 +373,7 @@ patches are worked out from it once, at the start, on the CPU; the shaders only 
 **Outdoors in Story Mode and the other places** most of the finish is painted once, as the high camera
 sees it (that one never turns). The low camera, which the game opens with
 (`FollowCamera.START_STYLE`), turns all the way round, so new paint must look right from every side
-and from 1.5 m up. Four small tiling pictures (`assets/story/ground/`), all made by
+and from 1.5 m up. Four small tiling pictures and the paving (`assets/story/ground/`), the four made by
 `scripts/story/paint/make_ground_paint.py` from fixed seeds and handed to the materials by `GroundPaint`
 (`scripts/story/ground_paint.gd`):
 
@@ -280,12 +381,34 @@ and from 1.5 m up. Four small tiling pictures (`assets/story/ground/`), all made
   cool at the root, light and warm at the tip, over swathes of deep and light green. Every ground reads this one
   function, so they meet without a seam. It also gives back how light the blade is at a point: paths, banks and shores
   add it to their edge, so the grass hangs over them blade by blade.
-- **Earth** (`earth_paint.gdshaderinc`): worn mounds, crumbs, and stones pressed in, lit from the top left:
+- **Earth** (`earth_paint.gdshaderinc`): trodden flat, small clods, crumbs, and stones pressed in, lit from the top left:
   Hearthfield's wild path, the river's banks, the pond's shore, the other places' wild paths (`earth_path.gdshader`) and
   second ground.
+- **Paving** (`paving_paint.gdshaderinc`, `assets/story/ground/paving_paint.png`, made by
+  `scripts/story/paint/make_paving_paint.py`): bricks, herringbone, flagstones, boards, gravel and plain stone, six painted
+  tiles in one texture array that hold light and shape, not colour, so every town lays them in its own colours. One read a
+  pixel, on the paths only, through smaller copies (no shimmer). Pieces lean light and dark one by one and in broad
+  stretches, so no repeat shows; the middle of a path is rubbed pale, its joints sandy; moss creeps in along the sides.
+  Keep its import on VRAM compressed with high quality off: high quality (BPTC) took a town up to twice as long to draw in
+  software, with no difference to see.
+- **Edges:** kerbs stand whole with tufts of lawn hanging over them here and there; trails run out in broad soft bites with
+  the blades over them. Earth and pebbles show where the grass gives out, in patches. Never a ruler line, never a dark rim.
+- **Painted marks** (`painted_mark.gdshader`, `GroundPaint.mark()`): a picture laid on the ground holds the colours (a few
+  centimetres a pixel); its `kinds` picture says what each spot is made of, and the shader gives it the paths' own grain.
 - **Leaves** (`leaf_paint.gdshaderinc`): the hedges, in overlapping leaves that turn towards and away from the sun.
 - **Water** (`water_paint.gdshaderinc`): ponds and rivers: a web of light over the shallows, soft swells, thin wave
   lines and broken foam at the shore, sparkles.
+- **The sky on the water** (`water_sky.gdshaderinc`, sums in `look_mirror.gdshaderinc`): every water gives back the hour's sky, a little
+  from above (0.05) and most of it far out (0.86), with the clouds as soft painted patches. Sparkles and a broken path of
+  light lie on the sun's side only (by night the moon's). It is worked out from a few colours, never read off the screen.
+  `WaterSky` hands those over through the project's `shader_globals`, so a new water only includes the file and calls
+  `water_mirror()`, with `specular_disabled` and `SPECULAR = 0.0` (or the engine shines over it a second time).
+  Puddles and shallows are `marks` with `"water": true`; a fight's creek takes its own place's sky (`FightStage`).
+- **Rain and snow** (`weather_ground.gdshaderinc`, `Weather`): one shader global, `weather_now` (how wet, how hard it
+  rains, how much snow lies), reaches every ground and water at once. Wet ground goes dark, paving takes the sky's
+  shine, puddles grow in its low spots with the drops' rings on them; snow leaves blades and stone tops out. A new
+  ground calls `weather_on()` and `weather_mirror()`, a new water adds `weather_rings()` to its slope. A closed sky is
+  grey but never gloomy (`Weather.closed_over()`): the shade stays as light as the hour's. Nothing in it flashes.
 - **Gusts** (`town_grass_gust()`): bands of light that travel with the wind over the painted ground, its tufts and the
   tall grass together.
 - **Tufts** (`GroundCover.tuft_mesh()`, 10 triangles) are only the accent on the painted field: they stand in drifts
@@ -325,11 +448,25 @@ draw call, per kind; trees and flowers one per kind and patch of ground, for the
   range is widened by how far its copies stand from its middle, as Godot measures to the
   patch's box. `tests/titans/look_lod_kit.gd` checks it wherever trees or flowers are drawn. Story Mode's far crowns
   take no cast shadow (`look_leaves_unshadowed`).
+- **The towns' own trees and bushes** (Cinder Hollow, Galecrest, Starfall Summit, Hearthfield's bush and coloured crowns, and the woods on the
+  far hills): `scripts/story/blender/build_trees.py` builds them all from leaf cards over puffs, as above, on the kit Shellport's
+  plants use (`plant_kit.py`). They share one picture, `assets/story/plants/trees.png` (`build_tree_picture.py`, `tree_sheet.py`:
+  leaves, fir boughs, blossom heads and barks, nearly without colour), and each leaf's own colour is its vertex colour, so a new
+  autumn red or a new tree costs no new picture. `plant_import.gd` gives them the swaying leaf shader with that colour
+  (`look_leaves_tinted.gdshader`). Rebuild one with `--only maple`; the colours are the lists at the top of the script.
 - **Rocks:** boulders cut by a few broad flat faces and worn round at the edges, a flat foot sunk into the ground (a
   boulder with a small stone leaning on it, 1052 triangles; a stone, 312), painted in vertex colours: warm grey with
   lighter worn edges, dark creases and foot, moss on top in patches with broken edges. Toon-shaded. Story Mode's wild
   area uses the same rocks lighter (`Rock_BigLow` 304, `Rock_SmallLow` 90). One function makes every stone in the game:
   `stone()` in `scripts/story/blender/nature_kit.py`, which also holds the leaves, blooms and firs of the wild props.
+- **Stone with a place of its own** (behind the star gates, and Shellport's cliffs): a model's vertex colours times one painted
+  picture for the whole place, so a rock is still one draw. `scripts/story/blender/build_stone_paint.py` paints the pictures
+  (`assets/story/paint/stone/`): a height map is carved, then lit from the upper left as a painter would, with quiet parts
+  between the worked ones (`calmed`; without them a wall is a net of cracks). `scripts/story/blender/rock_kit.py` builds the rock and lays every face on its picture:
+  columns for Ember Deep (basalt) and Thunder Shelf (slate), rock the tide has worn for Moonwater Cove, splinters with star
+  dust and veined marble for the Star Garden, dressed stone, bark and leaves for Lantern Hollow, beds of sandstone with moss on their
+  ledges for the gorge. How much sky a point sees is baked into its colours (`open_sky`). `scripts/story/rock_import.gd` puts
+  the picture on when Godot imports the model. Paint what a rock is made of, not noise: a player should tell the place from one stone.
 - **Flowers:** a stem and five petals turned to the sky (17 triangles), the head just over the grass (0.36 m
   tall, sized 0.85 to 1.25). Patches of one colour (pink, white or yellow), bunched towards the middle, one flower
   in eight another colour so patches mix at their edges; about 2000 in the look test. They sway in the grass's
@@ -346,6 +483,10 @@ draw call, per kind; trees and flowers one per kind and patch of ground, for the
 - **Weight:** every move starts with anticipation (a small move the other way first: the tamer leans back before
   starting off; Diamondknite winds the sword back over 6 frames before a 4-frame slash), and ends with overshoot and
   settle (the slash goes past, then eases back over 13 frames).
+- **Every titan gives by its weight** (`scripts/battle/titan_bounce.gd`): it crouches before it springs, is pressed down as it lands
+  (down in 0.07 s, still after 0.44 s) and shoots up a little too tall as it evolves. Small soft ones give 1.2 times as much as drawn, blobs and
+  clouds 1.25, big ones 0.6; stone, shell, metal and armour 0.2 to 0.5, and bend their knees instead. A new titan of stone or in armour
+  goes into `HARD_ONES`, a blob or a cloud into `JELLIES`. It never moves the moment a blow lands (`tests/battle/test_titan_bounce.gd`).
 - **Follow-through:** loose parts lag and settle on damped springs: the tamer's backpack (2.4 Hz, damping 0.3), the
   hair (as a whole a little, the bone `cap`, 3.6 Hz, 0.24; its locks in the game, 2.7 to 3.6 Hz, about 0.46), fingers
   curl more at a run; Diamondknite's tail bones each swing 1.6 frames after the one before, with 70 % of the swing.

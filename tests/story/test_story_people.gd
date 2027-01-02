@@ -43,11 +43,23 @@ func run() -> void:
 		var hits: Array = blocked(space, at, [figure.get_rid()])
 		check(hits.is_empty(), "%s stands clear of everything (%s)" % [id, hits])
 		var front: Vector3 = at - figure.global_transform.basis.z * 1.2
+		if where == QuestBook.PASSER_BY:
+			# Two of them stand face to face: the way up to one is from any side their friend is not on.
+			var pair: Array = (figure.get_parent() as TownFolk).pairs[int(figure.id.right(2).left(1))]
+			var friend: Node3D = pair[0] if pair[1] == figure else pair[1]
+			var away: Vector3 = (at - friend.global_position).normalized() * 1.2
+			for turn: float in [0.0, PI / 2.0, -PI / 2.0]:
+				front = at + away.rotated(Vector3.UP, turn)
+				front.y = WildLayout.height(front.x, front.z)
+				if blocked(space, front, [figure.get_rid()]).is_empty():
+					break
 		front.y = WildLayout.height(front.x, front.z)
 		var in_front: Array = blocked(space, front, [figure.get_rid()])
 		check(in_front.is_empty(), "there is room to walk up to %s (%s)" % [id, in_front])
 		if story.book.trainers.has(id):
-			check(at.z < WildLayout.SOUTH - 2.0, "trainer %s stands in the wild" % id)
+			var home: String = StoryLife.area_of(story.book.who(id))
+			var south: float = WildLayout.SOUTH if home == GamePlaces.HEARTHFIELD else PlaceMaps.wild_from(home)
+			check(at.z < south - 2.0, "trainer %s stands in the wild" % id)
 	check(story.figures.has("rowan") and story.figures.has("bramble") and story.figures.has("puddle"), "people from the data stand in the world")
 	await distances_count_apart(story)
 	var doors: BuildingDoors = screen.get_node("Doors") as BuildingDoors

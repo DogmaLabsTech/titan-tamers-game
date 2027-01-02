@@ -26,6 +26,8 @@ var done_goal: String = ""
 var triggers: Array = []
 var events: Dictionary = {}
 var tips: Array = []
+## The secret quests (data/story/quests/), whose people, trainers and events are in this book too.
+var quests := QuestBook.new()
 ## Problems found while reading (a broken file, a missing field): validate() adds the rest.
 var problems: Array[String] = []
 ## One book read from FOLDER for screens that only ask it (the pause menu's map): see shared().
@@ -44,6 +46,7 @@ static func open(folder: String = FOLDER) -> StoryBook:
 		book.add_chapter(folder.path_join(file_name))
 	if folder == FOLDER:
 		book.add_gym_members()
+		book.quests = QuestBook.open_into(book)
 	return book
 
 
@@ -60,7 +63,7 @@ static func holds(condition: String, party: Party, area: String) -> bool:
 	if condition.begins_with("badge:"):
 		return party.badges.has(condition.trim_prefix("badge:"))
 	if condition.begins_with("team:"):
-		return party.fighters.size() >= condition.trim_prefix("team:").to_int()
+		return party.fighters.size() + party.daycare.guests.size() >= condition.trim_prefix("team:").to_int()
 	if condition.begins_with("place:"):
 		return area == condition.trim_prefix("place:")
 	return party.has_flag(condition)
@@ -79,6 +82,13 @@ func add_chapter(path: String) -> void:
 		return
 	var data: Dictionary = json.data
 	chapters.append(int(data.get("chapter", 0)))
+	take(data, path)
+	if data.has("done_goal"):
+		done_goal = str(data["done_goal"])
+
+
+## Takes in the people, trainers, events, steps, triggers and tips of a chapter or a quest (`data`, read from `path`).
+func take(data: Dictionary, path: String) -> void:
 	for key: String in ["people", "trainers", "events"]:
 		var part: Variant = data.get(key, {})
 		if not part is Dictionary:
@@ -95,8 +105,6 @@ func add_chapter(path: String) -> void:
 			problems.append("%s: '%s' is not a list" % [path, key])
 			continue
 		(get(key) as Array).append_array(part)
-	if data.has("done_goal"):
-		done_goal = str(data["done_goal"])
 
 
 ## Adds each gym's members (GameGyms.MEMBERS) to the trainers, in their gym's place.
@@ -251,7 +259,7 @@ func validate(titans: GameTitans = null) -> Array[String]:
 				out.append("event '%s' gives a titan the data does not know: %s" % [id, entry[0]])
 		if e.has("music") and not GameAudio.LOOPS.has(str(e["music"])):
 			out.append("event '%s' plays music that is not there: %s" % [id, e["music"]])
-		if e.has("show") and not SHOWS.has(str(e["show"])):
+		if e.has("show") and not SHOWS.has(str(e["show"])) and not str(e["show"]).begins_with(QuestBook.SHOW):
 			out.append("event '%s' shows something this version does not know: %s" % [id, e["show"]])
 		if e.has("travel") and not GamePlaces.has(str(e["travel"])):
 			out.append("event '%s' travels to a place this version does not know: %s" % [id, e["travel"]])
@@ -275,6 +283,7 @@ func validate(titans: GameTitans = null) -> Array[String]:
 		if (until is Array and (until as Array).is_empty()) or str(until).is_empty() or str(step.get("goal", "")).is_empty():
 			out.append("a step has no 'until' or no goal: %s" % step)
 		_check_places(until, out)
+	out.append_array(quests.validate(self))
 	return out
 
 
@@ -293,6 +302,9 @@ func _check_person(id: String, p: Dictionary, out: Array[String]) -> void:
 	if where in ["town", "wild"]:
 		if not p.get("at") is Array or (p["at"] as Array).size() != 2:
 			out.append("'%s' stands in the %s but has no 'at' [x, z]" % [id, where])
+	elif where == QuestBook.PASSER_BY:
+		if TownFolk.look(str(p.get("as", ""))).is_empty():
+			out.append("'%s' is a passer-by, but there is none called '%s'" % [id, p.get("as", "")])
 	elif not (where in ["called", GameGyms.IN_GYM] or where.begins_with("room:") or where.begins_with("counter:")):
 		out.append("'%s' has a 'where' this version does not know: %s" % [id, where])
 	if p.has("area") and not GamePlaces.has(str(p["area"])):

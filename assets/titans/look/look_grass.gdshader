@@ -18,6 +18,7 @@ uniform vec3 tip_deep : source_color = vec3(0.34, 0.6, 0.1);
 uniform vec3 tip_light : source_color = vec3(0.8, 0.88, 0.22);
 uniform vec3 dry_colour : source_color = vec3(0.92, 0.82, 0.32);
 #include "res://assets/titans/look/look_wind.gdshaderinc"
+#include "res://assets/titans/look/look_space.gdshaderinc"
 
 varying float up;
 varying float dry;
@@ -36,13 +37,14 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 root_colour = mix(root_deep, root_light, tint);
-	vec3 tip_colour = mix(tip_deep, tip_light, tint);
+	vec3 root_colour = mix(LOOK_IN(root_deep), LOOK_IN(root_light), tint);
+	vec3 tip_colour = mix(LOOK_IN(tip_deep), LOOK_IN(tip_light), tint);
 	vec3 colour = mix(root_colour, tip_colour, smoothstep(0.0, 0.9, up));
-	colour = mix(colour, dry_colour, dry * smoothstep(0.25, 1.0, up) * 0.8);
+	colour = mix(colour, LOOK_IN(dry_colour), dry * smoothstep(0.25, 1.0, up) * 0.8);
 	// A bending tip shows its lighter back to the sky: the gust's band brightens as it passes.
-	colour *= 1.0 + gusting * 0.22 * up;
-	ALBEDO = colour;
+	// Cool roots, a wash of gold on the blades as they bend.
+	colour *= mix(vec3(0.78, 0.92, 1.14), vec3(1.12, 1.02, 0.92), up) + gusting * up * vec3(0.46, 0.3, 0.16);
+	ALBEDO = LOOK_OUT(colour);
 	// Lit like the ground it grows from (cull_disabled flips NORMAL on back faces), so the field
 	// reads as one soft surface rather than a mess of blades.
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.75));

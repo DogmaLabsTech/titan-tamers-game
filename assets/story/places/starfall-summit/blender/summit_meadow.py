@@ -1,8 +1,8 @@
 """Builds Starfall Summit's meadow in headless Blender, as
 assets/story/places/starfall-summit/<name>.glb:
-- trail: the wild trail's own surface over the kit's plain strip: packed earth worn pale in the middle and damp at
-  its broken edge, sunken slate, spruce roots, grass leaning over it. It follows TRAIL, the place's "wild_path"
-  (tests/story/test_summit_meadow.gd checks it covers the strip);
+- trail: what lies on the wild trail: sunken slate, spruce roots, grass leaning over its edge (the earth itself is the
+  game's painted path). It follows TRAIL, the place's "wild_path" (tests/story/test_summit_meadow.gd checks it leaves the
+  painted earth in sight);
 - meadow-town / meadow-wild: the high meadow's small plants, in drifts: heather, oat grass, ferns, blueberry,
   flowers and small stones. Their spots are the place's own (the model's origin is the place's middle); they keep
   off the paths, the buildings, the tall grass (KEEP_TOWN, KEEP_WILD) and everything solid in place.gd (standing());
@@ -35,8 +35,8 @@ BUDGET = {"trail": (1200, 5200), "meadow-town": (1500, 6000), "meadow-wild": (25
 # The place's "wild_path" (scripts/game/place_maps.gd) and the kit's strip's half width.
 TRAIL = [(0.0, -16.0), (0.0, -28.0), (3.0, -42.0), (0.0, -54.0)]
 TRAIL_HALF = 1.3
-# Heights over the ground: the kit's strip lies at 0.02 and its corner discs reach 0.025.
-TRAIL_UP = 0.034
+# Heights over the ground: the game's painted path lies at 0.02 and its corner discs reach 0.025.
+TRAIL_UP = 0.028
 
 # Where no plant grows: (x0, x1, z0, z1). Town: the paths, buildings, yards. Wild: the trail is kept clear by
 # distance; the tall grass, the gardens' loop, the ruins, the shelter, the lookout, the spring.
@@ -110,20 +110,11 @@ class Plants:
             self.blade(x + math.cos(a) * 0.04, z + math.sin(a) * 0.04, a, size * self.rng.uniform(0.7, 1.1),
                        self.rng.uniform(0.35, 0.72), width * size / 0.4, foot, self.rng.choice(tips))
 
-    def bloom(self, x: float, up: float, z: float, r: float, hex_code: str, petals: int = 4, pointed: bool = False) -> None:
+    def bloom(self, x: float, up: float, z: float, r: float, hex_code: str, petals: int = 4) -> None:
         """A small flower seen from above: a flat many-cornered face, a little cupped by its turn."""
         turn = self.rng.uniform(0.0, math.tau)
-        if pointed:
-            # Five pointed petals with a fold of violet shade at the throat.
-            for k in range(5):
-                a = turn + math.tau * k / 5
-                self.face([(x, up, z)] + [(x + r * math.cos(a + side), up + 0.019, z + r * math.sin(a + side))
-                                         for side in (-0.46, 0.46)],
-                          [mix(hex_code, "823473", 0.56), hex_code, mix(hex_code, "fff8d8", 0.43)])
-            return
         self.face([(x + math.cos(turn + math.tau * k / petals) * r, up + (0.02 if k % 2 else 0.0),
-                    z + math.sin(turn + math.tau * k / petals) * r) for k in range(petals)],
-                  [mix(hex_code, "fff2c5", 0.23) if k % 2 and r > 0.032 else hex_code for k in range(petals)])
+                    z + math.sin(turn + math.tau * k / petals) * r) for k in range(petals)], [hex_code] * petals)
 
     def done(self, name: str = "plants") -> None:
         me = bpy.data.meshes.new(name)
@@ -161,17 +152,13 @@ def slab(p: Plants, x: float, z: float, r: float, up: float, hex_code: str, side
         return (x + px * c - pz * s, y, z + px * s + pz * c)
     light = mix(hex_code, "ffffff", 0.12)
     p.face([spot(k, 1.0, up) for k in range(sides)], [light if k % 3 else hex_code for k in range(sides)])
-    # Carry the shadow on the bevel itself so the stones need no extra faces.
-    dark = mix(hex_code, "2a2c34", 0.69)
+    dark = mix(hex_code, "2a2c34", 0.55)
     for k in range(sides):
-        p.face([spot(k, 1.0, up), spot(k + 1, 1.0, up), spot(k + 1, 1.24 if foot else 1.16, foot), spot(k, 1.24 if foot else 1.16, foot)],
+        p.face([spot(k, 1.0, up), spot(k + 1, 1.0, up), spot(k + 1, 1.16, foot), spot(k, 1.16, foot)],
                [hex_code, hex_code, dark, dark])
 
 
 # ================================================================ the trail
-EARTH_WORN = "b48656"
-EARTH_MID = "88563f"
-EARTH_DAMP = "553f2c"
 ROOT = "4a3526"
 ROOT_LIGHT = "77583c"
 SLABS = [SLATE, SLATE_LIGHT, SLATE_DARK, "8c95a1", "8a8378"]
@@ -200,38 +187,9 @@ def wave(x: float, z: float, seed: float = 0.0) -> float:
 
 
 def trail() -> list:
+    """What lies on the trail: the earth under it is the game's own painted path (earth_path.gdshader)."""
     m = Model("Trail", seed=90)
     p = Plants(m)
-    end = trail_length() + TRAIL_HALF + 0.1
-    rows = int(end / 0.42)
-    across = [-1.0, -0.94, -0.55, -0.18, 0.18, 0.55, 0.94, 1.0]     # flat past the strip's rim, then down
-    grid: list = []
-    for r in range(rows + 1):
-        s = end * r / rows
-        x, z, dx, dz = trail_point(s)
-        # past the last corner the strip ends in a round: narrow towards the tip, over the kit's disc
-        past = max(s - trail_length(), 0.0) / (TRAIL_HALF + 0.1)
-        row = []
-        for j, f in enumerate(across):
-            half = TRAIL_HALF + 0.12
-            if abs(f) == 1.0:
-                half += 0.26 * abs(wave(x * 2.3 + f * 9.0, z * 2.3, 1.0)) + m.rng.uniform(0.0, 0.16)
-            half *= math.sqrt(max(1.0 - past * past, 0.0)) if past > 0.0 else 1.0
-            off = f * half
-            px, pz = x - dz * off, z + dx * off
-            worn = 1.0 - min(abs(abs(f) - 0.32) / 0.7, 1.0)     # two worn lines where boots go
-            tone = worn * 0.9 + 0.32 * wave(px * 1.4, pz * 1.4, 4.0)
-            col = mix(EARTH_DAMP, EARTH_MID, 0.55 + tone) if tone < 0.45 else mix(EARTH_MID, EARTH_WORN, (tone - 0.45) * 1.7)
-            if abs(f) == 1.0:
-                col = mix(EARTH_DAMP, "5d6a35", m.rng.uniform(0.2, 0.8))
-            row.append(((px, TRAIL_UP if abs(f) < 1.0 else 0.012, pz), col))
-        grid.append(row)
-    for a, b in zip(grid, grid[1:]):
-        for j in range(len(across) - 1):
-            quad = [a[j], a[j + 1], b[j + 1], b[j]]
-            if math.dist(a[j][0], b[j][0]) + math.dist(a[j + 1][0], b[j + 1][0]) < 0.02:
-                continue
-            p.face([q[0] for q in quad], [q[1] for q in quad])
     # sunken slate: in loose groups (a stretch of rough stone, then bare earth), and along the edges
     s = 1.0
     while s < trail_length():
@@ -245,12 +203,6 @@ def trail() -> list:
         side = m.rng.choice((-1, 1))
         o = side * (TRAIL_HALF + m.rng.uniform(-0.05, 0.3))
         slab(p, x - dz * o, z + dx * o, m.rng.uniform(0.1, 0.24), m.rng.uniform(0.06, 0.11), m.rng.choice(SLABS), sides=5)
-    # grit: pebbles and crumbs of earth, light and dark, thickest along the worn lines
-    for _ in range(300):
-        x, z, dx, dz = trail_point(m.rng.uniform(0.2, trail_length()))
-        o = max(-1.2, min(1.2, m.rng.choice((-0.45, 0.45)) + m.rng.gauss(0.0, 0.42)))
-        p.bloom(x - dz * o, TRAIL_UP + 0.006, z + dx * o, m.rng.uniform(0.018, 0.06),
-                m.rng.choice([EARTH_DAMP, EARTH_DAMP, "c4ad86", SLATE_LIGHT, SLATE_DARK]), petals=m.rng.choice((3, 4)))
     # spruce roots reaching in from one side, forking, half sunk
     for s, side in ((6.2, 1), (10.8, -1), (14.6, 1), (20.6, -1), (23.4, 1), (29.8, -1), (33.6, 1)):
         for fork in range(3):
@@ -291,10 +243,10 @@ def heather(p: Plants, x: float, z: float, size: float) -> None:
         a = turn + math.tau * k / sprigs
         reach = size * p.rng.uniform(0.45, 1.0)
         up = size * p.rng.uniform(0.5, 0.85)
-        p.blade(x, z, a, reach * 1.15, 0.6, 0.07 * size / 0.3, "213f38", "89a344")
-        p.bloom(x + math.cos(a) * reach * 0.8, up * 0.75, z + math.sin(a) * reach * 0.8, size * p.rng.uniform(0.202, 0.29),
-                p.rng.choice(["9245c1", "da65c2", "7029a4", "ed81ae"]), petals=4 if k % 3 == 0 else 3)
-    p.bloom(x, size * 0.75, z, size * 0.31, "fb91c4", petals=5, pointed=True)
+        p.blade(x, z, a, reach * 1.15, 0.6, 0.07 * size / 0.3, "2f4526", "5f7040")
+        p.bloom(x + math.cos(a) * reach * 0.8, up * 0.75, z + math.sin(a) * reach * 0.8, size * p.rng.uniform(0.15, 0.24),
+                p.rng.choice(["9446c4", "b25fd6", "7d3aae", "cf72c4"]), petals=4)
+    p.bloom(x, size * 0.75, z, size * 0.28, "b25fd6", petals=5)
 
 
 def fern(p: Plants, x: float, z: float, size: float) -> None:
@@ -320,13 +272,8 @@ def blueberry(p: Plants, x: float, z: float, size: float) -> None:
 def flower(p: Plants, x: float, z: float, hex_code: str) -> None:
     up = p.rng.uniform(0.14, 0.26)
     p.blade(x, z, p.rng.uniform(0.0, math.tau), up, 0.7, 0.03, "3d5a22", "6f9a44")
-    p.face([(x - 0.014, 0.01, z), (x + 0.014, 0.01, z), (x, up, z + 0.004)],
-           ["315031", "465821", "86b338"])
-    # Retain the smaller flowers at the edges of the wild meadow.
-    radius = p.rng.uniform(0.06, 0.09)
-    edge = z < -53 or -19 < z < -16
-    p.bloom(x, up, z, radius if edge else radius * 1.24, hex_code, 5, pointed=not edge)
-    p.bloom(x, up + 0.022, z, 0.039, "ffb827", 3)
+    p.bloom(x, up, z, p.rng.uniform(0.06, 0.09), hex_code, 5)
+    p.bloom(x, up + 0.022, z, 0.028, "f2c94a", 4)
 
 
 def drift(p: Plants, kind: str, x: float, z: float, reach: float, count: int, free, along: float = 1.0) -> int:
@@ -436,17 +383,7 @@ def cloud_bank() -> list:
             swell = 1.0 - 0.45 * f * f
             m.ball((f * 6.4 + m.rng.uniform(-0.4, 0.4), up * swell, z + m.rng.uniform(-0.4, 0.4)), m.rng.uniform(r0, r1) * swell,
                    m.rng.choice(cols), squash=(1.3, 0.72, 0.8), detail=9, smooth=True, floor=0.0)
-    bank = m.finish()
-    # A cool base and a peach-white rim across the whole bank, so adjacent puffs read together.
-    mesh = bank.data
-    paint = mesh.color_attributes["Color"].data
-    for loop in mesh.loops:
-        x, y, z = mesh.vertices[loop.vertex_index].co
-        t = min(1, max(0, z * 0.58 + 0.11 * math.sin(1.5 * x) - 0.06 * y))
-        tint = colour(mix("697bb6", "fff1ea", t))
-        c = paint[loop.index].color
-        paint[loop.index].color = (*[0.32 * c[i] + 0.68 * tint[i] for i in range(3)], 1)
-    return [bank]
+    return [m.finish()]
 
 
 BUILDERS = {"trail": trail, "meadow-town": meadow_town, "meadow-wild": meadow_wild, "cloud-bank": cloud_bank}

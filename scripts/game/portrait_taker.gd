@@ -21,6 +21,7 @@ const FRAMING: Dictionary[String, Vector2] = {
 	"drageen": Vector2(0.72, 0.06), "darklord": Vector2(0.80, 0.02), "hackeen": Vector2(0.84, 0.0),
 	"diamondhead": Vector2(0.80, 0.0), "gustling": Vector2(0.86, 0.0), "coalcub": Vector2(1.08, 0.0),
 	"magmite": Vector2(0.90, 0.17), "pebblump": Vector2(1.08, 0.0), "sizzlet": Vector2(0.92, 0.10),
+	"galeshark": Vector2(0.65, 0.0),
 }
 
 static var _taken: Dictionary[String, Texture2D] = {}
@@ -36,6 +37,8 @@ var _at: Array = []
 var _loading: bool = false
 ## How many frames the game had drawn when the studio was set up. (A minimised window draws none.)
 var _since: int = 0
+## The model is seen in its studio: from when its programs are made (the game does not stand still for them).
+var _shown: bool = false
 var _rest: int = 0
 
 
@@ -83,6 +86,16 @@ static func ask(near: Node, id: String, cut: Cut, first: bool) -> void:
 		near.get_tree().root.add_child.call_deferred(_one)
 
 
+## Waits, while the screen is dark, until the first picture of this run is taken, for `most` ms at most (a slow computer
+## with all of Story Mode's programs still to make needs some seconds): the graphics card
+## makes the program for the studio's finer edges only as it draws there, and the first steps through the town would
+## stand still for it. The pictures after it cost nothing.
+static func first_taken(tree: SceneTree, most: int = 8000) -> void:
+	var end: int = Time.get_ticks_msec() + most
+	while _taken.is_empty() and _failed.is_empty() and is_instance_valid(_one) and Time.get_ticks_msec() < end:
+		await tree.process_frame
+
+
 func _process(_delta: float) -> void:
 	if _at.is_empty():
 		if _rest > 0 and not get_tree().paused:
@@ -108,7 +121,7 @@ func _process(_delta: float) -> void:
 		if how != ResourceLoader.THREAD_LOAD_LOADED or not _set_up(_at[0], _at[1], ResourceLoader.load_threaded_get(TitanModel.path_for(_model_id(_at[0])))):
 			_fail()
 		return
-	if Engine.get_frames_drawn() - _since < 3:
+	if not _shown or Engine.get_frames_drawn() - _since < 3:
 		return
 	var image: Image = _view.get_texture().get_image()
 	if image == null or image.is_empty():
@@ -165,8 +178,17 @@ func _set_up(look_id: String, cut: Cut, _held: Resource) -> bool:
 	stand.add_child(model)
 	_aim(model, id, cut == Cut.WHOLE)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_since = Engine.get_frames_drawn()
+	_show_when_made(stand)
 	return true
+
+
+func _show_when_made(stand: Node3D) -> void:
+	_shown = false
+	stand.visible = false
+	await DrawAhead.made(get_tree())
+	stand.visible = true
+	_since = Engine.get_frames_drawn()
+	_shown = true
 
 
 ## Head and shoulders for a titan with a head; all of it for a round one without, or when `whole`.

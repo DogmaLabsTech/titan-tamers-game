@@ -95,7 +95,7 @@ func _ready() -> void:
 	_place_glim()
 	player = AudioStreamPlayer.new()
 	player.name = "Voice"
-	player.bus = GameAudio.SFX_BUS
+	player.bus = GameAudio.VOICE_BUS
 	add_child(player)
 	set_process(false)
 

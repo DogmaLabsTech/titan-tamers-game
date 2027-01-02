@@ -74,6 +74,8 @@ var foe_plan: Plan = Plan.NONE
 var fired_up: bool = false
 ## The attack our titan used last (its move's id; "" none since it stepped in).
 var last_attack: String = ""
+## The player's timing setting, also used by the catch game.
+var timing_scale: float = 1.0
 ## Times the player lost to this foe before (0..BattleRules.EASE_MOST): it is that much gentler.
 var ease_by: int = 0:
 	set(value):
@@ -234,15 +236,15 @@ func ring_time() -> float:
 ## The seconds before the ring closes in which a press counters (none once ours has stumbled), dodges, and
 ## counts at all.
 func counter_window() -> float:
-	return BattleRules.counter_window(chain_round()) if stumbles == 0 else 0.0
+	return timing_scale * BattleRules.counter_window(chain_round()) if stumbles == 0 else 0.0
 
 
 func dodge_window() -> float:
-	return minf(BattleRules.DODGE_EARLY, BattleRules.dodge_window(chain_round()) + ease_by * BattleRules.EASE_DODGE)
+	return timing_scale * minf(BattleRules.DODGE_EARLY, BattleRules.dodge_window(chain_round()) + ease_by * BattleRules.EASE_DODGE)
 
 
 func early_window() -> float:
-	return maxf(dodge_window(), BattleRules.DODGE_EARLY * BattleRules.dodge_window(chain_round()) / BattleRules.DODGE_OK)
+	return maxf(dodge_window(), timing_scale * BattleRules.DODGE_EARLY * BattleRules.dodge_window(chain_round()) / BattleRules.DODGE_OK)
 
 
 ## Ours has pressed too often at this attack: it lies there, whatever is pressed now.
@@ -574,6 +576,8 @@ func dodge(before_end: float) -> void:
 	var blocked: bool = will_block()
 	var pressed: bool = before_end >= 0.0 and not tripped()
 	var counters: bool = not blocked and pressed and before_end <= counter_window()
+	if counters:
+		party.album.earn("counter")
 	if counters and _foe_answers():
 		return
 	phase = Phase.CHOOSE
@@ -808,12 +812,16 @@ func _award(amount: int) -> void:
 func _finish(how: String) -> void:
 	outcome = how
 	phase = Phase.OVER
+	if how in ["won", "badge"]:
+		party.album.counts["wins"] += 1
+	elif how == "caught":
+		party.album.counts["catches"] += 1
 	if how == "badge":
-		# The big prize comes with the badge; a rematch pays like any win.
+		# The big prize comes with the badge; a rematch pays a little.
 		var badge: String = str(gym_data.get("badge", ""))
 		had_badge = party.badges.has(badge)
 		var first: bool = not badge.is_empty() and not had_badge
-		coins_won = int(gym_data.get("prize", BattleRules.WIN_COINS)) if first else BattleRules.WIN_COINS
+		coins_won = int(gym_data.get("prize", BattleRules.REMATCH_COINS)) if first else BattleRules.REMATCH_COINS
 		party.coins += coins_won
 		if first:
 			party.badges.append(badge)

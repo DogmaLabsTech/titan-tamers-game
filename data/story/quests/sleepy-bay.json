@@ -1,0 +1,160 @@
+{
+	"quest": {
+		"title": "The Sleepy Bay",
+		"order": 4,
+		"hush": true,
+		"about": "All the water titans are asleep. Even at lunch! Something is wrong.",
+		"prize": "a wide-awake Driplet, 200 coins and 2 Big Potions",
+		"clue": "Lull sings titans to sleep. The gray drops are in an upside-down house.",
+		"parts": [
+			{"name": "Everybody snores", "steps": [{"goal": "Look at the titan asleep in the river", "until": "quest.sleepy-bay.seen"}]},
+			{"name": "Gray water", "steps": [{"goal": "Cross the river and turn the old pipes", "until": "quest.sleepy-bay.water"}]},
+			{"name": "The lullaby", "steps": [{"goal": "Step on every song stone once, in one go", "until": "quest.sleepy-bay.song"}]},
+			{"name": "Wake up, everybody!", "steps": [{"goal": "Beat Lull", "until": "quest.sleepy-bay.awake"}, {"goal": "Wait for Granny Pearl", "until": "quest.sleepy-bay.done"}]}
+		]
+	},
+	"people": {
+		"pearl": {
+			"name": "Granny Pearl",
+			"area": "shellport",
+			"where": "passer-by",
+			"as": "folk_shellport_2b",
+			"lines": [
+				{"if": ["quest.sleepy-bay.done"], "say": ["They splash so much, my socks are wet.", "I love it. Splash, splash!"]},
+				{"if": ["quest.sleepy-bay.song"], "say": ["Somebody in a gray hood was at the river!", "Be careful, dear."]},
+				{"if": ["quest.sleepy-bay.water"], "say": ["The water is clean again! But they still sleep.", "I hear a song from the big wooden bridge. Yaaawn."]},
+				{"if": ["quest.sleepy-bay.seen"], "say": ["Gray water? It must come from the old pipes.", "They are on the other side of the river."]},
+				{"if": ["quest.sleepy-bay.started"], "say": ["One sleeps right by the stepping stones.", "Go and look, dear. I am worried."]},
+				{"if": ["quest.gray-egg.done"], "say": ["Shhh. All the water titans are asleep.", "...", "They do not wake up. Not even for lunch!"], "then": "bay_begin"},
+				{"say": ["Water titans need clean water and good songs.", "A girl in the first town hides a secret, I hear."]}
+			]
+		}
+	},
+	"trainers": {
+		"lull_1": {
+			"name": "Lull",
+			"where": "called",
+			"model": "tamer",
+			"tint": "#7a6a9a",
+			"as": "lull",
+			"wears": "res://assets/story/quests/hush-hood.glb",
+			"size": 1.02,
+			"team": [["frostnip", 7], ["bubbo", 7], ["driplet", 8]],
+			"match": -2,
+			"prize": 90,
+			"before": ["Who stopped my lullaby? Yaaawn.", "I am Lull, and I am in the Hush. Shhh.", "A titan who sleeps all day makes no nest.", "No nest, no eggs! And now I will beat you. Yaaawn."],
+			"won": ["Yaaawn. You win. I need a nap.", "Whist has all the gray drops now.", "In the house where up is down. Oops! I talk in my sleep."],
+			"lost": ["Good night! Sleep tight! Yaaawn."],
+			"chat": ["Zzz... shhh... zzz."]
+		}
+	},
+	"triggers": [
+		{"on": "flag:beat_lull_1", "if": ["!quest.sleepy-bay.awake"], "do": "bay_awake"},
+		{"on": "open", "if": ["beat_lull_1", "!quest.sleepy-bay.awake"], "do": "bay_awake"},
+		{"on": "open", "if": ["quest.sleepy-bay.awake", "!quest.sleepy-bay.done"], "do": "bay_thanks"}
+	],
+	"events": {
+		"bay_begin": {"who": "pearl", "say": ["They sleep and sleep, and nobody builds a nest.", "No nests, no eggs, no little ones!", "Will you go up the river trail and look? Please?"], "set": ["quest.sleepy-bay.started"]},
+		"bay_look": {"look": "bay-sleeper", "say": ["Zzzzz. It smiles, but it does not wake up.", "The water is a bit gray. It comes from the other side!"], "set": ["quest.sleepy-bay.seen"]},
+		"bay_look_again": {"look": "bay-sleeper", "say": ["Zzzzz. It dreams of fish."]},
+		"bay_water": {"say": ["Glug, glug, whoosh! The water is clean again!", "But listen. Somebody sings a lullaby.", "It comes from the stones under the big wooden bridge!"], "set": ["quest.sleepy-bay.water"]},
+		"bay_wrong": {"say": ["All the stones go dark again.", "Step on each one only once, and do not step off!"]},
+		"bay_lull": {"come": "lull_1", "from": [2.8, -1.2], "music": "villain", "fight": "lull_1"},
+		"bay_awake": {"say": ["The song is over. Everybody opens their eyes!", "Splash! Splash! The river is full of happy titans.", "Lull's titans throw off their gray hoods and swim home."], "set": ["quest.sleepy-bay.awake"], "then": "bay_thanks"},
+		"bay_thanks": {
+			"come": "pearl",
+			"from": [2.6, 1.8],
+			"leave": true,
+			"say": ["Listen to that splashing! You did it, dear!", "So that was the Hush? They want no more titans?", "Then we will not be quiet at all!", "This little Driplet wants to go with you."],
+			"titans": [["driplet", 8]],
+			"give": {"coins": 200, "big-potion": 2},
+			"set": ["quest.sleepy-bay.done"]
+		},
+		"bay_box": {"say": ["A song box with a closed eye on it. It is off."]}
+	},
+	"things": {
+		"bay-sleeper": {
+			"kind": "look",
+			"area": "shellport",
+			"at": [-7.9, -38.6],
+			"face": -50,
+			"titan": "driplet",
+			"tall": 0.75,
+			"asleep": true,
+			"says": "Zzz...",
+			"reach": 2.0,
+			"shot": [1.2, 2.0, 1.25, 0.3],
+			"if": ["quest.sleepy-bay.started", "!quest.sleepy-bay.awake"],
+			"looks": [
+				{"if": ["!quest.sleepy-bay.seen"], "prompt": "Look", "then": "bay_look"},
+				{"prompt": "Look", "then": "bay_look_again"}
+			]
+		},
+		"bay-pipes": {
+			"kind": "grid",
+			"theme": "pipes",
+			"area": "shellport",
+			"at": [-17.6, -30.7],
+			"step": 1.25,
+			"clear": [-18.6, -32.6, -14.0, -25.6],
+			"if": ["quest.sleepy-bay.seen"],
+			"plays": ["!quest.sleepy-bay.water"],
+			"sets": "quest.sleepy-bay.water",
+			"then": "bay_water",
+			"start": {"c": [0, -1], "dir": 2},
+			"goal": {"c": [2, 3]},
+			"overlook": {"from": [-16.3, -24.6, 5.2], "at": [-16.3, -29.4, 0.0], "near": 1.6},
+			"cells": [
+				{"c": [0, 0], "piece": "bend", "turn": 2, "right": 0},
+				{"c": [1, 0], "piece": "bend", "turn": 1, "right": 2},
+				{"c": [2, 0], "piece": "line", "turn": 1},
+				{"c": [0, 1], "piece": "bend", "turn": 3},
+				{"c": [1, 1], "piece": "line", "turn": 1, "right": 0},
+				{"c": [2, 1], "piece": "bend", "turn": 0},
+				{"c": [0, 2], "piece": "line", "turn": 0},
+				{"c": [1, 2], "piece": "bend", "turn": 3, "right": 0},
+				{"c": [2, 2], "piece": "bend", "turn": 0, "right": 2}
+			]
+		},
+		"bay-stones": {
+			"kind": "stones",
+			"area": "shellport",
+			"at": [-4.4, -39.7],
+			"step": 1.08,
+			"clear": [-6.2, -41.0, 0.4, -34.8],
+			"if": ["quest.sleepy-bay.water", "!quest.sleepy-bay.done"],
+			"plays": ["!quest.sleepy-bay.song"],
+			"sets": "quest.sleepy-bay.song",
+			"then": "bay_lull",
+			"wrong": "bay_wrong",
+			"overlook": {"from": [-2.3, -33.3, 5.4], "at": [-2.3, -38.6, 0.0], "near": 2.0, "fov": 46},
+			"tiles": [
+				[4, 2],
+				[4, 1],
+				[3, 1],
+				[3, 0],
+				[2, 0],
+				[2, 1],
+				[2, 2],
+				[1, 2],
+				[0, 2],
+				[0, 1],
+				[0, 0],
+				[1, 0]
+			]
+		},
+		"bay-box": {
+			"kind": "look",
+			"area": "shellport",
+			"at": [-0.3, -35.7],
+			"face": -30,
+			"model": "song-box",
+			"round": 0.55,
+			"if": ["quest.sleepy-bay.water", "!quest.sleepy-bay.done"],
+			"looks": [
+				{"if": ["quest.sleepy-bay.awake"], "prompt": "Look", "then": "bay_box"},
+				{"if": ["quest.sleepy-bay.song"], "prompt": "Knock", "then": "bay_lull"}
+			]
+		}
+	}
+}

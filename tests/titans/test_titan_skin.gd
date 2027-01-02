@@ -79,6 +79,9 @@ func _check_new_stuff() -> void:
 	fire.emission = Color(0.4, 0.7, 1.0)
 	drawn = LookToon.toon_of(fire)
 	check(drawn.shader.resource_path == LookToon.FLAME_SHADER and drawn.get_shader_parameter(&"heart_colour") == fire.emission, "a titan's fire burns with the flame shader, its heart in its own colour")
+	fire.emission_enabled = false  # as Godot reads it from the GLB: a material that takes no light keeps no glow
+	fire.albedo_color = Color(1.0, 0.77, 0.92)
+	check(LookToon.toon_of(fire).get_shader_parameter(&"heart_colour") == fire.albedo_color, "without a glow its heart is the material's own colour")
 	fire.resource_path = "res://assets/story/props/some_prop.glb::StandardMaterial3D_2"
 	check(LookToon.toon_of(fire).shader.resource_path == LookToon.SHADER, "a prop's fire does not")
 
@@ -227,7 +230,7 @@ func _check_others() -> void:
 					continue
 				toon += 1
 				var drawn: ShaderMaterial = LookToon.toon_of(own)
-				skin += int(drawn.shader.resource_path != LookToon.SHADER)
+				skin += int(drawn.shader.resource_path not in [LookToon.SHADER, LookToon.HERO_SHADER])
 				for part: StringName in SKIN:
 					var value: Variant = drawn.get_shader_parameter(part)
 					skin += int(value != null and value != 0.0)

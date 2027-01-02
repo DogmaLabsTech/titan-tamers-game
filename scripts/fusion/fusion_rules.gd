@@ -28,6 +28,11 @@ static func has(party: Party, id: String) -> bool:
 	return party.fighters.any(func(f: Fighter) -> bool: return f.id == id)
 
 
+## True when the player has one, with them or at the Titan Daycare: one of each mix at a time counts both.
+static func owns(party: Party, id: String) -> bool:
+	return has(party, id) or party.daycare.guests.any(func(one: Daycare.Guest) -> bool: return one.fighter.id == id)
+
+
 ## The two that go into `mix`, in its own order (null for one the player does not have).
 static func donors(party: Party, mix: GameTitans.Titan) -> Array[Fighter]:
 	return [donor(party, mix.fused_from[0]), donor(party, mix.fused_from[1])]
@@ -49,7 +54,7 @@ static func why_closed(party: Party) -> String:
 static func problem(party: Party, mix: GameTitans.Titan) -> String:
 	if not open_for(party):
 		return why_closed(party)
-	if has(party, mix.id):
+	if owns(party, mix.id):
 		return HAVE_ONE % mix.name
 	var missing: PackedStringArray = []
 	for id: String in mix.fused_from:

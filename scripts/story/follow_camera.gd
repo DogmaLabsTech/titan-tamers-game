@@ -27,6 +27,9 @@ const HIGH_FOV: float = 50.0
 const LOOK_DEADZONE: float = 0.18
 ## A held push keeps its way after a jump of the low camera until it turns this far (radians).
 const KEEPS_WAY: float = 0.6
+## Through a door the push turns along with a view that has only this little to turn into the room (radians): straight in
+## is straight on.
+const TURNS_ALONG: float = 0.3
 
 ## Where the camera sits, from the tamer's feet: steep (about 60 degrees down), so houses and trees
 ## seldom stand in the way. When one does (the tamer right north of it), SeeThrough fades it.
@@ -91,6 +94,8 @@ var ride_button: RideButton
 ## The push the player held when the low camera last jumped (through a door, to another place): until it is let go or
 ## points elsewhere, or the player turns the view, it goes on walking the same way. Zero when there is none.
 var _kept_push: Vector2 = Vector2.ZERO
+## The low camera's way (yaw) when it last showed, while a kept push goes on.
+var _kept_yaw: float = 0.0
 ## The ground the camera keeps its view on: Hearthfield's (WORLD), or the place the tamer travelled
 ## to (PlaceTravel sets it, PlaceMaps.ground_rect).
 var world_rect: Rect2 = WORLD
@@ -100,11 +105,14 @@ var room: Variant = null:
 		room = value
 		room_lean = 0.0
 		room_depth = ROOM_DEPTH
-		for name: String in BuildingList.NAMES:
+		room_width = BuildingList.ROOM.x
+		for name: String in BuildingList.NAMES + BuildingList.LATER + BuildingList.hidden.keys():
 			if value is Vector3 and (value as Vector3).is_equal_approx(BuildingList.room_origin(name)):
 				room_depth = BuildingList.room_size(name).y
-## That room's depth (z, m).
+				room_width = BuildingList.room_size(name).x
+## That room's depth (z, m) and width (x).
 var room_depth: float = ROOM_DEPTH
+var room_width: float = BuildingList.ROOM.x
 ## How far south of its place it aims in a room (m): GymLife leans it while people talk, so the
 ## talk box covers the floor and not the tamer.
 var room_lean: float = 0.0
@@ -296,7 +304,11 @@ func _show_rig() -> void:
 	global_transform = rig.place()
 	if not _kept_push.is_zero_approx():
 		var push: Vector2 = _pushed()
-		if push.length() > 0.1 and absf(push.angle_to(_kept_push)) < KEEPS_WAY and not rig.is_steered():
+		if push.length() > 0.1 and absf(push.angle_to(_kept_push)) < KEEPS_WAY:
+			# Turned by the player the way turns along, it never swings round to the view's.
+			if rig.is_steered():
+				target.view_yaw += angle_difference(_kept_yaw, rig.yaw)
+			_kept_yaw = rig.yaw
 			return
 		_kept_push = Vector2.ZERO
 	target.view_yaw = rig.yaw
@@ -365,6 +377,49 @@ func _let_go() -> void:
 	_look_mouse = false
 
 
+## Moves the tamer to `feet`, turned by `turn` round the up axis, and goes along: what the player sees of the tamer and the
+## way a held push means stay the same (through a door, BuildingDoors). The low camera then eases to where it belongs
+## there; the high one jumps to its place.
+func carry_over(feet: Vector3, turn: float) -> void:
+	var was: Vector3 = target.drawn_position()
+	target.carry_to(feet, turn)
+	if rig == null:
+		snap()
+		return
+	_keep_push(turn)
+	_fit_room()
+	rig.carry(was, turn)
+	if absf(angle_difference(target.view_yaw, rig.goes_to())) < TURNS_ALONG:
+		_kept_push = Vector2.ZERO
+	_kept_yaw = rig.yaw
+	_show_rig()
+
+
+## Moves the tamer as carry_over does, out of a door: it faces `yaw` and the camera stands behind it, looking the same way.
+func come_out(feet: Vector3, turn: float, yaw: float) -> void:
+	target.carry_to(feet, turn)
+	target.face_now(yaw)
+	if rig == null:
+		snap()
+		return
+	_keep_push(turn)
+	_fit_room()
+	rig.snap(true)
+	_kept_yaw = rig.yaw
+	_show_rig()
+
+
+func _keep_push(turn: float) -> void:
+	_kept_push = _pushed()
+	target.view_yaw = wrapf(target.view_yaw + turn, -PI, PI)
+
+
+func _fit_room() -> void:
+	rig.room = room
+	if room != null:
+		rig.room_size = Vector2(room_width, room_depth)
+
+
 ## Jumps straight to the resting place (when Story Mode opens, or after the tamer is moved).
 func snap() -> void:
 	if target == null:
@@ -373,10 +428,9 @@ func snap() -> void:
 		talk_with = null
 		_let_go()
 		_kept_push = _pushed()
-		rig.room = room
-		if room != null:
-			rig.room_size = Vector2(BuildingList.ROOM.x, room_depth)
+		_fit_room()
 		rig.snap()
+		_kept_yaw = rig.yaw
 		_show_rig()
 		return
 	_lead = Vector3.ZERO

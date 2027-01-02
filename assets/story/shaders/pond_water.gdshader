@@ -1,17 +1,20 @@
 shader_type spatial;
+render_mode specular_disabled;
 // The pond's water, painted (water_paint.gdshaderinc): deep teal in the middle, clear turquoise where it is
 // shallow near the shore with a web of light moving over the bed, soft broad swells of lighter and darker water,
 // foam where it meets the shore that breathes in and out with one thin wave line after another running in to it,
-// the sky's light at a slant (fresnel) and sparkles that wink. Opaque: cheaper on the iPad than a see-through
+// the hour's sky mirrored in it, more the flatter the eye looks along it, and sparkles that wink towards the sun or
+// the moon (water_sky.gdshaderinc). Opaque: cheaper on the iPad than a see-through
 // surface, and the pond bed is dark mud anyway. Every motion loops with TIME (whole turns or whole pictures an
 // hour), so the hourly restart of TIME never shows. GroundPaint.water() hands it its picture.
 
 #include "res://assets/story/shaders/town_noise.gdshaderinc"
 #include "res://assets/story/shaders/water_paint.gdshaderinc"
+#include "res://assets/story/shaders/water_sky.gdshaderinc"
+#include "res://assets/story/shaders/weather_ground.gdshaderinc"
 
 uniform vec3 deep : source_color = vec3(0.05, 0.33, 0.45);
 uniform vec3 shallow : source_color = vec3(0.3, 0.71, 0.68);
-uniform vec3 sky_tint : source_color = vec3(0.75, 0.87, 0.96);
 uniform vec3 foam : source_color = vec3(0.94, 0.97, 0.96);
 uniform vec2 pond_middle;
 uniform float shore_radius = 4.3;
@@ -47,10 +50,10 @@ void fragment() {
 	// The web of light: bright over the shallows, only a hint over the deep.
 	float web = max(a.r * b.r * 2.2, (a.r + b.r) * 0.3);
 	c += (shallow * 0.55 + vec3(0.12)) * web * mix(0.75, 0.16, depth);
-	vec3 n = normalize(vec3((a.g - b.g) * ripple_tilt, 1.0, (a.r - b.r) * ripple_tilt * 0.4));
+	// Rings where the rain falls on it.
+	vec2 rings = weather_rings(p, max(length(dFdx(p)), length(dFdy(p))), TIME);
+	vec3 n = normalize(vec3((a.g - b.g) * ripple_tilt + rings.x, 1.0, (a.r - b.r) * ripple_tilt * 0.4 + rings.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	c = mix(c, sky_tint, pow(1.0 - facing, 4.0) * 0.7);
 	// Foam: a ragged band along the shore, and thin wave lines that run in to it one after another.
 	float band = max(0.1 + 0.04 * town_wave(TIME, 0.5, p.x * 0.9 + p.y * 0.6) + (b.g - 0.5) * 0.2 + (a.b - 0.3) * 0.14, 0.02);
 	float froth = (1.0 - smoothstep(band * 0.75, band, from_edge)) * smoothstep(-0.2, 0.0, from_edge);
@@ -59,8 +62,13 @@ void fragment() {
 	float line = (1.0 - smoothstep(0.02, 0.055, abs(from_edge + (b.g - 0.5) * 0.3 - line_at))) * smoothstep(0.0, 0.3, run) * (1.0 - smoothstep(0.8, 1.0, run));
 	froth = max(froth, line * 0.55 * smoothstep(0.25, 0.6, b.g + a.b * 0.4)) * still;
 	c = mix(c, foam, froth * 0.85);
-	float glint = water_glints(a, b) * (1.0 - froth);
-	ALBEDO = c + foam * glint * 0.8;
-	ROUGHNESS = mix(0.12, 0.7, froth);
-	SPECULAR = 0.5;
+	// Under a shower the water itself goes duller too.
+	c *= 1.0 - 0.3 * weather_now.x;
+	vec3 view = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
+	float puff = water_at(water_clouds(p, view, n), vec2(9.0, 5.0), TIME).g;
+	vec4 sky = water_mirror(n, view, puff, water_glints(a, b), MIRROR_LEAST, 1.0 - froth * 0.85);
+	ALBEDO = water_under(c, sky.a);
+	EMISSION = LOOK_OUT(sky.rgb + weather_ring_light(rings));
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 }

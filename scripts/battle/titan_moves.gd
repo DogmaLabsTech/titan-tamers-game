@@ -49,6 +49,8 @@ var _legs: TitanLegs
 var _spine: PackedInt32Array = []
 var _tail: PackedInt32Array = []
 var _bones: Dictionary[String, int] = {}
+## The water it stands in (Tsunamaw's; null for any other): its dodges and strikes kick up spray in place of dust.
+var surf: TitanSurf
 var _model_rest: Transform3D
 ## The points of its skin that stick out furthest, by bone (_outline), and how high it is lifted onto them now (m).
 var _skin: Dictionary = {}
@@ -91,6 +93,12 @@ func _find_bones(skeleton: Skeleton3D) -> void:
 			_spine.append(bone)
 		elif bone_name.begins_with("tail."):
 			_tail.append(bone)
+	surf = TitanSurf.of(figure.model)
+	if surf != null:
+		# FightFx warms the solid particle shader and meshes. Cache the aligned
+		# droplet's paint and curve too, while the fighter is being set up.
+		FxKit.shared("fx_shape", "water", {"tumble": 0.0})
+		FxKit.size_curve("hold")
 	var legs := TitanLegs.new()
 	legs.name = "MoveLegs"
 	legs.body = figure.body if figure.body != null else figure.model
@@ -274,7 +282,10 @@ func _turn_model() -> void:
 		roll += _of("sway") * 0.6
 	var squash: float = _of("squash") + (0.10 * _of("fold") if _legs == null else 0.0)
 	var turned: Basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, -roll) * Basis(Vector3.RIGHT, pitch)
-	var size := Basis.from_scale(Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5 + _of("long")))
+	# As much as its body gives: stone keeps its shape, and its knees (_legs) do the rest.
+	var gives: float = clampf(figure.bounce, 0.25, 1.1)
+	squash *= gives
+	var size := Basis.from_scale(Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5 + _of("long") * gives))
 	var about := Vector3(0.0, tall * _of("pivot"), 0.0)
 	# It squashes from its feet up, then turns.
 	var middle: Vector3 = Vector3(about.x, about.y * (1.0 - squash), about.z)

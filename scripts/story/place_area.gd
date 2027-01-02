@@ -56,9 +56,14 @@ var own_props: ModelRows
 var own_trees: ModelRows
 var terrain: Node3D
 var sounds: PlaceSounds
-## A place behind a star gate: the gate home, and its lantern flowers (null elsewhere).
+## The star gate here, if any, and what there is to do in a place behind one (null elsewhere).
 var gate: StarGate
 var lanterns: HollowLanterns
+var shells: TideShells
+var crystals: PushCrystals
+var stars: StarTrail
+var cosmos: StarSky
+var winds: WindStones
 
 
 ## Builds place `place_id` for `walker` (not yet in the tree: add it to the World).
@@ -95,6 +100,25 @@ func _build(titans: GameTitans) -> void:
 	if data.has("lanterns"):
 		lanterns = HollowLanterns.make(self)
 		add_child(lanterns)
+	if data.has("shells"):
+		shells = TideShells.make(self)
+		add_child(shells)
+	if data.has("winds"):
+		winds = WindStones.make(self)
+		add_child(winds)
+	if data.has("crystals"):
+		crystals = PushCrystals.make(self)
+		add_child(crystals)
+	if data.has("cosmos"):
+		cosmos = StarSky.make(self, data["cosmos"])
+		add_child(cosmos)
+	if data.has("stars"):
+		stars = StarTrail.make(self)
+		add_child(stars)
+	if data.has("moon"):
+		add_child(MoonPool.make(self, data["moon"]))
+	if data.has("storm"):
+		add_child(StormClouds.make(self, data["storm"]))
 	sounds = _add_kit(PlaceKit.ambient(self)) as PlaceSounds
 
 
@@ -139,15 +163,25 @@ func _add_ground() -> void:
 	mesh.name = "Grass"
 	var plane := PlaneMesh.new()
 	plane.size = rect.size
+	var isles: Array = data.get("isles", [])
 	var paths: Array[Vector4] = []
 	for path: Array in PlaceMaps.paths(id):
 		var middle: Vector2 = _flat(path[0])
 		var half: Vector2 = (path[1] as Vector2) / 2.0
 		paths.append(Vector4(middle.x, middle.y, half.x, half.y))
-	plane.material = PlaceKit.ground_material(data, paths) if data.has("ground") else _grass_look(paths)
-	mesh.mesh = plane
+	var look: ShaderMaterial = PlaceKit.ground_material(data, paths) if data.has("ground") else _grass_look(paths)
 	var middle3 := Vector3(rect.get_center().x, 0.0, rect.get_center().y)
-	mesh.position = middle3
+	if isles.is_empty():
+		plane.material = look
+		mesh.mesh = plane
+		mesh.position = middle3
+		# Flat and under everything, so its shadow falls on nothing; drawing it cost Galecrest a tenth of its frame.
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		mesh.mesh = PlaceIsles.tops(id, isles)
+		mesh.material_override = look
+		add_child(PlaceIsles.walls(id, isles, data.has("stars")))
+		add_child(PlaceIsles.cliffs(id, isles, str(data["isle_model"])))
 	ground.add_child(mesh)
 	ground.add_child(_box_shape(Vector3(rect.size.x, 2.0, rect.size.y), middle3 + Vector3(0.0, -1.0, 0.0)))
 	add_child(ground)
@@ -158,6 +192,7 @@ func _grass_look(paths: Array[Vector4]) -> ShaderMaterial:
 	var look := ShaderMaterial.new()
 	look.shader = load(GROUND_SHADER) as Shader
 	GroundPaint.grass(look)
+	GroundPaint.paving(look)
 	var colours: Array = data["look"]["grass"]
 	look.set_shader_parameter("grass_dark", colours[0])
 	look.set_shader_parameter("grass_light", colours[1])
@@ -280,7 +315,7 @@ func _add_houses() -> void:
 	houses = HouseLife.new()
 	houses.name = "Houses"
 	houses.tamer = tamer
-	for house: Array in data["houses"]:
+	for house: Array in (data["houses"] as Array) + (data.get("turned_houses", []) as Array):
 		var building: String = house[0]
 		var shape: Dictionary = PlaceMaps.building_shape(id, building)
 		houses.shapes.append(shape)
@@ -288,6 +323,7 @@ func _add_houses() -> void:
 		var body := StaticBody3D.new()
 		body.name = "House%s" % building.capitalize()
 		body.position = at(house[1])
+		body.rotation.y = deg_to_rad(float(house[2])) if house.size() > 2 else 0.0
 		var model: Node3D = (load(str(shape["model"])) as PackedScene).instantiate() as Node3D
 		model.name = "Model"
 		if shape.has("scale"):
@@ -565,8 +601,12 @@ func _add_water() -> void:
 		add_child(edge)
 
 
-## The wild area's dirt path: a flat strip along each stretch, round at the corners.
+## The wild area's dirt path: a flat strip along each stretch, round at the corners (nothing on sand, which keeps no path,
+## nothing where the ground is islands in the air, and nothing where the place's own marks paint it: "ground" "trail" false).
 func _add_wild_path() -> void:
+	var ground: Dictionary = data.get("ground", {})
+	if data.has("isles") or bool(ground.get("sand", false)) or not bool(ground.get("trail", true)):
+		return
 	var corners: Array = data["wild_path"]
 	var line := PackedVector2Array()
 	for corner: Vector2 in corners:
@@ -637,8 +677,9 @@ func _add_grass() -> void:
 		for k: int in spots.size():
 			multi.set_instance_transform(k, spots[k])
 			multi.set_instance_color(k, Color.WHITE)
-			var light: float = 0.9 + 0.2 * fposmod(sin(k * 12.9898) * 43758.5453, 1.0)
-			multi.set_instance_custom_data(k, Color(light * tint.r, light * tint.g, light * tint.b * 0.95))
+			var light: float = 0.86 + 0.26 * fposmod(sin(k * 12.9898) * 43758.5453, 1.0)
+			var warm: float = fposmod(sin(k * 78.233 + 1.3) * 43758.5453, 1.0)
+			multi.set_instance_custom_data(k, Color(light * tint.r * (0.94 + 0.12 * warm), light * tint.g, light * tint.b * (0.88 + 0.14 * (1.0 - warm))))
 		var patch := MultiMeshInstance3D.new()
 		patch.name = "Patch%d" % i
 		patch.multimesh = multi

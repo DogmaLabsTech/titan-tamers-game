@@ -80,7 +80,7 @@ const MEMBERS: Dictionary[String, Array] = {
 				"chat": ["Bram is waiting for you. Shine bright!"]},
 	],
 	"gale": [
-		{"id": "gym_windy", "name": "Windy", "model": "healer", "tint": "#cfe6f2", "bottom": "#5a5fb8", "team": [["gustling", 16], ["zaplet", 17]], "prize": 80,
+		{"id": "gym_windy", "name": "Windy", "model": "healer", "tint": "#7db8e6", "bottom": "#3a3f7a", "team": [["gustling", 16], ["zaplet", 17]], "prize": 80,
 				"before": ["Whoosh! I'm Windy. Hold on to your hat!", "My titans ride the breeze. Ready?"],
 				"won": ["You blew us away!", "Bolt is next. Go on through!"],
 				"lost": ["Good try! Take a rest, then come back.", "I'll be waiting in the gym."],

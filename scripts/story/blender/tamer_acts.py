@@ -6,7 +6,7 @@ seconds (for loops). x is the tamer's right, y forward, z up; metres and degrees
 - hips: the hips' shift. hip, chest: (lean forward, lean to the right, turn to the left), the chest's on top of the hips'.
 - head: (chin up, tilt to the right, turn to the left), whatever the body does (it takes CARRY of the body's turn).
 - wrist_R, wrist_L: where the wrist goes, against the chest at rest (`world`: against the ground); None is idle's own.
-- elbow_R, elbow_L: which way the elbow points. hand_R, hand_L: (roll towards palm forwards, bend back at the wrist, 0).
+- elbow_R, elbow_L: which way the elbow points. hand_R, hand_L: (roll towards palm forwards, bend back at the wrist, bend sideways towards the thumb).
   flat_R, flat_L: how far the hand lies flat on a wall ahead instead, fingers up.
 - curl_R, curl_L: the fingers' curl; None is idle's own. index_R, index_L: the index finger's, where it is not the others'.
 - shrug_R, shrug_L: degrees the shoulder lifts by itself (under 0 it drops), besides what the arm asks of it.
@@ -161,11 +161,11 @@ ACTS: dict = {
     # Hands flat on what stands in the way, the body one long slant behind them: loads up, heaves with all it has, the back
     # foot scraping, and slips back.
     "push": Act(PUSH, {
-        "hips": lambda s: v(0, -0.385 + 0.060 * heave(s), -0.165 + 0.020 * heave(s)),
-        "hip": lambda s: v(19 + 3 * heave(s), 0, -6),
-        "chest": lambda s: v(13 + 5 * heave(s), 0, 5),
+        "hips": lambda s: v(0, -0.322 + 0.044 * heave(s), -0.165 + 0.020 * heave(s)),
+        "hip": lambda s: v(21 + 3 * heave(s), 0, -6),
+        "chest": lambda s: v(15 + 5 * heave(s), 0, 3),
         "head": lambda s: v(14 - 15 * heave(s + 0.05), 3 * heave(s), 0),
-        **both(wrist=lambda s: v(0.170, 0.300, 1.090),
+        **both(wrist=lambda s: v(0.170, 0.288, 1.090),
                elbow=lambda s: v(1, -0.1, -0.75),
                flat=lambda s: 1.0,
                curl=lambda s: 4.0),
@@ -234,7 +234,7 @@ ACTS: dict = {
         hand_R=[(0.12, v(30, 0, 0)), (0.27, v(80, -4, 0)), (0.68, v(80, -4, 0))],
         curl_R=[(0.12, 66.0), (0.24, 78.0), (0.68, 78.0)],
         index_R=[(0.0, 62.0), (0.12, 62.0), (0.25, 0.0), (0.70, 0.0), (1.0, 62.0)],
-        wrist_L=[(0.13, v(0.200, 0.280, 1.060)), (0.29, v(0.255, 0.030, 0.950)), (0.68, v(0.255, 0.040, 0.950))],
+        wrist_L=[(0.13, v(0.200, 0.280, 1.060)), (0.29, v(0.250, 0.090, 0.955)), (0.68, v(0.250, 0.098, 0.955))],
         heel_R=[(0.12, 0.0), (0.29, 34.0), (0.68, 32.0)]),
     # Something out of the bag: the hand goes back to it, comes round with the thing and holds it up.
     "item": fight(1.25,
@@ -337,7 +337,7 @@ ACTS: dict = {
         hip=[(0.11, v(2, 0, -26)), (0.52, v(2, 0, -26))],
         chest=[(0.11, v(7, 2, -16)), (0.20, v(4, 2, -18)), (0.52, v(8, 2, -15))],
         head=[(0.11, v(-10, 3, -4)), (0.52, v(-7, 2, 0))],
-        wrist_L=[(0.10, v(0.050, 0.290, 1.420)), (0.52, v(0.055, 0.290, 1.400))],
+        wrist_L=[(0.10, v(0.085, 0.280, 1.415)), (0.52, v(0.088, 0.280, 1.398))],
         elbow_L=[(0.10, v(0.9, 0.2, -0.2)), (0.52, v(0.9, 0.2, -0.2))],
         hand_L=[(0.10, v(60, 10, 0)), (0.52, v(60, 10, 0))],
         wrist_R=[(0.11, v(0.250, 0.130, 1.000)), (0.52, v(0.250, 0.130, 1.000))],
@@ -410,15 +410,17 @@ ACTS: dict = {
         "hand_L": [(0.0, v(0, 0, 0)), (0.72, v(-46, 0, 0)), (1.10, v(-46, 0, 0)), (1.6, v(0, 0, 0))],
         "curl_L": [(0.0, None), (0.66, 12.0), (1.10, 14.0), (1.6, None)],
     }),
-    # Hello and goodbye: the arm up high, three swings of the hand.
-    "wave": Act(1.7, {
-        "hips": [(0.0, v(0, 0, 0)), (0.35, v(-0.016, 0, -0.004)), (1.25, v(-0.016, 0, -0.004)), (1.7, v(0, 0, 0))],
-        "chest": [(0.0, v(0, 0, 0)), (0.16, v(3, 2, 0)), (0.42, v(-3, -8, 4)), (0.60, v(-3, -4, 4)), (0.78, v(-3, -8, 4)), (0.96, v(-3, -4, 4)), (1.20, v(-3, -7, 4)), (1.7, v(0, 0, 0))],
-        "head": [(0.0, v(0, 0, 0)), (0.42, v(5, 5, 0)), (1.20, v(4, 5, 0)), (1.7, v(0, 0, 0))],
-        "wrist_R": [(0.0, None), (0.18, v(0.320, 0.120, 1.000)), (0.42, v(0.530, 0.120, 1.510)), (0.60, v(0.310, 0.150, 1.650)), (0.78, v(0.540, 0.120, 1.500)), (0.96, v(0.310, 0.150, 1.650)), (1.14, v(0.530, 0.120, 1.510)), (1.36, v(0.350, 0.110, 1.080)), (1.7, None)],
-        "elbow_R": [(0.0, v(0.9, -0.5, -0.6)), (0.42, v(0.7, 0.1, -1.0)), (1.14, v(0.7, 0.1, -1.0)), (1.7, v(0.9, -0.5, -0.6))],
-        "hand_R": [(0.0, v(0, 0, 0)), (0.42, v(80, 0, 0)), (1.14, v(80, 0, 0)), (1.7, v(0, 0, 0))],
-        "curl_R": [(0.0, None), (0.36, 2.0), (1.18, 2.0), (1.7, None)],
+    # Hello and goodbye: the upper arm lifts out of the shoulder and stays there, the forearm swings three times from the elbow, its palm
+    # ahead by itself (no roll: the hinge brings it there), and the hand trails a little behind it (hand_R's third number).
+    "wave": Act(2.0, {
+        "hips": [(0.0, v(0, 0, 0)), (0.40, v(-0.016, 0, -0.004)), (1.45, v(-0.016, 0, -0.004)), (2.0, v(0, 0, 0))],
+        "chest": [(0.0, v(0, 0, 0)), (0.18, v(2, 2, 0)), (0.48, v(-3, -6, 4)), (0.72, v(-3, -4, 4)), (0.94, v(-3, -6, 4)), (1.16, v(-3, -4, 4)), (1.38, v(-3, -5, 4)), (2.0, v(0, 0, 0))],
+        "head": [(0.0, v(0, 0, 0)), (0.46, v(5, 5, 0)), (1.36, v(4, 5, 0)), (2.0, v(0, 0, 0))],
+        "wrist_R": [(0.0, None), (0.20, v(0.330, 0.130, 1.030)), (0.46, v(0.472, 0.069, 1.426)), (0.68, v(0.319, 0.069, 1.450)), (0.90, v(0.472, 0.069, 1.426)), (1.12, v(0.319, 0.069, 1.450)), (1.34, v(0.452, 0.069, 1.436)), (1.62, v(0.345, 0.115, 1.060)), (2.0, None)],
+        "elbow_R": [(0.0, v(0.9, -0.5, -0.6)), (0.46, v(0.564, 0.198, -0.802)), (1.34, v(0.564, 0.198, -0.802)), (2.0, v(0.9, -0.5, -0.6))],
+        "hand_R": [(0.0, v(0, 0, 0)), (0.30, v(4, 0, -10)), (0.54, v(6, 6, -14)), (0.76, v(6, 2, 16)), (0.98, v(6, 6, -14)), (1.20, v(6, 2, 16)), (1.42, v(4, 4, -10)), (1.66, v(0, 0, 8)), (2.0, v(0, 0, 0))],
+        "shrug_R": [(0.0, 0.0), (0.46, 5.0), (1.34, 5.0), (2.0, 0.0)],
+        "curl_R": [(0.0, None), (0.40, 1.0), (0.68, 6.0), (0.90, 1.0), (1.12, 6.0), (1.40, 3.0), (2.0, None)],
     }),
     # Given something: both hands take it, then the right one lifts it high beside the head, the left fist on the hip.
     "hold_up": Act(2.4, {
@@ -426,7 +428,7 @@ ACTS: dict = {
         "chest": [(0.0, v(0, 0, 0)), (0.30, v(9, 0, 0)), (0.75, v(-7, -7, 5)), (1.20, v(-6, -6, 4)), (1.70, v(-7, -7, 5)), (2.4, v(0, 0, 0))],
         "head": [(0.0, v(0, 0, 0)), (0.30, v(-16, 0, 0)), (0.75, v(14, 6, -26)), (1.08, v(14, 6, -26)), (1.36, v(7, 6, 0)), (1.70, v(7, 6, 0)), (2.05, v(-4, 0, 0)), (2.4, v(0, 0, 0))],
         "wrist_R": [(0.0, None), (0.28, v(0.085, 0.330, 1.030)), (0.40, v(0.080, 0.310, 1.040)), (0.58, v(0.380, 0.250, 1.300)), (0.78, v(0.480, 0.130, 1.600)), (0.92, v(0.475, 0.130, 1.565)), (1.70, v(0.475, 0.130, 1.575)), (1.86, v(0.440, 0.240, 1.300)), (2.02, v(0.340, 0.230, 1.060)), (2.4, None)],
-        "wrist_L": [(0.0, None), (0.28, v(0.085, 0.330, 1.030)), (0.40, v(0.080, 0.310, 1.040)), (0.62, v(0.280, 0.130, 0.980)), (0.82, v(0.232, 0.004, 0.930)), (1.75, v(0.232, 0.004, 0.930)), (2.05, v(0.310, 0.050, 0.860)), (2.4, None)],
+        "wrist_L": [(0.0, None), (0.28, v(0.085, 0.330, 1.030)), (0.40, v(0.080, 0.310, 1.040)), (0.62, v(0.280, 0.130, 0.980)), (0.82, v(0.216, 0.008, 0.930)), (1.75, v(0.216, 0.008, 0.930)), (2.05, v(0.310, 0.050, 0.860)), (2.4, None)],
         "elbow_R": [(0.0, v(1, -0.4, -0.6)), (0.75, v(1, 0.1, -0.5)), (1.70, v(1, 0.1, -0.5)), (2.4, v(1, -0.4, -0.6))],
         "elbow_L": [(0.0, v(1, -0.4, -0.6)), (0.75, v(1, -0.45, 0)), (1.80, v(1, -0.45, 0)), (2.4, v(1, -0.4, -0.6))],
         "hand_R": [(0.0, v(0, 0, 0)), (0.28, v(-60, 0, 0)), (0.42, v(-60, 0, 0)), (0.78, v(80, 66, 0)), (1.70, v(80, 66, 0)), (2.05, v(-60, 0, 0)), (2.4, v(0, 0, 0))],

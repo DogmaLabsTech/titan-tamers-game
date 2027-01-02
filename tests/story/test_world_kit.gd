@@ -12,10 +12,10 @@ extends PlacesKit
 const ID: String = WorldKitDemo.ID
 ## The node-tree hashes of the island's places, built from PLACES alone.
 const PLAIN_HASHES: Dictionary[String, String] = {
-	"shellport": "68cc3990b176d983302eb3f0eb0f1987324b1b700d520cef9827d1aaa2ba738c",
-	"cinder-hollow": "4af23a291ddc390c7a4f80bf048b195d6f5c3df0a6ca789cb92cd862f7e56539",
-	"galecrest": "0a9dbf8115df0e02809c4a9e2979bb658efffdd33a8ccd38ac5991af47619146",
-	"starfall-summit": "cf342bafbca29dcfc2c140a1d6fbf369ab1e37dca43751971ae69cac2cf34f33",
+	"shellport": "69bb74571b932daab68a988bb3b7d6c124651b3f5d3a80122100e81426f5f083",
+	"cinder-hollow": "4734600ff02d598be034ae9d5e1520491df1c02ffc4bbd879ed50ea2942843c5",
+	"galecrest": "c5af7e7c208aa15fef57d55a98d923e4739f22ee4976e229a1146a349bfdb9e5",
+	"starfall-summit": "40a00d979a062241010af0a1f01c2a672ee0d21b7fedb91ac7aed247b5291a01",
 }
 const SHOP: String = WorldKitDemo.SHOP
 const TINT: Color = WorldKitDemo.TINT
@@ -180,6 +180,8 @@ func sounds_and_music() -> void:
 	check((sounds.player(1) as AudioStreamPlayer).playing and is_equal_approx(sounds.gain_of(1), 0.2), "the wind plays everywhere at its volume")
 	tamer().indoors = true
 	await steps(2)
+	check(sounds.gain_of(1) > 0.1, "through a door they go softly (%.2f)" % sounds.gain_of(1))
+	await steps(int(StorySound.DOOR_TIME * 60.0) + 10)
 	check(sounds.gain_of(0) == 0.0 and sounds.gain_of(1) == 0.0, "a room hears neither (%.2f, %.2f)" % [sounds.gain_of(0), sounds.gain_of(1)])
 	tamer().indoors = false
 	var story_sound: StorySound = screen().get_node("World/Sound") as StorySound
@@ -210,7 +212,7 @@ func people_look() -> void:
 	check(StoryLife.people_look("shellport", "quix", "tamer").is_empty(), "a place without the key changes nobody")
 	var figure: StoryFigure = StoryFigure.make("zorbie", "tamer", Color.WHITE)
 	figure.dress(1.3, "res://assets/story/props/sign.glb")
-	check(is_equal_approx(figure.model.scale.y, 1.3) and figure.get_node_or_null("Hat") != null, "a person is sized and wears the hat")
+	check(is_equal_approx(figure.model.scale.y, 1.3 * PeopleLooks.size_of("zorbie", "tamer")) and figure.get_node_or_null("Hat") != null, "a person is sized and wears the hat")
 	check(is_equal_approx(figure.mark.position.y, StoryFigure.HEIGHT * 1.3 + 0.6), "the quest mark rises with the head")
 	figure.free()
 

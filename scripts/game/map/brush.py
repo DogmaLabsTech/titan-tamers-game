@@ -109,10 +109,6 @@ def paint(image, sizes, seed=5, detail=None, loose=.030, lay=None):
     relief = np.zeros((h, w), np.float32)
     for turn_no, (long, wide, much, ask) in enumerate(sizes):
         target = blur(image, wide * .22)
-        # Pick up a little of the original edge colour on the last pass. Small roofs
-        # otherwise borrow the green of the trees on either side of them.
-        if detail is not None and turn_no == len(sizes) - 1:
-            target += (image - target) * (.36 * detail)[..., None]
         turn, sure = lay_of(image, max(2, wide * .8)) if lay is None else lay
         r, stamps = _stamps(rng, long, wide)
         gap = max(2.0, np.sqrt(long * wide / much) * .62)

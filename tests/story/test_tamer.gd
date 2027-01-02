@@ -567,7 +567,7 @@ func body_is_soft_painted() -> void:
 			"the body has a normal map for its cloth folds and hair strands")
 		check(material.roughness >= MIN_ROUGHNESS, "the body is matte (roughness %.2f)" % material.roughness)
 		var drawn := mesh.get_active_material(0) as ShaderMaterial
-		check(drawn != null and drawn.shader.resource_path == LookToon.SHADER
+		check(drawn != null and drawn.shader.resource_path == LookToon.HERO_SHADER
 				and drawn.get_shader_parameter(&"albedo_texture") == material.albedo_texture
 				and drawn.get_shader_parameter(&"use_normal_map") == true,
 			"Story Mode draws the body toon-shaded with its own paint and normal map (StoryScreen.dress_tamer)")

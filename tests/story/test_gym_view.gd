@@ -9,7 +9,7 @@ const TALL: float = 1.5
 const DOOR: float = 5.2
 const MATS: Array[float] = [4.0, 0.3]
 ## The most a dressed hall may hold, all of it at once with its people and titans: draw calls (mesh surfaces,
-## shadows aside; the five hold 79 to 95) and triangles in full detail (181,000 to 206,000). On screen far
+## shadows aside; the five hold 79 to 95) and triangles in full detail (210,000 to 220,000). On screen far
 ## figures are drawn simpler: gym_stills.gd prints each view's true cost, at most 79 calls and 109,000
 ## triangles in 1600x900 (docs/world-kit.md allows a view 245 and 132,000).
 const MOST_DRAWS: int = 110

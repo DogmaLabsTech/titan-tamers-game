@@ -27,8 +27,10 @@ void fragment() {
 	vec3 face = mix(top.rgb, low.rgb, smoothstep(0.0, 1.0, down));
 	float aside = p.x / (box.x * 0.42);
 	float glow = exp(-aside * aside) * (1.0 - down);
-	face = mix(face, warm.rgb, glow * (0.28 + 0.30 * beat));
-	face = mix(face, rim.rgb, smoothstep(-5.5, -4.0, d));
+	face = mix(face, warm.rgb, glow * (0.45 + 0.32 * beat));
+	float lip = smoothstep(-16.0, -5.0, d);
+	face *= 1.0 + lip * (0.24 - 0.56 * down);
+	face = mix(face, rim.rgb * (1.0 - 0.22 * down), smoothstep(-5.5, -4.0, d));
 	float inside = 1.0 - smoothstep(-0.8, 0.8, d);
 	float a = mix(shadow, mix(top.a, 1.0, smoothstep(-5.5, -4.0, d)), inside);
 	COLOR = vec4(mix(vec3(0.05, 0.02, 0.10), face, inside), a * shown);

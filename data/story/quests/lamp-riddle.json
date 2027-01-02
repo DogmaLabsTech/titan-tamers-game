@@ -1,0 +1,144 @@
+{
+	"quest": {
+		"title": "The Lamp Riddle",
+		"order": 3,
+		"hush": false,
+		"about": "A little boat cannot find its way home. The shore lamps are dark.",
+		"prize": "150 coins and a Lucky Charm",
+		"parts": [
+			{"name": "Three colored glasses", "steps": [{"goal": "Find the red glass in the town", "until": "quest.lamp-riddle.red"}, {"goal": "Find the green glass by the trail", "until": "quest.lamp-riddle.green"}, {"goal": "Find the blue glass by the old fort", "until": "quest.lamp-riddle.blue"}]},
+			{"name": "The riddle", "steps": [{"goal": "Read the riddle by the lamps at the river", "until": "quest.lamp-riddle.read"}, {"goal": "Light the lamps as the riddle says", "until": "quest.lamp-riddle.lit"}]},
+			{"name": "Come home, little boat", "steps": [{"goal": "Shine the lamp of the way with no rock", "until": "quest.lamp-riddle.boat"}, {"goal": "Wait for Skipper Finn", "until": "quest.lamp-riddle.done"}]}
+		]
+	},
+	"people": {
+		"finn": {
+			"name": "Skipper Finn",
+			"area": "shellport",
+			"where": "passer-by",
+			"as": "folk_shellport_1a",
+			"lines": [
+				{"if": ["quest.lamp-riddle.done"], "say": ["Bean sails every day now. She is so brave!", "Four lamps, and always home for supper."]},
+				{"if": ["quest.lamp-riddle.lit"], "say": ["The lamps are on! Now show Bean the way!", "Yellow lamp, yellow buoys. Blue lamp, blue buoys."]},
+				{"if": ["quest.lamp-riddle.blue"], "say": ["All three glasses! Put them in the lamps.", "They stand at the river, by the big falls."]},
+				{"if": ["quest.lamp-riddle.started"], "say": ["One glass is in town. One is by the trail.", "One rolled to the old fort. They shine a bit!"]},
+				{"say": ["My little sister Bean is out in her boat.", "...", "And the shore lamps are dark! Oh dear, oh dear."], "then": "lamp_begin"}
+			]
+		},
+		"bean": {"name": "Bean", "where": "called", "model": "tamer", "tint": "#f0c030", "size": 0.85}
+	},
+	"triggers": [
+		{"on": "open", "if": ["quest.lamp-riddle.boat", "!quest.lamp-riddle.done"], "do": "lamp_thanks"}
+	],
+	"events": {
+		"lamp_begin": {
+			"who": "finn",
+			"say": ["The storm blew the glasses out of the lamps.", "A red one, a green one and a blue one.", "With no lamps, Bean cannot find her way home!", "Will you look for the glasses? Please?"],
+			"set": ["quest.lamp-riddle.started"]
+		},
+		"lamp_red": {"say": ["The red glass! It is warm from the sun."], "set": ["quest.lamp-riddle.red"]},
+		"lamp_green": {"say": ["The green glass! A bug lived under it. Bye, bug!"], "set": ["quest.lamp-riddle.green"]},
+		"lamp_blue": {"say": ["The blue glass! Everything looks like the sea."], "set": ["quest.lamp-riddle.blue"]},
+		"lamp_read": {
+			"look": "lamp-note",
+			"say": ["\"First the color of a frog that hops.\"", "\"Then the color of a ripe strawberry.\"", "\"Next the color of the sky at noon.\"", "\"Last of all, the color of the sun.\""],
+			"set": ["quest.lamp-riddle.read"]
+		},
+		"lamp_wrong": {"say": ["Pfff. All the lamps go out again.", "Think of the riddle: the frog comes first!"]},
+		"lamp_lit": {"say": ["All the lamps shine! And there is the boat!", "Bean cannot see the rocks. But you can!", "Shine the lamp of the way with no rock."]},
+		"lamp_bonk": {"say": ["BONK! Bean says: \"Ouch! That way is no good!\""]},
+		"lamp_thanks": {
+			"come": "bean",
+			"from": [-2.6, 0.6],
+			"leave": true,
+			"say": ["I did it! I was not scared at all!", "Well. Only a little bit. Your lights helped.", {"who": "finn", "text": "Bean! You are home! Oh, thank you, thank you!"}, "This charm is from the bottom of the river. For you!"],
+			"give": {"coins": 150, "lucky-charm": 1},
+			"set": ["quest.lamp-riddle.done"]
+		}
+	},
+	"things": {
+		"lamp-red": {
+			"kind": "look",
+			"area": "shellport",
+			"at": [-9.4, 12.0],
+			"face": 20,
+			"model": "lens-red",
+			"says": "★",
+			"tall": 0.45,
+			"if": ["quest.lamp-riddle.started", "!quest.lamp-riddle.red"],
+			"looks": [{"prompt": "Pick it up", "then": "lamp_red"}]
+		},
+		"lamp-green": {
+			"kind": "look",
+			"area": "shellport",
+			"at": [4.2, -19.4],
+			"face": -20,
+			"model": "lens-green",
+			"says": "★",
+			"tall": 0.45,
+			"if": ["quest.lamp-riddle.started", "!quest.lamp-riddle.green"],
+			"looks": [{"prompt": "Pick it up", "then": "lamp_green"}]
+		},
+		"lamp-blue": {
+			"kind": "look",
+			"area": "shellport",
+			"at": [9.6, -33.0],
+			"face": 10,
+			"model": "lens-blue",
+			"says": "★",
+			"tall": 0.45,
+			"if": ["quest.lamp-riddle.started", "!quest.lamp-riddle.blue"],
+			"looks": [{"prompt": "Pick it up", "then": "lamp_blue"}]
+		},
+		"lamp-note": {
+			"kind": "look",
+			"area": "shellport",
+			"at": [-1.6, -47.9],
+			"face": 60,
+			"model": "note-post",
+			"shot": [1.2, 0.55, 1.35, 1.02],
+			"round": 0.2,
+			"if": ["quest.lamp-riddle.started"],
+			"looks": [
+				{"if": ["quest.lamp-riddle.blue", "quest.lamp-riddle.green", "quest.lamp-riddle.red"], "prompt": "Read", "then": "lamp_read"}
+			]
+		},
+		"lamp-posts": {
+			"kind": "order",
+			"area": "shellport",
+			"at": [-3.4, -46.6],
+			"if": ["quest.lamp-riddle.started"],
+			"plays": ["quest.lamp-riddle.read", "!quest.lamp-riddle.lit"],
+			"sets": "quest.lamp-riddle.lit",
+			"then": "lamp_lit",
+			"wrong": "lamp_wrong",
+			"order": [2, 0, 3, 1],
+			"posts": [
+				{"at": [-4.3, -50.6], "model": "shore-lamp", "colour": 0, "round": 0.28},
+				{"at": [-2.6, -49.2], "model": "shore-lamp", "colour": 1, "round": 0.28},
+				{"at": [-3.4, -46.6], "model": "shore-lamp", "colour": 2, "round": 0.28},
+				{"at": [-1.4, -45.4], "model": "shore-lamp", "colour": 3, "round": 0.28}
+			]
+		},
+		"lamp-boat": {
+			"kind": "boat",
+			"area": "shellport",
+			"at": [-4.6, -48.4],
+			"if": ["quest.lamp-riddle.lit"],
+			"plays": ["!quest.lamp-riddle.boat"],
+			"sets": "quest.lamp-riddle.boat",
+			"then": "lamp_thanks",
+			"wrong": "lamp_bonk",
+			"water": 0.0,
+			"lamps_face": -90,
+			"overlook": {"from": [-0.9, -47.4, 6.6], "at": [-6.6, -49.0, 0.0], "near": 2.2},
+			"lamps": {"yellow": [-4.6, -49.2], "blue": [-4.6, -47.4]},
+			"stops": [[-8.2, -52.7], [-8.2, -50.5], [-8.2, -48.4], [-7.2, -46.4]],
+			"ways": [
+				{"yellow": [[-6.9, -52.1], [-6.7, -51.2]], "blue": [[-9.6, -52.1], [-9.8, -51.2]], "rock": "yellow"},
+				{"yellow": [[-6.9, -50.0], [-6.7, -49.1]], "blue": [[-9.6, -50.0], [-9.8, -49.1]], "rock": "blue"},
+				{"yellow": [[-6.5, -47.9], [-6.2, -47.1]], "blue": [[-9.4, -47.8], [-9.3, -47.0]], "rock": "yellow"}
+			]
+		}
+	}
+}

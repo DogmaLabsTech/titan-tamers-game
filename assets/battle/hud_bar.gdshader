@@ -40,8 +40,8 @@ void fragment() {
 	float chunked = clamp((trail - along) / edge + 0.5, 0.0, 1.0) * step(0.0005, trail);
 	float filled = clamp((part - along) / edge + 0.5, 0.0, 1.0) * step(0.0005, part);
 	vec3 c = mix(groove, chunk.rgb, chunked * chunk.a);
-	vec3 body = colour.rgb * mix(1.18, 0.72, smoothstep(0.1, 1.0, down));
-	body += vec3(0.42) * (1.0 - smoothstep(0.1, 0.42, down)) * smoothstep(0.0, 0.12, down);
+	vec3 body = colour.rgb * mix(vec3(1.2, 1.2, 1.1), vec3(0.46, 0.64, 0.86), smoothstep(0.18, 0.92, down));
+	body = mix(body, vec3(1.0, 1.0, 0.94), 0.62 * (1.0 - smoothstep(0.04, 0.19, abs(down - 0.18))));
 	body *= 1.0 + pulse * 0.45;
 	// The fill's front edge catches the light.
 	body += vec3(0.4) * (1.0 - smoothstep(0.0, 5.0 / max(wide, 1.0), part - along)) * step(part, 0.995);
@@ -50,8 +50,8 @@ void fragment() {
 		float t = along * ticks;
 		float near = abs(fract(t + 0.5) - 0.5) / ticks * wide;
 		float tick = clamp(1.2 - near / max(px, 0.5), 0.0, 1.0) * step(0.5, t) * step(t, ticks - 0.5);
-		c = mix(c, vec3(0.03, 0.02, 0.1), tick * 0.34);
+		c = mix(c, vec3(0.03, 0.02, 0.1), tick * 0.48);
 	}
-	vec3 frame = vec3(0.03, 0.02, 0.1);
+	vec3 frame = mix(vec3(0.03, 0.02, 0.1), vec3(0.25, 0.21, 0.4), smoothstep(0.85, 1.0, down));
 	COLOR = vec4(mix(frame, c, inner), inside * 0.96) * COLOR;
 }

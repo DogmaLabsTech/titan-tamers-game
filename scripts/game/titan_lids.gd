@@ -11,7 +11,7 @@ const SKIN: String = "M_Body"
 const EYES: Array[String] = ["M_Iris", "M_IrisRing", "M_Eye", "M_EyeDark", "M_EyeWhite", "M_White", LookToon.EYE, LookToon.EYE_STILL]
 const INSIDE: Array[String] = ["M_Pupil", "M_Glint"]
 ## Their eyes are lamps, many, or not like this.
-const NEVER: Array[String] = ["rockcor", "rockceen", "hackerlord", "hackeen", "diamondknite", "darklord", "splashfin"]
+const NEVER: Array[String] = ["rockcor", "rockceen", "hackerlord", "hackeen", "diamondknite", "darklord", "splashfin", "galeshark"]
 
 
 static func can_close(id: String) -> bool:

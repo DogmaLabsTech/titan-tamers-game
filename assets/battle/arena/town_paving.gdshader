@@ -120,16 +120,14 @@ void fragment() {
 		c *= mix(vec3(1.0), vec3(1.06, 0.97, 0.9), step(0.6, hash(vec2(piece.y, 17.0))));
 		c *= mix(1.0, asphalt(ground * 0.7, pixel * 0.7).x, 0.35);
 		// Lit on the edge towards the light, shaded into the joint on the other.
-		float edge = smoothstep(width + 0.045, width, piece.x) * near;
-		vec2 slope = vec2(dFdx(piece.x), dFdy(piece.x));
-		c *= 1.0 + edge * clamp(-slope.y / max(length(slope), 0.00001), -1.0, 1.0) * 0.17;
+		c *= stone_lip(piece.x, width, pixel);
 		float grown = smoothstep(0.42, 0.72, soft(ground * 1.7 + 8.0) * 0.6 + smoothstep(radius - 3.4, radius - 0.4, r) * 0.42);
 		vec3 gap = mix(LOOK_IN(joint), LOOK_IN(moss) * (0.75 + 0.5 * soft(ground * 9.0)), grown * 0.8);
 		c = mix(c, mix(c, LOOK_IN(moss), 0.5), grown * smoothstep(0.09, 0.0, piece.x) * 0.55);
 		c = mix(gap, c, face(piece.x + (soft(ground * 11.0) - 0.5) * (kind == 1 ? 0.012 : 0.022) * near, width, pixel));
 	}
 	// Paler where feet have worn it, deeper towards the kerb.
-	c *= (0.88 + 0.2 * wear) * mix(1.05, 0.84, smoothstep(radius - 4.5, radius, r));
+	c *= (0.81 + 0.34 * wear) * mix(vec3(1.12, 1.06, 1.0), vec3(0.61, 0.67, 0.78), smoothstep(1.8, radius, r));
 	// A little deeper towards the one who looks, so the eye rests on the titans.
 	c *= mix(1.0, 0.72, smoothstep(2.0, 6.5, ground.y));
 	vec3 lying = fallen_leaves(ground, 0.8, leaves * smoothstep(1.6, 5.0, r), pixel);

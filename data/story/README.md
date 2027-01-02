@@ -13,6 +13,8 @@ after-game (rematches, rare summit titans), then 6, the star gates: what is left
 (docs/after-the-ending.md; `test_star_gate.gd`, `test_lantern_hollow.gd`). The lines say the places' shown names (`GamePlaces`);
 flags and conditions keep the ids (`place:shellport`). Each chapter's tests: `tests/story/test_chapter<n>.gd`. Write short lines in easy words: the game is for young players.
 
+The secret quests are files of their own in `quests/` (`quests/README.md`), in the same words.
+
 ## Conditions
 A list of strings, all of which must hold: `"flag"` (a story flag is set), `"!flag"` (it is not), `"badge:first"` (the
 player has that badge, ids in `scripts/game/game_gyms.gd`), `"!badge:first"`, `"team:2"` (the player has at least that
@@ -22,7 +24,10 @@ declaring. The roads: `road_shellport`, `road_cinder-hollow`, `road_galecrest` a
 places at the signposts (`scripts/game/game_places.gd`); until the story sets them, the badge before each place opens
 it too. The game sets these by itself: `beat_<trainer id>` when a trainer is beaten, `tip_<tip id>` when a tip was shown,
 and `woke_up` when a new player has seen the opening. Each chapter ends with `ch<n>_done` (chapter 5 with `game_complete`, which also opens the gym rematches, their
-prizes once each as `rematch_<gym>_1`, and the summit's rare titans: `StoryLife.AFTER_GAME_WILDS`). A save from before
+prizes once each as `rematch_<gym>_1`, and the summit's rare titans: `StoryLife.AFTER_GAME_WILDS`). In the places behind the star
+gates a lantern flower sets `<place id>_lantern_<n>`, a shell `<place id>_shell_<n>`, a wind stone `<place id>_wind_<n>`,
+a great crystal `<place id>_crystal_<n>` and the falling star `<place id>_star_<n>`; when all of a place are done, its
+guardian's flag is set (`hollow_lit`, `cove_dry`, `shelf_awake`, `deep_calm`, `garden_lit`). A save from before
 the story with badges only, or one from before chapters 2-5 with more badges than chapter 1 gives, gets one welcome
 back (the chapter of its last badge sets every earlier chapter's flags; it runs while that chapter's own `got_<badge>`
 flag is not set); the Star Badge alone leaves Hackerlord, Darklord and the ending still to play.
@@ -36,6 +41,11 @@ narrator (no name shown), as is an event with no `who` and no `come`. A "message
 person with `"where": "called"` and a name like "Grandpa Rowan (message)" (`rowan_msg`, `juno_msg` in chapter 2).
 `{hero}` in a line (and in `credits.json`) is the hero's name, as the player typed it (`scripts/game/hero_name.gd`; at most 12
 letters). An older save may have none: use it only in what a new player hears.
+
+Lines are said aloud too: `assets/story/voice/` has a recording for each, found by who speaks and the words (`StoryVoice`). A new
+or changed line is only read until it is spoken; `tests/story/test_story_voice.gd` lists what is missing, and the top of
+`scripts/story/voice/make_voices.py` says how to speak it. How each person sounds is in `scripts/story/voice/cast.json`. The hero's
+name is left out of what is said. The narrator, the tips and the professor have no voice.
 
 ## Fields of a chapter file
 - `chapter` (number), `title` (text).
@@ -61,9 +71,10 @@ letters). An older save may have none: use it only in what a new player hears.
   brought by an event's `come`), `at`, `face`, `model`, `tint` as for people, plus:
   - `spot`: metres; a trainer not yet beaten who sees the tamer this close shows "!", walks up, talks and fights.
     After a loss or running away they wait until the tamer has left and come back.
-  - `team`: `[[species, level], ...]` (their titans cannot be caught); `prize`: coins for beating them.
+  - `team`: `[[species, level], ...]` (their titans cannot be caught); `prize`: coins for the first win.
   - `before` (said before the fight), `won` (after the player wins), `lost` (optional, after the player loses),
-    `chat` (whenever the player talks to them after beating them).
+    `chat` (whenever the player talks to them after beating them). Trainers outdoors offer a rematch after
+    `chat`. It skips `before`, `won` and `lost` and fires no fight hooks.
 - `steps`: `[{"until": "<condition>", "goal": "<text>"}]` in order; the goal line at the top shows the first step
   whose `until` does not hold yet (`until` may be a list of conditions: any one of them will do). `done_goal`: shown once every step is done (a later chapter's steps come after).
 - `triggers`: `[{"on": "<hook>", "if": [conditions], "do": "<event id>"}]`; distance hooks take `"meters": n`.
@@ -103,7 +114,7 @@ wild area), `near_grass` (came near tall grass), `walk` and
   are read, from `assets/story/opening/<clip>.ogv`. Without that file the shot shows. Making one from an `.mp4`:
   `ffmpeg -i in.mp4 -an -vf scale=1280:720 -c:v libtheora -q:v 8 -g 24 assets/story/opening/<clip>.ogv`.
 - `wake`: who calls the sleeping hero (a person's id) and what they say.
-- `film`: the words over the whole opening's film, `{"from": s, "to": s, "text": "..."}` in order (`{hero}` as elsewhere). The
+- `film`: the words over the whole opening's film, `{"from": s, "to": s, "text": "..."}` in order (`{hero}` as elsewhere, `{professor}` for the professor's name). The
   film is `assets/story/opening/opening.ogv`, with its own sound and no words in its picture; when it is there it plays
   instead of `dream` and `wake`. It is made by `scripts/story/film/` (its `README.md` says how).
 

@@ -62,8 +62,8 @@ func the_gym() -> void:
 	var talks: Array[String] = await gym_fight()
 	check(talks[0].contains("Marlo: Ahoy! I'm Marlo"), "Marlo has his own lines (%s)" % talks[0])
 	var keeper: Node3D = (screen().get_node("RoomLife") as RoomLife).keeper_of("Gym")
-	check(PeoplePaint.worn(keeper).get("top") == Color.html("#5fa8e8"),
-			"the gym's leader wears Marlo's colours, not Hazel's look")
+	check(keeper.scene_file_path == PeopleLooks.leader_path("marlo") and not PeoplePaint.meshes_of(keeper).is_empty(),
+			"the gym's leader is Marlo himself, not Hazel (%s)" % keeper.scene_file_path)
 	check(talks[1].contains("Tide Badge") and talks[1].contains("Cinder Hollow"), "Marlo hands over the badge, then Rowan's message (%s)" % talks[1])
 	check(party().badges.count("tide") == 1 and party().coins == coins + int(GameGyms.of("tide")["prize"]), "the Tide Badge once, with its prize")
 	for flag: String in ["got_tide", "ch2_done", "road_cinder-hollow"]:
@@ -72,7 +72,8 @@ func the_gym() -> void:
 	await out_of_room()
 	travel().go_now(GamePlaces.HEARTHFIELD)
 	await steps(3)
-	check(not PeoplePaint.meshes_of(keeper).is_empty() and PeoplePaint.worn(keeper).is_empty(), "back home the gym's leader is Hazel again")
+	keeper = (screen().get_node("RoomLife") as RoomLife).keeper_of("Gym")
+	check(keeper.scene_file_path == PeopleLooks.leader_path("hazel"), "back home the gym's leader is Hazel again (%s)" % keeper.scene_file_path)
 
 
 func after_the_badge() -> void:
@@ -104,4 +105,4 @@ func after_the_badge() -> void:
 	await win_fight()
 	await steps(20)
 	check(not story().box.is_open() and life().badge_card == null, "a rematch hands nothing over again")
-	check(party().badges.count("tide") == 1 and party().coins == coins + BattleRules.WIN_COINS, "a rematch pays like any win, no second badge")
+	check(party().badges.count("tide") == 1 and party().coins == coins + BattleRules.REMATCH_COINS, "a rematch pays its few coins, no second badge")

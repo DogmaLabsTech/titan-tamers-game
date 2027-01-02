@@ -71,6 +71,8 @@ const SHADERS: String = "res://assets/battle/catch/%s.gdshader"
 
 ## Where the heart is on screen (the wild titan's middle); the screen keeps it up to date.
 var target_at: Vector2 = Vector2.ZERO
+## Easy timing widens the taps without moving the beats.
+var timing_scale: float = 1.0
 ## Seconds since start, and each beat's score (-1: not yet judged).
 var clock: float = 0.0
 var scores: Array[float] = []
@@ -102,11 +104,11 @@ static func calm_of(beat_scores: Array[float]) -> float:
 
 
 ## A tap `off` seconds from its beat: its score.
-static func score_of(off: float) -> float:
+static func score_of(off: float, by: float = 1.0) -> float:
 	var a: float = absf(off)
-	if a <= PERFECT:
+	if a <= PERFECT * by:
 		return 1.0
-	if a <= GOOD:
+	if a <= GOOD * by:
 		return GOOD_SCORE
 	return 0.0
 
@@ -198,7 +200,7 @@ func nearest_beat() -> int:
 ## True while a tap now would count in full for a beat not yet scored.
 func on_beat() -> bool:
 	var i: int = nearest_beat()
-	return running and scores[i] <= 0.0 and absf(clock - beat_time(i)) <= PERFECT * 0.5
+	return running and scores[i] <= 0.0 and absf(clock - beat_time(i)) <= PERFECT * timing_scale * 0.5
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -220,7 +222,7 @@ func tap() -> void:
 	if scores[i] > 0.0:
 		scores[i] *= MASH_PENALTY
 		return
-	scores[i] = score_of(off)
+	scores[i] = score_of(off, timing_scale)
 	if scores[i] > 0.0:
 		FightSound.beat_good()
 		_wave = 0.0
@@ -344,12 +346,12 @@ func tap_counts() -> bool:
 	if not running or clock < LEAD_IN or scores.is_empty():
 		return false
 	var i: int = nearest_beat()
-	return scores[i] <= 0.0 and absf(clock - beat_time(i)) <= GOOD
+	return scores[i] <= 0.0 and score_of(clock - beat_time(i), timing_scale) > 0.0
 
 
 ## True while the frame is gold and says TAP!: the hearts meet, and a tap counts.
 func cue() -> bool:
-	return tap_counts() and clock >= beat_time(nearest_beat()) - CUE_EARLY
+	return tap_counts() and clock >= beat_time(nearest_beat()) - CUE_EARLY * timing_scale
 
 
 ## The hearts closing in now, one for each beat still to come (never more than two at once): size and how clear.

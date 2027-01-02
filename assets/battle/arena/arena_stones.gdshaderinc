@@ -1,6 +1,14 @@
 // Stones that fit together (Voronoi cells) for the floors a fight stands on: every stone whole, its neighbours sharing
 // its edge exactly.
 
+// A cut lip in the light above and to the left. Fade it before the lip is a pixel wide.
+float stone_lip(float gap, float width, float pixel) {
+	vec2 slope = vec2(dFdx(gap), dFdy(gap));
+	float facing = dot(slope, vec2(0.18, -0.31)) / max(length(slope), 0.0001);
+	float edge = 1.0 - smoothstep(width, width + 0.045, gap);
+	return 1.0 + edge * facing * (1.0 - smoothstep(0.014, 0.055, pixel));
+}
+
 float stone_number(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
 	q += dot(q, q.yzx + 33.33);

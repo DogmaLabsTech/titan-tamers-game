@@ -14,6 +14,7 @@ extends RefCounted
 ##   place / set_place(d)                where the tamer stood (GamePlaces.clean's shape; {} for none)
 ##   swap(a, b) / rename(i, name) / use_item(id, i)   the pause menu's team changes (false: refused)
 ##   take_fighter(uid)                   takes a fighter away (a trade); it stays away when persist() merges
+##   daycare                             the titans that stay at the Titan Daycare (Daycare; the "daycare" field)
 ##   persist_with(put_more)              persist(), with put_more(save) setting more fields into the same write
 ## "kinds_had" lists every species the player ever had, for the Titan-dex (DexBook.caught_ids).
 ## "bag" is {item id: count} and "flags" a list of names. Neither is written until it holds something
@@ -38,6 +39,13 @@ var bag: Dictionary[String, int] = {}
 var place: Dictionary = {}
 ## Every species the player ever had, as a set (DexBook.HAD_FIELD): only ever grows, for the Titan-dex.
 var kinds_had: Dictionary[String, bool] = {}
+var album := TamerAlbum.new()
+## The secret quests: a section of the save of their own (QuestLog).
+var quests := QuestLog.new()
+## The titans that stay at the Titan Daycare: not among `fighters` while they are there.
+var daycare := Daycare.new()
+## The hero's clothes (Wardrobe; the "clothes" field).
+var clothes := Wardrobe.new()
 ## Fighter entries this version cannot use, written back unchanged.
 var _unreadable: Array = []
 ## What the file held when it was last read or written, to merge another copy's changes.
@@ -64,6 +72,7 @@ static func open(game_save: GameSave, game_titans: GameTitans) -> Party:
 	party.save = game_save
 	party.titans = game_titans
 	party.read()
+	HeroClothes.outfit = party.clothes.worn
 	return party
 
 
@@ -74,6 +83,7 @@ func read() -> void:
 	badges.clear()
 	_unreadable.clear()
 	kinds_had = DexBook.caught_ids(save, titans)
+	quests = QuestLog.read(save)
 	_read_bag_and_flags()
 	coins = _count("coins", BattleRules.START_COINS)
 	balls = _count("balls", BattleRules.START_BALLS)
@@ -102,6 +112,9 @@ func read() -> void:
 	# A team that is all down (the game was closed at the wrong moment) wakes up healed.
 	if not has_healthy():
 		heal_all()
+	album = TamerAlbum.read(self)
+	daycare = Daycare.read(self)
+	clothes = Wardrobe.read(save)
 	_remember()
 
 
@@ -136,6 +149,7 @@ func _read_bag_and_flags() -> void:
 
 
 func _remember() -> void:
+	quests.remember()
 	_base_coins = coins
 	_base_balls = balls
 	_base_bag = bag.duplicate()
@@ -198,11 +212,14 @@ func opened() -> Array[String]:
 
 
 func has_flag(flag: String) -> bool:
-	return flags.has(flag)
+	return quests.has(flag) if QuestLog.owns(flag) else flags.has(flag)
 
 
 ## Marks a moment of the story as done (written with the next persist()).
 func set_flag(flag: String) -> void:
+	if QuestLog.owns(flag):
+		quests.set_flag(flag)
+		return
 	if not flag.is_empty() and not flags.has(flag):
 		flags.append(flag)
 
@@ -365,7 +382,7 @@ func persist_with(put_more: Callable) -> Error:
 ## it reads the file again, adds this copy's changes to what is there, and writes once more.
 func persist() -> Error:
 	_put()
-	var result: Error = save.save_game()
+	var result: Error = write()
 	if result == ERR_FILE_ALREADY_IN_USE:
 		push_warning("Party: the save changed on disk; reading it again and writing the party into it")
 		var reloaded: Error = save.load_game()
@@ -376,12 +393,23 @@ func persist() -> Error:
 		else:
 			push_warning("Party: reading the save again gave %s" % error_string(reloaded))
 		_put()
-		result = save.save_game()
+		result = write()
 	if result != OK:
 		push_warning("Party: could not save (%s)" % error_string(result))
 		return result
 	_remember()
 	return OK
+
+
+## The last step, after put() and any cards from a pack. Only a write that worked gives a note.
+func write() -> Error:
+	album.put(self)
+	var result: Error = save.save_game()
+	if result == OK:
+		album.saved(save)
+		daycare.saved()
+		clothes.saved()
+	return result
 
 
 ## Takes in the freshly read file: coins and balls move by what this copy won or spent, badges add
@@ -392,6 +420,8 @@ func _merge() -> void:
 	theirs.save = save
 	theirs.titans = titans
 	theirs.read()
+	album.merge(theirs.album)
+	quests.merge(theirs.quests)
 	coins = maxi(0, theirs.coins + coins - _base_coins)
 	balls = maxi(0, theirs.balls + balls - _base_balls)
 	for badge: String in theirs.badges:
@@ -442,6 +472,8 @@ func _merge() -> void:
 	# Only one the file listed before: a starter made in memory was never in the file.
 	fighters = fighters.filter(func(f: Fighter) -> bool:
 		return in_file.has(f.uid) or not _base_in_file.has(f.uid) or _base_fighters.get(f.uid) != f.to_dict())
+	daycare.merge(self, theirs.daycare)
+	clothes.merge(theirs.clothes)
 
 
 static func _keys_of(lists: Array) -> Array[String]:
@@ -461,11 +493,14 @@ func put() -> void:
 
 func _put() -> void:
 	_put_kinds_had()
+	quests.put(save)
 	var list: Array = []
 	for f: Fighter in fighters:
 		list.append(f.to_dict())
 	list.append_array(_unreadable)
 	save.set_field("fighters", list)
+	daycare.put(save)
+	clothes.put(save)
 	save.set_field("coins", coins)
 	save.set_field("balls", balls)
 	save.set_field("badges", badges.duplicate())

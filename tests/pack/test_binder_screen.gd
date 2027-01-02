@@ -146,8 +146,11 @@ func by_keyboard(on_disk: Dictionary) -> void:
 	await press_key(KEY_ENTER)
 	check(binder.page == 1 and binder.page_label.text.begins_with("Page 2"), "Enter on it turns the page")
 	check_page_matches(binder, on_disk, "page 2")
-	if binder.page == binder.page_total() - 1:
-		check(focused() == binder.slot_at(0), "on the last page the highlight goes to the cards")
+	if binder.page < binder.page_total() - 1:
+		check(focused() == binder.next_button, "with more pages to come the highlight stays on the arrow")
+		for i: int in BinderBook.COLUMNS:
+			await press_key(KEY_LEFT)
+	check(focused() == binder.slot_at(0), "the highlight is on the first card of the page")
 	await press_key(KEY_LEFT)
 	check(focused() == binder.prev_button, "left from the first card reaches the back arrow")
 	await press_key(KEY_ENTER)

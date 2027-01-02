@@ -189,7 +189,7 @@ func step_kinds(x: float, z: float, direction: Vector2, seconds: float) -> Array
 func steps_follow_the_ground_underfoot() -> void:
 	var town: Array[StringName] = await step_kinds(0.0, 15.0, Vector2(1.0, 0.0), 3.5)
 	check(town.has(GroundKind.COBBLE) and town.has(GroundKind.GRASS), "walking off the path sounds cobbles, then grass (%s)" % [town])
-	var porch: Array[StringName] = await step_kinds(-7.3, -2.5, Vector2(0.0, -1.0), 2.2)
+	var porch: Array[StringName] = await step_kinds(-7.3, -2.5, Vector2(0.0, -1.0), 1.6)
 	check(porch.has(GroundKind.WOOD), "the porch step sounds wooden (%s)" % [porch])
 	var wild: Array[StringName] = await step_kinds(0.0, -21.0, Vector2(0.0, -1.0), 1.0)
 	check(wild == [GroundKind.DIRT], "the wild path sounds of dirt (%s)" % [wild])

@@ -9,9 +9,19 @@ extends RefCounted
 const LOOKS: Array[String] = [
 	"res://assets/story/ground/water_paint.png",
 	"res://assets/story/places/shellport/paint/trim.png",
+	"res://assets/fusion/lab-house-light.png",
+	"res://assets/fusion/lab-house-night.png",
+	"res://assets/story/paint/stone/old.png",
 	"res://assets/titans/look/look_leaves.png",
 	"res://assets/titans/look/look_bark.png",
 	"res://assets/titans/look/look_toon.gdshader",
+	"res://assets/titans/look/look_toon_person.gdshader",
+	"res://assets/titans/look/look_toon_hero.gdshader",
+	"res://assets/clothes/outfit/mask-a.png",
+	"res://assets/clothes/outfit/mask-b.png",
+	"res://assets/clothes/shop-wagon.glb",
+	"res://assets/clothes/shop-wagon-light.png",
+	"res://assets/clothes/shop-wagon-night.png",
 	"res://assets/titans/look/look_toon_lod.gdshader",
 	"res://assets/titans/look/look_leaves.gdshader",
 	"res://assets/pack/benny.webp",
@@ -25,13 +35,23 @@ static func files() -> Array[String]:
 		# "uid://...::type::res://path", or only the path.
 		out.append(entry.get_slice("::", entry.get_slice_count("::") - 1))
 	out.append(scene)
-	for model: String in PeopleLooks.HEADS:
-		if ResourceLoader.exists(PeopleLooks.path_of(model)):
-			out.append(PeopleLooks.path_of(model))
+	for who: String in PeopleLooks.FIRST_TOWN:
+		var model: String = PeopleLooks.path_of(PeopleLooks.model_of(who, "tamer"))
+		if ResourceLoader.exists(model) and not out.has(model):
+			out.append(model)
+	for pair: Array in TownFolk.PAIRS[GamePlaces.HEARTHFIELD]:
+		for one: Array in [pair[2], pair[3]]:
+			var model: String = PeopleLooks.path_of(one[0])
+			if not out.has(model):
+				out.append(model)
 	for keeper: String in RoomLife.KEEPERS.values():
 		out.append(keeper)
 	out.append(GymLife.PIECES)
 	for item: String in ItemModel.IDS:
 		out.append(ItemModel.path_for(item))
+	var quests: QuestBook = StoryBook.shared().quests
+	for thing: String in quests.things:
+		if str(quests.things[thing]["area"]) == GamePlaces.HEARTHFIELD:
+			out.append_array(QuestThing.files_of(quests.things[thing]))
 	out.append_array(LOOKS)
 	return out

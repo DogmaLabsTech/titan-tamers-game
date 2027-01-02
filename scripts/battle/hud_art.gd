@@ -42,7 +42,12 @@ const FACES: Dictionary[String, Vector3] = {
 	"skarn": Vector3(0.60, 0.20, 0.38), "sparkit": Vector3(0.64, 0.40, 0.54), "splashfin": Vector3(0.63, 0.24, 0.42),
 	"stormzilla": Vector3(0.78, 0.46, 0.42), "thornbeast": Vector3(0.28, 0.58, 0.46), "tsunamaw": Vector3(0.60, 0.27, 0.64),
 	"vinelet": Vector3(0.46, 0.29, 0.46), "voltjaw": Vector3(0.26, 0.36, 0.48), "zaplet": Vector3(0.33, 0.54, 0.54),
-	"sizzlet": Vector3(0.40, 0.48, 0.50), "hailjaw": Vector3(0.25, 0.33, 0.46),
+	"sizzlet": Vector3(0.40, 0.48, 0.50), "hailjaw": Vector3(0.25, 0.33, 0.46), "snolder": Vector3(0.27, 0.36, 0.50),
+	"chugbug": Vector3(0.36, 0.60, 0.52), "boilhorn": Vector3(0.40, 0.58, 0.40), "fossiblaze": Vector3(0.24, 0.24, 0.46),
+	"fizzfawn": Vector3(0.40, 0.36, 0.56), "thundeer": Vector3(0.38, 0.42, 0.34),
+	"nibula": Vector3(0.35, 0.55, 0.60), "cometooth": Vector3(0.30, 0.60, 0.50), "galaxodon": Vector3(0.30, 0.55, 0.50), "trisnap": Vector3(0.50, 0.21, 0.44), "gillagrin": Vector3(0.25, 0.33, 0.46),
+	"briarjaw": Vector3(0.36, 0.20, 0.56), "krakashell": Vector3(0.37, 0.34, 0.36), "voidgryph": Vector3(0.33, 0.28, 0.50),
+	"lilybob": Vector3(0.36, 0.58, 0.68), "galeshark": Vector3(0.30, 0.29, 0.36),
 }
 ## A close-up's shape (width to height), the team strip's.
 const CLOSE: float = 88.0 / 68.0

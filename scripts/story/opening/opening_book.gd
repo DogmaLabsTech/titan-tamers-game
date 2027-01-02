@@ -9,6 +9,8 @@ const PATH: String = "res://data/story/opening.json"
 const CLIPS: String = "res://assets/story/opening/%s.ogv"
 ## The whole opening as a film (OpeningFilm). Without it the dream and the waking play in the game's own pictures.
 const FILM: String = "opening"
+## Stands for the professor's name in the film's words, so that it is written once.
+const PROFESSOR: String = "{professor}"
 
 ## {name, model, tint}: who tells the dream.
 var professor: Dictionary = {}
@@ -37,14 +39,14 @@ static func open(path: String = PATH) -> OpeningBook:
 	return book
 
 
-## The lines of a beat as the talking box wants them, [{who, text}], said by `speaker` unless a line names
+## The lines of a beat as the talking box wants them, [{who, text, voice}], said by `speaker` unless a line names
 ## somebody else ("" for nobody), with the hero's name put in.
 static func lines(said: Array, speaker: String, hero: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for line: Variant in said:
 		var who: String = str(line.get("who", speaker)) if line is Dictionary else speaker
 		var text: String = str(line.get("text", "")) if line is Dictionary else str(line)
-		out.append({"who": who, "text": text.replace(HeroName.HERO, hero)})
+		out.append({"who": who, "text": text.replace(HeroName.HERO, hero), "voice": StoryVoice.key_of(who, text)})
 	return out
 
 
@@ -55,11 +57,12 @@ static func clip_of(beat: Dictionary) -> String:
 	return path if not clip.is_empty() and ResourceLoader.exists(path) else ""
 
 
-## The film's words with the hero's name put in.
+## The film's words with the hero's and the professor's names put in.
 func film_lines(hero: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for line: Dictionary in film:
-		out.append({"from": float(line.get("from", 0.0)), "to": float(line.get("to", 0.0)), "text": str(line.get("text", "")).replace(HeroName.HERO, hero)})
+		var text: String = str(line.get("text", "")).replace(PROFESSOR, str(professor.get("name", ""))).replace(HeroName.HERO, hero)
+		out.append({"from": float(line.get("from", 0.0)), "to": float(line.get("to", 0.0)), "text": text})
 	return out
 
 

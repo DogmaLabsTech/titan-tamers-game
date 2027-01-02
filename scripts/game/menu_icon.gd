@@ -7,6 +7,8 @@ extends TextureRect
 ## to side (the picked card's), and pop() makes it jump.
 ##   var icon: MenuIcon = MenuIcon.make("potion", 120)
 
+## How smooth the edges of a picture are.
+const EDGES: Viewport.MSAA = Viewport.MSAA_4X
 const PATH: String = "res://assets/game/menu/%s.glb"
 const SHADER: String = "res://assets/game/menu/picture.gdshader"
 const STONE: String = "res://assets/game/menu/stone.gdshader"
@@ -145,7 +147,7 @@ static func make_view(pixels: int) -> SubViewport:
 	made.transparent_bg = true
 	# The Mobile renderer's plain see-through views know four steps of see-through; these know them all.
 	made.use_hdr_2d = linear_views()
-	made.msaa_3d = Viewport.MSAA_4X
+	made.msaa_3d = EDGES
 	made.gui_disable_input = true
 	made.size = Vector2i(pixels, pixels)
 	var sun := DirectionalLight3D.new()

@@ -1,0 +1,239 @@
+{
+	"version": 1,
+	"titans": [
+		{
+			"id": "chugbug",
+			"name": "Chugbug",
+			"type": "fire",
+			"stage": 1,
+			"rarity": "common",
+			"stats": {"hp": 35, "atk": 11, "def": 13, "spd": 8},
+			"moves": ["steam-charge", "flame-breath", "boiler-guard"],
+			"evolves_to": "boilhorn",
+			"evolves_at_level": 7,
+			"art": {
+				"card": "res://assets/cards/chugbug.png",
+				"card_back": "res://assets/cards/chugbug-back.png",
+				"cutout": "res://assets/cards/cut/chugbug.webp",
+				"cutout_back": "res://assets/cards/cut/chugbug-back.webp"
+			},
+			"icon": "🐞",
+			"flavor": "Choo choo! Here comes the littlest engine on six legs.",
+			"lore": "Chugbug keeps a tiny fire in its tummy and puffs steam when it is happy. A whole row of them likes to walk in a line, like a train.",
+			"from_drawing": false,
+			"in_packs": true
+		},
+		{
+			"id": "boilhorn",
+			"name": "Boilhorn",
+			"type": "fire",
+			"stage": 2,
+			"rarity": "epic",
+			"stats": {"hp": 70, "atk": 20, "def": 21, "spd": 11},
+			"moves": ["steam-charge", "flame-breath", "boiler-guard"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/boilhorn.png",
+				"card_back": "res://assets/cards/boilhorn-back.png",
+				"cutout": "res://assets/cards/cut/boilhorn.webp",
+				"cutout_back": "res://assets/cards/cut/boilhorn-back.webp"
+			},
+			"icon": "🚂",
+			"flavor": "When it gets up steam, even boulders step aside.",
+			"lore": "Boilhorn can pull a whole broken train back to the station by itself. It opens its red shell to cool down, and then you can see the fire glow inside.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "fossiblaze",
+			"name": "Fossiblaze",
+			"type": "fire",
+			"stage": 3,
+			"rarity": "legendary",
+			"stats": {"hp": 125, "atk": 31, "def": 26, "spd": 15},
+			"moves": ["bone-crunch", "volcano-heart", "mend"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/fossiblaze.png",
+				"card_back": "res://assets/cards/fossiblaze-back.png",
+				"cutout": "res://assets/cards/cut/fossiblaze.webp",
+				"cutout_back": "res://assets/cards/cut/fossiblaze-back.webp"
+			},
+			"icon": "🦴",
+			"flavor": "It slept under the dig for ages. Now it is wide awake, and warm.",
+			"lore": "Fossiblaze is an old dinosaur made of stone and bones, with a little volcano burning behind its ribs. It loves to be dug out, and it helps to look for more bones.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "fizzfawn",
+			"name": "Fizzfawn",
+			"type": "storm",
+			"stage": 1,
+			"rarity": "rare",
+			"stats": {"hp": 38, "atk": 13, "def": 9, "spd": 14},
+			"moves": ["antler-zap", "rush", "cloud-puff"],
+			"evolves_to": "thundeer",
+			"evolves_at_level": 6,
+			"art": {
+				"card": "res://assets/cards/fizzfawn.png",
+				"card_back": "res://assets/cards/fizzfawn-back.png",
+				"cutout": "res://assets/cards/cut/fizzfawn.webp",
+				"cutout_back": "res://assets/cards/cut/fizzfawn-back.webp"
+			},
+			"icon": "🦌",
+			"flavor": "It tries to fly every morning. So far it hops very, very high.",
+			"lore": "The tiny antlers of Fizzfawn crackle when it is curious, and it is always curious. Its cloud collar rains a little when it sneezes.",
+			"from_drawing": false,
+			"in_packs": true
+		},
+		{
+			"id": "thundeer",
+			"name": "Thundeer",
+			"type": "storm",
+			"stage": 2,
+			"rarity": "epic",
+			"stats": {"hp": 66, "atk": 23, "def": 15, "spd": 19},
+			"moves": ["antler-zap", "rush", "cloud-puff"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/thundeer.png",
+				"card_back": "res://assets/cards/thundeer-back.png",
+				"cutout": "res://assets/cards/cut/thundeer.webp",
+				"cutout_back": "res://assets/cards/cut/thundeer-back.webp"
+			},
+			"icon": "⚡",
+			"flavor": "When its wings open, the thunder is not far behind.",
+			"lore": "Thundeer flies ahead of a storm to lead everyone home. Its antlers are real lightning, but they only tickle its friends.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "nibula",
+			"name": "Nibula",
+			"type": "cosmic",
+			"stage": 1,
+			"rarity": "rare",
+			"stats": {"hp": 40, "atk": 13, "def": 11, "spd": 14},
+			"moves": ["comet-bite", "rush", "guard"],
+			"evolves_to": "cometooth",
+			"evolves_at_level": 44,
+			"art": {
+				"card": "res://assets/cards/nibula.png",
+				"card_back": "res://assets/cards/nibula-back.png",
+				"cutout": "res://assets/cards/cut/nibula.webp",
+				"cutout_back": "res://assets/cards/cut/nibula-back.webp"
+			},
+			"icon": "🌌",
+			"flavor": "A shark pup that swims through the night sky as if it were a pond.",
+			"lore": "Nibula follows shooting stars for fun. When it finds one, it brings it home and hides it under its fin.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "cometooth",
+			"name": "Cometooth",
+			"type": "cosmic",
+			"stage": 2,
+			"rarity": "epic",
+			"stats": {"hp": 74, "atk": 24, "def": 18, "spd": 18},
+			"moves": ["comet-bite", "rush", "guard"],
+			"evolves_to": "galaxodon",
+			"evolves_at_level": 48,
+			"art": {
+				"card": "res://assets/cards/cometooth.png",
+				"card_back": "res://assets/cards/cometooth-back.png",
+				"cutout": "res://assets/cards/cut/cometooth.webp",
+				"cutout_back": "res://assets/cards/cut/cometooth-back.webp"
+			},
+			"icon": "☄️",
+			"flavor": "If you see a comet turn around, it was not a comet.",
+			"lore": "Cometooth races comets over the mountain and always wins. The stars on its sides are a map of every place it has been.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "galaxodon",
+			"name": "Galaxodon",
+			"type": "cosmic",
+			"stage": 3,
+			"rarity": "legendary",
+			"stats": {"hp": 135, "atk": 32, "def": 25, "spd": 17},
+			"moves": ["comet-bite", "black-hole", "guard"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/galaxodon.png",
+				"card_back": "res://assets/cards/galaxodon-back.png",
+				"cutout": "res://assets/cards/cut/galaxodon.webp",
+				"cutout_back": "res://assets/cards/cut/galaxodon-back.webp"
+			},
+			"icon": "🪐",
+			"flavor": "The giant shark of the stars, with a ring all its own.",
+			"lore": "Galaxodon is so big that rocks and light go round it, the way they go round Saturn. It has never been in a hurry.",
+			"from_drawing": false,
+			"in_packs": false
+		},
+		{
+			"id": "gillagrin",
+			"name": "Gillagrin",
+			"type": "water",
+			"stage": 2,
+			"rarity": "epic",
+			"stats": {"hp": 78, "atk": 20, "def": 19, "spd": 11},
+			"moves": ["gill-splash", "goofy-grin", "guard"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/gillagrin.png",
+				"card_back": "res://assets/cards/gillagrin-back.png",
+				"cutout": "res://assets/cards/cut/gillagrin.webp",
+				"cutout_back": "res://assets/cards/cut/gillagrin-back.webp"
+			},
+			"icon": "🦎",
+			"flavor": "A river dragon with a goofy grin. When it is happy, its mane fans out.",
+			"lore": "Gillagrin naps under river rocks until it hears someone laugh. Then it comes up to find out what is so funny.",
+			"from_drawing": false,
+			"in_packs": true
+		},
+		{
+			"id": "trisnap",
+			"name": "Trisnap",
+			"type": "nature",
+			"stage": 2,
+			"rarity": "epic",
+			"stats": {"hp": 82, "atk": 23, "def": 17, "spd": 9},
+			"moves": ["triple-snap", "rush", "leaf-skirt"],
+			"evolves_to": "",
+			"evolves_at_level": 0,
+			"art": {
+				"card": "res://assets/cards/trisnap.png",
+				"card_back": "res://assets/cards/trisnap-back.png",
+				"cutout": "res://assets/cards/cut/trisnap.webp",
+				"cutout_back": "res://assets/cards/cut/trisnap-back.webp"
+			},
+			"icon": "🪴",
+			"flavor": "Three heads on one plant: one is silly, one is fierce, one is always hungry.",
+			"lore": "The three heads of Trisnap can never agree on lunch. They only ever agree on one thing: sharing you as a friend.",
+			"from_drawing": false,
+			"in_packs": true
+		}
+	],
+	"moves": [
+		{"id": "steam-charge", "name": "Steam Charge", "icon": "🚂", "kind": "attack", "type": "fire", "power": 6},
+		{"id": "boiler-guard", "name": "Boiler Guard", "icon": "🛡️", "kind": "guard", "type": "", "power": 0},
+		{"id": "bone-crunch", "name": "Bone Crunch", "icon": "🦴", "kind": "attack", "type": "", "power": 5},
+		{"id": "volcano-heart", "name": "Volcano Heart", "icon": "🌋", "kind": "special", "type": "fire", "power": 9},
+		{"id": "antler-zap", "name": "Antler Zap", "icon": "⚡", "kind": "attack", "type": "storm", "power": 6},
+		{"id": "cloud-puff", "name": "Cloud Puff", "icon": "☁️", "kind": "guard", "type": "", "power": 0},
+		{"id": "comet-bite", "name": "Comet Bite", "icon": "☄️", "kind": "attack", "type": "cosmic", "power": 6},
+		{"id": "black-hole", "name": "Black Hole", "icon": "🌀", "kind": "special", "type": "cosmic", "power": 9},
+		{"id": "gill-splash", "name": "Gill Splash", "icon": "🌊", "kind": "attack", "type": "water", "power": 6},
+		{"id": "goofy-grin", "name": "Goofy Grin", "icon": "😁", "kind": "heal", "type": "", "power": 0},
+		{"id": "triple-snap", "name": "Triple Snap", "icon": "🌱", "kind": "attack", "type": "nature", "power": 6},
+		{"id": "leaf-skirt", "name": "Leaf Skirt", "icon": "🍃", "kind": "guard", "type": "", "power": 0}
+	]
+}

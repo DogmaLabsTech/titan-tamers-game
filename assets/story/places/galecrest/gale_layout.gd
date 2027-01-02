@@ -203,6 +203,12 @@ const PINES: Array[Vector2] = [Vector2(-16.5, -22.0), Vector2(16.5, -26.0), Vect
 const STYLE_TREE: Vector2 = Vector2(-5.0, -54.0)
 
 
+## The star gate at the end of the wild path (StarGate; docs/after-the-ending.md), and how far (m) from the middle of its
+## round floor the small pieces keep: they would stand on it.
+const GATE: Dictionary = {"at": Vector2(2.0, -54.6), "to": "thunder-shelf"}
+const GATE_CLEAR: float = 2.7
+
+
 ## The town's scenes and the wild's pieces, flattened: [model, Vector2, turn]. The trees, the edge
 ## pieces (with the piers) and the street's flat pieces are listed by place() on their own.
 static func all_props() -> Array[Array]:
@@ -457,7 +463,8 @@ static func placed(path: Array = []) -> Array[Array]:
 	for spot: Array in edging(path if not path.is_empty() else PlaceMaps.PLACES["galecrest"]["wild_path"]):
 		out.append(["edging-stone", spot[0], spot[1], 1.0])
 	out.append_array(undergrowth(path if not path.is_empty() else PlaceMaps.PLACES["galecrest"]["wild_path"]))
-	return out
+	var floor_at: Vector2 = (GATE["at"] as Vector2) + Vector2(0.0, StarGate.FLOOR_AT)
+	return out.filter(func(item: Array) -> bool: return (item[1] as Vector2).distance_to(floor_at) > GATE_CLEAR)
 
 
 ## The pieces of set model `set_name` (one of set_models()): [name, spot, turn, scale].
@@ -477,9 +484,9 @@ static func sets_json() -> String:
 	return "{\n%s\n}\n" % ",\n".join(blocks)
 
 
-## The people of Galecrest (data/story chapter4's ids): their hats. Tuck's scarf sits at the neck.
+## The people of Galecrest (data/story chapter4's ids): their hats. Tuck's scarf sits at the neck. Dot's lies on the hair.
 const HATS: Dictionary[String, Array] = {
-	"dot": ["hat-straw", Vector3.INF], "breeze": ["hat-checker-cap", Vector3.INF], "kite": ["hat-beret", Vector3.INF],
+	"dot": ["hat-straw", Vector3(0.0, 1.626, 0.0)], "breeze": ["hat-checker-cap", Vector3.INF], "kite": ["hat-beret", Vector3.INF],
 	"tuck": ["hat-scarf", Vector3(0.0, 1.12, 0.0)], "skye": ["hat-hood", Vector3.INF],
 	"gusty": ["hat-back-cap", Vector3.INF],
 }
@@ -574,7 +581,8 @@ static func street_pieces() -> Array[Array]:
 static func marks() -> Array:
 	return GROUNDS.map(func(ground: Array) -> Dictionary:
 		return {"at": ground[1], "size": ground[2], "colour": Color.WHITE,
-				"texture": "res://assets/story/places/galecrest/textures/%s.png" % ground[0]})
+				"texture": "res://assets/story/places/galecrest/textures/%s.png" % ground[0],
+				"paint": "res://assets/story/places/galecrest/textures/%s-kinds.png" % ground[0]})
 
 
 ## The nearest z (m) to `z` on the line, within DISC_SLIDE, where a disc keeps clear of every
@@ -690,4 +698,5 @@ static func place(base: Dictionary, door_widths: Dictionary) -> Dictionary:
 			{"sound": sound % "thunder-far", "at": Vector2(0.0, -60.0), "reach": 40.0, "volume": 0.25},
 		],
 		"people": people,
+		"gate": GATE,
 	}

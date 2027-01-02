@@ -18,7 +18,7 @@ const GAP: float = 32.0
 const SEEN: float = 3.5
 const FADE: float = 0.5
 const WORDS: Dictionary[String, String] = {
-	GameInput.CONTROLLER: "Hold B to skip", GameInput.KEYBOARD: "Hold Esc to skip",
+	GameInput.CONTROLLER: "Hold %s to skip", GameInput.KEYBOARD: "Hold Esc to skip",
 	GameInput.TOUCH: "Hold to skip", GameInput.MOUSE: "Hold to skip",
 }
 
@@ -28,7 +28,7 @@ var label: Label
 var filled: float = 0.0
 var rests: bool = false
 var _seen: float = 0.0
-var _bar: ColorRect
+var _bar: HudSlab
 var _held: float = -1.0
 var _by_key: bool = false
 
@@ -40,23 +40,19 @@ func _init() -> void:
 	button.name = "Skip"
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = SIZE
-	button.clip_contents = true
 	button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	button.offset_left = -GAP - SIZE.x
 	button.offset_right = -GAP
 	button.offset_top = GAP
 	button.offset_bottom = GAP + SIZE.y
 	for state: String in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
-		button.add_theme_stylebox_override(state, GameTheme.box(Color(GameTheme.NIGHT, 0.72), Color(GameTheme.CREAM, 0.7), 3))
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	button.button_down.connect(_press.bind(false))
 	button.button_up.connect(_let_go)
 	add_child(button)
-	_bar = ColorRect.new()
+	_bar = HudSlab.make(Color(TextLook.TOP, 0.84), Color(TextLook.LOW, 0.84))
 	_bar.name = "Bar"
-	_bar.color = Color(GameTheme.SUN, 0.85)
-	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_bar.offset_top = -10.0
+	_bar.rim(Color(TextLook.RIM, 0.75), 3.0)
 	button.add_child(_bar)
 	label = Label.new()
 	label.name = "Words"
@@ -71,12 +67,15 @@ func _init() -> void:
 
 func _ready() -> void:
 	GameInput.of(self).kind_changed.connect(func(_kind: String) -> void: _say())
+	GameInput.of(self).buttons_changed.connect(_say)
 	_say()
 	_fill(0.0)
 
 
 func _say() -> void:
-	label.text = WORDS.get(GameInput.of(self).last_kind, WORDS[GameInput.TOUCH])
+	if not is_inside_tree():
+		return
+	label.text = str(WORDS.get(GameInput.of(self).last_kind, WORDS[GameInput.TOUCH])).replace("%s", PadLayout.name_of("b"))
 
 
 func _press(by_key: bool) -> void:
@@ -94,7 +93,8 @@ func _let_go() -> void:
 
 func _fill(share: float) -> void:
 	filled = share
-	_bar.anchor_right = share
+	# Gold paint runs across it.
+	_bar.paint(Color(TextLook.GOLD, 0.95) if share > 0.0 else Color.TRANSPARENT, share * 1.15)
 
 
 func _process(delta: float) -> void:

@@ -16,12 +16,17 @@ import bpy
 from mathutils import Vector
 
 TYPES = {"fire": "ff5a24", "water": "1f86ff", "nature": "36b045", "storm": "ffb300", "cosmic": "8c4bff"}
+# Body shadow and the lighter facets that catch the reflected light.
+CUT = {"fire": ("b4142b", "ff9932"), "water": ("123598", "29dafa"), "nature": ("006143", "92e137"),
+       "storm": ("b94a08", "ffe638"), "cosmic": ("471292", "e57dff")}
 ## The marks, on a 24 x 24 grid, y down: ("M", start), then lines, beziers and half circles.
 MARKS = {
-    "fire": [(12, 1), ("C", (14, 6), (20, 8), (20, 15)), ("A", (12, 15), 8), ("C", (4, 12), (5, 10), (7, 8)), ("C", (7, 10), (8, 12), (10, 12)), ("C", (9, 8), (10, 4), (12, 1))],
+    "fire": [(10, 0), ("C", (16, 4), (17, 8), (16, 12)), ("C", (18, 11), (19, 9), (19, 7)),
+             ("C", (26, 16), (19, 23), (12, 23)), ("C", (3, 23), (0, 15), (5, 8)),
+             ("C", (5, 11), (6, 12), (8, 13)), ("C", (7, 8), (13, 6), (10, 0))],
     "water": [(12, 1), ("C", (16, 8), (20, 11), (20, 15)), ("A", (12, 15), 8), ("C", (4, 11), (8, 8), (12, 1))],
     "nature": [(21, 3), ("C", (10, 3), (4, 8), (4, 15)), ("C", (4, 17), (4.6, 18.5), (5, 19)), ("L", (2, 22)), ("L", (4, 23)), ("L", (7, 20)), ("C", (16, 23), (22, 16), (21, 3))],
-    "storm": [(14, 1), ("L", (4, 14)), ("L", (10, 14)), ("L", (8, 23)), ("L", (20, 9)), ("L", (13, 9)), ("L", (14, 1))],
+    "storm": [(13, 1), ("L", (19, 1)), ("L", (14, 9)), ("L", (21, 9)), ("L", (6, 24)), ("L", (10, 14)), ("L", (3, 14)), ("L", (13, 1))],
     "cosmic": [(12, 1), ("L", (15, 9)), ("L", (23, 12)), ("L", (15, 15)), ("L", (12, 23)), ("L", (9, 15)), ("L", (1, 12)), ("L", (9, 9)), ("L", (12, 1))],
 }
 
@@ -53,10 +58,10 @@ def put(name, verts, faces, mat, smooth):
     return o
 
 
-def stone(mat):
+def stone(mat, shade, flash):
     """A brilliant cut seen from its table: a flat middle, kites and triangles down to the girdle."""
     n = 10
-    rows = [(0.50, 0.30, 0.0), (0.68, 0.215, 0.5), (0.86, 0.0, 0.0)]
+    rows = [(0.545, 0.30, 0.0), (0.69, 0.215, 0.5), (0.86, 0.0, 0.0)]
     verts = [(0.0, 0.0, 0.30)]
     for radius, up, shift in rows:
         for i in range(n):
@@ -66,23 +71,27 @@ def stone(mat):
     for i in range(n):
         j = (i + 1) % n
         a, b = 1 + i, 1 + j
-        m, prev = 1 + n + i, 1 + n + (i - 1) % n
+        m = 1 + n + i
         lo, lo2 = 1 + 2 * n + i, 1 + 2 * n + j
-        faces += [(a, m, b), (a, prev, lo), (a, lo, m), (m, lo, lo2), (b, m, lo2)]
-    # The last kite face of each pair is made once from either side; drop doubles.
-    seen, once = set(), []
-    for f in faces:
-        key = tuple(sorted(f))
-        if key not in seen:
-            seen.add(key)
-            once.append(f)
-    return put("Stone", verts, once, mat, False)
+        faces += [(a, m, b), (a, lo, m), (m, lo, lo2), (b, m, lo2)]
+    o = put("Stone", verts, faces, mat, False)
+    o.data.materials.append(shade)
+    o.data.materials.append(flash)
+    for face in o.data.polygons:
+        if face.index < n:
+            face.material_index = 1
+        else:
+            # Alternate coloured reflections around the crown, leaving the table dark.
+            i, side = divmod(face.index - n, 4)
+            face.material_index = ((0, 1, 2, 0) if i % 2 else (0, 2, 0, 1))[side]
+    return o
 
 
 def ring(mat):
     verts, faces = [], []
-    outline = [(0.82, -0.05), (0.835, 0.10), (0.87, 0.145), (0.92, 0.15), (0.955, 0.11), (0.985, 0.03), (0.99, -0.1)]
-    turns, k = 96, len(outline)
+    outline = [(0.80, -0.05), (0.81, 0.10), (0.84, 0.145), (0.875, 0.09), (0.90, 0.155),
+               (0.94, 0.14), (0.975, 0.08), (0.99, -0.1)]
+    turns, k = 80, len(outline)
     for i in range(turns):
         a = math.tau * i / turns
         verts += [(math.cos(a) * r, math.sin(a) * r, h) for r, h in outline]
@@ -115,16 +124,16 @@ def outline(steps):
     return out[:-1] if math.dist(out[0], out[-1]) < 1e-3 else out
 
 
-def mark(kind, mat):
+def mark(kind, mat, shade):
     c = bpy.data.curves.new("Mark", "CURVE")
     c.dimensions = "2D"
     c.fill_mode = "BOTH"
-    c.extrude, c.bevel_depth, c.bevel_resolution = 0.05, 0.034, 5
-    c.offset = -0.012
+    c.extrude, c.bevel_depth, c.bevel_resolution = 0.05, 0.044, 3
+    c.offset = -0.024
     s = c.splines.new("POLY")
     points = outline(MARKS[kind])
     s.points.add(len(points) - 1)
-    k = 0.045
+    k = 0.047 if kind == "storm" else 0.05
     for p, (x, y) in zip(s.points, points):
         p.co = ((x - 12) * k, (12 - y) * k, 0.0, 1.0)
     s.use_cyclic_u = True
@@ -132,6 +141,19 @@ def mark(kind, mat):
     o.location = (0.0, 0.0, 0.33)
     bpy.context.collection.objects.link(o)
     c.materials.append(mat)
+    # A small enamel inlay on the broad marks. Keep the outer silhouette solid.
+    insets = {
+        "fire": [(12, 10), ("C", (13, 14), (17, 16), (15, 19)), ("C", (11, 24), (6, 18), (12, 10))],
+        "water": [(8, 10), ("C", (3, 17), (10, 22), (11, 19)), ("C", (12, 17), (7, 18), (8, 10))],
+        "nature": [(6, 19), ("C", (8, 13), (14, 10), (18, 6)), ("C", (14, 13), (12, 14), (6, 19))],
+        "cosmic": [(12, 7), ("L", (15, 12)), ("L", (12, 17)), ("L", (9, 12))],
+    }
+    if kind in insets:
+        verts = [((x - 12) * k, (12 - y) * k, 0.4245) for x, y in outline(insets[kind])]
+        face = list(range(len(verts)))
+        if kind != "water":
+            face.reverse()
+        put("Inlay", verts, [face], shade, False)
 
 
 def lamp(at, power, wide, code="ffffff"):
@@ -148,12 +170,16 @@ def take(kind, out, samples):
     code = TYPES[kind]
     glow = rgb(code)
     gem = stuff("Stone", code, Roughness=0.24, Coat_Weight=0.35, Coat_Roughness=0.12, Specular_IOR_Level=0.6, Emission_Color=glow, Emission_Strength=0.10)
-    stone(gem)
-    ring(stuff("Gold", "f0b64a", Metallic=1.0, Roughness=0.24))
-    mark(kind, stuff("Cream", "fff6e2", Roughness=0.5, Emission_Color=(1.0, 0.95, 0.85, 1.0), Emission_Strength=0.16))
+    low, high = CUT[kind]
+    shade = stuff("Depth", low, Roughness=0.32, Emission_Color=rgb(low), Emission_Strength=0.18)
+    flash = stuff("Reflection", high, Roughness=0.23, Emission_Color=rgb(high), Emission_Strength=0.20)
+    stone(gem, shade, flash)
+    ring(stuff("Gold", "ffc34a", Metallic=0.88, Roughness=0.21))
+    mark(kind, stuff("Cream", "fff6e2", Roughness=0.48, Emission_Color=(1.0, 0.95, 0.85, 1.0), Emission_Strength=0.30), shade)
     lamp((-3.0, 3.2, 2.6), 150, 1.8, "fff3dc")
     lamp((2.8, -1.8, 2.6), 34, 2.2, "bcd0ff")
     lamp((0.2, 3.4, 0.9), 26, 1.0, "ffffff")
+    lamp((2.6, -3.8, 0.6), 50, 1.6, "ffeac4")
     s = bpy.context.scene
     s.world = bpy.data.worlds.new("World")
     s.world.use_nodes = True

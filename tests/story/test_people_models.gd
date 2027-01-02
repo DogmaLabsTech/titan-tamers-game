@@ -4,7 +4,8 @@ extends GameTest
 ## the data has a look of their own; colours change only the parts they are for; hats hold the hair down; people
 ## blink, look at the tamer and wave.
 
-const MODELS: Array[String] = ["boy", "tinkerer", "girl", "explorer", "man", "woman", "grandpa", "grandma"]
+## The people of the opening's film: it is drawn with the first five, and no one in the rest of the game wears a body of theirs.
+const FILM: Array[String] = ["boy", "tinkerer", "girl", "explorer", "man"]
 const KEEPERS: Array[String] = ["res://assets/story/buildings/medical/healer.glb", "res://assets/story/buildings/gym/leader.glb"]
 const CLIPS: Array[String] = ["idle", "fidget", "talk", "wave", "walk"]
 const BONES: Array[String] = ["root", "hips", "spine", "chest", "neck", "head", "upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R", "thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R"]
@@ -14,13 +15,14 @@ const EVERYONE: Array[String] = ["skin", "hair", "top", "bottom"]
 
 
 func run() -> void:
-	for model: String in MODELS:
-		is_a_person(PeopleLooks.path_of(model), -1.0)
+	for model: String in FILM:
+		is_a_person("res://assets/story/people/%s.glb" % model, -1.0)
 	for path: String in KEEPERS:
 		is_a_person(path, 1.0)
 	everyone_has_a_look()
 	colours_stay_in_their_parts()
 	hats_hold_the_hair()
+	people_choose_what_they_wear()
 	await they_live()
 
 
@@ -69,10 +71,12 @@ func everyone_has_a_look() -> void:
 			var model: String = str(data.get("model", "tamer"))
 			if model.begins_with(StoryFigure.TITAN) or model == StoryFigure.LEADER or str(data.get("where", "")).begins_with("counter:"):
 				continue
-			var who: String = PeopleLooks._who(id)
-			check(PeopleLooks.LOOKS.has(who), "%s has a look" % id)
-			var colours: Dictionary = PeopleLooks.colours_of(id, model, Color.html(str(data.get("tint", "#ffffff"))))
-			var look: String = "%s %s %s" % [PeopleLooks.model_of(id, model), colours["skin"].to_html(), colours["hair"].to_html()]
+			# A passer-by with a name keeps the look they have in the town ("as").
+			var looks_as: String = str(data.get("as", id))
+			var who: String = PeopleLooks._who(looks_as)
+			check(not PeopleLooks._look(looks_as).is_empty(), "%s has a look" % id)
+			var colours: Dictionary = PeopleLooks.colours_of(looks_as, model, Color.html(str(data.get("tint", "#ffffff"))))
+			var look: String = "%s %s %s" % [PeopleLooks.model_of(looks_as, model), colours["skin"].to_html(), colours["hair"].to_html()]
 			var place: String = StoryLife.area_of(data)
 			if not by_place.has(place):
 				by_place[place] = {}
@@ -98,7 +102,7 @@ func colours_stay_in_their_parts() -> void:
 		if part == "top":
 			red = red and after[i].r > after[i].g * 4.0
 		elif part == "fixed" or part == "trim":
-			kept = kept and after[i].is_equal_approx(before[i])
+			kept = kept and Color(after[i], 1.0).is_equal_approx(Color(before[i], 1.0)) and after[i].a8 == parts[i]
 	check(red, "the top takes the person's colour")
 	check(kept, "what is not named keeps its own")
 	check(body.get_surface_override_material(0) is ShaderMaterial, "in the toon shading")
@@ -120,6 +124,38 @@ func hats_hold_the_hair() -> void:
 	figure.dress(1.0, "res://assets/story/props/sign.glb")
 	check(body.mesh.get_aabb().end.y < bare - 0.01, "under a hat the hair lies down (%.3f, then %.3f)" % [bare, body.mesh.get_aabb().end.y])
 	figure.free()
+
+
+## A model may bring things not everybody of it wears: they are left out of the mesh, from every distance, and what is
+## left keeps its part and its colours.
+func people_choose_what_they_wear() -> void:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var points := PackedVector3Array()
+	var colours := PackedColorArray()
+	var indices := PackedInt32Array()
+	var codes: Array[Array] = [["skin", ""], ["top", ""], ["extra", "hat"], ["hair", "hair_a"], ["hair", "hair_b"]]
+	for i: int in codes.size():
+		var code: int = PeoplePaint.PARTS.find(codes[i][0]) + PeoplePaint.CHOICE_STEP * PeoplePaint.CHOICES.find(codes[i][1])
+		for k: int in 3:
+			points.append(Vector3(i, k % 2, k / 2))
+			colours.append(Color(1.0, 1.0, 1.0, code / 255.0))
+			indices.append(i * 3 + k)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {1.0: indices.slice(3)})
+	check(PeoplePaint.offers(mesh) == (["hat", "hair_a", "hair_b"] as Array[String]), "the model says what it offers (%s)" % str(PeoplePaint.offers(mesh)))
+	for wanted: Array in [[{}, [0, 1, 3]], [{"wears": ["hat"]}, [0, 1, 2, 3]], [{"wears": ["hair_b"], "hair": Color.RED}, [0, 1, 4]]]:
+		var worn: ArrayMesh = PeoplePaint._dressed(mesh, wanted[0], [])
+		var left: Array[int] = []
+		for i: int in range(0, (worn.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), 3):
+			left.append((worn.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array)[i] / 3)
+		check(left == Array(wanted[1], TYPE_INT, "", null), "%s shows %s (%s)" % [wanted[0], wanted[1], left])
+		check((PeoplePaint._lods(worn).values()[0] as PackedInt32Array).size() / 3 == left.size() - 1, "from afar too")
+		var shown: PackedColorArray = worn.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		check(range(codes.size()).all(func(i: int) -> bool: return shown[i * 3].a8 == PeoplePaint.PARTS.find(codes[i][0])), "every point says its part alone")
 
 
 func they_live() -> void:

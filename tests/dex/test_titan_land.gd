@@ -155,7 +155,7 @@ func b_goes_one_step_back() -> void:
 
 func the_book_beside_it() -> void:
 	var d: TitanDex = await open_with(TEAM + HOME, ["gnashor"])
-	check(d.land.book.text == "All titans  10 / 39", "the count takes in the card (%s)" % d.land.book.text)
+	check(d.land.book.text == "All titans  10 / %d" % titans.count(), "the count takes in the card (%s)" % d.land.book.text)
 	await tap(d.land.book)
 	check(not d.in_land(), "All titans turns to the book")
 	d.open_titan("gnashor")
@@ -184,7 +184,7 @@ func the_book_beside_it() -> void:
 ## A kind they had and have no more (it grew up) is in the book, not in Glimmerland, and its page does not call it a card.
 func one_that_grew_up() -> void:
 	var d: TitanDex = await open_with([["blazehound", 14, "", 0], ["bubbo", 9, "", 0]])
-	check(d.land.book.text == "All titans  3 / 39" and d.land.all_in_order().size() == 2, "three in the book, two in Glimmerland (%s)" % d.land.book.text)
+	check(d.land.book.text == "All titans  3 / %d" % titans.count() and d.land.all_in_order().size() == 2, "three in the book, two in Glimmerland (%s)" % d.land.book.text)
 	d.show_book()
 	d.open_titan("cinderpup")
 	await wait_frames(2)
@@ -218,7 +218,8 @@ func sixty_of_them() -> void:
 	var many: Array = TEAM.duplicate()
 	for t: GameTitans.Titan in titans.all():
 		many.append([t.id, 5, "", 0])
-	for i: int in 15:
+	var crowd: int = many.size() + 20  # twenty more of the fire titans, so that one corner is full
+	for i: int in crowd - many.size():
 		many.append(["cinderpup", 20 + i, "", 0])
 	var d: TitanDex = await open_with(many)
 	var met: Dictionary = {}
@@ -227,12 +228,12 @@ func sixty_of_them() -> void:
 		check(d.land.tags.size() <= LandCorner.MOST, "at most %d at a time (%d)" % [LandCorner.MOST, d.land.tags.size()])
 		for tag: LandTag in d.land.tags:
 			met[tag.titan.fighter.uid] = true
-	check(met.size() == 60, "all sixty live somewhere (%d)" % met.size())
+	check(met.size() == crowd, "all %d live somewhere (%d)" % [crowd, met.size()])
 	d.land.go_to("fire")
 	check(d.land._sign.text.ends_with(" 1 of 3") or d.land._sign.text.ends_with(" 1 of 4"), "the corner says there is more (%s)" % d.land._sign.text)
 	d.land.go_to_titan("f59")
 	check(tag_of("f59") != null, "and each can be gone to")
-	check(d.land.all_in_order().size() == 60 and written().size() == 60, "none lost")
+	check(d.land.all_in_order().size() == crowd and written().size() == crowd, "none lost")
 
 
 ## Everybody who is well strolls round its own spot, on the ground, and nobody walks into another.

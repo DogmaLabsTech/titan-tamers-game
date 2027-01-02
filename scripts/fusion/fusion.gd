@@ -14,6 +14,8 @@ const ASK: String = "%s and %s lend their light. Both stay with you!"
 const MADE_TEAM: String = "%s joined your team at level %d!"
 const MADE_HOME: String = "%s, level %d, is waiting for you in %s!"
 const STILL_HERE: String = "%s and %s are still yours."
+## The room the row leaves beside the chosen card, which swells a little.
+const BESIDE: float = 8.0
 const NOT_SAVED: String = "The machine only hiccuped: the game could not be saved. Nothing was paid."
 
 var party: Party
@@ -205,6 +207,8 @@ func _build_top() -> void:
 
 func _fit() -> void:
 	lab.leave_room(FOOT / maxf(size.y, 1.0) * _lifted, size.x / maxf(size.y, 1.0))
+	if chosen != null:
+		_roll_to(_tile(chosen.id))
 
 
 ## The mix the lab opens on: one that can be made now, else the first that is not there yet, else the first.
@@ -214,7 +218,7 @@ func _first_to_show() -> GameTitans.Titan:
 		if FusionRules.problem(party, mix).is_empty():
 			return mix
 	for mix: GameTitans.Titan in all:
-		if not FusionRules.has(party, mix.id):
+		if not FusionRules.owns(party, mix.id):
 			return mix
 	return all[0] if not all.is_empty() else null
 
@@ -229,7 +233,7 @@ func _tile(id: String) -> FusionTile:
 # ---- choosing ----
 
 func _there(mix: GameTitans.Titan) -> Array[bool]:
-	return [FusionRules.has(party, mix.fused_from[0]), FusionRules.has(party, mix.fused_from[1]), FusionRules.has(party, mix.id)]
+	return [FusionRules.has(party, mix.fused_from[0]), FusionRules.has(party, mix.fused_from[1]), FusionRules.owns(party, mix.id)]
 
 
 func refresh() -> void:
@@ -246,9 +250,23 @@ func choose(mix: GameTitans.Titan) -> void:
 	chosen = mix
 	for tile: FusionTile in tiles:
 		tile.chosen = tile.mix.id == mix.id
+	_roll_to(_tile(mix.id))
 	if new_one:
 		lab.show_mix(titans, mix, _there(mix))
 	_say_state()
+
+
+## The row rolls until the whole card is in it (there are more mixes than fit).
+func _roll_to(tile: FusionTile) -> void:
+	# The row has its sizes two frames after the screen opens or turns.
+	for i: int in 2:
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+	if tile != null and is_inside_tree() and tile.mix == chosen:
+		# By its place in the row, with a little beside it: the chosen card swells, and its size on the screen still changes.
+		var left: float = tile.position.x + (tile.get_parent() as Control).position.x
+		_scroll.scroll_horizontal = clampi(_scroll.scroll_horizontal, ceili(left + tile.size.x + BESIDE - _scroll.size.x), floori(left - BESIDE))
 
 
 ## The line over the cards, and whether the button is bright.

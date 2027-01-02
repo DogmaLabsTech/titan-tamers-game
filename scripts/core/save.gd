@@ -1,6 +1,6 @@
 class_name GameSave
 extends Node
-## Autoload "Save": the player's one save file in user://, with a version number and the player's
+## Autoload "Save": the player's save file in user://, with a version number and the player's
 ## titans (species id, nickname and card version). It loads on start; call save_game() after a change.
 ## Writing keeps the last good file as <file>.bak, writes a temp file and renames it into place, and
 ## refuses when the file changed on disk since it was read (another copy of the game wrote it).
@@ -8,8 +8,12 @@ extends Node
 ## and the game loads the .bak instead; so does a missing file with a .bak beside it. A file from a
 ## newer version of the game is loaded but never overwritten. Parts this version does not know
 ## (extra fields, entries it cannot read) are kept and written back unchanged.
+## Each player has a file of their own in this shape (GamePlayers: whose are there, which was played last, a new game);
+## the one open now is `path`.
 
 signal saved
+## The file was read, or another player's was opened (sent once the reading is over).
+signal loaded
 
 const VERSION: int = 1
 const DEFAULT_PATH: String = "user://save.json"
@@ -58,6 +62,7 @@ static func of(node: Node) -> GameSave:
 
 
 func _ready() -> void:
+	path = GamePlayers.start_file()
 	load_game()
 
 
@@ -70,6 +75,7 @@ func use_file(new_path: String) -> Error:
 ## Reads the save file. A missing file is a fresh game. A damaged file falls back to the .bak
 ## (returning ERR_FILE_CORRUPT so the caller knows); with no good .bak it is a fresh game.
 func load_game() -> Error:
+	loaded.emit.call_deferred()
 	titans.clear()
 	read_only = false
 	unsaved = false
@@ -79,17 +85,17 @@ func load_game() -> Error:
 	_md5_at_read = ""
 	var data: Dictionary = {}
 	if not FileAccess.file_exists(path):
-		data = _read(path + ".bak")
+		data = read_file(path + ".bak")
 		if data.is_empty():
 			return OK
 		push_warning("Save: %s is missing; loading %s.bak" % [path, path])
 	else:
 		_md5_at_read = FileAccess.get_md5(path)
-		data = _read(path)
+		data = read_file(path)
 		if data.is_empty():
 			_main_damaged = true
 			push_warning("Save: %s is damaged; loading %s.bak instead" % [path, path])
-			data = _read(path + ".bak")
+			data = read_file(path + ".bak")
 			if data.is_empty():
 				push_warning("Save: no good %s.bak either; starting fresh" % path)
 				return ERR_FILE_CORRUPT
@@ -144,7 +150,7 @@ static func _with_new_ids(value: Variant) -> Variant:
 
 
 ## The file's contents when it is a save (an object with a number version and a titans list), else {}.
-func _read(file_path: String) -> Dictionary:
+static func read_file(file_path: String) -> Dictionary:
 	if not FileAccess.file_exists(file_path):
 		return {}
 	# JSON.parse() reports a bad file through its return value; JSON.parse_string() would also log
@@ -213,6 +219,7 @@ func save_game() -> Error:
 	_md5_at_read = text.md5_text()  # What was read back: no need to read the file once more.
 	_main_damaged = false
 	unsaved = false
+	GamePlayers.note(path)
 	saved.emit()
 	return OK
 

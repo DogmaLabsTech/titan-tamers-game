@@ -51,6 +51,9 @@ static func _fighter_ids(save: GameSave) -> Dictionary[String, bool]:
 		for entry: Variant in fighters:
 			if entry is Dictionary and (entry as Dictionary).get("id") is String:
 				ids[(entry as Dictionary)["id"]] = true
+	for entry: Dictionary in Daycare.entries_in(save.get_field(Daycare.FIELD)):
+		if entry.get("id") is String:
+			ids[entry["id"]] = true
 	return ids
 
 

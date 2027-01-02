@@ -26,6 +26,7 @@ const FRAMING: Dictionary[String, Vector2] = {
 	"driplet": Vector2(1.0, -0.16), "splashfin": Vector2(0.76, 0.05), "gnashor": Vector2(0.78, 0.04), "drageen": Vector2(0.74, 0.05),
 	"darklord": Vector2(0.82, 0.02), "hackeen": Vector2(0.86, 0.0), "diamondhead": Vector2(0.82, 0.0), "gustling": Vector2(0.88, 0.0),
 	"coalcub": Vector2(1.08, 0.0), "magmite": Vector2(0.95, 0.12), "pebblump": Vector2(1.08, 0.0), "sizzlet": Vector2(0.97, 0.06),
+	"galeshark": Vector2(0.7, 0.0),
 }
 
 ## Each type's place shines on who stands in it: [the sky's rim, what the ground throws up, the shade, the sun (its

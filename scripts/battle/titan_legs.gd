@@ -11,6 +11,9 @@ const TAIL: String = "tail.1"
 ## A leg bent less than this at rest (a share of its length) counts as straight; the first bend (radians) comes in gently.
 const STRAIGHT: float = 0.04
 const EASE_IN: float = 0.15
+## In a crouch no leg gets shorter than this (a share of how high its hip stands): a move that has it drawn up already folds it no
+## further, or its foot would go into the belly.
+const SHORTEST: float = 0.6
 
 ## The drawn titan (TitanFigure.body): the way its front looks.
 var body: Node3D
@@ -19,6 +22,12 @@ var fold: float = 0.0
 var tuck: float = 0.0
 var tail_down: float = 0.0
 var tail_side: float = 0.0
+## What of its skin is no shin and no foot (bone -> points as that bone sees them), and the height (world y) none of it may go under in a
+## crouch for a spring or a landing: a pup coming down on its hindquarters sits on the ground, not in it. `sits`: how much of a
+## crouch this is (0 to 1; 0: nobody looks), so it comes and goes softly.
+var belly: Dictionary = {}
+var floor_y: float = 0.0
+var sits: float = 0.0
 ## Each leg's bones, hip, knee and foot, and which way its knee goes (1 back: a front leg; -1 to the front; _take_sides
 ## has the last word).
 var _legs: Array[PackedInt32Array] = []
@@ -31,7 +40,7 @@ func find_bones(skeleton: Skeleton3D) -> bool:
 	_legs.clear()
 	_sided = false
 	_tail = skeleton.find_bone(TAIL)
-	for kind: Array in [["upperarm", "forearm", ["frontpaw"], 1], ["thigh", "shin", ["hindpaw", "foot"], -1]]:
+	for kind: Array in [["upperarm", "forearm", ["frontpaw"], 1], ["thigh", "shin", ["hindpaw", "foot"], -1], ["midthigh", "midshin", ["midpaw"], -1]]:
 		for side: String in [".L", ".R"]:
 			var hip: int = skeleton.find_bone(kind[0] + side)
 			var knee: int = skeleton.find_bone(kind[1] + side)
@@ -44,6 +53,25 @@ func find_bones(skeleton: Skeleton3D) -> bool:
 
 func has_legs() -> bool:
 	return not _legs.is_empty()
+
+
+## Whether a leg starts at `bone` (`knee`: its lower half).
+func starts_leg(bone: int, knee: bool = false) -> bool:
+	return _legs.any(func(leg: PackedInt32Array) -> bool: return leg[1 if knee else 0] == bone)
+
+
+## How far (the skeleton's units) a body sinks between legs `folded` this far, as it stands at rest.
+func sinks(folded: float) -> float:
+	var skeleton: Skeleton3D = get_skeleton()
+	if skeleton == null or _legs.is_empty():
+		return 0.0
+	var to_bones: Basis = skeleton.global_transform.basis.orthonormalized().inverse() * body.global_transform.basis.orthonormalized()
+	var sunk: float = 0.0
+	for leg: PackedInt32Array in _legs:
+		var reach: Vector2 = _reach(skeleton.get_bone_global_rest(leg[0]).origin, skeleton.get_bone_global_rest(leg[1]).origin,
+			skeleton.get_bone_global_rest(leg[2]).origin, to_bones * Vector3.UP, to_bones * Vector3.RIGHT, leg[3])
+		sunk += (reach.dot(Vector2.from_angle(FOLD * folded)) - reach.x) / _legs.size()
+	return maxf(sunk, 0.0)
 
 
 func _process_modification_with_delta(_delta: float) -> void:
@@ -63,6 +91,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 			reach.append(_reach(skeleton.get_bone_global_pose(leg[0]).origin, skeleton.get_bone_global_pose(leg[1]).origin,
 				skeleton.get_bone_global_pose(leg[2]).origin, up, across, leg[3]))
 			rise += (reach[-1].dot(Vector2.from_angle(bend)) - reach[-1].x) / _legs.size()
+		if sits > 0.0:
+			var most: float = rise
+			for i: int in _legs.size():
+				most = minf(most, maxf(-reach[i].x - SHORTEST * _stands_high(skeleton, i, up), 0.0))
+			rise = lerpf(rise, most, sits)
 		var lifted: float = 0.0
 		for i: int in _legs.size():
 			# Front and hind legs stand bent by their own amounts: each folds as far as lifts its foot as high as the others'.
@@ -76,11 +109,30 @@ func _process_modification_with_delta(_delta: float) -> void:
 		var root: Transform3D = skeleton.get_bone_global_pose(0)
 		root.origin -= up * maxf(lifted, 0.0) * clampf(FOLD * fold / bend, 0.0, 1.0)
 		skeleton.set_bone_global_pose(0, root)
+	if sits > 0.0:
+		_sit_on_ground(skeleton)
 	if _tail >= 0:
 		if absf(tail_down) > 0.001:
 			_turn(skeleton, _tail, to_bones, Vector3.RIGHT, -tail_down)
 		if absf(tail_side) > 0.001:
 			_turn(skeleton, _tail, to_bones, Vector3.UP, tail_side)
+
+
+## How high hip `i` stands over its foot at rest.
+func _stands_high(skeleton: Skeleton3D, i: int, up: Vector3) -> float:
+	return (skeleton.get_bone_global_rest(_legs[i][0]).origin - skeleton.get_bone_global_rest(_legs[i][2]).origin).dot(up)
+
+
+## Raises the whole titan onto what of its belly would be under the ground.
+func _sit_on_ground(skeleton: Skeleton3D) -> void:
+	var low: float = INF
+	for bone: int in belly:
+		for point: Vector3 in (skeleton.global_transform * skeleton.get_bone_global_pose(bone)) * (belly[bone] as PackedVector3Array):
+			low = minf(low, point.y)
+	if low < floor_y:
+		var root: Transform3D = skeleton.get_bone_global_pose(0)
+		root.origin += skeleton.global_transform.basis.inverse() * Vector3(0.0, (floor_y - low) * sits, 0.0)
+		skeleton.set_bone_global_pose(0, root)
 
 
 ## Each knee folds the way it already stands bent: the other way it would have to snap straight through first. A leg that

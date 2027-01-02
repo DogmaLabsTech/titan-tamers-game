@@ -1,0 +1,245 @@
+{
+	"badges": [
+		"first"
+	],
+	"bag": {
+		"potion": 3
+	},
+	"balls": 8,
+	"cards_new": [
+		"cinderpup",
+		"crownadon"
+	],
+	"coins": 321,
+	"fighters": [
+		{
+			"hurt": 2,
+			"id": "pebblump",
+			"level": 9,
+			"nickname": "Zed peb",
+			"uid": "6b2c60888dc854c6",
+			"xp": 7
+		},
+		{
+			"hurt": 2,
+			"id": "zaplet",
+			"level": 11,
+			"nickname": "Zed zap",
+			"uid": "6b2c6088fe20e33d",
+			"xp": 7
+		}
+	],
+	"flags": [
+		"met_rowan",
+		"first_catch"
+	],
+	"from_a_later_game": {
+		"kept": [
+			1,
+			"two"
+		]
+	},
+	"hero_name": "Zedwin",
+	"place": {
+		"area": "hearthfield"
+	},
+	"titans": [
+		{
+			"id": "pebblump",
+			"nickname": "Zed peb"
+		},
+		{
+			"id": "zaplet",
+			"nickname": "Zed zap"
+		},
+		{
+			"id": "cinderpup",
+			"nickname": ""
+		},
+		{
+			"card_version": "sparkle",
+			"id": "blazehound",
+			"nickname": ""
+		},
+		{
+			"card_version": "shiny",
+			"id": "emberclaw",
+			"nickname": ""
+		},
+		{
+			"card_version": "fullart",
+			"id": "magmite",
+			"nickname": ""
+		},
+		{
+			"card_version": "rainbow",
+			"id": "magmaw",
+			"nickname": ""
+		},
+		{
+			"card_version": "gold",
+			"id": "coalcub",
+			"nickname": ""
+		},
+		{
+			"id": "driplet",
+			"nickname": ""
+		},
+		{
+			"card_version": "sparkle",
+			"id": "splashfin",
+			"nickname": ""
+		},
+		{
+			"card_version": "shiny",
+			"id": "tsunamaw",
+			"nickname": ""
+		},
+		{
+			"card_version": "fullart",
+			"id": "frostnip",
+			"nickname": ""
+		},
+		{
+			"card_version": "rainbow",
+			"id": "frostfang",
+			"nickname": ""
+		},
+		{
+			"card_version": "gold",
+			"id": "bubbo",
+			"nickname": ""
+		},
+		{
+			"id": "mossling",
+			"nickname": ""
+		},
+		{
+			"card_version": "sparkle",
+			"id": "thornbeast",
+			"nickname": ""
+		},
+		{
+			"card_version": "shiny",
+			"id": "grovecolossus",
+			"nickname": ""
+		},
+		{
+			"card_version": "fullart",
+			"id": "pebblump",
+			"nickname": ""
+		},
+		{
+			"card_version": "rainbow",
+			"id": "boulderback",
+			"nickname": ""
+		},
+		{
+			"card_version": "gold",
+			"id": "vinelet",
+			"nickname": ""
+		},
+		{
+			"id": "sparkit",
+			"nickname": ""
+		},
+		{
+			"card_version": "sparkle",
+			"id": "voltjaw",
+			"nickname": ""
+		},
+		{
+			"card_version": "shiny",
+			"id": "stormzilla",
+			"nickname": ""
+		},
+		{
+			"card_version": "fullart",
+			"id": "gustling",
+			"nickname": ""
+		},
+		{
+			"card_version": "rainbow",
+			"id": "galeforce",
+			"nickname": ""
+		},
+		{
+			"card_version": "gold",
+			"id": "zaplet",
+			"nickname": ""
+		},
+		{
+			"id": "rooktan",
+			"nickname": ""
+		},
+		{
+			"card_version": "sparkle",
+			"id": "gnashor",
+			"nickname": ""
+		},
+		{
+			"card_version": "shiny",
+			"id": "skarn",
+			"nickname": ""
+		},
+		{
+			"card_version": "fullart",
+			"id": "abyssa",
+			"nickname": ""
+		},
+		{
+			"card_version": "rainbow",
+			"id": "obsidraan",
+			"nickname": ""
+		},
+		{
+			"card_version": "gold",
+			"id": "crownadon",
+			"nickname": ""
+		},
+		{
+			"id": "rockcor",
+			"nickname": ""
+		},
+		{
+			"card_version": "sparkle",
+			"id": "diamondhead",
+			"nickname": ""
+		},
+		{
+			"card_version": "shiny",
+			"id": "diamondknite",
+			"nickname": ""
+		},
+		{
+			"card_version": "fullart",
+			"id": "rockceen",
+			"nickname": ""
+		},
+		{
+			"card_version": "rainbow",
+			"id": "cristallord",
+			"nickname": ""
+		},
+		{
+			"card_version": "gold",
+			"id": "darklord",
+			"nickname": ""
+		},
+		{
+			"id": "hackerlord",
+			"nickname": ""
+		},
+		{
+			"card_version": "sparkle",
+			"id": "drageen",
+			"nickname": ""
+		},
+		{
+			"card_version": "shiny",
+			"id": "hackeen",
+			"nickname": ""
+		}
+	],
+	"version": 1
+}

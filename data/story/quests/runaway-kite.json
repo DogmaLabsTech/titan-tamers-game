@@ -1,0 +1,92 @@
+{
+	"quest": {
+		"title": "The Runaway Kite",
+		"order": 7,
+		"hush": false,
+		"about": "The wind took Jasper's best kite. It dances in the wild meadow.",
+		"prize": "150 coins and 3 Big Potions",
+		"parts": [
+			{"name": "Where is it?", "steps": [{"goal": "Look for the red kite in the wild meadow", "until": "quest.runaway-kite.seen"}]},
+			{"name": "Tell the wind", "steps": [{"goal": "Turn the wind wheels to blow the kite down", "until": "quest.runaway-kite.down"}, {"goal": "Wait for Jasper", "until": "quest.runaway-kite.done"}]}
+		]
+	},
+	"people": {
+		"jasper": {
+			"name": "Jasper",
+			"area": "galecrest",
+			"where": "passer-by",
+			"as": "folk_galecrest_0b",
+			"lines": [
+				{"if": ["quest.runaway-kite.done"], "say": ["Look how high it flies! Wheee!", "Now I hold on with both hands."]},
+				{"if": ["quest.runaway-kite.seen"], "say": ["The old wind wheels can blow it down!", "Each one blows the way its arrow points."]},
+				{"if": ["quest.runaway-kite.started"], "say": ["It is red, with a long tail.", "It flew to the wild meadow, past the hedge."]},
+				{"say": ["Whoosh! Did you see that?", "...", "My kite! The wind took my best kite!"], "then": "kite_begin"}
+			]
+		}
+	},
+	"triggers": [
+		{"on": "open", "if": ["quest.runaway-kite.down", "!quest.runaway-kite.done"], "do": "kite_thanks"}
+	],
+	"events": {
+		"kite_begin": {
+			"who": "jasper",
+			"say": ["I sneezed, and let go. Only for a second!", "It is red, and I made it all by myself.", "It flew over the hedge, to the wild meadow.", "Can you bring it back? Please?"],
+			"set": ["quest.runaway-kite.started"]
+		},
+		"kite_look": {
+			"look": "kite-note",
+			"say": ["The kite dances up there! It is too high to reach.", "A sign: \"Wheel by wheel, the wind goes where the arrows go.\"", "Blow the kite to the post with the ribbon!"],
+			"set": ["quest.runaway-kite.seen"]
+		},
+		"kite_look_again": {"look": "kite-note", "say": ["\"Wheel by wheel, the wind goes where the arrows go.\""]},
+		"kite_thanks": {
+			"come": "jasper",
+			"from": [3.0, 1.6],
+			"leave": true,
+			"say": ["My kite! My kite! You told the wind what to do!", "Not even my big brother can do that.", "Here! And next time we fly it together!"],
+			"give": {"coins": 150, "big-potion": 3},
+			"set": ["quest.runaway-kite.done"]
+		}
+	},
+	"things": {
+		"kite-note": {
+			"kind": "look",
+			"area": "galecrest",
+			"at": [2.4, -38.6],
+			"face": 0,
+			"model": "note-post",
+			"round": 0.2,
+			"shot": [2.4, 0.9, 2.0, 1.4],
+			"if": ["quest.runaway-kite.started", "!quest.runaway-kite.done"],
+			"looks": [
+				{"if": ["!quest.runaway-kite.seen"], "prompt": "Look", "then": "kite_look"},
+				{"prompt": "Read", "then": "kite_look_again"}
+			]
+		},
+		"kite-wheels": {
+			"kind": "grid",
+			"theme": "wind",
+			"area": "galecrest",
+			"at": [4.0, -42.0],
+			"step": 2.6,
+			"if": ["quest.runaway-kite.started", "!quest.runaway-kite.done"],
+			"plays": ["quest.runaway-kite.seen", "!quest.runaway-kite.down"],
+			"sets": "quest.runaway-kite.down",
+			"then": "kite_thanks",
+			"start": {"c": [-1, 0], "dir": 1},
+			"goal": {"c": [4, -1]},
+			"overlook": {"from": [8.4, -34.0, 8.0], "at": [8.4, -43.6, 0.0], "near": 1.9, "fov": 56},
+			"clear": [2.0, -51.0, 14.4, -39.4],
+			"mow": [6.0, -50.0, 15.4, -43.0],
+			"cells": [
+				{"c": [0, 0], "piece": "wheel", "turn": 1, "right": 0},
+				{"c": [0, -2], "piece": "wheel", "turn": 0, "right": 1},
+				{"c": [2, -2], "piece": "wheel", "turn": 1, "right": 2},
+				{"c": [2, -1], "piece": "wheel", "turn": 0, "right": 1},
+				{"c": [3, -1], "piece": "wheel", "turn": 2, "right": 1},
+				{"c": [2, 0], "piece": "wheel", "turn": 2},
+				{"c": [1, -1], "piece": "wheel", "turn": 3}
+			]
+		}
+	}
+}

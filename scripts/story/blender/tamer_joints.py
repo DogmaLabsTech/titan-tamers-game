@@ -21,8 +21,10 @@ import math
 import bpy
 from mathutils import Quaternion, Vector
 
+import tamer_hands
 import tamer_hero as kid
-from tamer_body import ANKLE_Z, HIP_X, SHOULDER, WRIST, ease, mirror
+from tamer_body import ANKLE_Z, HIP_X, ease, mirror
+from tamer_shape import COLLAR, HAND_SHIFT, SHOULDER, WRIST, on_collar
 
 SIDES = (("L", -1.0), ("R", 1.0))
 FINGERS = ("index", "middle", "ring", "pinky")
@@ -30,8 +32,6 @@ FINGERS = ("index", "middle", "ring", "pinky")
 
 # ---------------------------------------------------------------- measures
 
-## Where the collar bone turns, by the breast bone (on the tamer's right).
-COLLAR = (0.030, 0.012, 1.238)
 ## Where the toes bend and where they end, from the ankle; the shoes are made SHOE bigger at the very end.
 SHOE = kid.ENDS_GROW[1][1]
 BALL = Vector((0.0, 0.080, 0.022 - ANKLE_Z))
@@ -44,16 +44,21 @@ def grown_hand(p: Vector, s: float) -> Vector:
     return wrist + (Vector(p) - wrist) * kid.ENDS_GROW[0][1]
 
 
+def in_hand(s: float, at: tuple) -> Vector:
+    """A place in the hand's own measures (down, across, out) on the finished body."""
+    return grown_hand(kid.in_hand(s, *at) + mirror(HAND_SHIFT, s), s)
+
+
 def finger_joint(i: int, s: float, k: int) -> Vector:
     """Joint k (0 the knuckle, 1 the middle one, 3 the tip) of a finger."""
-    return grown_hand(kid.in_hand(s, *kid.finger_path(kid.FINGERS[i])[k]), s)
+    return in_hand(s, tamer_hands.finger_path(i)[k])
 
 
 def bones(tag: str, s: float) -> list:
     """(name, head, tail, parent, connected) as build_tamer.BONES has them; the collar bone apart: collar()."""
     ball = Vector((s * HIP_X, BALL.y * SHOE, (ANKLE_Z + BALL.z) * SHOE))
     out = [("toes." + tag, tuple(ball), tuple(ball + Vector((0.0, 0.065, 0.0))), "foot." + tag, False),
-           ("thumb_tip." + tag, tuple(grown_hand(kid.in_hand(s, *kid.THUMB[2]), s)), tuple(grown_hand(kid.in_hand(s, *kid.THUMB[3]), s)), "thumb." + tag, False)]
+           ("thumb_tip." + tag, tuple(in_hand(s, tamer_hands.THUMB[2])), tuple(in_hand(s, tamer_hands.THUMB[3])), "thumb." + tag, False)]
     for i, name in enumerate(FINGERS):
         knuckle, middle, tip = (tuple(finger_joint(i, s, k)) for k in (0, 1, 3))
         out += [("%s.%s" % (name, tag), knuckle, middle, "fingers." + tag, False),
@@ -67,11 +72,6 @@ def collar(tag: str, s: float) -> tuple:
 
 # ---------------------------------------------------------------- the skin
 
-def on_collar(p: Vector) -> float:
-    """How much of what the chest holds at `p` goes with the collar bone: more towards the arm, only the top of the body."""
-    return 0.92 * ease((abs(p.x) - 0.048) / 0.080) * ease((p.z - 1.085) / 0.100)
-
-
 def on_toes(p: Vector) -> float:
     return ease((p.y / SHOE - BALL.y + 0.016) / 0.032)
 
@@ -80,16 +80,7 @@ def finger_at(p: Vector, s: float) -> tuple:
     """(which finger the point p of a grown hand is on, how far along it: 0 the knuckle, 1 the tip)."""
     wrist = Vector(mirror(WRIST, s))
     p = wrist + (p - wrist) / kid.ENDS_GROW[0][1]
-    q = Vector((wrist.z - p.z, p.y - wrist.y, s * p.x - WRIST[0] - 0.003))
-    best = None
-    for i, finger in enumerate(kid.FINGERS):
-        path = kid.finger_path(finger)
-        for k, (a, b) in enumerate(zip(path, path[1:])):
-            t = max(0.0, min(1.0, (q - a).dot(b - a) / (b - a).length_squared))
-            off = (q - a.lerp(b, t)).length
-            if best is None or off < best[0]:
-                best = (off, i, kid.JOINTS[k] + t * (kid.JOINTS[k + 1] - kid.JOINTS[k]))
-    return best[1], best[2]
+    return tamer_hands.finger_at(Vector((wrist.z - p.z, p.y - wrist.y, s * p.x - WRIST[0] - 0.003)))
 
 
 def weights(ob: bpy.types.Object) -> dict:
@@ -122,7 +113,7 @@ def weights(ob: bpy.types.Object) -> dict:
                 give(v.index, "%s.%s" % (FINGERS[which], tag), (share - now) * (1.0 - outer))
                 give(v.index, "%s_tip.%s" % (FINGERS[which], tag), (share - now) * outer)
             elif kind == "thumb":
-                a, b = (grown_hand(kid.in_hand(s, *kid.THUMB[k]), s) for k in (2, 3))
+                a, b = (in_hand(s, tamer_hands.THUMB[k]) for k in (2, 3))
                 now = share * (1.0 - ease(((v.co - a).dot((b - a).normalized()) + 0.007) / 0.014))
                 give(v.index, "thumb_tip." + tag, share - now)
             if now < share:
@@ -164,8 +155,8 @@ LATE = (1.2, 0.5, -0.4, -1.2)
 ## The thumb: degrees it stands off with the hand flat; in a fist, how far it goes across the fingers and how far over them, and the
 ## same for its outer joint.
 THUMB_OFF = 12.0
-THUMB_SHUT = (34.0, 17.0)
-THUMB_LAST = (38.0, 10.0)
+THUMB_SHUT = (34.0, -8.0)
+THUMB_LAST = (50.0, 0.0)
 ## The fingers' drift: degrees, and the rounds each makes in a move this many seconds long.
 DRIFT = 2.6
 DRIFT_SECONDS = 2.1

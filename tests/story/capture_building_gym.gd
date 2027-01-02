@@ -69,7 +69,11 @@ func _run() -> void:
 			for type: String in GymLife.LOOKS:
 				(hall.find_child(str(GymLife.LOOKS[type]["emblem"]), true, false) as Node3D).visible = type == "nature"
 			var npc: Node3D = hall.find_child("Npc", true, false) as Node3D
-			_model(world, "leader.glb", npc.global_position, 0.0)
+			var leader: Node3D = (load(PeopleLooks.leader_path("hazel")) as PackedScene).instantiate() as Node3D
+			leader.position = npc.global_position
+			leader.rotation.y = PI
+			world.add_child(leader)
+			LookToon.apply(leader)
 			var counter: Node3D = hall.find_child("Counter", true, false) as Node3D
 			_tamer(world, counter.global_position, 0.0)
 			if view == "inside":

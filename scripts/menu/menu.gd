@@ -13,6 +13,9 @@ extends Control
 ## logo drops in), then the intro (the logo shines, the cards pop up one by one). Any press (tap,
 ## click, key, controller button) skips both and does nothing else. Coming back from a section plays
 ## only a short fade-up of the cards, with the mode you came from in front.
+##
+## At the top right a button says whose game is open and leads to the players and "New game" (PlayerPicker): up from the
+## front card. On a computer or the ROG "Close the game" (CloseGame) stands over it: up once more.
 
 signal intro_finished
 
@@ -119,6 +122,8 @@ var _mouse_moved: bool = false
 ## go: a button acts on Enter or A when it is released, and that release must not open a card.
 var _swallow_id: String = ""
 var _cards_moving: bool = false
+## Frames until the cards fade up on coming back from a section (0: not waiting).
+var _return_in: int = 0
 ## How many cards are still popping or fading in.
 var _cards_left: int = 0
 ## The intro's glide (0 at its start, 1 settled) and how far the scene leans in to open a card.
@@ -127,6 +132,8 @@ var _push: float = 0.0
 ## Fingers and mouse buttons held down now (touch index, or 1000 + mouse button).
 var _pointers_down: Dictionary[int, bool] = {}
 var _opening_card: Button = null
+## The game has just started: who is playing is asked as soon as the intro is over, and its press let go.
+var _ask_who: bool = false
 ## Per card: how far below its place it is (the intro's pop), and its size on top of its place.
 var _rise: Dictionary[Button, float] = {}
 var _boost: Dictionary[Button, float] = {}
@@ -156,6 +163,10 @@ var _layers: Array[Control] = []
 var _faces: Dictionary[Button, Control] = {}
 var _greys: Dictionary[Button, ShaderMaterial] = {}
 var _name_labels: Dictionary[Button, Label] = {}
+## The way out of the game (null where the device closes games itself).
+var way_out: CloseGame
+## Whose game is open, and the way to another one or a new one.
+var picker: PlayerPicker
 @onready var _scene: Control = $Scene
 @onready var _heroes: TextureRect = $Scene/Heroes
 @onready var _sparkles: Node2D = $Scene/Heroes/Sparkles
@@ -171,6 +182,7 @@ var _name_labels: Dictionary[Button, Label] = {}
 ## Forgets that the opening played this game start, as if the game had just started (for tests).
 static func forget_session() -> void:
 	_opened_once = false
+	PlayerPicker.forget_session()
 
 
 ## The rectangle the 16:9 painting covers on a screen of `view` size, at rest.
@@ -240,6 +252,19 @@ func _ready() -> void:
 		if str(card.get_meta("section")) == came_from:
 			_target = i
 	_scroll = float(_target)
+	if CloseGame.offered():
+		way_out = CloseGame.make()
+		way_out.may_ask = func() -> bool: return _takes_presses() and _opening_card == null and not _asking()
+		_catcher.add_sibling(way_out)
+		_catcher.get_parent().move_child(way_out, _catcher.get_index())
+	picker = PlayerPicker.make()
+	picker.may_ask = func() -> bool: return _takes_presses() and _opening_card == null and not _asking()
+	picker.new_game.connect(_open_new_game)
+	picker.changed.connect(_highlight_if_wanted.call_deferred)
+	if way_out != null:
+		picker.stand_under(way_out.button)
+	_catcher.add_sibling(picker)
+	_catcher.get_parent().move_child(picker, _catcher.get_index())
 	_mark_front()
 	GameInput.of(self).kind_changed.connect(_on_kind_changed)
 	# Under the intro's catcher no card is pointed at: once it goes, the resting mouse points again.
@@ -250,19 +275,40 @@ func _ready() -> void:
 	_layout_scene()
 	_layout_cards()
 	if came_from.is_empty():
+		_ask_who = not _opened_once
 		play_intro(not _opened_once)
 		_opened_once = true
 	else:
 		_play_return()
+		_show_way_out(true)
 		_highlight_if_wanted.call_deferred()
 	if ReadAhead.wanted():
-		GameRouter.of(self).ahead.read(StoryAhead.files())
+		var party: Party = Party.open(GameSave.of(self), GameTitans.of(self))
+		GameRouter.of(self).ahead.read(StoryAhead.files() + FightWarm.files(party))
+		if DrawAhead.wanted():
+			# A function of the menu, not one written here: FightWarm keeps it while it waits, and one written here would be
+			# touched after its script is gone when the game is closed meanwhile (Godot 4.7), which would crash it on the way out.
+			var asking: Callable = _is_asking_who
+			FightWarm.begin(get_tree(), GameRouter.of(self).ahead, asking)
+			picker.changed.connect(func() -> void: FightWarm.player_changed(get_tree(), GameRouter.of(self).ahead, asking))
 	# tests/check.sh looks for this line to know the game reached its first screen.
 	print(READY_MARK)
 
 
+## Somebody is asked who plays, or is about to be: the fight of FightWarm waits for the answer.
+func _is_asking_who() -> bool:
+	return _ask_who or _asking()
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	if _return_in > 0:
+		_return_in -= 1
+		if _return_in == 0:
+			_move_cards_in(false)
+	if _ask_who and _takes_presses() and _pointers_down.is_empty():
+		_ask_who = false
+		picker.ask_at_start()
 	if _opening_left > 0.0:
 		# The same frame time the logo and card tweens use, so all of them stay in step even when a
 		# first frame is slow: the opening then skips ahead with them.
@@ -428,6 +474,7 @@ func play_intro(with_opening: bool = false) -> void:
 	get_viewport().gui_release_focus.call_deferred()
 	_catcher.show()
 	_glide = 0.0
+	_show_way_out(false)
 	_title.position = LOGO_REST - Vector2(0.0, LOGO_DROP)
 	_title.modulate.a = 0.0
 	_kill(_logo_tween)
@@ -468,13 +515,20 @@ func skip_intro() -> void:
 	if _pointers_down.is_empty():
 		_catcher.hide()
 	_loop_shine(false)
+	_show_way_out(true)
 	# At the end of the frame: Controls sees the press that skipped the intro after the menu does.
 	_highlight_if_wanted.call_deferred()
 	intro_finished.emit()
 
 
+func _show_way_out(on: bool) -> void:
+	if way_out != null:
+		way_out.show_button(on)
+	picker.show_button(on)
+
+
 func _highlight_if_wanted() -> void:
-	if not is_inside_tree() or _intro_playing:
+	if not is_inside_tree() or _intro_playing or _asking():
 		return
 	if GameInput.of(self).wants_highlight() and get_viewport().gui_get_focus_owner() == null:
 		front_card().grab_focus()
@@ -483,12 +537,11 @@ func _highlight_if_wanted() -> void:
 func _play_return() -> void:
 	_catcher.hide()
 	_loop_shine(false)
-	# Hidden now, fading up from the next frame on, when the new screen is showing (a one-shot
-	# connection, not await: it goes away with the menu if the player leaves first).
+	# Hidden now, fading up once the new screen's first, slow frames are over and the router's circle opens (_process).
 	_cards_moving = true
 	for card: Button in _cards:
 		card.modulate.a = 0.0
-	get_tree().process_frame.connect(_move_cards_in.bind(false), CONNECT_ONE_SHOT)
+	_return_in = GameRouter.FIRST_FRAMES
 
 
 ## The cards pop up from below one after another (the intro), or fade up together (the return).
@@ -600,7 +653,7 @@ func _input(event: InputEvent) -> void:
 	if _intro_playing:
 		_skip_on_press(event, id)
 		return
-	if not _swallow_id.is_empty() or GameRouter.of(self).is_busy() or _opening_card != null:
+	if not _swallow_id.is_empty() or GameRouter.of(self).is_busy() or _opening_card != null or _asking():
 		if event is InputEventJoypadMotion and _is_side_stick(event):
 			# Still follow where the stick is, so a push after it came back to rest here turns the row.
 			_stick_dir = _stick_direction(event)
@@ -611,6 +664,11 @@ func _input(event: InputEvent) -> void:
 			_end_drag.call_deferred()
 		return
 	_steer(event)
+
+
+## True while the question whether to close the game, or who is playing, is up: the cards wait.
+func _asking() -> bool:
+	return (way_out != null and way_out.is_asking()) or (picker != null and picker.is_asking())
 
 
 ## During the intro: any press skips it, and is remembered so its release does nothing either.
@@ -632,7 +690,7 @@ func _steer(event: InputEvent) -> void:
 		if not _is_side_stick(event):
 			return
 		var dir: int = _stick_direction(event)
-		if dir != 0 and dir != _stick_dir and _highlight_shown():
+		if dir != 0 and dir != _stick_dir and not _come_down() and _highlight_shown():
 			move_choice(dir)
 		_stick_dir = dir
 		return
@@ -640,7 +698,7 @@ func _steer(event: InputEvent) -> void:
 		for action: StringName in [&"ui_left", &"ui_right"]:
 			if event.is_action_pressed(action, true, true):
 				# The first press after touch or mouse only shows the highlight (Controls gives it).
-				if _highlight_shown():
+				if not _come_down() and _highlight_shown():
 					move_choice(-1 if action == &"ui_left" else 1)
 				get_viewport().set_input_as_handled()
 		return
@@ -695,6 +753,14 @@ func _stick_direction(event: InputEvent) -> int:
 	return 1 if along > 0.0 else -1
 
 
+## Left or right on the buttons at the top right only brings the highlight back down to the cards.
+func _come_down() -> bool:
+	if not picker.button.has_focus() and (way_out == null or not way_out.button.has_focus()):
+		return false
+	front_card().grab_focus()
+	return true
+
+
 func _highlight_shown() -> bool:
 	return get_viewport().gui_get_focus_owner() != null
 
@@ -727,6 +793,7 @@ func _mark_front() -> void:
 	var front: Button = front_card()
 	for card: Button in _cards:
 		card.focus_mode = Control.FOCUS_ALL if card == front else Control.FOCUS_NONE
+	picker.stand_over(front, way_out.button if way_out != null else null)
 
 
 ## The row only takes a swipe that starts on it (low on the screen), not on the sky.
@@ -814,9 +881,14 @@ func tiles() -> Array[Button]:
 	return _cards.duplicate()
 
 
+## False while a press must do nothing: during the intro (and the press that skipped it), a swipe or a switch.
+func _takes_presses() -> bool:
+	return not (GameRouter.of(self).is_busy() or _intro_playing or not _swallow_id.is_empty() or _drag_moved)
+
+
 func _on_card_pressed(card: Button) -> void:
 	var router: GameRouter = GameRouter.of(self)
-	if router.is_busy() or _intro_playing or not _swallow_id.is_empty() or _drag_moved:
+	if not _takes_presses():
 		return
 	if card != front_card():
 		# A grey card comes to the front; a second tap opens it.
@@ -825,6 +897,14 @@ func _on_card_pressed(card: Button) -> void:
 	_play_press_sound()
 	_play_open(card)
 	router.go(str(card.get_meta("section")))
+
+
+## Another player's new game goes straight to Story Mode, which asks the name and plays the film.
+func _open_new_game() -> void:
+	choose(0)
+	_play_press_sound()
+	_play_open(front_card())
+	GameRouter.of(self).go(str(front_card().get_meta("section")))
 
 
 func _blip() -> void:
@@ -858,6 +938,7 @@ func _play_open(card: Button) -> void:
 		if other != card:
 			_open_tween.tween_property(other, "modulate:a", 0.0, OPEN_TIME)
 	_open_tween.tween_property(_title, "modulate:a", 0.0, OPEN_TIME)
+	_show_way_out(false)
 	var router: GameRouter = GameRouter.of(self)
 	_open_tween.chain().tween_interval(router.fade_time * 2.0 + 0.5)
 	_open_tween.chain().tween_callback(_undo_open)
@@ -882,6 +963,7 @@ func _undo_open() -> void:
 	_open_tween = create_tween().set_parallel()
 	_open_tween.tween_property(self, "_push", 0.0, OPEN_TIME * 2.0)
 	_open_tween.tween_property(_title, "modulate:a", 1.0, OPEN_TIME * 2.0)
+	_show_way_out(true)
 	for each: Button in _cards:
 		_open_tween.tween_property(each, "modulate", Color.WHITE, OPEN_TIME * 2.0)
 
@@ -915,7 +997,7 @@ func _hover_under_pointer_now() -> void:
 ## sound (only when the mouse itself moved onto it; not when the intro ends under it, a click hands
 ## back to the mouse, or the row slides a card under the resting mouse).
 func _hover_under_pointer(blip: bool) -> void:
-	if not is_inside_tree() or GameInput.of(self).last_kind != GameInput.MOUSE:
+	if not is_inside_tree() or _asking() or GameInput.of(self).last_kind != GameInput.MOUSE:
 		return
 	if _catcher.visible:
 		return  # the intro's catcher is over the cards; asked again when it goes

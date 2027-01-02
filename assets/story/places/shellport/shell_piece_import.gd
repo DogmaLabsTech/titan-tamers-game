@@ -1,6 +1,6 @@
 @tool
 extends "res://scripts/story/piece_import.gd"
-## Runs when Godot imports one of Shellport's buildings or props (set in each file's .import as
+## Runs when Godot imports one of Shellport's props (set in each file's .import as
 ## import_script/path): what every town piece's import does (piece_import.gd), and the painted sheet
 ## over the plain colours: brushwork, boards, shingles, stone (paint/trim.png, blender/build_paint.py;
 ## shell_kit.py lays each part on its band). Its light parts are near white, so it only shades the colours.

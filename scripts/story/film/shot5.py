@@ -1,5 +1,6 @@
 # Shot 5: graduation. Over the class to the stage, the professor opens their arms; caps and confetti.
 from square import *
+from professor import Professor
 
 S = reset()
 g = args()
@@ -17,9 +18,7 @@ NAVY = '1b2f78'
 
 
 def prof(loc=(0, -0.55, 0.43), yaw=0, bell=1.0):
-    p = Person(
-        'story/people/man.glb', dict(skin=SK['tan'], hair=HR['dark'], extra=TEAL, top=TEAL, bottom='22242e', trim="e8c25a"), loc, yaw, 1.06
-    )
+    p = Professor(loc, yaw, 1.06, dict(extra=TEAL, top=TEAL, bottom='22242e', trim='e8c25a'))
     p.gown(hx(TEAL), bell_=bell)
     return p
 

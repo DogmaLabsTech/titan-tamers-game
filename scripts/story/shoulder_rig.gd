@@ -29,7 +29,15 @@ const PIVOT_UP: float = 1.5
 ## tamer (TRAIL_RATE) adds 2 / TRAIL_RATE seconds of its way to that: 1.1 m at a run, 1.8 m on the bike.
 const PULL_RUN: float = 1.05
 const PULL_BIKE: float = 1.15
+## With the titan on the near side, stand a little further back and look down a little more.
+const PAIR_BACK: float = 0.45
+const PAIR_TILT: float = 9.0
 const PULL_RATE: float = 3.0
+## All the way closer, and seeing the most: how far back it stands then (times its usual way), and how much more it looks down.
+const ZOOM_CLOSER: float = 0.5
+const ZOOM_WIDER: float = 2.1
+const ZOOM_WIDER_TILT: float = 9.0
+const ZOOM_RATE: float = 6.0
 ## How stiffly the middle trails the tamer: along the ground, up and down (slower: slopes and steps stay calm), and
 ## while people talk.
 const TRAIL_RATE: float = 9.0
@@ -126,7 +134,11 @@ var up_down: float = 1.0
 ## Where the talk box's top is, as a share of the screen's height from the top (1: no box). The tamer's feet stay over it.
 var floor_at: float = 1.0
 var _box: float = 0.0
+var _pair: float = 0.0
+var _zoom: float = 0.0
 var _box_top: float = 1.0
+## The player looks closer (up to 1) or sees more (down to -1): the triggers, as far as they are pulled.
+var zoom: float = 0.0
 ## The player holds the view with a finger or the mouse, moving it or not.
 var held_by_hand: bool = false
 var _yaw_to: float = 0.0
@@ -165,6 +177,8 @@ func _init() -> void:
 ## Where the camera is and how it is turned now.
 func place() -> Transform3D:
 	var tilt: float = pitch + (1.0 - _open) * LIFT_PITCH
+	tilt += PAIR_TILT * _pair * _open * (1.0 - smoothstep(18.0, 42.0, pitch))
+	tilt += ZOOM_WIDER_TILT * maxf(0.0, -_zoom) * _open * (1.0 - smoothstep(18.0, 42.0, pitch))
 	var at: Vector3 = _shoulder() + _way_back(yaw) * _open
 	if _open < 1.0 and talk_with == null:
 		var chest: Vector3 = tamer.drawn_position() + Vector3.UP * CHEST_UP - at
@@ -187,6 +201,18 @@ func look_level() -> void:
 		_before_talk = Vector2((_before_talk as Vector2).x, _pitch_to)
 
 
+## Behind the tamer again, looking where it looks, at the pace of coming back from a talk.
+func look_ahead() -> void:
+	_yaw_to = tamer.drawn_yaw()
+	_pitch_to = _own_pitch()
+	_rest = STEER_REST
+	_swing = 0.0
+	_slide = 0.0
+	_asked = 0.0
+	_coming_back = true
+	_keep_in_limits()
+
+
 ## How far from its middle it is now (m), and how much of the way back is free (tests and the look-round tool read them).
 func reach_now() -> float:
 	return (_way_aside(yaw) * _side_open + _way_back(yaw) * _open).length()
@@ -199,6 +225,11 @@ func open_share() -> float:
 ## Whether the player turns it now.
 func is_steered() -> bool:
 	return _rest == 0.0
+
+
+## Which way it is turning to look (yaw).
+func goes_to() -> float:
+	return _yaw_to
 
 
 ## Turns it by a drag of `by` screen units.
@@ -223,10 +254,19 @@ func look(towards: float, down: float = pitch) -> void:
 	pitch = _pitch_to
 
 
+## Turns, at its own pace, to look `towards` (yaw), and `down` degrees down if given: something comes up there that the
+## player should see.
+func turn_to(towards: float, down: float = _pitch_to) -> void:
+	_rest = 0.0
+	_yaw_to = towards
+	_pitch_to = down
+	_keep_in_limits()
+
+
 ## Straight to its resting place behind the tamer, looking where the tamer faces (in a room at its back wall). Where
 ## the tamer stands with its back to a wall (coming out of a door), it looks from the front instead: the tamer comes
-## towards it, and the way the stick was held goes on meaning the same.
-func snap() -> void:
+## towards it, and the way the stick was held goes on meaning the same. With `behind` it stays behind, however close.
+func snap(behind: bool = false) -> void:
 	_small.clear()
 	talk_with = null
 	_rest = STEER_REST
@@ -244,16 +284,41 @@ func snap() -> void:
 	_pull_speed = Vector3.ZERO
 	_open = 1.0
 	yaw = 0.0 if room != null else tamer.drawn_yaw(1.0)
-	if room == null and _free(_pivot, _way_back(yaw), _ball) < 0.5 and _free(_pivot, _way_back(yaw + PI), _ball) > 0.8:
+	if room == null and not behind and _free(_pivot, _way_back(yaw), _ball) < 0.5 and _free(_pivot, _way_back(yaw + PI), _ball) > 0.8:
 		yaw = wrapf(yaw + PI, -PI, PI)
 	_yaw_to = yaw
 	_side_open = minf(_free(_middle(), _way_aside(yaw), _wide), _free(_middle(), _way_aside(yaw), _ball))
 	_open = _free(_shoulder(), _way_back(yaw), _ball)
 
 
+## Goes along with a tamer that was drawn at `was` and has been moved, turned by `turn` round the up axis: the same place
+## round it and the same look; from there it eases to where it belongs now. In a room it looks at the back wall: from much
+## further round it starts there.
+func carry(was: Vector3, turn: float) -> void:
+	var feet: Vector3 = tamer.drawn_position()
+	_small.clear()
+	talk_with = null
+	_before_talk = null
+	_swing = 0.0
+	_slide = 0.0
+	_pivot = feet + (_pivot - was).rotated(Vector3.UP, turn)
+	_clear_pivot = feet + (_clear_pivot - was).rotated(Vector3.UP, turn)
+	_pivot_speed = _pivot_speed.rotated(Vector3.UP, turn)
+	yaw = wrapf(yaw + turn, -PI, PI)
+	if room != null and absf(yaw) > ROOM_YAW:
+		snap(true)  # It would have to swing half round in a small room.
+		return
+	_yaw_to = 0.0 if room != null else wrapf(_yaw_to + turn, -PI, PI)
+	_pitch_to = _own_pitch()
+	_rest = STEER_REST
+	_coming_back = true
+
+
 ## One drawn frame.
 func advance(delta: float) -> void:
 	var talking: bool = talk_with != null and is_instance_valid(talk_with)
+	var together: bool = room == null and not talking and tamer.buddy != null and tamer.buddy.visible
+	_pair = move_toward(_pair, 1.0 if together else 0.0, 3.0 * delta)
 	_steer(delta, talking)
 	var turn: float = 1.0 - exp(-(TURN_RATE_TALK if talking or _coming_back else TURN_RATE) * delta)
 	yaw = lerp_angle(yaw, _yaw_to, turn)
@@ -267,7 +332,8 @@ func advance(delta: float) -> void:
 		pull = PULL_BIKE
 	elif tamer.ground_speed() > Tamer.RUN_FROM:
 		pull = PULL_RUN
-	var back_to: float = _back_for(pull)
+	_zoom = lerpf(_zoom, 0.0 if talking else zoom, 1.0 - exp(-ZOOM_RATE * delta))
+	var back_to: float = (_back_for(pull) + PAIR_BACK * _pair) * (lerpf(1.0, ZOOM_CLOSER, _zoom) if _zoom > 0.0 else lerpf(1.0, ZOOM_WIDER, -_zoom))
 	var side_to: float = float(framing["side"])
 	if talking:
 		back_to = TALK_BACK + TALK_BACK_PER_GAP * _flat(talk_with.global_position - tamer.drawn_position()).length()
@@ -517,9 +583,11 @@ static func is_small(body: CollisionObject3D) -> bool:
 
 
 ## Whether the body `name` under `holder` is an unseen wall round water (a river's edges with its bridge's thin rails, a
-## pond's; WildLayout, PlaceArea, PlaceTerrain) or Hearthfield's knee-high creek, pool and rail bank.
+## pond's; WildLayout, PlaceArea, PlaceTerrain) or an island in the air (PlaceIsles), the sea of Moonwater Cove (TideShells)
+## or Hearthfield's knee-high creek, pool and rail bank.
 static func _is_water(name: String, holder: String) -> bool:
-	return name.begins_with("Pond") or (holder.begins_with("River") and name.begins_with("Edge")) or holder == "HearthScenery"
+	return name.begins_with("Pond") or (holder.begins_with("River") and name.begins_with("Edge")) or holder == "HearthScenery" \
+		or (holder == "Shells" and name == "Sea")
 
 
 static func _flat(v: Vector3) -> Vector3:

@@ -13,6 +13,17 @@ const TITAN_SHADER: String = "res://assets/titans/look/look_toon_titan.gdshader"
 ## A titan's fire (fire_kit.py: FIRE, the start of its material's name): cut out and coloured by moving noise.
 const FLAME_SHADER: String = "res://assets/titans/look/look_toon_flame.gdshader"
 const FIRE: String = "M_BurningFire"
+## The water a titan stands in, as TitanSurf has it move.
+const SURF_SHADER: String = "res://assets/titans/look/look_toon_surf.gdshader"
+## The same shading with a person's side of it (look_person.gdshaderinc), for the townsfolk's models (build_folk.py: PERSON,
+## the start of their material's name): skin, hair, cloth and shoes each take the light their own way.
+const PERSON_SHADER: String = "res://assets/titans/look/look_toon_person.gdshader"
+const PERSON: String = "M_Folk_"
+## The same shading with the clothes' colours in it, for the player's own tamer (HERO, its material's name).
+const HERO_SHADER: String = "res://assets/titans/look/look_toon_hero.gdshader"
+const HERO: String = "M_Tamer"
+## How much of the painted cloth's threads and folds a person's light shows.
+const PERSON_DEPTH: float = 0.7
 ## Where the titans' models are; the style's own props and the look test's block-outs lie in folders under it.
 const TITANS: String = "res://assets/titans/"
 ## The kit's painted eyes and flames (titan_kit.py: EYE_MATERIAL, EYE_STILL_MATERIAL, FLAME_MATERIAL), and
@@ -39,9 +50,10 @@ static var _clear_at: int = KEPT
 ## model's own resource stays as imported). Returns how many surfaces now use it.
 static func apply(root: Node) -> int:
 	# All of them at the first call (the tamer's, behind the loading screen), not when the first titan or fire comes near.
-	for path: String in [SHADER, TITAN_SHADER, FLAME_SHADER]:
+	for path: String in [SHADER, TITAN_SHADER, FLAME_SHADER, SURF_SHADER, PERSON_SHADER, HERO_SHADER]:
 		_shader_at(path)
 	NightDust.get_ready()
+	TitanSurf.get_ready()
 	var count: int = 0
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
@@ -80,10 +92,12 @@ static func toon_of(old: BaseMaterial3D) -> ShaderMaterial:
 		toon.shader = _shader_at(FLAME_SHADER)
 		toon.resource_name = "%s (toon)" % old.resource_name
 		toon.set_shader_parameter(&"albedo_colour", Color.WHITE)  # the paint is in the mesh; a night fight dims it by this
-		if old.emission_enabled:
-			toon.set_shader_parameter(&"heart_colour", old.emission)
+		toon.set_shader_parameter(&"heart_colour", old.emission if old.emission_enabled else old.albedo_color)  # (Godot drops the glow of a material that takes no light)
 		return toon
-	toon.shader = _shader_at(TITAN_SHADER if is_titans(old) else SHADER)
+	var person: bool = old.resource_name.begins_with(PERSON)
+	toon.shader = _shader_at(SURF_SHADER if TitanSurf.is_surf(old) else TITAN_SHADER if is_titans(old) else PERSON_SHADER if person else HERO_SHADER if old.resource_name == HERO else SHADER)
+	if person:
+		toon.set_shader_parameter(&"normal_depth", PERSON_DEPTH)
 	toon.resource_name = "%s (toon)" % old.resource_name
 	if old.albedo_texture != null:
 		toon.set_shader_parameter(&"albedo_texture", old.albedo_texture)
@@ -131,9 +145,9 @@ static func _shader_at(path: String) -> Shader:
 	return _shaders[path]
 
 
-## True for a material of a titan's own model (assets/titans/<id>.glb).
+## True for a material of a titan's own model (assets/titans/<id>.glb), or of the water it stands in (TitanSurf).
 static func is_titans(material: Material) -> bool:
-	return material.resource_path.begins_with(TITANS) and not material.resource_path.trim_prefix(TITANS).get_slice("::", 0).contains("/")
+	return TitanSurf.is_surf(material) or material.resource_path.begins_with(TITANS) and not material.resource_path.trim_prefix(TITANS).get_slice("::", 0).contains("/")
 
 
 ## The titan's side of the shading (look_titan.gdshaderinc): a softer edge, a shade that keeps the form, more of

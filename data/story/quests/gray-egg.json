@@ -1,0 +1,110 @@
+{
+	"quest": {
+		"title": "The Gray Egg",
+		"order": 1,
+		"hush": true,
+		"about": "Somebody took an egg from a secret nest. Who would do that?",
+		"prize": "a little Mossling, 150 coins and a Big Potion",
+		"clue": "The egg thief is in a group called the Hush. Their boss is Doctor Quell.",
+		"parts": [
+			{"name": "Poppy's secret", "steps": [{"goal": "Find the nest at the very top of the park", "until": "quest.gray-egg.nest"}]},
+			{"name": "Follow the closed eye", "steps": [{"goal": "Follow the boot prints with the closed eye", "until": "quest.gray-egg.den"}]},
+			{"name": "The door with no handle", "steps": [{"goal": "Whistle the same tunes on the pipes", "until": "quest.gray-egg.open"}, {"goal": "Get the egg back from Pinch", "until": "quest.gray-egg.egg"}]},
+			{"name": "Home again", "steps": [{"goal": "Bring the warm egg back to its nest", "until": "quest.gray-egg.back"}, {"goal": "Look into the nest", "until": "quest.gray-egg.hatched"}, {"goal": "Wait for Poppy", "until": "quest.gray-egg.done"}]}
+		]
+	},
+	"people": {
+		"poppy": {
+			"name": "Poppy",
+			"area": "hearthfield",
+			"where": "passer-by",
+			"as": "folk_hearthfield_2a",
+			"lines": [
+				{"if": ["quest.last-egg.done"], "say": ["My gray egg hatched! In my wool hat!", "Its name is Button. It loves my drawings."]},
+				{"if": ["quest.gray-egg.done"], "say": ["The gray egg sleeps in my wool hat now.", "I sing to it every night. Maybe it wakes up one day!"]},
+				{"if": ["quest.gray-egg.egg"], "say": ["You got it back? Quick, it must not get cold!", "Put it in the nest, at the very top of the park!"]},
+				{"if": ["quest.gray-egg.nest"], "say": ["Boot prints with a closed eye? How creepy.", "Follow them! Please find my egg."]},
+				{"if": ["quest.gray-egg.started"], "say": ["The nest is at the very top of the park, on the left.", "Shh! Do not tell anyone."]},
+				{"if": ["badge:first"], "say": ["Oh! Hi. I was only looking at the road.", "...", "You are nice to titans. Can you keep a secret?"], "then": "gray_begin"},
+				{"say": ["I love to draw titans.", "The eggs are the hardest. So round!"]}
+			]
+		}
+	},
+	"trainers": {
+		"pinch_1": {"name": "Pinch", "where": "called", "model": "tamer", "tint": "#6f7385", "as": "pinch", "wears": "res://assets/story/quests/hush-hood.glb", "size": 0.92, "team": [["gustling", 4], ["pebblump", 5]], "match": -2, "prize": 60, "before": ["Hey! That is OUR secret tune! Who are you?", "I am Pinch, and I am in the Hush.", "We put gray drops on titan eggs. Then they never hatch!", "No new eggs, and one day no more titans. Nice and quiet.", "You want this egg? Then you have to beat me!"], "won": ["Fine! Take it! It kicks all the time anyway.", "I only do what Doctor Quell tells me.", "Oh no. I said the name! You heard NOTHING!"], "lost": ["Ha! I mean... shh. Ha.", "The egg stays with the Hush!"], "chat": ["Shh! Go away!"]}
+	},
+	"triggers": [
+		{"on": "flag:beat_pinch_1", "if": ["!quest.gray-egg.egg"], "do": "gray_got_egg"},
+		{"on": "open", "if": ["beat_pinch_1", "!quest.gray-egg.egg"], "do": "gray_got_egg"},
+		{"on": "open", "if": ["quest.gray-egg.hatched", "!quest.gray-egg.done"], "do": "gray_thanks"}
+	],
+	"events": {
+		"gray_begin": {"who": "poppy", "say": ["There is a titan nest at the very top of the park!", "It had three eggs. I never told anybody.", "But today one egg is gone. And one is gray and cold!", "I am scared to go back. Will you look? Please?"], "set": ["quest.gray-egg.started"]},
+		"gray_nest": {"look": "gray-nest", "say": ["One egg is warm. One is gray and cold.", "And here was a third one...", "Boot prints! There is a closed eye in every one of them."], "set": ["quest.gray-egg.nest"]},
+		"gray_nest_wait": {"look": "gray-nest", "say": ["The warm egg is fine. The gray one is fast asleep.", "The third one is still gone. Follow the closed eye!"]},
+		"gray_paws": {"say": ["A titan slept here. No boots, only big soft paws.", "These are the wrong prints. Back to the closed eye!"]},
+		"gray_flowers": {"say": ["Somebody picked flowers here. Stars under their boots!", "No closed eye. These are the wrong prints."]},
+		"gray_duck": {"say": ["Quack! It was only a duck.", "Ducks do not wear boots. Back to the closed eye!"]},
+		"gray_scratch": {"say": ["Something big scratched its back here. Aaah, nice.", "These are the wrong prints. Back to the closed eye!"]},
+		"gray_den": {"say": ["The prints stop at an old stump.", "It has a tiny door... and no handle!", "Somebody whistles inside. Listen!"]},
+		"gray_out": {"come": "pinch_1", "from": "quest:gray-stump", "music": "villain", "fight": "pinch_1"},
+		"gray_got_egg": {"say": ["You got the egg! It is still warm.", "Pinch's titans throw off their gray hoods and run home."], "set": ["quest.gray-egg.egg"]},
+		"gray_back": {"look": "gray-nest", "say": ["You put the egg back, soft and slow."], "set": ["quest.gray-egg.back"], "then": "gray_hatch"},
+		"gray_hatch": {"look": "gray-nest", "say": ["Tick. Tick. It moves!"], "show": "quest:gray-nest", "set": ["quest.gray-egg.hatched"], "then": "gray_thanks"},
+		"gray_thanks": {"come": "poppy", "from": [0.6, -3.8], "leave": true, "say": ["It hatched! Oh, look at it! It likes YOU!", "Take it with you. It wants to see the world.", "I will keep the gray egg warm. Maybe it wakes up one day.", "But who are the Hush? We have to stop them!"], "titans": [["mossling", 5]], "give": {"coins": 150, "big-potion": 1}, "set": ["quest.gray-egg.done"]},
+		"gray_nest_safe": {"say": ["The last egg is warm and safe."]},
+		"gray_stump_before": {"say": ["An old stump with a tiny door. It has no handle.", "How strange."]},
+		"gray_stump_after": {"say": ["The room inside is empty. There is a note.", "\"WE MOVED. DO NOT LOOK FOR US. SHH!\""]}
+	},
+	"things": {
+		"gray-nest": {
+			"kind": "nest",
+			"area": "hearthfield",
+			"at": [-15.8, -47.2],
+			"face": 60,
+			"reach": 1.9,
+			"if": ["quest.gray-egg.started"],
+			"eggs": [
+				{"model": "egg-warm", "at": [-0.2, -0.12]},
+				{"if": ["!quest.gray-egg.done"], "model": "egg-gray", "at": [0.22, -0.1]},
+				{"if": ["quest.gray-egg.back", "!quest.gray-egg.hatched"], "model": "egg-warm", "at": [0.0, 0.24]}
+			],
+			"hatches": {"egg": 2, "titan": "mossling"},
+			"looks": [
+				{"if": ["!quest.gray-egg.nest"], "prompt": "Look", "then": "gray_nest"},
+				{"if": ["!quest.gray-egg.egg"], "prompt": "Look", "then": "gray_nest_wait"},
+				{"if": ["!quest.gray-egg.back"], "prompt": "Put the egg back", "then": "gray_back"},
+				{"if": ["!quest.gray-egg.hatched"], "prompt": "Look", "then": "gray_hatch"},
+				{"if": ["quest.gray-egg.done"], "prompt": "Look", "then": "gray_nest_safe"}
+			]
+		},
+		"gray-prints": {
+			"kind": "prints",
+			"area": "hearthfield",
+			"at": [-14.6, -46.4],
+			"if": ["quest.gray-egg.nest", "!quest.gray-egg.egg"],
+			"sets": "quest.gray-egg.den",
+			"then": "gray_den",
+			"legs": [
+				{"trails": [{"mark": "eye", "true": true, "line": [[-14.6, -46.4], [-13.2, -44.1], [-10, -43.7], [-6.4, -44.3], [-3.0, -44.0], [-1.3, -42.2]]}, {"mark": "paw", "line": [[-15.2, -49], [-14.4, -50.6]], "end": "gray_paws"}]},
+				{"trails": [{"mark": "eye", "true": true, "line": [[-4.6, -32.0], [-7.2, -32.0], [-10, -32.6], [-13.6, -32.6], [-14.6, -30.5], [-14.7, -27.5], [-14.2, -25]]}, {"mark": "star", "line": [[-3.6, -31.5], [-2.7, -28], [-1.2, -25.4], [0.3, -23.4]], "end": "gray_flowers"}, {"mark": "duck", "line": [[-2.7, -31.5], [-0.6, -31.7], [0.7, -32.7]], "end": "gray_duck"}]},
+				{"trails": [{"mark": "eye", "true": true, "line": [[-13.6, -24.3], [-12.4, -23.6], [-11.2, -22.4]]}, {"mark": "paw", "line": [[-12.6, -25.2], [-9.5, -24.4], [-6.4, -23.4], [-4.9, -21.8]], "end": "gray_scratch"}]}
+			]
+		},
+		"gray-stump": {
+			"kind": "pipes",
+			"area": "hearthfield",
+			"at": [-11.2, -19.6],
+			"face": 180,
+			"plays": ["quest.gray-egg.den", "!quest.gray-egg.open"],
+			"tunes": [[0, 2, 1], [3, 1, 2, 0], [0, 1, 3, 2, 3]],
+			"sets": "quest.gray-egg.open",
+			"then": "gray_out",
+			"looks": [
+				{"if": ["quest.gray-egg.egg"], "prompt": "Look", "then": "gray_stump_after"},
+				{"if": ["quest.gray-egg.open"], "prompt": "Knock", "then": "gray_out"},
+				{"if": ["!quest.gray-egg.den"], "prompt": "Look", "then": "gray_stump_before"}
+			]
+		}
+	}
+}

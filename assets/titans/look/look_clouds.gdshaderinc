@@ -73,9 +73,10 @@ vec2 cloud_row(vec2 at, float count, float fill, float seed, vec3 sun, float flo
 
 // `sky` with a cloud of `row` (cloud_row) over it.
 vec3 cloud_over(vec3 sky, vec2 row, float strength, vec3 lit, vec3 shade) {
-	vec3 body = mix(shade, lit, 0.6);
-	vec3 c = mix(shade, body, smoothstep(0.12, 0.5, row.y));
-	c = mix(c, lit, smoothstep(0.5, 0.82, row.y));
+	// Keep a cool foot under each puff and save the brightest paint for its crown.
+	vec3 body = mix(shade, lit, 0.36);
+	vec3 c = mix(shade, body, smoothstep(0.16, 0.52, row.y));
+	c = mix(c, lit, smoothstep(0.52, 0.88, row.y));
 	return mix(sky, c, row.x * strength);
 }
 

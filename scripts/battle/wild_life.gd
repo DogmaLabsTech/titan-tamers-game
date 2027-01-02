@@ -202,13 +202,6 @@ func is_dark_out() -> bool:
 	return day != null and day.night() >= NightDust.FROM
 
 
-## The kinds living here that the night turns dark.
-func dark_kinds() -> Array[String]:
-	var out: Array[String] = []
-	out.assign(titans_here().filter(func(id: String) -> bool: return NightDust.KINDS.has(id)))
-	return out
-
-
 static func is_dark(w: Dictionary) -> bool:
 	return str(w["species"]).ends_with(GameTitans.DARK_MARK)
 
@@ -232,28 +225,14 @@ func _dust(delta: float) -> void:
 	_dust_wait -= delta
 	if _dust_wait > 0.0 or wanderers.is_empty():
 		return
-	var kinds: Array[String] = dark_kinds()
-	if kinds.is_empty():
+	# (Any but one that was put here, as a place's guardian: that one stays as it is.)
+	var here: Array[Dictionary] = []
+	here.assign(wanderers.filter(func(w: Dictionary) -> bool: return titans_here().has(w["species"]) or rare.has(w["species"])))
+	if here.is_empty():
 		return
-	# One that is of such a kind already, else the one furthest from the tamer becomes one.
-	var chosen: Dictionary = {}
-	for w: Dictionary in wanderers:
-		if kinds.has(w["species"]):
-			chosen = w
-	if chosen.is_empty():
-		# (Never a rare one, and never one that was put here, as a place's guardian: it would be gone.)
-		for w: Dictionary in wanderers:
-			if titans_here().has(w["species"]) and not rare.has(w["species"]) and (chosen.is_empty() or _from_tamer(w) > _from_tamer(chosen)):
-				chosen = w
-		if chosen.is_empty():
-			return
-		chosen["species"] = kinds[rng.randi() % kinds.size()]
+	var chosen: Dictionary = here[rng.randi() % here.size()]
 	chosen["level"] = mini(int(chosen["level"]) + NightDust.LEVELS_UP, BattleRules.MAX_LEVEL)
 	_turn_into(chosen, str(chosen["species"]) + GameTitans.DARK_MARK)
-
-
-func _from_tamer(w: Dictionary) -> float:
-	return (w["node"] as Node3D).position.distance_to(tamer.global_position)
 
 
 ## Wanderer `w` is `species` from now on, where it stands, in a cloud of dust.
@@ -337,7 +316,10 @@ func rustle_at(at: Vector2) -> void:
 	_rustle_left = RUSTLE_FOR
 
 
+## Never while the screen is dark: Story Mode is there long before it is seen (StoryScreen.get_ready_to_show).
 func _can_meet() -> bool:
+	if GameRouter.of(self).is_busy():
+		return false
 	if tamer == null or tamer.held or tamer.indoors or tamer.is_riding() or _calm > 0.0 or not meeting.is_empty():
 		return false
 	return meet_in_scripts or Engine.get_main_loop().get_script() == null
@@ -359,7 +341,7 @@ func _feet() -> Vector2:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
-	_calm = maxf(0.0, _calm - delta) if tamer != null and not tamer.held else _calm
+	_calm = maxf(0.0, _calm - delta) if tamer != null and not tamer.held and not GameRouter.of(self).is_busy() else _calm
 	_wander(delta)
 	_dust(delta)
 	_grass(delta)
@@ -376,9 +358,8 @@ func _physics_process(delta: float) -> void:
 			return
 	if rustle.visible and _near(rustle.position, TOUCH_GRASS):
 		var species: String = pick_species()
-		var dark: Array[String] = dark_kinds()
-		if is_dark_out() and not dark.is_empty() and rng.randf() < NightDust.SHARE:
-			species = dark[rng.randi() % dark.size()] + GameTitans.DARK_MARK
+		if is_dark_out() and rng.randf() < NightDust.SHARE:
+			species += GameTitans.DARK_MARK
 		var figure: TitanFigure = TitanFigure.make(titans.get_titan(species), TALL)
 		figure.name = "Leaper"
 		figure.face_camera()
@@ -461,18 +442,23 @@ func _meet(delta: float) -> void:
 	var up: float
 	var at: Vector2
 	var length: float
+	var give: float
 	if bool(meeting["surprise"]):
 		length = LEAP_FOR + LANDED_FOR
 		var share: float = clampf(t / LEAP_FOR, 0.0, 1.0)
 		at = from.lerp(to, share)
 		up = 4.0 * LEAP_HIGH * share * (1.0 - share)
+		give = TitanBounce.landing((t - LEAP_FOR) / TitanBounce.LAND_TIME) - 0.6 * sin(share * PI)
 		_burst(share)
 	else:
 		length = MEET_FOR
 		at = from
 		var share: float = clampf(t / MEET_FOR, 0.0, 1.0)
 		up = HOP * maxf(0.0, sin(clampf((share - 0.4) / 0.6, 0.0, 1.0) * PI))
+		# Down first, then up.
+		give = smoothstep(0.05, 0.3, share) * (1.0 - smoothstep(0.38, 0.5, share)) - 0.5 * sin(clampf((share - 0.45) / 0.55, 0.0, 1.0) * PI)
 	_stand({"node": node, "yaw": meeting["yaw"]}, at, up)
+	node.squash(give)
 	if t < length:
 		return
 	var species: String = meeting["species"]
@@ -518,6 +504,11 @@ func _remove(index: int) -> void:
 	remove_child(node)
 	node.queue_free()
 	wanderers.remove_at(index)
+
+
+## Nothing starts a fight for a moment (asked again and again while a quest's puzzle is under way).
+func keep_calm() -> void:
+	_calm = maxf(_calm, 0.5)
 
 
 ## After a fight: a new wanderer somewhere away from the tamer, and a moment's calm.

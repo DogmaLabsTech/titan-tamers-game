@@ -279,7 +279,7 @@ func walk_every_row(id: String, size: Vector2i) -> void:
 			return
 		"Settings":
 			var s: PauseSettings = top() as PauseSettings
-			want = [s.music, s.sound, s.speeds, s.view_speeds, s.controls_button]
+			want = [s.music, s.sound, s.voice, s.speeds, s.view_speeds, s.controls_button]
 	for i: int in want.size():
 		var on_it: bool = focused() == want[i] or (focused() != null and focused().get_parent() == want[i])
 		check(on_it, "%s %s: row %d takes the highlight (at %s)" % [size, id, i, focused()])
@@ -1065,6 +1065,10 @@ func the_settings_change_and_stay() -> void:
 	await press_button(JOY_BUTTON_DPAD_LEFT)
 	check(is_equal_approx(audio.settings.sound_volume, GameSettings.SOUND_DEFAULT - 2.0 * PauseSettings.SLIDER_STEP), "and the sound (%s)" % audio.settings.sound_volume)
 	await press_button(JOY_BUTTON_DPAD_DOWN)
+	await press_button(JOY_BUTTON_DPAD_LEFT)
+	check(is_equal_approx(audio.settings.voice_volume, GameSettings.VOICE_DEFAULT - PauseSettings.SLIDER_STEP), "and the voices (%s)" % audio.settings.voice_volume)
+	check(audio.voices.is_talking(), "somebody says a word to hear it by")
+	await press_button(JOY_BUTTON_DPAD_DOWN)
 	await press_button(JOY_BUTTON_DPAD_RIGHT)
 	await press_button(JOY_BUTTON_DPAD_RIGHT)
 	await press_button(JOY_BUTTON_A)
@@ -1093,7 +1097,7 @@ func the_settings_change_and_stay() -> void:
 	# for a finger. After the click, the first press only brings the highlight back.
 	await press_button(JOY_BUTTON_DPAD_DOWN)
 	check(focused() == page.music, "a press after a click brings the highlight back (%s)" % focused())
-	for i: int in 4:
+	for i: int in 5:
 		await press_button(JOY_BUTTON_DPAD_DOWN)
 	check(focused() == page.controls_button, "down reaches Controls (%s)" % focused())
 	await press_button(JOY_BUTTON_A)
@@ -1101,11 +1105,11 @@ func the_settings_change_and_stay() -> void:
 	if controls == null:
 		check(false, "Controls opens its page")
 		return
-	check(controls.heading.text == "Controller", "the controller's page (%s)" % controls.heading.text)
+	check(controls.way == "controller" and controls.board.is_visible_in_tree(), "the controller's page (%s)" % controls.way)
 	await tap(controls.ok_button)
 	await tap(page.controls_button)
 	controls = top() as PauseControls
-	check(controls.heading.text == "Touch screen", "the touch page for a finger (%s)" % controls.heading.text)
+	check(controls.way == "touch" and controls.list.is_visible_in_tree(), "the touch page for a finger (%s)" % controls.way)
 	await tap(controls.ok_button)
 	await tap(menu().back_button)
 	await tap(menu().back_button)

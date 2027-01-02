@@ -6,9 +6,13 @@ extends Node
 ##   ui_left/right/up/down move the highlight. Buttons get taps and clicks on their own.
 ## - `device` is "ipad", "rog" or "pc", for the few places that must differ.
 ## - `last_kind` says what the player used last ("touch", "mouse", "keyboard", "controller").
+## - `buttons_changed`: a controller's buttons are the player's own (PadLayout). The triggers come as buttons too.
 ## The actions live in project.godot; tools/write_input_map.gd writes them there from ACTIONS.
 
 signal kind_changed(kind: String)
+## The controller's buttons are others now, or look different: another family of controller, another player, a change on
+## the Controls page (PadLayout). What shows a button shows it anew.
+signal buttons_changed
 
 const IPAD: String = "ipad"
 const ROG: String = "rog"
@@ -28,9 +32,18 @@ const ACTIONS: Dictionary[String, Dictionary] = {
 	"ui_down": {"keys": [KEY_DOWN], "buttons": [JOY_BUTTON_DPAD_DOWN], "axes": [[JOY_AXIS_LEFT_Y, 1.0]]},
 }
 const STICK_DEADZONE: float = 0.5
+## A trigger is a button that goes down when it is pulled this far, and up again under the second number.
+const TRIGGER_DOWN: float = 0.5
+const TRIGGER_UP: float = 0.35
 
 var device: String = PC
 var last_kind: String = ""
+## What the system says of a controller: (device) -> {"name", "maker", "product"}. Tests put theirs here.
+var tell_pad: Callable = _ask_system
+## The controller used last (-1 none yet).
+var pad: int = -1
+## "device axis" of the triggers seen so far -> whether each is down.
+var _triggers: Dictionary[Vector2i, bool] = {}
 
 
 ## The running "Controls" autoload. Use this rather than the bare name Controls: scene builders and
@@ -43,6 +56,87 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	device = detect_device()
 	last_kind = TOUCH if device == IPAD else MOUSE
+	Input.joy_connection_changed.connect(_on_pad_connected)
+	GameSave.of(self).loaded.connect(read_buttons)
+	var there: Array[int] = Input.get_connected_joypads()
+	if not there.is_empty():
+		_meet(there[0])
+	read_buttons()
+
+
+## The buttons of the player whose save is open now.
+func read_buttons() -> void:
+	PadLayout.read(GameSave.of(self).get_field(PadLayout.FIELD))
+	use_buttons()
+
+
+## PadLayout changed: the actions get their buttons, and the screens show them.
+func use_buttons() -> void:
+	PadLayout.fit()
+	buttons_changed.emit()
+
+
+static func _ask_system(id: int) -> Dictionary:
+	if not Input.get_connected_joypads().has(id):
+		return {}
+	var info: Dictionary = Input.get_joy_info(id)
+	return {"name": "%s %s" % [Input.get_joy_name(id), info.get("raw_name", "")], "maker": str(info.get("vendor_id", 0)).to_int(), "product": str(info.get("product_id", 0)).to_int()}
+
+
+func _on_pad_connected(id: int, connected: bool) -> void:
+	if connected:
+		_meet(id)
+		return
+	for trigger: Vector2i in _triggers.keys():
+		if trigger.x == id:
+			_move_trigger(trigger, 0.0)
+			_triggers.erase(trigger)
+	if id != pad:
+		return
+	pad = -1
+	var left: Array[int] = Input.get_connected_joypads()
+	if not left.is_empty():
+		_meet(left[0])
+
+
+## The controller `id` is the one in use. True when that changed what a button does (another family, with other changes).
+func _meet(id: int) -> bool:
+	if id == pad:
+		return false
+	pad = id
+	var about: Dictionary = tell_pad.call(id)
+	var family: String = PadLayout.family_of(str(about.get("name", "")).strip_edges(), int(about.get("maker", 0)))
+	var ps4: bool = PadLayout.is_ps4(str(about.get("name", "")), int(about.get("product", 0)))
+	if family == PadLayout.seen and ps4 == PadLayout.seen_ps4:
+		return false
+	var before: Dictionary = PadLayout.changes[PadLayout.family()]
+	PadLayout.seen = family
+	PadLayout.seen_ps4 = ps4
+	var other: bool = before != PadLayout.changes[PadLayout.family()]
+	use_buttons()
+	return other
+
+
+## The triggers as buttons (PadLayout.TRIGGER_LEFT and TRIGGER_RIGHT). Read here and not from their events: another screen
+## may have kept those for itself, and a button that never came up again would stay down for good.
+func _process(_delta: float) -> void:
+	for id: int in Input.get_connected_joypads():
+		for axis: JoyAxis in PadLayout.TRIGGERS.values():
+			_triggers.get_or_add(Vector2i(id, axis), false)
+	for trigger: Vector2i in _triggers:
+		_move_trigger(trigger, Input.get_joy_axis(trigger.x, trigger.y as JoyAxis))
+
+
+func _move_trigger(trigger: Vector2i, pull: float) -> void:
+	var down: bool = pull >= (TRIGGER_UP if _triggers[trigger] else TRIGGER_DOWN)
+	if down == _triggers[trigger]:
+		return
+	_triggers[trigger] = down
+	var press := InputEventJoypadButton.new()
+	press.device = trigger.x
+	press.button_index = PadLayout.TRIGGER_LEFT if trigger.y == JOY_AXIS_TRIGGER_LEFT else PadLayout.TRIGGER_RIGHT
+	press.pressed = down
+	Input.parse_input_event(press)
 
 
 ## Which of the three devices this is. `-- --device=rog` on the command line overrides it (tests,
@@ -107,6 +201,11 @@ func _input(event: InputEvent) -> void:
 		kind = CONTROLLER
 	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > STICK_DEADZONE:
 		kind = CONTROLLER
+	if event is InputEventJoypadMotion and PadLayout.TRIGGERS.values().has((event as InputEventJoypadMotion).axis):
+		_triggers.get_or_add(Vector2i(event.device, (event as InputEventJoypadMotion).axis), false)
+	if _uses_pad(event) and _meet(event.device):
+		# Meant for the buttons this controller has: they count from the next press on.
+		get_viewport().set_input_as_handled()
 	if kind != last_kind:
 		last_kind = kind
 		kind_changed.emit(kind)
@@ -117,6 +216,14 @@ func _input(event: InputEvent) -> void:
 		# mouse needs no ring, so take it away when the press ends and the button has acted on it
 		# (taking it during the press would cancel the tap). Text fields keep their focus.
 		_drop_button_focus.call_deferred()
+
+
+## A button pressed or a stick pushed: not one let go, nor a stick that only trembles.
+static func _uses_pad(event: InputEvent) -> bool:
+	if event.device < 0:
+		return false
+	return (event is InputEventJoypadButton and event.is_pressed()) \
+			or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > STICK_DEADZONE)
 
 
 ## Backspace in the text field being typed in. It is ui_cancel too, and a LineEdit stops typing on that before it looks

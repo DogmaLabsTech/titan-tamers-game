@@ -1,0 +1,224 @@
+{
+	"quest": {
+		"title": "The Last Egg",
+		"order": 10,
+		"hush": true,
+		"about": "Four friends, one round door, and the boss of the Hush behind it.",
+		"prize": "500 coins, 10 Tamer Balls and a little Vinelet",
+		"clue": "Doctor Quell looks after the nests now. The Hush is over!",
+		"parts": [
+			{"name": "Four friends", "steps": [{"goal": "Find the crying hood by the old ruins", "until": "quest.last-egg.pinch"}, {"goal": "Lead each friend to the stone with their sign", "until": "quest.last-egg.open"}]},
+			{"name": "The cure", "steps": [{"goal": "Go in and read the note on the wall", "until": "quest.last-egg.read"}, {"goal": "Mix the three colors of the cure", "until": "quest.last-egg.cure"}]},
+			{"name": "Doctor Quell", "steps": [{"goal": "Beat Doctor Quell", "until": "quest.last-egg.beaten"}]},
+			{"name": "The last egg", "steps": [{"goal": "Keep the last egg warm", "until": "quest.last-egg.hatched"}, {"goal": "Listen to Doctor Quell", "until": "quest.last-egg.done"}]}
+		]
+	},
+	"people": {
+		"juniper": {
+			"name": "Juniper",
+			"area": "starfall-summit",
+			"where": "passer-by",
+			"as": "folk_starfall-summit_2a",
+			"lines": [
+				{"if": ["quest.last-egg.done"], "say": ["Eggs hatch everywhere! I counted eleven today.", "And nobody on this mountain cries any more."]},
+				{"if": ["quest.last-egg.open"], "say": ["The round door is open? Go, go!", "You have so many friends. You can do it!"]},
+				{"if": ["quest.last-egg.pinch"], "say": ["Four friends came all the way up here for you!", "Hat, shell, key, feather. Look at the stones!"]},
+				{"if": ["quest.last-egg.started"], "say": ["He sits by the old ruins, in the wild meadow.", "Be nice to him. He looks so sad."]},
+				{"if": ["game_complete", "quest.gray-egg.done", "quest.sleepy-bay.done", "quest.upside-down-storehouse.done", "quest.shh-tiptoe.done"], "say": ["You help everybody, right? I heard about you!", "...", "Then I know somebody who needs you."], "then": "last_begin"},
+				{"if": ["quest.shh-tiptoe.done"], "say": ["There is a round door by the old ruins. It never opens.", "Come back when the Darklord is beaten!"]},
+				{"say": ["Up here you hear every little sound.", "No eggs hatched on the mountain this year. How odd."]}
+			]
+		},
+		"freequell": {"name": "Quell", "where": "called", "model": "tamer", "tint": "#8a7fc0", "size": 1.06, "as": "quell"},
+		"robin": {"name": "Robin", "where": "called", "model": "tamer", "tint": "#7f9ad0", "size": 0.92, "as": "pinch"}
+	},
+	"trainers": {
+		"quell_1": {
+			"name": "Doctor Quell",
+			"where": "called",
+			"model": "tamer",
+			"tint": "#4a4668",
+			"as": "quell",
+			"wears": "res://assets/story/quests/hush-hood.glb",
+			"size": 1.06,
+			"team": [
+				["frostfang", 12],
+				["boulderback", 12],
+				["galeforce", 13],
+				["magmaw", 14]
+			],
+			"match": 0,
+			"prize": 300,
+			"before": ["Stop! Who mixes colors in my hideout?", "I am Doctor Quell. I made the gray drops.", "They change the tiny recipe in an egg. Then it never hatches.", "No more titans. No more noise. Then everybody is safe!", "And no child will stop me!"],
+			"won": ["No... my quiet world...", "I am so tired of this hood."],
+			"lost": ["Go home, child. Soon it will be quiet for ever."],
+			"chat": ["Shhh."]
+		}
+	},
+	"triggers": [
+		{"on": "flag:beat_quell_1", "if": ["!quest.last-egg.beaten"], "do": "last_why"},
+		{"on": "open", "if": ["beat_quell_1", "!quest.last-egg.beaten"], "do": "last_why"},
+		{"on": "open", "if": ["quest.last-egg.hatched", "!quest.last-egg.done"], "do": "last_end"}
+	],
+	"events": {
+		"last_begin": {"who": "juniper", "say": ["A boy in a gray hood sits by the old ruins.", "He cries and cries, very quietly.", "Will you go and look? It is in the wild meadow."], "set": ["quest.last-egg.started"]},
+		"last_pinch": {
+			"who": "pinch_1",
+			"say": ["Sniff. Oh no, it is you! Please do not fight me.", "I left the Hush. I saw an egg hatch. It was so cute!", "Doctor Quell has the last egg of all in there!", "But four friends must open this door. I have none. Sniff."],
+			"set": ["quest.last-egg.asked"],
+			"then": "last_friends"
+		},
+		"last_friends": {
+			"say": ["A big shadow flies over the mountain. Whoosh!", {"who": "darklord", "text": "I said I would behave. So let me help!"}, {"who": "darklord", "text": "I will bring your friends up here. All four, in one go!"}, "Poppy, Pearl, Toby and Odette hop down into the meadow!"],
+			"set": ["quest.last-egg.pinch"]
+		},
+		"last_wait": {"who": "pinch_1", "say": ["Hat, shell, key, feather. One friend on each stone!", "They are all here in the meadow. Talk to them!"]},
+		"last_with_poppy": {"who": "poppy", "say": ["Hi! The gray egg is in my wool hat. We are ready!"]},
+		"last_with_pearl": {"who": "pearl", "say": ["Hello, dear. I brought my shell. It hums like the sea."]},
+		"last_with_toby": {"who": "toby", "say": ["I made a key just like yours! I polished it."]},
+		"last_with_odette": {"who": "odette", "say": ["I walked on tiptoe all the way. Light as a feather!"]},
+		"last_wrong_poppy": {"who": "poppy", "say": ["Hmm, not this one. I have a wool hat, see?"]},
+		"last_wrong_pearl": {"who": "pearl", "say": ["This is not my stone, dear. Look for a shell."]},
+		"last_wrong_toby": {"who": "toby", "say": ["That is not a key. I have the key!"]},
+		"last_wrong_odette": {"who": "odette", "say": ["No, no. I am light as a feather. Where is a feather?"]},
+		"last_open": {"look": "last-door", "say": ["Click. Click. Click. Click!", "The closed eye on the door opens, and the door too.", {"who": "pinch_1", "text": "You did it! Go in! We wait here and keep watch."}], "set": ["quest.last-egg.ready"]},
+		"last_shut": {"look": "last-door", "say": ["A round door with a closed eye. It has no handle.", "Four stones lie in front of it."]},
+		"last_read": {
+			"say": ["Shelves and shelves of gray eggs. All fast asleep.", "A note: \"THE CURE. NEVER, EVER MIX THIS!\"", "\"First orange like a pumpkin. Then green like a frog.\"", "\"Last of all, purple like a plum. Two colors make one!\""],
+			"set": ["quest.last-egg.read"]
+		},
+		"last_read_again": {"say": ["\"Orange like a pumpkin, green like a frog, purple like a plum.\"", "\"Two colors make one. Red and yellow make orange.\""]},
+		"last_puff": {"say": ["Puff! That makes gray. Try two other colors.", "Red and yellow make orange. Yellow and blue make green."]},
+		"last_cure": {"say": ["The pot glows in all colors! That is the cure!", "Somebody comes. Click, clack, click, clack..."], "then": "last_quell"},
+		"last_quell": {"music": "villain", "fight": "quell_1"},
+		"last_quell_again": {"music": "villain", "fight": "quell_1"},
+		"last_why": {
+			"who": "freequell",
+			"say": ["When I was little, a wild titan ran over our house.", "Nobody ever said sorry. I was so scared.", "So I wanted a world with no titans. A safe one.", {"text": "You say: \"I am sorry that happened to you.\"", "who": ""}, "...", "Oh. Oh no. The last egg! It is getting cold! Help it!"],
+			"set": ["quest.last-egg.beaten"]
+		},
+		"last_warm": {"look": "last-nest", "say": ["The egg is warm again. It glows like a little sun.", "Doctor Quell holds out her hands."], "show": "quest:last-nest", "set": ["quest.last-egg.hatched"], "then": "last_end"},
+		"last_end": {
+			"who": "freequell",
+			"say": ["It... it looks at me. \"Peep?\" It thinks I am its mom!", "It is so small. And it is not scary at all.", "I was wrong. I will bring your cure to every nest!", "And from now on I look after them. All of them.", {"who": "", "text": "On the shelves, one egg after the other gets its color back."}, "This little Vinelet woke up first. It wants to be with you.", "Thank you. You said sorry. Nobody ever did that."],
+			"titans": [["vinelet", 15]],
+			"give": {"coins": 500, "balls": 10},
+			"set": ["quest.last-egg.done"]
+		},
+		"last_after_quell": {"who": "freequell", "say": ["Shhh! No, wait. Be as loud as you like!", "My little one loves noise. Peep, peep, peep!"]},
+		"last_after_pinch": {"who": "robin", "say": ["My real name is Robin! Pinch was only my Hush name.", "I have a new job. I bring eggs back to their nests!", "And I have friends now. Five! No, six, with you."]}
+	},
+	"things": {
+		"last-door": {
+			"kind": "door",
+			"area": "starfall-summit",
+			"at": [-14.6, -47.95],
+			"face": 0,
+			"model": "hush-door",
+			"into": "hideout",
+			"opens": ["quest.last-egg.open"],
+			"shot": [2.4, 1.0, 1.7, 1.1],
+			"looks": [{"prompt": "Look", "then": "last_shut"}]
+		},
+		"last-pinch": {
+			"kind": "look",
+			"area": "starfall-summit",
+			"at": [-12.8, -44.5],
+			"face": 70,
+			"person": "pinch_1",
+			"if": ["quest.last-egg.started", "!quest.last-egg.done"],
+			"looks": [
+				{"if": ["!quest.last-egg.pinch"], "prompt": "Talk", "then": "last_pinch"},
+				{"if": ["!quest.last-egg.open"], "prompt": "Talk", "then": "last_wait"}
+			]
+		},
+		"last-friends": {
+			"kind": "lead",
+			"area": "starfall-summit",
+			"at": [-14.6, -46.0],
+			"if": ["quest.last-egg.pinch", "!quest.last-egg.done"],
+			"plays": ["!quest.last-egg.open"],
+			"sets": "quest.last-egg.open",
+			"then": "last_open",
+			"call": "Come with me!",
+			"plates": [
+				{"model": "plate-hat", "at": [-17.3, -47.0], "face": 0},
+				{"model": "plate-shell", "at": [-16.2, -46.95], "face": 0},
+				{"model": "plate-key", "at": [-13.0, -47.0], "face": 0},
+				{"model": "plate-feather", "at": [-11.7, -47.0], "face": 0}
+			],
+			"flock": [
+				{"person": "poppy", "at": [-5.2, -44.0], "face": -40, "plate": 0, "then": "last_with_poppy", "wrong": "last_wrong_poppy"},
+				{"person": "pearl", "at": [-8.2, -41.4], "face": -30, "plate": 1, "then": "last_with_pearl", "wrong": "last_wrong_pearl"},
+				{"person": "toby", "at": [-13.0, -41.9], "face": -10, "plate": 2, "then": "last_with_toby", "wrong": "last_wrong_toby"},
+				{"person": "odette", "at": [-9.4, -34.4], "face": -20, "plate": 3, "then": "last_with_odette", "wrong": "last_wrong_odette"}
+			]
+		},
+		"last-shelves-gray": {"kind": "look", "area": "starfall-summit", "room": "hideout", "at": [0, 0], "model": "shelf-eggs-gray", "if": ["quest.last-egg.open", "!quest.last-egg.done"], "looks": []},
+		"last-shelves-warm": {"kind": "look", "area": "starfall-summit", "room": "hideout", "at": [0, 0], "model": "shelf-eggs-warm", "if": ["quest.last-egg.done"], "looks": []},
+		"last-note": {
+			"kind": "look",
+			"area": "starfall-summit",
+			"room": "hideout",
+			"at": [-1.5, -5.9],
+			"reach": 1.7,
+			"if": ["quest.last-egg.open", "!quest.last-egg.cure"],
+			"looks": [
+				{"if": ["!quest.last-egg.read"], "prompt": "Read", "then": "last_read"},
+				{"prompt": "Read", "then": "last_read_again"}
+			]
+		},
+		"last-pot": {
+			"kind": "mix",
+			"area": "starfall-summit",
+			"room": "hideout",
+			"at": [0.0, -0.6],
+			"if": ["quest.last-egg.open"],
+			"plays": ["quest.last-egg.read", "!quest.last-egg.cure"],
+			"sets": "quest.last-egg.cure",
+			"then": "last_cure",
+			"wrong": "last_puff",
+			"wants": ["orange", "green", "purple"],
+			"jars": [[-2.1, 0.9], [0.0, 1.9], [2.1, 0.9]]
+		},
+		"last-quell": {
+			"kind": "look",
+			"area": "starfall-summit",
+			"room": "hideout",
+			"at": [0.9, -4.0],
+			"face": 10,
+			"person": "quell_1",
+			"if": ["quest.last-egg.cure", "!quest.last-egg.beaten", "!beat_quell_1"],
+			"looks": [{"prompt": "Talk", "then": "last_quell_again"}]
+		},
+		"last-quell-now": {
+			"kind": "look",
+			"area": "starfall-summit",
+			"room": "hideout",
+			"at": [0.9, -4.0],
+			"face": 10,
+			"person": "freequell",
+			"if": ["beat_quell_1", "quest.last-egg.cure"],
+			"looks": [
+				{"if": ["quest.last-egg.done"], "prompt": "Talk", "then": "last_after_quell"}
+			]
+		},
+		"last-nest": {
+			"kind": "nest",
+			"area": "starfall-summit",
+			"room": "hideout",
+			"at": [-0.5, -4.6],
+			"face": 0,
+			"reach": 1.9,
+			"if": ["quest.last-egg.beaten"],
+			"eggs": [
+				{"if": ["!quest.last-egg.hatched"], "model": "egg-warm", "at": [0.0, 0.0]}
+			],
+			"hatches": {"egg": 0, "titan": "cinderpup"},
+			"warm": {"if": ["!quest.last-egg.hatched"], "egg": 0, "times": 6, "prompt": "Keep it warm", "then": "last_warm"},
+			"looks": []
+		},
+		"last-baby": {"kind": "look", "area": "starfall-summit", "room": "hideout", "at": [0.2, -3.7], "face": 10, "titan": "cinderpup", "tall": 0.55, "if": ["quest.last-egg.done"], "says": "Peep!", "looks": []},
+		"last-helper": {"kind": "look", "area": "starfall-summit", "room": "hideout", "at": [3.2, -4.4], "face": -20, "person": "robin", "if": ["quest.last-egg.done"], "looks": [{"prompt": "Talk", "then": "last_after_pinch"}]}
+	}
+}

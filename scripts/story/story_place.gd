@@ -5,8 +5,8 @@ extends Node
 ## (it shares that party).
 ##
 ## Kept when the player leaves Story Mode, closes the game or the iPad sends it to the background, and
-## when the pause menu opens; only when the tamer stands somewhere else than the save says (for a save
-## with no place: away from the town's start), so a visit that walks nowhere writes nothing; or when the
+## when the pause menu opens; only when the tamer moved or took steps (even back to the same spot),
+## so a visit that walks nowhere writes nothing; or when the
 ## last save failed (GameSave.unsaved), so the change that is not in the file yet is tried again.
 ## Put back on the first physics step (the world's collision is ready then), unless the tamer came
 ## back into the shop from the pack screen (RoomLife.come_back). A spot with no floor under it or no
@@ -65,7 +65,13 @@ func _ready() -> void:
 	tamer = screen.tamer()
 	doors = screen.get_node("Doors") as BuildingDoors
 	party = (screen.get_node("BattleLife") as BattleLife).party
+	tamer.footstep.connect(_on_step)
 	travel = screen.get_node_or_null("PlaceTravel") as PlaceTravel
+
+
+func _on_step(_foot: int, _at: Vector3) -> void:
+	if not tamer.held:
+		party.album.counts["steps"] += 1
 
 
 func _physics_process(_delta: float) -> void:
@@ -87,6 +93,9 @@ func here() -> Dictionary:
 	var at: Vector3 = tamer.global_position
 	var room: String = doors.building if doors.trip == BuildingDoors.Trip.INSIDE else ""
 	var area: String = travel.area if travel != null else GamePlaces.HEARTHFIELD
+	if doors.in_hidden():
+		at = doors.way_out()[0]
+		return {"area": area, "room": "", "x": at.x, "y": at.y, "z": at.z, "yaw": doors.way_out()[1]}
 	return {"area": area, "room": room, "x": at.x, "y": at.y, "z": at.z, "yaw": tamer.rotation.y}
 
 
@@ -104,7 +113,7 @@ func keep() -> Error:
 			or GamePlaces.feet(_kept).distance_to(GamePlaces.feet(_last_good)) > MOVED
 	if moved:
 		moved = party.set_place(_last_good)
-	if not moved and not party.save.unsaved:
+	if not moved and not party.save.unsaved and not party.album.walked() and not party.daycare.learned_more():
 		return OK
 	var result: Error = party.persist()
 	if result == OK and moved:
@@ -138,10 +147,13 @@ func _restore() -> void:
 		var door: Vector3 = BuildingDoors.room_arrival(GymLife.BUILDING)
 		place.merge({"x": door.x, "y": door.y, "z": door.z, "yaw": 0.0}, true)
 	if place.is_empty() or not _fits(place):
-		if travel != null and travel.area != GamePlaces.HEARTHFIELD:
+		# Behind a star gate the tamer stays, at that place's own start: something may have gone back to where they stood (a
+		# crystal pushed halfway, PushCrystals), and the way there is long.
+		var stays: bool = not place.is_empty() and travel != null and travel.area == str(place["area"]) and PlaceMaps.is_pocket(travel.area)
+		if travel != null and travel.area != GamePlaces.HEARTHFIELD and not stays:
 			travel.go_now(GamePlaces.HEARTHFIELD)
 		if not place.is_empty():
-			push_warning("StoryPlace: the saved spot is not a place to stand; starting in the town")
+			push_warning("StoryPlace: the saved spot is not a place to stand; starting %s" % ("where the place begins" if stays else "in the town"))
 		outcome = "start"
 		_last_good = here()
 		_kept = _last_good.duplicate()

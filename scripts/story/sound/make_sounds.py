@@ -436,8 +436,43 @@ def peepers() -> Signal:
     return out
 
 
+def rain() -> Signal:
+    """A steady shower: a soft wash that breathes, near drops pattering on stone and leaves, and now and then a fat one
+    that plops in a puddle, a loop."""
+    n = seconds(12.0)
+    t = times(n)
+    swell = 1.0 + 0.12 * np.sin(2 * np.pi * 2 * t / 12.0) + 0.08 * np.sin(2 * np.pi * 5 * t / 12.0 + 1.0)
+    out = 0.3 * tilt(band(jnoise(n), 350, 9000), -2.2) * swell
+    for _ in range(2600):
+        m = seconds(0.05)
+        freq = jrng.uniform(1100, 5200)
+        tap = band(jnoise(m), freq * 0.6, freq * 1.5) * envelope(m, 0.0006, jrng.uniform(0.003, 0.01))
+        place(out, jrng.uniform(0.1, 0.75) ** 1.5 * tap, int(jrng.integers(n)))
+    for _ in range(60):
+        m = seconds(0.09)
+        tt = times(m)
+        f0 = jrng.uniform(520, 1100)
+        plop = np.sin(2 * np.pi * (f0 * tt + f0 * 4.0 * tt**2)) * envelope(m, 0.002, 0.018)
+        place(out, jrng.uniform(0.15, 0.5) * plop, int(jrng.integers(n)))
+    return out
+
+
+def snow() -> Signal:
+    """Falling snow: the hush of cold air, slow and high, with a faint glint of ice in it, a loop."""
+    n = seconds(12.0)
+    t = times(n)
+    out = tilt(band(jnoise(n), 250, 2600), -4.0) * (0.75 + 0.25 * np.sin(2 * np.pi * t / 12.0))
+    out += 0.12 * band(jnoise(n), 4500, 9000) * (0.6 + 0.4 * np.sin(2 * np.pi * 3 * t / 12.0 + 2.0))
+    out /= np.max(np.abs(out))
+    for _ in range(16):
+        m = seconds(0.6)
+        f = jrng.uniform(3200, 5200)
+        place(out, jrng.uniform(0.03, 0.08) * ring(m, f, 0.12), int(jrng.integers(n)))
+    return out
+
+
 HEARTH_ONE_SHOTS = {"train-horn": train_horn, "crossing-bell": crossing_bell, "tower-chime": tower_chime}
-HEARTH_LOOPS = {"market": market, "porch": porch, "peepers": peepers}
+HEARTH_LOOPS = {"market": market, "porch": porch, "peepers": peepers, "rain": rain, "snow": snow}
 
 
 def write_ogg(signal: Signal, path: pathlib.Path) -> None:

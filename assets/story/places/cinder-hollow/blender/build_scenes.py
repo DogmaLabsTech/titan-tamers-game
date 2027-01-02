@@ -95,122 +95,6 @@ def _member(model: str, stripe: tuple | None) -> object:
     return build_props.BUILDERS[model](model)
 
 
-def trim(model):
-    """Accents for the grouped versions only. The pieces stay in local prop coordinates."""
-    p = K.KPiece("Detail")
-    if model == "barrels":
-        for x, z in ((-0.32, 0), (0.32, 0.05), (0.0, -0.4)):
-            p.gcyl(0.305, 0.305, 0.038, (x, 0.14, z), K.IRON_LIGHT, sides=8)
-            p.gcyl(0.25, 0.25, 0.008, (x, 0.756, z), K.WOOD_LIGHT, sides=8)
-    elif model == "luggage-cart":
-        for x in (-0.43, 0.03):
-            p.gbox((0.054, 0.421, 0.511), (x, 0.702, 0), K.WOOD_DARK)
-            p.gbox((0.07, 0.067, 0.021), (x, 0.79, 0.26), K.GOLD)
-    elif model == "market-stall":
-        for y in (0.14, 0.71):
-            p.gbox((2.44, 0.07, 0.04), (0, y, 0.72), K.WOOD)
-        for x in (-0.85, 0, 0.85):
-            build_signs.diamond(p, x, 0.42, 0.715, 0.139, K.MAPLE)
-    elif model == "ticket-booth":
-        for y in (0.34, 0.82, 2.05):
-            p.gcyl(0.71, 0.71, 0.067, (0, y, 0), K.BRASS if y > 2 else K.MAPLE, sides=10)
-    elif model == "popcorn-cart":
-        for x in (-0.3, -0.1, 0.1, 0.3):
-            p.gbox((0.095, 0.018, 0.64), (x, 1.55, 0), K.CREAM)
-        for x in (-0.3, 0.3):
-            build_signs.diamond(p, x, 0.54, 0.279, 0.078, K.GOLD)
-    elif model in ("tool-crate", "fruit-crates"):
-        wide = model == "fruit-crates"
-        for x in (-0.59, 0.59) if wide else (-0.35, 0.35):
-            p.gbox((0.063, 0.38, 0.03), (x, 0.20, 0.25 if wide else 0.269), K.WOOD_DARK)
-        p.gbox((0.22, 0.09, 0.02), (0, 0.25, 0.25 if wide else 0.269), K.BRASS)
-    elif model == "mailbox":
-        p.gpane((0, 0.724, 0.214), (0.147, 0, 0), (0, 0.078, 0), K.GOLD, K.CREAM)
-        p.gmesh([(-0.146, 0.8, 0.217), (0, 0.702, 0.217), (0.146, 0.8, 0.217)],
-                [(0, 1, 2)], [K.BRASS, K.WOOD, K.BRASS])
-    elif model == "gumball-machine":
-        for i in (0, 1, 2, 3, 4, 5, 7):
-            a = math.pi * (i % 3 - 1) * 0.26
-            y = 1.125 + 0.087 * (i // 3)
-            p.gball(0.043, (0.17 * math.sin(a), y, 0.186 * math.cos(a)),
-                    [K.TEAL, K.GOLD, K.MAPLE][(i + i // 3) % 3], detail=1)
-    elif model == "sack-trolley":
-        for y, z, r in ((0.38, 0.05, 0.216), (0.78, 0, 0.196)):
-            p.gcyl(r, r, 0.049, (0, y, z), K.MAPLE, sides=8)
-            for v in p.parts[-1][0].data.vertices:
-                v.co.y = (v.co.y + z) * 0.8 - z
-    elif model == "ore-cart":
-        p.gcyl(0.613, 0.62, 0.056, (0, 0.808, 0), K.BRASS, sides=4)
-        for x in (-0.23, 0.02, 0.24):
-            p.gball(0.118, (x, 0.984, -0.12), K.IRON_LIGHT, squash=0.74, detail=1)
-    elif model == "rain-barrel":
-        p.gcyl(0.286, 0.286, 0.011, (0, 0.841, 0), K.TEAL, sides=10)
-    elif model == "stagecoach":
-        for x in (-0.58, -0.21):
-            p.gbox((0.045, 0.29, 0.51), (x, 2.035, 0), K.SOOT)
-        for x, r in ((-0.75, 0.55), (0.75, 0.42)):
-            for z in (-0.683, 0.683):
-                for angle in (0, 60, 120):
-                    p.gbox((1.74 * r, 0.038, 0.009), (x, r, z), K.WOOD_LIGHT,
-                           tilt=K.Matrix.Rotation(math.radians(angle), 4, "Y"))
-    elif model == "parterre":
-        for x in (-0.75, 0.75):
-            for z in (-0.75, 0.75):
-                for k in range(4):
-                    a = math.pi * k / 2
-                    p.gcyl(0.086, 0.118, 0.088, (x + 0.16 * math.cos(a), 0.205, z + 0.16 * math.sin(a)),
-                           K.PUMPKIN if x * z > 0 else K.GOLD, sides=4)
-    elif model == "tent":
-        p.gprism([(-0.37, 0.013), (0, 0.7), (0.37, 0.013)], 0.009, -0.897, K.SOOT)
-        for side in (-1, 1):
-            p.gbeam((0, 1.08, -0.914), (side * 0.67, 0.04, -0.914), 0.036, K.GOLD, sides=4)
-    elif model == "scope":
-        for y, z in ((1.27, -0.184), (1.38, 0.16)):
-            p.gbeam((0, y, z), (0, y + 0.014, z + 0.046), 0.18, K.TEAL_DARK, sides=8)
-    elif model == "mushroom-log":
-        for x in (-0.65, -0.45, 0.25, 0.75):
-            p.gball(0.086, (x, 0.402, 0.14), K.LEAF_GREEN, detail=1, squash=0.72)
-    return p.finish() if p.parts else None
-
-
-def brush(ob, model):
-    """Broad painted light over timber and foliage. Leave lamp and beam colours alone."""
-    mesh = ob.data
-    paint = mesh.color_attributes["Color"].data
-    top = max(v.co.z for v in mesh.vertices)
-    # The kit made the map lettering flat at the origin. Turn stray glyphs out
-    # towards the reader and lift them slightly off the board to avoid flicker.
-    if model in ("map-board", "lookout-deck"):
-        title = set()
-        for face in mesh.polygons:
-            x, y, h = face.center
-            if model == "map-board":
-                text = h > 1.1 and max(paint[face.loop_start].color[:3]) < 0.31
-            else:
-                text = abs(y - 1.062) < 0.0001
-            if text:
-                title.update(face.vertices)
-                if face.normal.y > 0:
-                    face.flip()
-        for i in title:
-            mesh.vertices[i].co += K.g(0, 0.003, 0.0036) if model == "map-board" else K.g(0, 0, 0.016)
-    for face in mesh.polygons:
-        # Keep the map illustration in its original colours, including the lake
-        # that marks the direction of the slope in test_hollow_fixes.
-        if model == "map-board" and face.center.z > 0.58:
-            continue
-        if mesh.materials[face.material_index].name != "Palette":
-            continue
-        for i in face.loop_indices:
-            x, y, h = mesh.vertices[mesh.loops[i].vertex_index].co
-            c = paint[i].color
-            t = max(0, h / max(top, 0.1))
-            wash = 0.73 + 0.34 * t + 0.069 * math.sin(x * 6 + y * 4) + 0.083 * face.normal.z
-            if c[1] > c[0] > c[2]:
-                wash += 0.15 * t
-            paint[i].color = (*[min(1, v * wash) for v in c[:3]], 1)
-
-
 def scene(name: str) -> object:
     anchor, members = SCENES[name]
     parts = []
@@ -219,13 +103,9 @@ def scene(name: str) -> object:
         stripe = entry[3] if len(entry) > 3 else None
         lift = entry[4] if len(entry) > 4 else 0.0
         ob = _member(model, stripe)
-        if model not in build_signs.BUILDERS:
-            brush(ob, model)
-        for piece in (ob, trim(model)):
-            if piece is not None:
-                piece.rotation_euler = (0.0, 0.0, math.radians(turn))
-                piece.location = K.g(x - anchor[0], lift, z - anchor[1])
-                parts.append(piece)
+        ob.rotation_euler = (0.0, 0.0, math.radians(turn))
+        ob.location = K.g(x - anchor[0], lift, z - anchor[1])
+        parts.append(ob)
     bpy.ops.object.select_all(action="DESELECT")
     for ob in parts:
         ob.select_set(True)

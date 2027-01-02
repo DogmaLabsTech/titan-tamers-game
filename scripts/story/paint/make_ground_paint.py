@@ -95,9 +95,9 @@ def grass():
     for x, y, tall, own, seed in copies:
         mine = np.random.default_rng(seed)
         blades = 5 + int(tall * 4)
-        length = 0.12 + 0.19 * tall
+        length = 0.13 + 0.15 * tall
         light = 0.82 + 0.18 * mine.uniform(-1, 1) + 0.1 * tall
-        spread = 0.06 + 0.036 * tall
+        spread = 0.055 + 0.03 * tall
         order = sorted(range(blades), key=lambda k: -abs(k - (blades - 1) / 2.0))
         for k in order:
             share = (k / (blades - 1.0)) * 2.0 - 1.0
@@ -129,7 +129,7 @@ def grass():
     pixels = np.asarray(small).astype(float) / 255.0
     blade = pixels[..., 0]
     # The mean at 0.5 (far off the picture shrinks to it), the spread kept.
-    blade = np.clip((blade - blade.mean()) * 1.13 + 0.5, 0, 1)
+    blade = np.clip((blade - blade.mean()) * 1.0 + 0.5, 0, 1)
     slow = soft_noise(rng, SIZE, 1, 9, 1.6)
     flowers = Image.new("L", (big, big), 0)
     pen = ImageDraw.Draw(flowers)
@@ -139,7 +139,7 @@ def grass():
         for _ in range(rng.integers(5, 12)):
             a, r = rng.uniform(0, 2 * math.pi), 0.5 * math.sqrt(rng.uniform(0, 1))
             fx, fy = cx + r * math.cos(a), cy + r * math.sin(a) * 0.85
-            petal = rng.uniform(0.021, 0.035)
+            petal = rng.uniform(0.018, 0.027)
             turn = rng.uniform(0, 2 * math.pi)
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1):
@@ -151,7 +151,7 @@ def grass():
                         ex, ey = ox + math.cos(pa) * petal * px * 1.05, oy + math.sin(pa) * petal * px * 0.9
                         s = petal * px * 0.78
                         pen.ellipse([ex - s, ey - s * 0.88, ex + s, ey + s * 0.88], fill=132)
-                    s = petal * px * 0.76
+                    s = petal * px * 0.62
                     pen.ellipse([ox - s, oy - s * 0.88, ox + s, oy + s * 0.88], fill=255)
     petals = np.asarray(flowers.resize((SIZE, SIZE), Image.LANCZOS)).astype(float) / 255.0
     save("grass_paint.png", [blade, pixels[..., 1], slow, petals])
@@ -164,15 +164,17 @@ def earth():
     mounds = soft_noise(rng, size, 5, 20, 1.3)
     grain = soft_noise(rng, size, 70, 260, 0.3)
     broad = soft_noise(rng, size, 2, 8, 1.2)
-    height = broad * 0.8 + np.clip(mounds, 0.25, 0.85) * 0.8
+    # Trodden flat: low, worn swells with small clods pressed into them, not dunes.
+    clods = np.round(soft_noise(rng, size, 9, 60, 1.15) * 4.0) / 4.0
+    height = broad * 0.7 + np.clip(mounds, 0.3, 0.8) * 0.34 + np.asarray(Image.fromarray((clods * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.2))).astype(float) / 255.0 * 0.2
     # Crumbs of earth lying loose: tiny lit dots with a dark foot, bunched.
     crumbs = Image.new("L", (size * OVER, size * OVER), 128)
     pen = ImageDraw.Draw(crumbs)
-    for _ in range(2600):
+    for _ in range(6200):
         x, y = rng.uniform(0, size, 2)
         if broad[int(y) % size, int(x) % size] > rng.uniform(0.2, 0.9):
             continue
-        r = rng.uniform(1.2, 3.4) * OVER
+        r = (1.1 + 3.4 * rng.uniform(0, 1) ** 2.2) * OVER
         x, y = x * OVER, y * OVER
         pen.ellipse([x - r + r * 0.35, y - r * 0.8 + r * 0.5, x + r + r * 0.35, y + r * 0.8 + r * 0.5], fill=78)
         pen.ellipse([x - r, y - r * 0.8, x + r, y + r * 0.8], fill=int(rng.uniform(140, 185)))
@@ -182,7 +184,7 @@ def earth():
     shade = np.zeros((size, size))
     pit = np.ones((size, size))
     where = soft_noise(rng, 128, 2, 7, 1.0)
-    sizes = np.sort(np.concatenate([rng.uniform(15, 24, 16), rng.uniform(8, 14, 60), rng.uniform(3.5, 7.0, 330)]))
+    sizes = np.sort(np.concatenate([rng.uniform(15, 24, 16), rng.uniform(8, 14, 74), rng.uniform(3.5, 7.0, 460), rng.uniform(2.0, 3.6, 700)]))
     for r in sizes:
         for _try in range(12):
             x, y = rng.uniform(0, size, 2)
@@ -201,18 +203,15 @@ def earth():
         sx, sy = gx - r * 0.22, gy - r * 0.3
         su = (sx * math.cos(turn) + sy * math.sin(turn)) / r
         sv = (-sx * math.sin(turn) + sy * math.cos(turn)) / (r * flat)
-        pit[at] *= 1.0 - 0.62 * np.clip((1.34 - np.hypot(su, sv)) / 0.45, 0, 1)
+        pit[at] *= 1.0 - 0.5 * np.clip((1.28 - np.hypot(su, sv)) / 0.45, 0, 1)
         cover = np.clip((1.0 - d) * r * 0.7 + 0.5, 0, 1)
         dome = np.sqrt(np.clip(1.0 - np.clip(d, 0, 1) ** 2.6, 0, 1))
         light = 0.42 + 0.3 * dome - 0.26 * (gx * 0.6 + gy * 0.8) / r * np.clip(d, 0, 1) + rng.uniform(-0.13, 0.13)
         light += 0.1 * (np.clip(1.0 - np.abs(d - 0.72) / 0.14, 0, 1)) * (gx + gy < 0)
-        # A warm lip over the little hollow where a pebble presses into the path.
-        light += 0.19 * np.exp(-((d - 0.76) / 0.18) ** 2) * (gy + gx * 0.65 < 0)
-        light -= 0.17 * np.clip((d - 0.68) * 3, 0, 1) * (gy > 0)
         shade[at] = shade[at] * (1 - cover) + light * cover
         stones[at] = np.maximum(stones[at] * (1 - cover), cover * (1.0 if r > 14 else 0.8 if r > 7 else 0.6))
     slope = (np.roll(height, -3, 0) - np.roll(height, 3, 0)) * 0.8 + (np.roll(height, -3, 1) - np.roll(height, 3, 1)) * 0.6
-    light = 0.5 + slope * 1.6 + (broad - 0.5) * 0.35 + (grain - 0.5) * 0.09 + loose * 0.8
+    light = 0.5 + slope * 1.3 + (broad - 0.5) * 0.2 + (grain - 0.5) * 0.07 + loose * 1.0
     light = (light - light.mean()) * pit + 0.5 * pit
     light = np.clip(light * 0.5 / light.mean(), 0, 1)
     save("earth_paint.png", [light, shade, stones, soft_noise(rng, size, 1, 6, 1.3)])
@@ -259,7 +258,7 @@ def leaves():
         foot = np.array([x, y]) - way * long * 0.5
         for half in (-1.0, 1.0):
             # Each half of the leaf catches the light its own way; the rib between them reads as a fold.
-            lit = dome + 0.10 * half * (1.0 if side[1] * half < 0 else -1.0) * (1.0 if half > 0 else -1.0)
+            lit = dome + 0.07 * half * (1.0 if side[1] * half < 0 else -1.0) * (1.0 if half > 0 else -1.0)
             for part in range(3):
                 t0, t1 = part / 3.0, (part + 1) / 3.0
                 pts = []
@@ -267,7 +266,7 @@ def leaves():
                     pts.append(foot + way * long * t)
                 for t in np.linspace(t1, t0, 4):
                     pts.append(foot + way * long * t + side * half * wide * 0.5 * math.sin(math.pi * min(t * 0.93 + 0.05, 1.0)) ** 0.8)
-                shade = np.clip(lit + 0.23 * (t1 - 0.6), 0, 1)
+                shade = np.clip(lit + 0.13 * (t1 - 0.6), 0, 1)
                 colour = (int(shade * 255), number, int(127.5 + nx * 127), int(127.5 + ny * 127))
                 for dx in (-1, 0, 1):
                     for dy in (-1, 0, 1):
@@ -316,7 +315,7 @@ def bigger(field):
 
 def water():
     rng = np.random.default_rng(20261223)
-    lines = np.clip(web(rng, 8, 0.24) * 0.96 + web(rng, 16, 0.14) * 0.32, 0, 1)
+    lines = np.clip(web(rng, 9, 0.2) * 0.85 + web(rng, 17, 0.16) * 0.4, 0, 1)
     slow = soft_noise(rng, SIZE, 1, 8, 1.4)
     # Foam: round bubbles of mixed sizes, bunched where a slow noise is high.
     big = Image.new("L", (SIZE * OVER, SIZE * OVER), 0)
@@ -336,10 +335,7 @@ def water():
     pen = ImageDraw.Draw(glints)
     for _ in range(150):
         x, y = rng.uniform(0.02, 0.98, 2) * SIZE * OVER
-        long, thin = rng.uniform(12, 25), rng.uniform(2.1, 3.2)
-        # A short companion glint on the next swell.
-        if long > 20:
-            pen.ellipse([x + 12, y + 8, x + 25, y + 12], fill=192)
+        long, thin = rng.uniform(9, 20), rng.uniform(1.6, 2.6)
         pen.polygon([(x - long, y), (x, y - thin), (x + long, y), (x, y + thin)], fill=255)
         pen.polygon([(x - thin, y), (x, y - long * 0.55), (x + thin, y), (x, y + long * 0.55)], fill=255)
     sparkle = np.asarray(glints.resize((SIZE, SIZE), Image.LANCZOS)).astype(float) / 255.0

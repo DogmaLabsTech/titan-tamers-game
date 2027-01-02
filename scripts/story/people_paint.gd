@@ -8,6 +8,14 @@ extends RefCounted
 
 ## The parts, in the order of people_kit.py's REGIONS (a point's alpha is its place here over 255).
 const PARTS: Array[String] = ["fixed", "skin", "hair", "top", "bottom", "trim", "shoes", "extra", "under", "socks", "brow"]
+## What a piece belongs to that not everybody of the model wears, in the order of folk_mesh.py's CHOICES (a point's alpha is
+## its part and CHOICE_STEP times its place here). dress() leaves out what is not named under WEARS, so people of one model
+## get outlines of their own in one mesh and one draw. "" is always there; of an _a and _b one is always worn, the _a when
+## neither is named.
+const CHOICES: Array[String] = ["", "hat", "bag", "scarf", "shawl", "apron", "hand", "back", "hair_a", "hair_b", "over_a", "over_b", "legs_a", "legs_b", "brim"]
+const CHOICE_STEP: int = 16
+## The entry of dress()'s colours that names what is worn (an Array of CHOICES).
+const WEARS: String = "wears"
 ## How bright (linear) the parts are painted (people_kit.py: LEVEL, CLOTH_LEVEL): a part's colour in the mesh is
 ## its true colour over this. The old people's white hair is painted brighter than the others'.
 const LEVEL: float = 0.84
@@ -91,10 +99,64 @@ static func _source(mesh: Mesh) -> Dictionary:
 	var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var parts := PackedByteArray()
 	parts.resize(colours.size())
+	var choices := PackedByteArray()
 	for i: int in colours.size():
-		parts[i] = clampi(colours[i].a8, 0, PARTS.size() - 1)
+		var code: int = colours[i].a8
+		parts[i] = clampi(code % CHOICE_STEP, 0, PARTS.size() - 1)
+		if code >= CHOICE_STEP:
+			if choices.is_empty():
+				choices.resize(colours.size())
+			choices[i] = code / CHOICE_STEP
 	_read[mesh] = {"arrays": arrays, "parts": parts, "blend": mesh.surface_get_blend_shape_arrays(0), "lods": _lods(mesh)}
+	if not choices.is_empty():
+		_read[mesh]["runs"] = _runs(arrays[Mesh.ARRAY_INDEX], choices)
+		_read[mesh]["lod_runs"] = {}
+		for far: float in _read[mesh]["lods"]:
+			_read[mesh]["lod_runs"][far] = _runs(_read[mesh]["lods"][far], choices)
 	return _read[mesh]
+
+
+## The triangles of `indices` in stretches of one choice: [[choice, from, up to], ...]. The builder keeps each choice's
+## triangles together (test_folk_models holds it to that), so a stretch that starts and ends alike is one.
+static func _runs(indices: PackedInt32Array, choices: PackedByteArray) -> Array[Array]:
+	var out: Array[Array] = []
+	if not indices.is_empty():
+		_split(indices, choices, 0, indices.size() / 3 - 1, out)
+	return out
+
+
+static func _split(indices: PackedInt32Array, choices: PackedByteArray, first: int, last: int, out: Array[Array]) -> void:
+	var choice: int = choices[indices[first * 3]]
+	if choice == choices[indices[last * 3]]:
+		if out.is_empty() or out[-1][0] != choice:
+			out.append([choice, first * 3, first * 3])
+		out[-1][2] = last * 3 + 3
+		return
+	var middle: int = (first + last) / 2
+	_split(indices, choices, first, middle, out)
+	_split(indices, choices, middle + 1, last, out)
+
+
+## The triangles of `indices` that somebody who wears `wears` shows.
+static func _worn_of(indices: PackedInt32Array, runs: Array[Array], wears: Array) -> PackedInt32Array:
+	var on := PackedByteArray()
+	for choice: String in CHOICES:
+		var twin: String = choice.trim_suffix("_a") + "_b"
+		on.append(1 if choice.is_empty() or choice in wears or (choice.ends_with("_a") and not twin in wears) else 0)
+	var out := PackedInt32Array()
+	for run: Array in runs:
+		if on[mini(run[0], CHOICES.size() - 1)] == 1:
+			out.append_array(indices.slice(run[1], run[2]))
+	return out
+
+
+## What `mesh` offers to choose from (CHOICES without "").
+static func offers(mesh: Mesh) -> Array[String]:
+	var out: Array[String] = []
+	for run: Array in _source(mesh).get("runs", []):
+		if run[0] > 0 and not CHOICES[run[0]] in out:
+			out.append(CHOICES[run[0]])
+	return out
 
 
 ## The import's levels of detail, as add_surface_from_arrays takes them ({edge length: indices}).
@@ -134,9 +196,21 @@ static func _dressed(own: Mesh, colours: Dictionary, under_hat: Array) -> ArrayM
 		if material != null and material.vertex_color_is_srgb:
 			c = c.linear_to_srgb()
 		palette.append(Color(c, i / 255.0))
+	var choosy: bool = source.has("runs")
 	for i: int in shown.size():
 		if changed[parts[i]] == 1:
 			shown[i] = palette[parts[i]]
+		elif choosy:
+			shown[i].a8 = parts[i]  # The shader reads the part alone.
+	var lods: Dictionary = source["lods"]
+	if choosy:
+		var wears: Array = colours.get(WEARS, [])
+		arrays[Mesh.ARRAY_INDEX] = _worn_of(arrays[Mesh.ARRAY_INDEX], source["runs"], wears)
+		lods = {}
+		for far: float in source["lods"]:
+			var kept: PackedInt32Array = _worn_of(source["lods"][far], source["lod_runs"][far], wears)
+			if not kept.is_empty():
+				lods[far] = kept
 	arrays[Mesh.ARRAY_COLOR] = shown
 	var shapes: Array = source["blend"]
 	if not under_hat.is_empty():
@@ -152,20 +226,21 @@ static func _dressed(own: Mesh, colours: Dictionary, under_hat: Array) -> ArrayM
 	for i: int in own.get_blend_shape_count():
 		out.add_blend_shape(own.get_blend_shape_name(i))
 	out.blend_shape_mode = (own as ArrayMesh).blend_shape_mode
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, source["lods"],
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, lods,
 			own.surface_get_format(0) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 	out.surface_set_material(0, material)
 	return out
 
 
-## The points with the hair on top of the head pressed down to where a hat holds it.
+## The points with the hair (and a band or a bow in it) on top of the head pressed down to where a hat holds it.
 static func _pressed(points: PackedVector3Array, parts: PackedByteArray, middle: Vector3, size: float) -> PackedVector3Array:
 	var out: PackedVector3Array = points.duplicate()
 	var hair: int = PARTS.find("hair")
 	var trim: int = PARTS.find("trim")
+	var extra: int = PARTS.find("extra")
 	var hold: Vector3 = (SKULL + Vector3.ONE * HAT_OVER) * size
 	for i: int in out.size():
-		if parts[i] != hair and parts[i] != trim:
+		if parts[i] != hair and parts[i] != trim and parts[i] != extra:
 			continue
 		var off: Vector3 = out[i] - middle
 		var share: float = smoothstep(HAT_RIM * size, (HAT_RIM + HAT_EASE) * size, off.y)

@@ -29,11 +29,11 @@ OUTER = 2.2              # the band's outer radius
 FLOOR_AT = 2.75
 FLOOR_RADIUS = 2.05
 CRESTS = ["73f259", "59bfff", "ff7a2e", "ffe04d", "c98cff"]
-STONE = ["777e9c", "959cb7", "676e90", "a0acc4"]
-STONE_DARK = "353c60"
+STONE = ["8f93a8", "9da2b6", "7f8399", "a9adbf"]
+STONE_DARK = "5d6178"
 MOSS = ["6f9a4a", "86b356"]
-GOLD = "ffca55"
-GOLD_DARK = "cc8d32"
+GOLD = "e8bc4a"
+GOLD_DARK = "b98a2c"
 FLOOR_BLUE = "39406e"
 FLOOR_LIGHT = "565f96"
 BUDGET = 7000
@@ -77,11 +77,6 @@ def arch() -> object:
         for z in (-1, 1):
             m.box((side * 1.78, 1.45, z * 0.6), (0.34, 1.5, 0.06), GOLD_DARK, 0.02)
             m.box((side * 1.78, 1.45, z * 0.62), (0.2, 1.34, 0.06), GOLD, 0.02)
-            # Enamel boss in the long brass strap, mirrored on the way home.
-            for r, face, tone in ((.27, .66, GOLD), (.19, .68, "263659"), (.105, .70, "79daca")):
-                x = side * 1.78
-                m.plate([(x, 1.45+r*1.45), (x+r, 1.45), (x, 1.45-r*1.45), (x-r, 1.45)],
-                        min(z*(face-.055), z*face), max(z*(face-.055), z*face), tone)
         m.box((side * 1.78, SPRING + 0.03, 0.0), (1.22, 0.2, 1.42), STONE_DARK, 0.06)
         # Moss at the foot and on the shoulder.
         for k in range(5):
@@ -112,12 +107,6 @@ def arch() -> object:
         m.ball((math.cos(a) * r, SPRING + 0.1 + math.sin(a) * r, rng.uniform(-0.3, 0.3)), rng.uniform(0.16, 0.26), MOSS[k % 2],
                (1.2, 0.5, 1.7), 8, lumpy=0.25)
     # The crests' gold cups on the band's outside, and the big gold star over the keystone.
-    for side in (-1, 1):
-        m.disc((0, 4.36, .61 if side > 0 else -.66), .31, .05, STONE_DARK, 14)
-        outline = star(5, .27, .12)
-        for k in range(0, 10, 2):
-            m.plate([(0, 4.36)] + [(x, 4.36+y) for x,y in (outline[k-1], outline[k], outline[(k+1)%10])],
-                    .65 if side > 0 else -.69, .69 if side > 0 else -.65, GOLD)
     for spot in crest_spots():
         m.cylinder((spot[0], spot[1] - 0.24, 0.0), 0.17, 0.2, GOLD_DARK, top=0.3, sides=12)
         m.cylinder((spot[0], spot[1] - 0.07, 0.0), 0.31, 0.07, GOLD, top=0.31, sides=12)
@@ -149,24 +138,16 @@ def crest(index: int) -> object:
 
 def door() -> object:
     m = Model("Door", seed=3)
-    m.arched_pane(0.0, -0.05, HALF * 2.0 + 0.06, SPRING + 0.1, -0.16, 0.16, "3b4871", sides=14)
+    m.arched_pane(0.0, -0.05, HALF * 2.0 + 0.06, SPRING + 0.1, -0.16, 0.16, "767b93", sides=14)
     for z0, z1, s in ((0.16, 0.22, 1), (-0.22, -0.16, -1)):
-        # The door is one sliding slab. Stop its joint at the setting on both faces.
-        for bottom, top in ((.30, .88), (2.63, SPRING + HALF)):
-            m.span((-.018, .018), (bottom, top), (z0, z1 + (.005 if s > 0 else 0)), STONE_DARK)
-        m.span((-HALF, HALF), (0.0, 0.3), (z0, z1), "293856")
+        m.span((-0.02, 0.02), (0.0, SPRING + HALF), (min(z0, z1), max(z0, z1) + (0.005 if s > 0 else 0.0)), STONE_DARK)
+        m.span((-HALF, HALF), (0.0, 0.3), (z0, z1), "666b84")
         # The carved ring and its star (kites, front and back).
         m.arch(0.0, 1.75, 0.78, 0.9, z0, z1, GOLD_DARK, sides=24, start=0.0, end=math.pi * 2.0 - 0.001)
-        m.disc((0, 1.75, .155 if s > 0 else -.20), .79, .045, "1c2d52", 24)
-        # Scattered glints on the slab, clear of the sliding edge.
-        for x, y, r in ((.48, 2.83, .115), (.96, 2.45, .072), (.73, .64, .09)):
-            for side in (-1, 1):
-                mid = side * x
-                m.plate([(mid-r,y), (mid,y+r*1.65), (mid+r,y), (mid,y-r*1.65)], z0, z1, "88d9db")
         ring = star(5, 0.72, 0.3)
         for i in range(0, 10, 2):
             tip, left, right = ring[i], ring[i - 1], ring[(i + 1) % 10]
-            m.plate([(0.0, 1.75), (left[0], 1.75 + left[1]), (tip[0], 1.75 + tip[1]), (right[0], 1.75 + right[1])], z0, z1, "ffe185")
+            m.plate([(0.0, 1.75), (left[0], 1.75 + left[1]), (tip[0], 1.75 + tip[1]), (right[0], 1.75 + right[1])], z0, z1, "a3a8bd")
     return m.finish()
 
 
@@ -184,10 +165,10 @@ def floor() -> object:
     m.cylinder((0.0, 0.03, z), 1.42, 0.03, FLOOR_BLUE, sides=40)
     flat_star(m, (0.0, z), (0.058, 0.066), 1.0, 0.44, FLOOR_LIGHT)
     flat_star(m, (0.0, z), (0.062, 0.074), 0.62, 0.27, GOLD)
-    # Two glints in each gap between the five lights.
-    for k in range(10):
-        a, r = math.tau * (k + .5) / 10, 1.16 if k % 2 else 1.25
-        flat_star(m, (math.sin(a) * r, z + math.cos(a) * r), (0.06, 0.068), 0.085, 0.03, "dfe6ff", 4)
+    rng = random.Random(11)
+    for k in range(26):
+        a, r = rng.uniform(0, 2 * math.pi), rng.uniform(0.7, 1.36)
+        flat_star(m, (math.sin(a) * r, z + math.cos(a) * r), (0.06, 0.068), 0.055, 0.02, "dfe6ff", 4)
     # The way from the floor to the arch.
     for k in range(3):
         m.box((0.0, 0.0, 0.05 + k * 0.4), (2.3 - 0.1 * (k % 2), 0.12, 0.36), STONE[(k + 1) % 4], 0.03)

@@ -5,12 +5,13 @@ extends Node
 ## with a spot ("at") is placed there and grows louder as the tamer comes near (StorySound.near, its
 ## `reach` the distance where it is half as loud); one without plays everywhere in the place at its
 ## volume. They play on the Sfx bus, so the game's sound volume covers them, and pause when too
-## far to hear or while the tamer is in a room (Tamer.indoors). Freed with the place.
+## far to hear or while the tamer is in a room (Tamer.indoors; they go and come back softly). Freed with the place.
 
 ## The nearest a sound's half-loud distance may be (a reach of 0 would divide by zero).
 const MIN_REACH: float = 0.5
 
-## Each sound: {sound, volume (0 to 1, 0.3 when left out), at (in the world, or none), reach (m, 6)}.
+## Each sound: {sound, volume (0 to 1, 0.3 when left out), at (in the world, or none), reach (m, 6), walls (what share of
+## it is heard in a room, 0)}.
 var specs: Array[Dictionary] = []
 var tamer: Node3D
 ## Story Mode's own sound (its volume and mute cover these too, as every Story Mode sound); none in tests
@@ -18,9 +19,12 @@ var tamer: Node3D
 var master: StorySound
 var _players: Array[Node] = []
 var _gains: PackedFloat32Array = []
+## 1 outdoors, 0 in a room, going over in StorySound.DOOR_TIME.
+var _outside: float = 1.0
 
 
 func _ready() -> void:
+	_outside = 0.0 if tamer != null and bool(tamer.get(&"indoors")) else 1.0
 	for spec: Dictionary in specs:
 		var stream: AudioStream = PlaceKit.looped_sound(str(spec.get("sound", "")))
 		var player: Node
@@ -45,15 +49,15 @@ func _ready() -> void:
 	_update()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_outside = move_toward(_outside, 0.0 if tamer != null and bool(tamer.get(&"indoors")) else 1.0, delta / StorySound.DOOR_TIME)
 	_update()
 
 
 func _update() -> void:
-	var inside: bool = tamer != null and bool(tamer.get(&"indoors"))
 	for i: int in specs.size():
 		var spec: Dictionary = specs[i]
-		var gain: float = 0.0 if inside else float(spec.get("volume", 0.3))
+		var gain: float = lerpf(float(spec.get("walls", 0.0)), 1.0, _outside) * float(spec.get("volume", 0.3))
 		if master != null:
 			gain *= master.volume_now()
 		if spec.has("at") and tamer != null:

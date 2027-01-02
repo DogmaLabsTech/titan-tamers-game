@@ -203,7 +203,7 @@ shadow_color = Color(0, 0, 0, 0.25)
 shadow_size = 10
 shadow_offset = Vector2(0, 6)
 
-[node name="Menu" type="Control" unique_id=1553545355]
+[node name="Menu" type="Control" unique_id=1101803038]
 layout_mode = 3
 anchors_preset = 0
 anchor_right = 1.0
@@ -211,13 +211,13 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("1_55a8x")
 
-[node name="Scene" type="Control" parent="." unique_id=1798532589]
+[node name="Scene" type="Control" parent="." unique_id=2018850583]
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Sky" type="TextureRect" parent="Scene" unique_id=1270011626]
+[node name="Sky" type="TextureRect" parent="Scene" unique_id=363049098]
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("2_rrod7")
@@ -226,58 +226,58 @@ metadata/art_rect = Rect2(0, 0, 1, 1)
 metadata/depth = 0.1
 metadata/lift = 0.0
 
-[node name="Clouds" type="Control" parent="Scene" unique_id=2052488681]
+[node name="Clouds" type="Control" parent="Scene" unique_id=636715780]
 anchors_preset = 0
 mouse_filter = 2
 
-[node name="Cloud0" type="TextureRect" parent="Scene/Clouds" unique_id=1059698766]
+[node name="Cloud0" type="TextureRect" parent="Scene/Clouds" unique_id=656255093]
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("3_faisu")
 expand_mode = 1
-metadata/art_rect = Rect2(0.1, 0.19, 0.2, 0.06331811)
+metadata/art_rect = Rect2(0.1, 0.19, 0.2, 0.062912226)
 metadata/depth = 0.15
 metadata/lift = 0.05
 metadata/along = 0.1
 metadata/speed = 1.0
 
-[node name="Cloud1" type="TextureRect" parent="Scene/Clouds" unique_id=472843356]
+[node name="Cloud1" type="TextureRect" parent="Scene/Clouds" unique_id=1080671651]
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("3_faisu")
 expand_mode = 1
 flip_h = true
-metadata/art_rect = Rect2(0.62, 0.26, 0.16, 0.05065449)
+metadata/art_rect = Rect2(0.62, 0.26, 0.16, 0.050329782)
 metadata/depth = 0.15
 metadata/lift = 0.05
 metadata/along = 0.62
 metadata/speed = 0.7
 
-[node name="Cloud2" type="TextureRect" parent="Scene/Clouds" unique_id=1270448208]
+[node name="Cloud2" type="TextureRect" parent="Scene/Clouds" unique_id=1484939512]
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("3_faisu")
 expand_mode = 1
-metadata/art_rect = Rect2(-0.2, 0.33, 0.12, 0.037990868)
+metadata/art_rect = Rect2(-0.2, 0.33, 0.12, 0.037747335)
 metadata/depth = 0.15
 metadata/lift = 0.05
 metadata/along = -0.2
 metadata/speed = 0.5
 
-[node name="City" type="TextureRect" parent="Scene" unique_id=1206208646]
+[node name="City" type="TextureRect" parent="Scene" unique_id=1619282488]
 material = SubResource("ShaderMaterial_fqr1d")
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("5_fb4qf")
 expand_mode = 1
-metadata/art_rect = Rect2(0, 0.3833, 1, 0.7167)
+metadata/art_rect = Rect2(0, 0.287, 1, 0.813)
 metadata/depth = 0.3
 metadata/lift = 0.35
 
-[node name="Birds" type="Node2D" parent="Scene" unique_id=1273335350]
+[node name="Birds" type="Node2D" parent="Scene" unique_id=227889789]
 visible = false
 
-[node name="Bird0" type="Line2D" parent="Scene/Birds" unique_id=950607665]
+[node name="Bird0" type="Line2D" parent="Scene/Birds" unique_id=1385664099]
 points = PackedVector2Array(-9, -4, 0, 2, 9, -4)
 width = 2.6
 default_color = Color(0.22, 0.12, 0.3, 0.85)
@@ -285,7 +285,7 @@ joint_mode = 2
 begin_cap_mode = 2
 end_cap_mode = 2
 
-[node name="Bird1" type="Line2D" parent="Scene/Birds" unique_id=927411568]
+[node name="Bird1" type="Line2D" parent="Scene/Birds" unique_id=1351587834]
 position = Vector2(-26, 12)
 points = PackedVector2Array(-9, -4, 0, 2, 9, -4)
 width = 2.6
@@ -294,7 +294,7 @@ joint_mode = 2
 begin_cap_mode = 2
 end_cap_mode = 2
 
-[node name="Bird2" type="Line2D" parent="Scene/Birds" unique_id=536797027]
+[node name="Bird2" type="Line2D" parent="Scene/Birds" unique_id=1464805376]
 position = Vector2(-48, -6)
 points = PackedVector2Array(-9, -4, 0, 2, 9, -4)
 width = 2.6
@@ -303,26 +303,26 @@ joint_mode = 2
 begin_cap_mode = 2
 end_cap_mode = 2
 
-[node name="Hill" type="TextureRect" parent="Scene" unique_id=104347946]
+[node name="Hill" type="TextureRect" parent="Scene" unique_id=215465948]
 material = SubResource("ShaderMaterial_fstgh")
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("7_ns7vx")
 expand_mode = 1
-metadata/art_rect = Rect2(0, 0.5296, 1, 0.5704)
+metadata/art_rect = Rect2(0, 0.1722, 1, 0.9278)
 metadata/depth = 0.7
 metadata/lift = 0.8
 
-[node name="Heroes" type="TextureRect" parent="Scene" unique_id=429970852]
+[node name="Heroes" type="TextureRect" parent="Scene" unique_id=570515428]
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("8_a0fu0")
 expand_mode = 1
-metadata/art_rect = Rect2(0.4219, 0.2269, 0.3271, 0.4296)
+metadata/art_rect = Rect2(0.425, 0.2435, 0.3219, 0.413)
 metadata/depth = 0.7
 metadata/lift = 0.8
 
-[node name="Sparkles" type="CPUParticles2D" parent="Scene/Heroes" unique_id=1303103017]
+[node name="Sparkles" type="CPUParticles2D" parent="Scene/Heroes" unique_id=990481874]
 material = SubResource("CanvasItemMaterial_wshxo")
 amount = 10
 texture = SubResource("GradientTexture2D_l53yv")
@@ -340,46 +340,46 @@ scale_amount_min = 0.35
 scale_amount_max = 0.8
 color_ramp = SubResource("Gradient_wy1p8")
 
-[node name="LeavesTop" type="TextureRect" parent="Scene" unique_id=1699097184]
+[node name="LeavesTop" type="TextureRect" parent="Scene" unique_id=273526235]
 material = SubResource("ShaderMaterial_5jtk7")
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("9_pafgo")
 expand_mode = 1
-metadata/art_rect = Rect2(0.8708, 0, 0.1292, 0.3889)
+metadata/art_rect = Rect2(0.8526, 0, 0.1474, 0.4537)
 metadata/depth = 1.2
 metadata/lift = 0.0
 
-[node name="LeavesBottom" type="TextureRect" parent="Scene" unique_id=384536232]
+[node name="LeavesBottom" type="TextureRect" parent="Scene" unique_id=2043579836]
 material = SubResource("ShaderMaterial_rhal1")
 layout_mode = 0
 mouse_filter = 2
 texture = ExtResource("10_uryge")
 expand_mode = 1
-metadata/art_rect = Rect2(0, 0.8176, 0.2641, 0.2824)
+metadata/art_rect = Rect2(0, 0.7528, 0.225, 0.3472)
 metadata/depth = 1.2
 metadata/lift = 1.0
 
-[node name="HoverSound" type="AudioStreamPlayer" parent="." unique_id=1483324095]
+[node name="HoverSound" type="AudioStreamPlayer" parent="." unique_id=464903454]
 stream = ExtResource("11_b18gb")
 volume_db = -12.0
 pitch_scale = 1.3
 max_polyphony = 2
 
-[node name="PressSound" type="AudioStreamPlayer" parent="." unique_id=1352505206]
+[node name="PressSound" type="AudioStreamPlayer" parent="." unique_id=1702889496]
 stream = ExtResource("12_50dkp")
 volume_db = -6.0
 
-[node name="UI" type="CanvasLayer" parent="." unique_id=1640316499]
+[node name="UI" type="CanvasLayer" parent="." unique_id=1395774670]
 
-[node name="Layout" type="Control" parent="UI" unique_id=1762087445]
+[node name="Layout" type="Control" parent="UI" unique_id=17191790]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Title" type="Label" parent="UI/Layout" unique_id=1034073509]
+[node name="Title" type="Label" parent="UI/Layout" unique_id=735168594]
 clip_children = 2
 layout_mode = 0
 offset_left = 56.0
@@ -389,7 +389,7 @@ offset_bottom = 40.0
 theme_type_variation = &"TitleLabel"
 text = "Titan Tamers"
 
-[node name="Shine" type="TextureRect" parent="UI/Layout/Title" unique_id=1226407631]
+[node name="Shine" type="TextureRect" parent="UI/Layout/Title" unique_id=1958392606]
 layout_mode = 0
 anchor_bottom = 1.0
 offset_left = -150.0
@@ -397,13 +397,13 @@ mouse_filter = 2
 texture = SubResource("GradientTexture2D_n7cc5")
 expand_mode = 1
 
-[node name="Carousel" type="Control" parent="UI/Layout" unique_id=1264767192]
+[node name="Carousel" type="Control" parent="UI/Layout" unique_id=442425532]
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="StoryCard" type="Button" parent="UI/Layout/Carousel" unique_id=1586642995]
+[node name="StoryCard" type="Button" parent="UI/Layout/Carousel" unique_id=482022793]
 layout_mode = 0
 offset_right = 360.0
 offset_bottom = 300.0
@@ -414,7 +414,7 @@ theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_7e7pp")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_7e7pp")
 metadata/section = "story"
 
-[node name="Face" type="Panel" parent="UI/Layout/Carousel/StoryCard" unique_id=1493979153]
+[node name="Face" type="Panel" parent="UI/Layout/Carousel/StoryCard" unique_id=891615324]
 material = SubResource("ShaderMaterial_vu0bd")
 layout_mode = 0
 anchor_right = 1.0
@@ -422,7 +422,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_2j2ur")
 
-[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/StoryCard/Face" unique_id=626772792]
+[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/StoryCard/Face" unique_id=715006352]
 texture_filter = 4
 use_parent_material = true
 clip_contents = true
@@ -438,7 +438,7 @@ texture = ExtResource("14_02wpe")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Name" type="Label" parent="UI/Layout/Carousel/StoryCard/Face" unique_id=1004352311]
+[node name="Name" type="Label" parent="UI/Layout/Carousel/StoryCard/Face" unique_id=71527698]
 layout_mode = 0
 anchor_top = 1.0
 anchor_right = 1.0
@@ -450,7 +450,7 @@ text = "Story Mode"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="DexCard" type="Button" parent="UI/Layout/Carousel" unique_id=1793954713]
+[node name="DexCard" type="Button" parent="UI/Layout/Carousel" unique_id=1371543172]
 layout_mode = 0
 offset_right = 360.0
 offset_bottom = 300.0
@@ -461,7 +461,7 @@ theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_tatpe")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_tatpe")
 metadata/section = "dex"
 
-[node name="Face" type="Panel" parent="UI/Layout/Carousel/DexCard" unique_id=1710638900]
+[node name="Face" type="Panel" parent="UI/Layout/Carousel/DexCard" unique_id=855038435]
 material = SubResource("ShaderMaterial_dsh75")
 layout_mode = 0
 anchor_right = 1.0
@@ -469,7 +469,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_874ao")
 
-[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/DexCard/Face" unique_id=797871451]
+[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/DexCard/Face" unique_id=2001557387]
 texture_filter = 4
 use_parent_material = true
 clip_contents = true
@@ -485,7 +485,7 @@ texture = ExtResource("15_t7gsn")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Name" type="Label" parent="UI/Layout/Carousel/DexCard/Face" unique_id=1049930055]
+[node name="Name" type="Label" parent="UI/Layout/Carousel/DexCard/Face" unique_id=1778684926]
 layout_mode = 0
 anchor_top = 1.0
 anchor_right = 1.0
@@ -497,7 +497,7 @@ text = "Titan-dex"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="PackCard" type="Button" parent="UI/Layout/Carousel" unique_id=379251108]
+[node name="PackCard" type="Button" parent="UI/Layout/Carousel" unique_id=2075357331]
 layout_mode = 0
 offset_right = 360.0
 offset_bottom = 300.0
@@ -508,7 +508,7 @@ theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_5fstc")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_5fstc")
 metadata/section = "pack"
 
-[node name="Face" type="Panel" parent="UI/Layout/Carousel/PackCard" unique_id=1471328841]
+[node name="Face" type="Panel" parent="UI/Layout/Carousel/PackCard" unique_id=408659134]
 material = SubResource("ShaderMaterial_1m55m")
 layout_mode = 0
 anchor_right = 1.0
@@ -516,7 +516,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_6c2bo")
 
-[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/PackCard/Face" unique_id=118143065]
+[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/PackCard/Face" unique_id=164486331]
 texture_filter = 4
 use_parent_material = true
 clip_contents = true
@@ -532,7 +532,7 @@ texture = ExtResource("16_4xbh2")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Name" type="Label" parent="UI/Layout/Carousel/PackCard/Face" unique_id=328004593]
+[node name="Name" type="Label" parent="UI/Layout/Carousel/PackCard/Face" unique_id=295205107]
 layout_mode = 0
 anchor_top = 1.0
 anchor_right = 1.0
@@ -544,7 +544,7 @@ text = "Rip a Pack"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MultiplayerCard" type="Button" parent="UI/Layout/Carousel" unique_id=1903830645]
+[node name="MultiplayerCard" type="Button" parent="UI/Layout/Carousel" unique_id=734053659]
 layout_mode = 0
 offset_right = 360.0
 offset_bottom = 300.0
@@ -555,7 +555,7 @@ theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_cnt6c")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_cnt6c")
 metadata/section = "multiplayer"
 
-[node name="Face" type="Panel" parent="UI/Layout/Carousel/MultiplayerCard" unique_id=1332036094]
+[node name="Face" type="Panel" parent="UI/Layout/Carousel/MultiplayerCard" unique_id=1029981902]
 material = SubResource("ShaderMaterial_jrnmg")
 layout_mode = 0
 anchor_right = 1.0
@@ -563,7 +563,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_o1rbw")
 
-[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/MultiplayerCard/Face" unique_id=1294319364]
+[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/MultiplayerCard/Face" unique_id=1470336515]
 texture_filter = 4
 use_parent_material = true
 clip_contents = true
@@ -579,7 +579,7 @@ texture = ExtResource("17_gxxro")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Name" type="Label" parent="UI/Layout/Carousel/MultiplayerCard/Face" unique_id=609757100]
+[node name="Name" type="Label" parent="UI/Layout/Carousel/MultiplayerCard/Face" unique_id=990252107]
 layout_mode = 0
 anchor_top = 1.0
 anchor_right = 1.0
@@ -591,7 +591,7 @@ text = "Multiplayer"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="UploadCard" type="Button" parent="UI/Layout/Carousel" unique_id=310234872]
+[node name="UploadCard" type="Button" parent="UI/Layout/Carousel" unique_id=2028888945]
 layout_mode = 0
 offset_right = 360.0
 offset_bottom = 300.0
@@ -602,7 +602,7 @@ theme_override_styles/hover_pressed = SubResource("StyleBoxEmpty_h4wt8")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_h4wt8")
 metadata/section = "upload"
 
-[node name="Face" type="Panel" parent="UI/Layout/Carousel/UploadCard" unique_id=952518929]
+[node name="Face" type="Panel" parent="UI/Layout/Carousel/UploadCard" unique_id=707642139]
 material = SubResource("ShaderMaterial_njbmb")
 layout_mode = 0
 anchor_right = 1.0
@@ -610,7 +610,7 @@ anchor_bottom = 1.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_27fuh")
 
-[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/UploadCard/Face" unique_id=2102717872]
+[node name="Picture" type="TextureRect" parent="UI/Layout/Carousel/UploadCard/Face" unique_id=1490423212]
 texture_filter = 4
 use_parent_material = true
 clip_contents = true
@@ -626,7 +626,7 @@ texture = ExtResource("18_2rjk0")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Name" type="Label" parent="UI/Layout/Carousel/UploadCard/Face" unique_id=1100607311]
+[node name="Name" type="Label" parent="UI/Layout/Carousel/UploadCard/Face" unique_id=1418696747]
 layout_mode = 0
 anchor_top = 1.0
 anchor_right = 1.0
@@ -638,7 +638,7 @@ text = "Upload a Titan"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="IntroCatcher" type="Control" parent="UI/Layout" unique_id=838644721]
+[node name="IntroCatcher" type="Control" parent="UI/Layout" unique_id=17149834]
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0

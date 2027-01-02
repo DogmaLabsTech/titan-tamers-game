@@ -18,11 +18,11 @@ const ART_RATIO: float = 16.0 / 9.0
 ## leaves hang from the painting's top edge, so the opening never lowers them (their cut top would show).
 const LAYERS: Array[Array] = [
 	["Sky", "sky", Rect2(0.0, 0.0, 1.0, 1.0), 0.1, 0.0],
-	["City", "city", Rect2(0.0, 0.3833, 1.0, 0.7167), 0.3, 0.35],
-	["Hill", "hill", Rect2(0.0, 0.5296, 1.0, 0.5704), 0.7, 0.8],
-	["Heroes", "heroes", Rect2(0.4219, 0.2269, 0.3271, 0.4296), 0.7, 0.8],
-	["LeavesTop", "leaves-top", Rect2(0.8708, 0.0, 0.1292, 0.3889), 1.2, 0.0],
-	["LeavesBottom", "leaves-bottom", Rect2(0.0, 0.8176, 0.2641, 0.2824), 1.2, 1.0],
+	["City", "city", Rect2(0.0, 0.287, 1.0, 0.813), 0.3, 0.35],
+	["Hill", "hill", Rect2(0.0, 0.1722, 1.0, 0.9278), 0.7, 0.8],
+	["Heroes", "heroes", Rect2(0.425, 0.2435, 0.3219, 0.413), 0.7, 0.8],
+	["LeavesTop", "leaves-top", Rect2(0.8526, 0.0, 0.1474, 0.4537), 1.2, 0.0],
+	["LeavesBottom", "leaves-bottom", Rect2(0.0, 0.7528, 0.225, 0.3472), 1.2, 1.0],
 ]
 ## Clouds in the sky: [picture, height in the painting, start across it, width, speed]. They drift
 ## right and come round again (menu.gd).

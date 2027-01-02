@@ -13,7 +13,7 @@
 
 **Explore an island. Catch titans. Battle for five gym badges.**
 
-A 3D monster-catching adventure for the whole family, with 39 titans, five towns and a story. No account and no ads.
+A 3D monster-catching adventure for the whole family, with 49 titans, five towns and a story. No account and no ads.
 
 ## Play in three steps
 
@@ -63,7 +63,9 @@ Only do this for a copy you downloaded from this page.
 </tr>
 </table>
 
-You can also play with friends on the same home network, and draw a titan of your own.
+There is more to find: a daycare where your titans train without you, a shop with hats and clothes, a lab that fuses two titans
+into a new one, and people with little secrets. You can also play with friends on the same home network, and draw a titan of
+your own.
 
 ## Controls
 
@@ -74,7 +76,8 @@ You can also play with friends on the same home network, and draw a titan of you
 | Bike | B | Y |
 | Pause | Escape | Start |
 
-Touch screens work too. The buttons show up on the screen.
+The **Controls** page in the settings shows what every button of your controller does, and lets you change it. Touch screens
+work too: the buttons show up on the screen.
 
 ## Want to help make it?
 

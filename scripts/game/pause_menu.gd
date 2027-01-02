@@ -3,7 +3,7 @@ extends CanvasLayer
 ## Story Mode's pause menu: the Pause button (top left, only while a finger was used last), Escape or the controller's Start
 ## open it. The world stands still while it is open (the tree is paused; this layer keeps running) and
 ## is not drawn behind it (MenuBackdrop).
-## Its first page (PauseHome): Team, Bag, Map, Titan-dex, Card binder (CardBinder), Settings and
+## Its first page (PauseHome): Team, Bag, Map, Titan-dex, Card binder (CardBinder), Album, Settings and
 ## Quit to menu (the main menu; the only way there by keys or controller, B never leaves Story Mode).
 ## Each opens a page over it; cancel (B, Escape, Backspace) or a page's Back button steps back one page (or
 ## out of a page's own step, such as picking where a titan moves), and closes the menu from the first page.
@@ -21,6 +21,11 @@ const PAUSE_ACTION: StringName = &"story_pause"
 ## To the page before and after (TABS), while the menu is open.
 const PAGE_BEFORE: StringName = &"menu_page_before"
 const PAGE_AFTER: StringName = &"menu_page_after"
+## A controller's other buttons while the menu is open: straight to the map, the Titan-dex or the Controls page, the
+## highlight on the page's first card, and on the map where the player is.
+const QUICK: Dictionary[StringName, Array] = {
+	&"menu_map": ["view"], &"menu_dex": ["x", "touch"], &"menu_buttons": ["y"], &"menu_first": ["ls"], &"menu_find_me": ["rs"],
+}
 const SIDE_MARGIN: float = 40.0
 const TOP_MARGIN: float = 26.0
 const LOW_MARGIN: float = 16.0
@@ -34,13 +39,13 @@ const COVERED: float = MenuBackdrop.COVER_TIME + 0.03
 const TRAVEL_TIME: float = 0.28
 const MAIN_PAGES: Array[Array] = [
 	["Team", "Team"], ["Bag", "Bag"], ["Map", "Map"], ["Dex", "Titan-dex"], ["Binder", "Card binder"],
-	["Settings", "Settings"], ["MainMenu", "Quit to menu"],
+	["Album", "Album"], ["MainMenu", "Quit to menu"], ["Settings", "Settings"],
 ]
 ## The pages with a tab: the ones inside the menu.
-const TABS: Array[String] = ["Team", "Bag", "Map", "Binder", "Settings"]
+const TABS: Array[String] = ["Team", "Bag", "Map", "Binder", "Album", "Settings"]
 ## All the tabs, in the first page's order. The Titan-dex is a screen of its own: its tab leaves the menu, and the
 ## buttons that turn the pages go past it.
-const SHOWN_TABS: Array[String] = ["Team", "Bag", "Map", "Dex", "Binder", "Settings"]
+const SHOWN_TABS: Array[String] = ["Team", "Bag", "Map", "Dex", "Binder", "Album", "Settings"]
 const DEFAULT_ACTS: Array[Array] = [["pick", "Pick"], ["back", "Back"]]
 
 ## The menu opened or closed (tests listen).
@@ -78,6 +83,8 @@ var current: String = ""
 var item_used: bool = false
 var _to_cheer: Array[String] = []
 var _focus_before: Array[Control] = []
+## Opened straight at a page (open_at): Back from that page goes back to the game.
+var _straight: bool = false
 ## True from asking the router for another screen until it is done.
 var _leaving: bool = false
 var _coins_shown: int = -1
@@ -85,8 +92,8 @@ var _count: Tween
 ## The sheet's way in (it fades in) or out (the pages are seen as they drop away; the menu itself is closed by then).
 var _going: Tween
 ## A page's picture on its way from its card to its tab or back, and the one it will be when it is there.
-var _traveller: TextureRect
-var _arrival: MenuIcon
+var _traveller: Control
+var _arrival: Control
 var _travelling: Tween
 var shelf: MenuShelf
 ## How many titans the portraits were asked for (_prepare_portraits).
@@ -121,6 +128,14 @@ static func ensure_actions() -> void:
 		shoulder.button_index = way[2]
 		shoulder.device = -1
 		InputMap.action_add_event(way[0], shoulder)
+	for action: StringName in QUICK:
+		InputMap.add_action(action)
+		for button: String in QUICK[action]:
+			var press := InputEventJoypadButton.new()
+			press.button_index = PadLayout.CODES[button]
+			press.device = -1
+			InputMap.action_add_event(action, press)
+	PadLayout.fit()
 
 
 func _ready() -> void:
@@ -132,6 +147,7 @@ func _ready() -> void:
 	party = life.party
 	_build()
 	GameInput.of(self).kind_changed.connect(_on_kind_changed)
+	GameInput.of(self).buttons_changed.connect(show_hints)
 
 
 func _build() -> void:
@@ -230,7 +246,7 @@ func _top_bar() -> HBoxContainer:
 		tab.add_theme_stylebox_override("hover", MenuLook.plate(0.7, 20))
 		for state: String in ["pressed", "hover_pressed"]:
 			tab.add_theme_stylebox_override(state, MenuLook.paper("bright"))
-		var icon: MenuIcon = MenuIcon.make(PauseHome.PICTURES[id], 60, 0.0)
+		var icon: Control = PauseAlbum.cover() if id == "Album" else MenuIcon.make(PauseHome.PICTURES[id], 60, 0.0)
 		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
 		tab.add_child(icon)
 		tab.pressed.connect(go_to_tab.bind(id) if TABS.has(id) else _open_page.bind(id))
@@ -353,6 +369,15 @@ func open() -> void:
 	opened.emit()
 
 
+## Opens it straight at a page (TABS), for a button of its own: Back then goes on playing.
+func open_at(id: String) -> void:
+	open()
+	if is_open():
+		current = id  # No card's picture flies to its tab: the first page is never seen.
+		go_to_tab(id)
+		_straight = true
+
+
 ## Closes every page and lets the world move again. The page is seen a moment longer, dropping away, but
 ## takes no more touches or keys.
 func close() -> void:
@@ -360,6 +385,7 @@ func close() -> void:
 		return
 	stack.clear()
 	_focus_before.clear()
+	_straight = false
 	current = ""
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
@@ -440,19 +466,28 @@ func _slide_in(page: Control, from: float) -> void:
 func _travel(id: String, to_tab: bool) -> void:
 	_end_travel()
 	var card := main_button(id) as MenuTile
-	if card == null or card.model == null or not TABS.has(id):
+	if card == null or not TABS.has(id):
 		return
-	var small: MenuIcon = tabs[id].get_node("Icon") as MenuIcon
-	var big: MenuIcon = card.pinned if card.pinned != null else card.model
+	var small: Control = tabs[id].get_node("Icon") as Control
+	var big: Control = card.pinned if card.pinned != null else card.model
+	if id == "Album":
+		big = card.window.get_node("Icon") as Control
+	if big == null:
+		return
 	_arrival = small if to_tab else big
 	_arrival.self_modulate.a = 0.28  # Its pale outline keeps the place.
-	var flyer := TextureRect.new()
+	var flyer: Control
+	if id == "Album":
+		flyer = PauseAlbum.cover()
+	else:
+		var picture := TextureRect.new()
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.texture = (big as MenuIcon).texture
+		picture.material = MenuIcon.picture_look(0.0)
+		flyer = picture
 	flyer.name = "Traveller"
 	flyer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flyer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	flyer.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	flyer.texture = big.texture
-	flyer.material = MenuIcon.picture_look(0.0)
 	flyer.z_index = 9
 	sheet.add_child(flyer)
 	_traveller = flyer
@@ -476,8 +511,8 @@ func _end_travel() -> void:
 	_traveller = null
 	if is_instance_valid(_arrival):
 		_arrival.self_modulate.a = 1.0
-		if is_open():
-			_arrival.pop(1.25)
+		if is_open() and _arrival is MenuIcon:
+			(_arrival as MenuIcon).pop(1.25)
 	_arrival = null
 
 
@@ -489,7 +524,7 @@ func step_back() -> void:
 	var top: Control = stack[-1]
 	if top.has_method("cancel_step") and top.call("cancel_step"):
 		return
-	if stack.size() == 1:
+	if stack.size() == 1 or (_straight and stack.size() == 2):
 		close()
 		return
 	_drop_top()
@@ -564,17 +599,19 @@ func _mark_tab() -> void:
 
 ## The bottom line: the page's own acts() and tip(); and beside the tabs the buttons that turn the page.
 func show_hints() -> void:
-	if stack.is_empty():
+	if stack.is_empty() or not is_inside_tree():
 		return
 	var top: Control = stack[-1]
 	var acts: Array = (top.call("acts") if top.has_method("acts") else DEFAULT_ACTS).duplicate()
 	var kind: String = GameInput.of(self).last_kind
+	if kind == GameInput.CONTROLLER and not _typing() and not top is PauseControls:
+		acts.append(["buttons", "Buttons"])
 	for way: Array in [[before_button, "before"], [after_button, "after"]]:
 		var holds: MarginContainer = way[0]
 		for old: Node in holds.get_children():
 			holds.remove_child(old)
 			old.queue_free()
-		var glyph: PanelContainer = MenuHints.glyph_for(kind, way[1]) if not _typing() else null
+		var glyph: Control = MenuHints.glyph_for(kind, way[1]) if not _typing() else null
 		if glyph != null:
 			holds.add_child(glyph)
 	var tip: String = str(top.call("tip")) if top.has_method("tip") else ""
@@ -601,7 +638,8 @@ func goal() -> String:
 	if not party.has_flag(PauseMap.STORY_BEGUN):
 		return GamePlaces.goal(party.badges)
 	var area: String = str(keeper.here().get("area", GamePlaces.HEARTHFIELD)) if keeper != null else GamePlaces.HEARTHFIELD
-	return StoryBook.shared().goal(func(condition: String) -> bool: return StoryBook.holds(condition, party, area))
+	var secret: String = StoryBook.shared().quests.goal(party.quests)
+	return secret if not secret.is_empty() else StoryBook.shared().goal(func(condition: String) -> bool: return StoryBook.holds(condition, party, area))
 
 
 ## Gives the top page's first button the highlight.
@@ -654,6 +692,33 @@ func _unhandled_input(event: InputEvent) -> void:
 			and (event.is_action_pressed(PAGE_BEFORE) or event.is_action_pressed(PAGE_AFTER)):
 		get_viewport().set_input_as_handled()
 		_turn_page(-1 if event.is_action_pressed(PAGE_BEFORE) else 1)
+	elif not _typing() and event is InputEventJoypadButton:
+		for action: StringName in QUICK:
+			if event.is_action_pressed(action):
+				get_viewport().set_input_as_handled()
+				_quick(action)
+				return
+
+
+func _quick(action: StringName) -> void:
+	match action:
+		&"menu_map":
+			if current == "Map" and _straight:
+				close()
+			elif current == "Map":
+				step_back()
+			else:
+				go_to_tab("Map")
+		&"menu_dex":
+			leave_for("dex")
+		&"menu_buttons":
+			if not stack[-1] is PauseControls:
+				push(PauseControls.make(self), "Controls")
+		&"menu_first":
+			highlight()
+		&"menu_find_me":
+			if stack[-1] is PauseMap:
+				(stack[-1] as PauseMap)._find_me()
 
 
 static func _is_backspace(event: InputEvent) -> bool:
@@ -724,8 +789,12 @@ func _open_page(id: String, from: float = 1.0) -> void:
 			push(PauseMap.make(self), "Map", from)
 		"Binder":
 			push(CardBinder.make(GameSave.of(self), GameTitans.of(self), back_button), "Card binder", from)
+		"Album":
+			push(PauseAlbum.make(self), "Album", from)
 		"Settings":
 			push(PauseSettings.make(self), "Settings", from)
+		"Quests":
+			push(PauseQuests.make(self), "Secret quests", from)
 		"Dex":
 			leave_for("dex")
 		"MainMenu":

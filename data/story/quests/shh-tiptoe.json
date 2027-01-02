@@ -1,0 +1,144 @@
+{
+	"quest": {
+		"title": "Shh, Tiptoe!",
+		"order": 8,
+		"hush": true,
+		"about": "The big rock in the wild meadow snores. Who sleeps in there?",
+		"prize": "300 coins, a Gustling and the feather of the Hush",
+		"clue": "The big hideout is on the mountain. Four friends must open its door together.",
+		"parts": [
+			{"name": "The cave that snores", "steps": [{"goal": "Find the cave that snores in the wild meadow", "until": "quest.shh-tiptoe.cave"}]},
+			{"name": "Quiet feet", "steps": [{"goal": "Sneak past the lanterns", "until": "quest.shh-tiptoe.past"}]},
+			{"name": "Good morning!", "steps": [{"goal": "Turn the mirrors and bring in the sun", "until": "quest.shh-tiptoe.light"}, {"goal": "Beat Tiptoe", "until": "quest.shh-tiptoe.map"}, {"goal": "Tell Odette that all are awake", "until": "quest.shh-tiptoe.done"}]}
+		]
+	},
+	"people": {
+		"odette": {
+			"name": "Odette",
+			"area": "galecrest",
+			"where": "passer-by",
+			"as": "folk_galecrest_1b",
+			"lines": [
+				{"if": ["quest.shh-tiptoe.done"], "say": ["The rock is quiet, and the meadow is loud. Lovely!", "Keep the feather. You walk so softly."]},
+				{"if": ["quest.shh-tiptoe.map"], "say": ["Little Gustlings fly all over the meadow!", "...", "Tell me! What was in there?"], "then": "den_end"},
+				{"if": ["quest.shh-tiptoe.cave"], "say": ["A door behind the ivy? And snoring?", "Walk softly. Like a feather!"]},
+				{"if": ["quest.shh-tiptoe.started"], "say": ["It is the biggest rock in the wild meadow.", "Go close and listen. Snore, snore!"]},
+				{"if": ["quest.upside-down-storehouse.done"], "say": ["Can a rock snore? I heard one. I promise!", "...", "And no little Gustling flew by for days."], "then": "den_begin"},
+				{"say": ["When it is quiet, I hear the big rock snore.", "Nobody believes me. Only a boy named Toby.", "He lives in the town with the old mill."]}
+			]
+		},
+		"guard_a": {"name": "A Hood", "where": "called", "model": "tamer", "tint": "#6a6880", "wears": "res://assets/story/quests/hush-hood.glb", "as": "whist"},
+		"guard_b": {"name": "A Hood", "where": "called", "model": "tamer", "tint": "#7a6a9a", "wears": "res://assets/story/quests/hush-hood.glb", "as": "lull"}
+	},
+	"trainers": {
+		"tiptoe_1": {
+			"name": "Tiptoe",
+			"where": "called",
+			"model": "tamer",
+			"tint": "#55597a",
+			"as": "tiptoe",
+			"wears": "res://assets/story/quests/hush-hood.glb",
+			"size": 1.22,
+			"team": [["pebblump", 9], ["mossling", 9], ["rockcor", 10]],
+			"match": 0,
+			"prize": 140,
+			"before": ["The sun?! In my lovely dark cave?!", "I am Tiptoe. I am big, but my slippers are fluffy.", "I carried all the little ones here to sleep.", "They must not play or build nests! Shoo, sun!"],
+			"won": ["Oof. You are strong, and so quiet too.", "I miss the sun. And I miss the little ones laughing.", "Here is the map. Doctor Quell is on the mountain."],
+			"lost": ["Tuck, tuck. Back to sleep, everybody."],
+			"chat": ["Tippy, tippy, toe."]
+		}
+	},
+	"triggers": [
+		{"on": "flag:beat_tiptoe_1", "if": ["!quest.shh-tiptoe.map"], "do": "den_map"},
+		{"on": "open", "if": ["beat_tiptoe_1", "!quest.shh-tiptoe.map"], "do": "den_map"}
+	],
+	"events": {
+		"den_begin": {"who": "odette", "say": ["A cave that snores? It says so in your letter?", "Then I was right! It is the big rock!", "Will you look inside? I am a bit scared."], "set": ["quest.shh-tiptoe.started"]},
+		"den_look": {"look": "den-door", "say": ["Snoooore... whistle... snoooore...", "It comes from behind the ivy."]},
+		"den_cave": {"look": "den-door", "say": ["Snoooore... whistle... snoooore...", "A sign: \"Only on tiptoe! Shhh!\"", "You push the ivy away. There is a way in!"], "set": ["quest.shh-tiptoe.cave"]},
+		"den_shh": {"say": ["The hood takes you back a bit. \"Shhh! Go to bed!\"", "Wait behind the rocks. Go when the light is far!"]},
+		"den_past": {"say": ["You are past them! Here it is very dark.", "Little titans sleep on straw. Poor things!", "Up there a bit of sun comes in. And there are mirrors!"], "set": ["quest.shh-tiptoe.seen"]},
+		"den_light": {"say": ["The sun shines in! One little titan opens an eye.", "And somebody big wakes up too. Uh-oh!"], "then": "den_tiptoe"},
+		"den_tiptoe": {"music": "villain", "fight": "tiptoe_1"},
+		"den_map": {"say": ["Tiptoe carries the little ones out into the sun.", "The map shows a door by the old ruins on the mountain.", "\"Hat, shell, key, feather. Four friends open it.\"", "Tell Odette!"], "set": ["quest.shh-tiptoe.map"]},
+		"den_end": {
+			"who": "odette",
+			"say": ["A big man in fluffy slippers? Ha, ha, ha!", "And now all of them are awake. Thank you!", "You walk so softly. This feather is for you.", "And this little Gustling wants to see the world!"],
+			"titans": [["gustling", 10]],
+			"give": {"coins": 300},
+			"set": ["quest.shh-tiptoe.done"]
+		}
+	},
+	"things": {
+		"den-door": {
+			"kind": "door",
+			"area": "galecrest",
+			"at": [-11.5, -49.5],
+			"face": 0,
+			"model": "cave-mouth",
+			"into": "den",
+			"opens": ["quest.shh-tiptoe.cave"],
+			"shot": [2.0, 1.0, 1.5, 1.0],
+			"looks": [
+				{"if": ["quest.shh-tiptoe.started"], "prompt": "Listen", "then": "den_cave"},
+				{"prompt": "Listen", "then": "den_look"}
+			]
+		},
+		"den-guards": {
+			"kind": "sneak",
+			"area": "galecrest",
+			"room": "den",
+			"at": [0, 4.4],
+			"if": ["quest.shh-tiptoe.cave", "!quest.shh-tiptoe.past"],
+			"plays": ["!quest.shh-tiptoe.past"],
+			"sets": "quest.shh-tiptoe.past",
+			"then": "den_past",
+			"wrong": "den_shh",
+			"light": 1.7,
+			"safe": [[0.0, 8.7], [0.0, 4.4]],
+			"goal": [0.0, -1.0],
+			"guards": [
+				{"person": "guard_a", "way": [[-3.4, 6.6], [3.4, 6.6]], "wait": 1.8},
+				{"person": "guard_b", "way": [[3.4, 2.4], [-3.4, 2.4]], "wait": 1.8}
+			]
+		},
+		"den-mirrors": {
+			"kind": "grid",
+			"theme": "mirrors",
+			"area": "galecrest",
+			"room": "den",
+			"at": [-3.8, -7.0],
+			"step": [1.9, 1.6],
+			"if": ["quest.shh-tiptoe.cave"],
+			"plays": ["quest.shh-tiptoe.past", "!quest.shh-tiptoe.light"],
+			"sets": "quest.shh-tiptoe.light",
+			"then": "den_light",
+			"start": {"c": [0, 3], "dir": 1},
+			"goal": {"c": [4, 0]},
+			"bounds": [-0.5, -1.2, 4.5, 3.4],
+			"overlook": {"from": [0.0, 2.0, 7.6], "at": [0.0, -4.7, 0.0], "near": 1.7, "fov": 52},
+			"cells": [
+				{"c": [3, 3], "piece": "mirror", "turn": 1, "right": 0},
+				{"c": [3, 1], "piece": "mirror", "turn": 0, "right": 1},
+				{"c": [1, 1], "piece": "mirror", "turn": 0, "right": 1},
+				{"c": [1, 0], "piece": "mirror", "turn": 1, "right": 0},
+				{"c": [2, 2], "piece": "wall"}
+			]
+		},
+		"den-sleeper-1": {"kind": "look", "area": "galecrest", "room": "den", "at": [-3.1, -8.5], "face": 20, "titan": "gustling", "tall": 0.62, "asleep": true, "says": "Zzz...", "if": ["quest.shh-tiptoe.cave", "!quest.shh-tiptoe.light"], "looks": []},
+		"den-sleeper-2": {"kind": "look", "area": "galecrest", "room": "den", "at": [3.1, -8.5], "face": -20, "titan": "zaplet", "tall": 0.6, "asleep": true, "says": "Zzz...", "if": ["quest.shh-tiptoe.cave", "!quest.shh-tiptoe.light"], "looks": []},
+		"den-awake-1": {"kind": "look", "area": "galecrest", "room": "den", "at": [-3.1, -8.5], "face": 20, "titan": "gustling", "tall": 0.62, "if": ["quest.shh-tiptoe.light", "!quest.shh-tiptoe.map"], "looks": []},
+		"den-awake-2": {"kind": "look", "area": "galecrest", "room": "den", "at": [3.1, -8.5], "face": -20, "titan": "zaplet", "tall": 0.6, "if": ["quest.shh-tiptoe.light", "!quest.shh-tiptoe.map"], "looks": []},
+		"den-tiptoe": {
+			"kind": "look",
+			"area": "galecrest",
+			"room": "den",
+			"at": [0.0, -8.6],
+			"person": "tiptoe_1",
+			"if": ["quest.shh-tiptoe.past", "!quest.shh-tiptoe.map", "!beat_tiptoe_1"],
+			"looks": [
+				{"if": ["quest.shh-tiptoe.light"], "prompt": "Talk", "then": "den_tiptoe"}
+			]
+		}
+	}
+}

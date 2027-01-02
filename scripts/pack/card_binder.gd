@@ -57,6 +57,8 @@ var titans: GameTitans
 ## Where d-pad up goes from the top row and the arrows (the host's Back or Close button).
 var exit_up: Control
 var slot_list: Array[GameTitans.Titan] = []
+var _all_slots: Array[GameTitans.Titan] = []
+var filters: CollectionFilters
 var owned: Dictionary[String, int] = {}
 ## The cards that were new when the binder opened: they keep their "New!" for this visit.
 var new_at_open: Dictionary[String, bool] = {}
@@ -96,6 +98,7 @@ static func make(of_save: GameSave, of_titans: GameTitans, up_to: Control = null
 	binder.save = of_save
 	binder.titans = of_titans
 	binder.slot_list = BinderBook.slots(of_titans, of_save)
+	binder._all_slots = binder.slot_list
 	binder.owned = BinderBook.counts(of_save)
 	binder.new_at_open = BinderBook.new_ids(of_save)
 	binder._build()
@@ -107,21 +110,21 @@ func _build() -> void:
 	page_box = VBoxContainer.new()
 	page_box.name = "Page"
 	page_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	page_box.add_theme_constant_override("separation", GAP)
+	page_box.add_theme_constant_override("separation", 5)
 	add_child(page_box)
 	var top := HBoxContainer.new()
 	top.name = "Top"
 	page_box.add_child(top)
 	top.add_theme_constant_override("separation", 22)
-	count_label = _label("Count", LINE_SIZE, GameTheme.SUN)
+	count_label = _label("Count", 26, GameTheme.SUN)
 	top.add_child(count_label)
 	full_bar = _bar()
 	top.add_child(full_bar)
-	var between := Control.new()
-	between.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(between)
-	page_label = _label("PageNumber", LINE_SIZE, GameTheme.CREAM)
+	note = _label("Note", 26, GameTheme.SUN)
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	top.add_child(note)
+	page_label = _label("PageNumber", 26, GameTheme.CREAM)
 	page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	top.add_child(page_label)
 	var row := HBoxContainer.new()
@@ -156,10 +159,9 @@ func _build() -> void:
 	book.add_child(rings)
 	next_button = _arrow("Next", "Next page", 1)
 	row.add_child(next_button)
-	note = _label("Note", LINE_SIZE, GameTheme.SUN)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	page_box.add_child(note)
+	filters = CollectionFilters.make(PackRules.RARITIES + PackedStringArray(["new"]))
+	filters.picked.connect(_filter)
+	page_box.add_child(filters)
 	_build_big()
 	# Only cards with a slot: a card of a titan the data no longer has is nowhere on the pages.
 	var total: int = 0
@@ -377,6 +379,17 @@ func _drop_leaf() -> void:
 	_under = null
 
 
+## Start again at the first pocket. New follows the New! marks for this visit.
+func _filter(key: String) -> void:
+	_drop_leaf()
+	slot_list = _all_slots
+	if key == "new":
+		slot_list = slot_list.filter(func(t: GameTitans.Titan) -> bool: return owned.has(t.id) and new_at_open.has(t.id))
+	elif key != "all":
+		slot_list = slot_list.filter(func(t: GameTitans.Titan) -> bool: return t.type == key or t.rarity == key)
+	show_page(0)
+
+
 func show_page(to: int) -> void:
 	page = clampi(to, 0, page_total() - 1)
 	for child: Node in grid.get_children():
@@ -389,7 +402,9 @@ func show_page(to: int) -> void:
 			shown.append(t.id)
 	(book.get_node("Rings") as Control).queue_redraw()
 	page_label.text = PAGE_TEXT % [page + 1, page_total()]
-	note.text = ""
+	note.text = "No new cards yet." if slot_list.is_empty() else ""
+	count_label.visible = note.text.is_empty()
+	full_bar.visible = count_label.visible
 	_set_arrow(prev_button, page > 0)
 	_set_arrow(next_button, page < page_total() - 1)
 	if is_inside_tree():
@@ -560,9 +575,10 @@ func _link_focus() -> void:
 		var left: Control = slot_at(i - 1) if col > 0 else _arrow_or_self(prev_button, b)
 		var right: Control = slot_at(i + 1) if col < cols - 1 and i + 1 < n else _arrow_or_self(next_button, b)
 		var above: Control = slot_at(i - cols) if i >= cols else (exit_up if exit_up != null else b)
-		# Two rows: down from the top row goes to the card below, or the bottom row's last card.
-		var below: Control = slot_at(i + cols) if i + cols < n else (slot_at(n - 1) if i < cols and n > cols else b)
+		# Down to the next row, then to the buttons under the book.
+		var below: Control = slot_at(mini(i + cols, n - 1)) if i < cols and n > cols else filters.active
 		_point(b, left, right, above, below)
+	filters.link(slot_at(0) if n > 0 else exit_up, null)
 	var first: Control = slot_at(0) if n > 0 else prev_button
 	var row_end: Control = slot_at(mini(cols, n) - 1) if n > 0 else next_button
 	var top: Control = exit_up
@@ -589,6 +605,8 @@ func _on_slot_pressed(id: String) -> void:
 		_drop_leaf()
 		return
 	if owned.get(id, 0) <= 0:
+		count_label.visible = false
+		full_bar.visible = false
 		note.text = MISSING_TEXT
 		return
 	open_big(id)
@@ -779,4 +797,4 @@ func cancel_step() -> bool:
 func first_focus() -> Control:
 	if big.visible:
 		return close_big_button
-	return slot_at(0) if slot_at(0) != null else prev_button
+	return slot_at(0) if slot_at(0) != null else filters.active

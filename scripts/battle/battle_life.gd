@@ -14,6 +14,11 @@ const GYM_ID: String = GameGyms.FIRST
 ## The shop's "Shop" button beside the room's "Rip a pack": at least this wide, this far from it.
 const SHOP_BUTTON_WIDTH: float = 320.0
 const BUTTON_GAP: float = 24.0
+## Who speaks at the Medical Center (StoryVoice's name for them).
+const HEALER: String = "Healer"
+## A prompt's painted face is this much slimmer than the place to tap, over and under (px); the healer's colour.
+const PROMPT_INSET: float = 12.0
+const HEALS: Color = Color(0.16, 0.62, 0.42)
 
 ## Every fight's end: "won", "caught", "badge", "lost" or "fled", and who it was against (a
 ## trainer's or gym's id, "" for a wild titan). The story (StoryLife) listens.
@@ -38,13 +43,16 @@ var party: Party
 var fight: BattleScreen
 var prompt: Button
 var buy_prompt: Button
-var panel: PanelContainer
+var panel: Control
+var asking: AskBox
 var panel_text: Label
 var panel_buttons: VBoxContainer
 var purse: Purse
 var shop: ShopPanel
 ## The badge screen after a first gym win (BadgeCard), while it shows.
 var badge_card: BadgeCard
+## The keeper who speaks while the panel is up (_speak).
+var _speaker: PersonLife
 var _building: String = ""
 var _hud: CanvasLayer
 var _hidden: Array[CanvasItem] = []
@@ -82,6 +90,7 @@ static func ensure_actions() -> void:
 	button.button_index = JOY_BUTTON_X
 	button.device = -1
 	InputMap.action_add_event(SHOP_ACTION, button)
+	PadLayout.fit()
 
 
 func _ready() -> void:
@@ -154,7 +163,7 @@ func _build() -> void:
 	add_child(layer)
 	prompt = _prompt("Ask", layer)
 	prompt.pressed.connect(accept)
-	buy_prompt = _prompt("Buy", layer)
+	buy_prompt = _prompt("Buy", layer, "x")
 	buy_prompt.text = "Shop"
 	buy_prompt.pressed.connect(open_shop)
 	# Above the pack screen's own button.
@@ -165,24 +174,17 @@ func _build() -> void:
 	purse.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	purse.show_counts(party.coins, party.balls)
 	layer.add_child(purse)
-	panel = PanelContainer.new()
+	# `panel` says whether a question is open; what is seen of it is `asking`, which takes a moment to go.
+	panel = Control.new()
 	panel.name = "Panel"
-	panel.add_theme_stylebox_override("panel", GameTheme.box(Color(GameTheme.NIGHT, 0.96), GameTheme.CREAM, 6))
-	panel.custom_minimum_size = Vector2(760.0, 0.0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.visible = false
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
-	panel_text = Label.new()
-	panel_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	panel_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	panel_text.custom_minimum_size = Vector2(700.0, 0.0)
-	panel_buttons = VBoxContainer.new()
-	panel_buttons.name = "Choices"
-	panel_buttons.add_theme_constant_override("separation", 12)
-	column.add_child(panel_text)
-	column.add_child(panel_buttons)
-	panel.add_child(column)
 	layer.add_child(panel)
+	asking = AskBox.new()
+	panel_text = asking.box.text_label
+	panel_buttons = asking.answers
+	layer.add_child(asking)
+	panel.hidden.connect(asking.put_away)
 	shop = ShopPanel.make(party)
 	shop.visible = false
 	shop.closed.connect(_on_shop_closed)
@@ -190,13 +192,15 @@ func _build() -> void:
 	_hud = layer
 
 
-func _prompt(node_name: String, layer: CanvasLayer) -> Button:
+## `job`: the controller's button that presses it (PadLayout.JOBS).
+func _prompt(node_name: String, layer: CanvasLayer, job: String = "a") -> Button:
 	var b := Button.new()
 	b.name = node_name
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(420.0, float(GameTheme.BUTTON_MIN_HEIGHT))
 	_place(b, 0)
 	b.visible = false
+	TextLook.button(b, TextLook.GOLD, job, PROMPT_INSET)
 	layer.add_child(b)
 	return b
 
@@ -235,6 +239,7 @@ func _physics_process(_delta: float) -> void:
 	prompt.visible = _building == "medical" or _building == "gym"
 	if prompt.visible:
 		prompt.text = "Heal my titans" if _building == "medical" else "Fight the gym leader"
+		TextLook.recolour(prompt, HEALS if _building == "medical" else TextLook.YES)
 	buy_prompt.visible = _building == "shop"
 	if buy_prompt.visible:
 		_beside_pack_button()
@@ -302,10 +307,9 @@ func accept() -> void:
 			tamer.act(Tamer.GIVE, GameItems.TAMER_BALL)
 			if anyone_hurt or given > 0:
 				GameAudio.of(self).sfx("heal")
-			var said: String = "All your titans are healthy again." if anyone_hurt else "Your titans were already healthy."
-			if given > 0:
-				said += "\nHere are %d Tamer Balls to get you going." % given
-			_saved_or_say(said, healing)
+			var said: String = healer_says(anyone_hurt, given)
+			_saved_or_say(said, healing, HEALER)
+			_speak("Medical", HEALER, said)
 		"gym":
 			if before_gym.is_valid() and before_gym.call(gym_id(), _ask_gym):
 				return
@@ -318,15 +322,30 @@ func _ask_gym() -> void:
 		return
 	var gym: Dictionary = GameGyms.of(gym_id())
 	var has: bool = party.badges.has(str(gym.get("badge", "")))
-	var ask: String = "You already have this badge. Fight again?" if has else "%s, the gym leader:\nI have %d titans. No balls in here. Beat them and the %s is yours." % [gym.get("leader", ""), (gym.get("team", []) as Array).size(), gym.get("badge_name", "badge")]
+	var leader: String = str(gym.get("leader", ""))
+	var asked: String = gym_question(gym_id(), has)
+	_speak("Gym", leader, asked)
 	# Which titan to bring, said before the fight rather than found out in it.
 	var strong: String = BattleRules.beats(str(gym.get("type", "")))
-	if not strong.is_empty():
-		ask += "\n(Tip: %s titans beat %s titans.)" % [strong, gym.get("type", "")]
+	var tip: String = "Tip: %s titans beat %s titans." % [strong, gym.get("type", "")] if not strong.is_empty() else ""
 	var choices: Array = [["Fight", "Fight!", start_gym], ["NotNow", "Not now", close_panel]]
 	if has:
 		choices.reverse()
-	_open_panel(ask, choices)
+	_open_panel(asked, choices, null, leader, tip)
+
+
+## What the healer says: whether a titan was hurt, and how many balls were given.
+static func healer_says(hurt: bool, given: int) -> String:
+	var said: String = "All your titans are healthy again." if hurt else "Your titans were already healthy."
+	return said if given <= 0 else said + "\nHere are %d Tamer Balls to get you going." % given
+
+
+## What the leader of `gym` asks at the counter; `has`: the player has the badge.
+static func gym_question(gym: String, has: bool) -> String:
+	if has:
+		return "You already have this badge. Fight again?"
+	var data: Dictionary = GameGyms.of(gym)
+	return "I have %d titans. No balls in here. Beat them and the %s is yours." % [(data.get("team", []) as Array).size(), data.get("badge_name", "badge")]
 
 
 ## The shop's counter: every item, with the coins and counts (ShopPanel).
@@ -356,41 +375,17 @@ func _on_shop_closed() -> void:
 	_give_back_rooms()
 
 
-func _saved_or_say(said: String, extra: Control = null) -> void:
+func _saved_or_say(said: String, extra: Control = null, who: String = "") -> void:
 	if party.persist() != OK:
 		said += "\nThis could not be saved."
-	_open_panel(said, [["Done", "Thanks", close_panel]], extra)
+	_open_panel(said, [["Done", "Thanks", close_panel]], extra, who)
 
 
-## The panel: `text`, then `extra` (a picture such as HealView, or null), then the choices'
-## buttons ([node name, words, what it does]).
-func _open_panel(text: String, choices: Array, extra: Control = null) -> void:
-	panel_text.text = text
-	var column: Node = panel_buttons.get_parent()
-	var old: Node = column.get_node_or_null("Extra")
-	if old != null:
-		column.remove_child(old)
-		old.queue_free()
-	if extra != null:
-		var holder := MarginContainer.new()
-		holder.name = "Extra"
-		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(extra)
-		column.add_child(holder)
-		column.move_child(holder, panel_buttons.get_index())
-	for child: Node in panel_buttons.get_children():
-		panel_buttons.remove_child(child)
-		child.queue_free()
-	for choice: Array in choices:
-		var b := Button.new()
-		b.name = choice[0]
-		b.text = choice[1]
-		b.custom_minimum_size = Vector2(0.0, float(GameTheme.BUTTON_MIN_HEIGHT))
-		b.pressed.connect(choice[2])
-		panel_buttons.add_child(b)
+## The question at the foot of the screen (AskBox): `text`, said by `who` ("" nobody), `small` under it, then `extra` (a
+## picture such as HealView, or null), and the choices' buttons ([node name, words, what it does]).
+func _open_panel(text: String, choices: Array, extra: Control = null, who: String = "", small: String = "") -> void:
+	asking.ask(who, text, small, choices, extra)
 	panel.visible = true
-	panel.reset_size()
-	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	tamer.held = true
 	prompt.visible = false
 	buy_prompt.visible = false
@@ -399,8 +394,22 @@ func _open_panel(text: String, choices: Array, extra: Control = null) -> void:
 		ScreenKit.focus_soon(panel_buttons.get_child(0) as Control)
 
 
+## `who`, the keeper of `room_name`, says `said` aloud, their mouth going with it, until the panel closes.
+func _speak(room_name: String, who: String, said: String) -> void:
+	var voices: GameVoices = GameAudio.of(self).voices
+	voices.say(StoryVoice.key_of(who, said))
+	var keeper: Node3D = rooms.keeper_of(room_name)
+	_speaker = PersonLife.give(keeper) if keeper != null else null
+	if _speaker != null:
+		_speaker.mouth_from = voices.mouth
+	asking.mouth_from = voices.mouth
+
+
 func close_panel() -> void:
 	panel.visible = false
+	GameAudio.of(self).voices.hush()
+	if is_instance_valid(_speaker):
+		_speaker.mouth_from = Callable()
 	tamer.held = false
 	_give_back_rooms()
 
@@ -474,10 +483,17 @@ func _begin(battle: Battle, opening: String, against: String) -> void:
 	_against = against
 	battle.ease_by = _losses.get(against, 0)
 	fight.begin(battle, opening)
+	FightButtons.attach(fight)
 	var who: String = against if not against.is_empty() else "wild " + battle.foe().species.look_id()
 	if BattleScreen.shows_on():
 		FightPace.attach(fight, _met.has(who))
 	_met[who] = true
+
+
+## Left in the middle of a fight, the next screen's world must be drawn.
+func _exit_tree() -> void:
+	if fight != null:
+		get_viewport().disable_3d = false
 
 
 ## Where `battle` stands (FightPlaces): the place the tamer is in, its town or wild area, its gym.
@@ -503,7 +519,8 @@ func _hide_story() -> void:
 
 
 ## Under a fight nobody sees the world, so its people, titans and trees stand still too: more than
-## half of what a frame of a fight had to work out was theirs. AWAKE goes on (the day passes, the town's sound fades
+## half of what a frame of a fight had to work out was theirs. Its sky, light and glow are not drawn either: hiding its
+## things alone left them, for an eighth of the graphics card's time in a fight. AWAKE goes on (the day passes, the town's sound fades
 ## out by itself), and what the tamer bumps into stays in its place.
 func _rest_world(on: bool) -> void:
 	var world: Node = screen.get_node("World")
@@ -514,6 +531,7 @@ func _rest_world(on: bool) -> void:
 		for body: Node in world.find_children("*", "CollisionObject3D", true, false):
 			(body as CollisionObject3D).disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
 	world.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	get_viewport().disable_3d = on
 
 
 func _show_story() -> void:

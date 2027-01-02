@@ -1,0 +1,72 @@
+{
+	"quest": {
+		"title": "Peep, Peep",
+		"order": 2,
+		"hush": false,
+		"about": "Three baby titans ran away from some very squeaky shoes.",
+		"prize": "100 coins and 5 Tamer Balls",
+		"parts": [
+			{"name": "Squeaky shoes", "steps": [{"goal": "Find three babies in the park. They go: peep, peep!", "until": "quest.peep-peep.met"}]},
+			{"name": "Home to the pond", "steps": [{"goal": "Lead them to the pond, but not near the geese", "until": "quest.peep-peep.home"}, {"goal": "Wait for Otis", "until": "quest.peep-peep.done"}]}
+		]
+	},
+	"people": {
+		"otis": {
+			"name": "Otis",
+			"area": "hearthfield",
+			"where": "passer-by",
+			"as": "folk_hearthfield_0b",
+			"lines": [
+				{"if": ["quest.peep-peep.done"], "say": ["Shh! I walk on tiptoe now.", "The babies splash all day. Peep, peep!"]},
+				{"if": ["quest.peep-peep.met"], "say": ["You found them all? Hooray!", "Walk around the geese. They go HONK!"]},
+				{"if": ["quest.peep-peep.started"], "say": ["The babies go peep, peep! Look in the whole park.", "Bring them to the wooden pier at the pond."]},
+				{"if": ["badge:first"], "say": ["Squeak, squeak. Oh no, my shoes!", "...", "Can you help me? But quietly!"], "then": "peep_begin"},
+				{"say": ["My shoes squeak when I run. Listen!", "Squeak, squeak. My titan loves it."]}
+			]
+		}
+	},
+	"triggers": [
+		{"on": "open", "if": ["quest.peep-peep.home", "!quest.peep-peep.done"], "do": "peep_thanks"}
+	],
+	"events": {
+		"peep_begin": {
+			"who": "otis",
+			"say": ["Three baby Bubbos live at the pond in the park.", "My shoes went SQUEAK, and they all ran away!", "Now they are lost. They go: peep, peep!", "Will you bring them back to the pond? Please?"],
+			"set": ["quest.peep-peep.started"]
+		},
+		"peep_scared": {"say": ["HONK! The geese scare the little ones.", "They ran back a bit. Go around the geese!"]},
+		"peep_thanks": {
+			"come": "otis",
+			"from": [3.2, 1.6],
+			"leave": true,
+			"say": ["Peep, peep! All three are home!", "They like you much more than my shoes.", "From now on I walk on tiptoe near the pond.", "Here, this is for you!"],
+			"give": {"coins": 100, "balls": 5},
+			"set": ["quest.peep-peep.done"]
+		}
+	},
+	"things": {
+		"peep-babies": {
+			"kind": "lead",
+			"area": "hearthfield",
+			"at": [13.2, -38.0],
+			"if": ["quest.peep-peep.started"],
+			"plays": ["!quest.peep-peep.done"],
+			"home_round": 3.0,
+			"home": [13.2, -38.0],
+			"met": "quest.peep-peep.met",
+			"sets": "quest.peep-peep.home",
+			"then": "peep_thanks",
+			"scared": "peep_scared",
+			"flock": [
+				{"titan": "bubbo", "at": [-14.6, -29.0], "says": "Peep!"},
+				{"titan": "bubbo", "at": [-10.4, -43.6], "says": "Peep!"},
+				{"titan": "bubbo", "at": [16.2, -25.8], "says": "Peep!"}
+			],
+			"scares": [
+				{"at": [0.2, -29.2], "round": 2.2},
+				{"at": [9.4, -28.6], "round": 1.9},
+				{"at": [0.8, -44.4], "round": 1.9}
+			]
+		}
+	}
+}

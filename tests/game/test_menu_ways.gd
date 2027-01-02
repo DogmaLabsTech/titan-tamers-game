@@ -224,10 +224,10 @@ func settings_from_top_to_bottom() -> void:
 	await wait_frames(2)
 	var speeds: Array[Node] = page.speeds.get_children()
 	var looks: Array[Node] = page.view_speeds.get_children()
-	for step: Array in [[JOY_BUTTON_DPAD_DOWN, page.sound], [JOY_BUTTON_DPAD_DOWN, speeds[1]], [JOY_BUTTON_DPAD_RIGHT, speeds[2]],
+	for step: Array in [[JOY_BUTTON_DPAD_DOWN, page.sound], [JOY_BUTTON_DPAD_DOWN, page.voice], [JOY_BUTTON_DPAD_DOWN, speeds[1]], [JOY_BUTTON_DPAD_RIGHT, speeds[2]],
 			[JOY_BUTTON_DPAD_LEFT, speeds[1]], [JOY_BUTTON_DPAD_DOWN, looks[1]], [JOY_BUTTON_DPAD_DOWN, page.controls_button],
 			[JOY_BUTTON_DPAD_UP, looks[1]], [JOY_BUTTON_DPAD_UP, speeds[1]],
-			[JOY_BUTTON_DPAD_LEFT, speeds[0]], [JOY_BUTTON_DPAD_UP, page.sound], [JOY_BUTTON_DPAD_UP, page.music]]:
+			[JOY_BUTTON_DPAD_LEFT, speeds[0]], [JOY_BUTTON_DPAD_UP, page.voice], [JOY_BUTTON_DPAD_UP, page.sound], [JOY_BUTTON_DPAD_UP, page.music]]:
 		await press_button(step[0])
 		check(focused() == step[1], "Settings: on to %s (at %s)" % [step[1].name, say(focused())])
 
