@@ -170,6 +170,8 @@ func _home() -> void:
 	await _press(JOY_BUTTON_A)
 	await _seconds(2.4)
 	await _press(JOY_BUTTON_A)
+	await _seconds(3.0)
+	await _press(JOY_BUTTON_A)
 	while life.panel == null or not life.panel.visible or life.panel.view != DaycarePanel.View.HOME:
 		await process_frame
 	await _seconds(4.0)

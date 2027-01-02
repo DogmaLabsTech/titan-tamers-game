@@ -13,7 +13,7 @@ signal said(line: String)
 ## Someone was brought or picked up.
 signal changed
 
-enum View { BEDS, CHOOSE, ASK, HOME }
+enum View { BEDS, CHOOSE, ASK, HOME, POSTCARD, READ }
 
 const WIDEST: float = 1240.0
 const EDGE: float = 48.0
@@ -31,6 +31,7 @@ var purse: Purse
 ## The titan asked about, or just picked up.
 var about: String = ""
 var last: Daycare.PickUp
+var weather: Weather
 ## func(fighter, from_id, from_level): shows it growing, awaitable (none: it is only told).
 var grow: Callable = Callable()
 var swap: TeamSwap
@@ -139,6 +140,8 @@ func _on_kind_changed(_kind: String) -> void:
 
 
 func first_focus() -> Control:
+	if view == View.READ and buttons.size() == 3:
+		return buttons[1]  # Keep the highlight on Next card as the player turns through them.
 	if view == View.ASK or view == View.HOME:
 		return buttons[0]
 	return cards[0] if not cards.is_empty() else buttons[0]
@@ -160,6 +163,9 @@ func _speak(line: String) -> void:
 ## Puts `body` in the middle and `foot` (its buttons) under the note.
 func _show_view(which: View, body: Control, foot: Array[Button]) -> void:
 	view = which
+	_column.add_theme_constant_override("separation", 30 if view == View.POSTCARD else 18)
+	_column.get_node("Head").visible = view not in [View.POSTCARD, View.READ]
+	note.visible = view != View.POSTCARD
 	for old: Node in [_body, _column.get_node_or_null("Foot")]:
 		if old != null:
 			_column.remove_child(old)
@@ -209,7 +215,10 @@ func show_beds() -> void:
 		row.add_child(card)
 		cards.append(card)
 	note.text = "%s %d coins a level when you pick them up." % [HOW, Daycare.COINS_A_LEVEL]
-	_show_view(View.BEDS, row, [_button("Bye", "Bye, Posy!", close)] as Array[Button])
+	var foot: Array[Button] = [_button("Bye", "Bye, Posy!", close)]
+	if not DaycareMail.recent(party).is_empty():
+		foot.append(_button("Postcards", "Postcards", _read))
+	_show_view(View.BEDS, row, foot)
 
 
 func _card(node_name: String, on_press: Callable) -> Button:
@@ -442,7 +451,7 @@ func _about(species: GameTitans.Titan, title: String, words: Array[String]) -> P
 func _take_home() -> void:
 	if _wait or view != View.ASK:
 		return
-	var came: Daycare.PickUp = Daycare.pick_up(party, about)
+	var came: Daycare.PickUp = Daycare.pick_up(party, about, weather.kind if weather != null else "")
 	if not came.problem.is_empty():
 		TeamLook.sound(self, "no")
 		_back_to_beds()
@@ -451,6 +460,15 @@ func _take_home() -> void:
 	last = came
 	purse.show_counts(party.coins, party.balls)
 	changed.emit()
+	if not came.postcard.is_empty():
+		var next: Button = _button("Next", "Next", _go_on, true)
+		_show_view(View.POSTCARD, DaycarePostcard.make(party.titans, came.postcard), [next] as Array[Button])
+		return
+	_go_on()
+
+
+func _go_on() -> void:
+	var came: Daycare.PickUp = last
 	if came.levels > 0 and grow.is_valid():
 		_wait = true
 		visible = false
@@ -460,6 +478,29 @@ func _take_home() -> void:
 		visible = true
 		_wait = false
 	show_home()
+
+
+## From the beds: read the latest first. Nothing here takes a titan home again.
+func _read(index: int = 0) -> void:
+	var mail: Array[Dictionary] = DaycareMail.recent(party)
+	cards.clear()
+	var foot: Array[Button] = [_button("Back", "Back", _back_to_beds)]
+	if mail.size() > 1:
+		foot.append(_button("Next", "Next card", _read.bind((index + 1) % mail.size())))
+	foot.append(_button("Switch", _switch_words(), _switch_postcards))
+	note.text = "Postcard %d of %d" % [index + 1, mail.size()]
+	_show_view(View.READ, DaycarePostcard.make(party.titans, mail[index]), foot)
+
+
+func _switch_words() -> String:
+	return "Postcards on" if DaycareMail.on(party) else "Postcards off"
+
+
+func _switch_postcards() -> void:
+	if DaycareMail.change(party) == OK:
+		buttons[-1].text = _switch_words()
+	else:
+		note.text = Daycare.NOT_SAVED
 
 
 ## It is home again: how it grew, what it can do now, and where it is.
@@ -570,6 +611,8 @@ func step_back() -> void:
 			close()
 		View.ASK:
 			_let_stay()
+		View.POSTCARD:
+			_go_on()
 		_:
 			_back_to_beds()
 
@@ -586,6 +629,11 @@ func close() -> void:
 ## titans takes B itself.
 func _input(event: InputEvent) -> void:
 	if _over or not visible:
+		return
+	if view == View.POSTCARD and event.is_pressed() and not event.is_echo() \
+			and (event is InputEventKey or event is InputEventJoypadButton or event is InputEventScreenTouch or event is InputEventMouseButton):
+		get_viewport().set_input_as_handled()
+		_go_on()
 		return
 	var pause: bool = event.is_action_pressed(PauseMenu.PAUSE_ACTION)
 	if not (pause or event.is_action_pressed("ui_cancel")) or event.is_echo():

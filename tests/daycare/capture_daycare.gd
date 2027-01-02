@@ -2,7 +2,7 @@ extends SceneTree
 ## Stills of the Titan Daycare, from the game itself with a made-up save (never the player's), to look at. From the repo root:
 ##   xvfb-run -a -s "-screen 0 1920x1080x24" godot --display-driver x11 --rendering-driver opengl3 --audio-driver Dummy --path . \
 ##     --script tests/daycare/capture_daycare.gd -- --out <folder> [--size 1366x1024] [--time 0.5] [--shots landing,path,room,...]
-## Shots: landing, path, back, night (outside), door, room, desk (inside), beds, choose, ask, poor, home, empty (the counter).
+## Shots: landing, path, back, night (outside), door, room, desk (inside), beds, choose, ask, poor, postcard, home, empty (the counter).
 
 const LV: String = '{"id": "%s", "uid": "%s", "nickname": "%s", "level": %d, "xp": %d}'
 const OUTSIDE: Dictionary[String, Vector3] = {"landing": Vector3(0.0, 12.5, -75.0), "path": Vector3(5.0, 10.2, -140.0),
@@ -94,10 +94,13 @@ func _take(shot: String) -> void:
 			"poor":
 				life.party.coins = 24
 				life.panel._on_guest("g1")
-			"home":
+			"postcard", "home":
 				life.party.coins = 172
-				life.panel._on_guest("g1")
-				life.panel._take_home()
+				if life.panel.view != DaycarePanel.View.POSTCARD:
+					life.panel._on_guest("g1")
+					life.panel._take_home()
+				if shot == "home":
+					life.panel.step_back()
 		RenderingServer.render_loop_enabled = true  # The faces on the cards are photographed.
 		await _frames(45)
 	RenderingServer.render_loop_enabled = true
