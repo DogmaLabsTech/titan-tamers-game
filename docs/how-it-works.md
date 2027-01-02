@@ -439,6 +439,12 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   camera and bob a step at a time. A wanderer turns to the tamer and hops before the fight; a hidden one leaps out
   of the grass at it. A video from the game camera (or close up): `tests/battle/wild_titans_tour.gd` (how to run it
   is at its top).
+- Each kind of wanderer has a mood (`wild_mood.gd`, also shown on About in the Titan-dex). A shy one trots away
+  from a run or a bike. Walk to get close. A curious one comes a few steps to look, then wanders on. Driplet and
+  Frostnip notice from further away in rain. A bold one goes its own way. Sleepy ones nap at night, or by day for
+  night kinds. Walk up to one with a Z over it and the first ball in that fight gets five percentage points more
+  chance to hold (`BattleRules.NAP_BONUS`), up to the usual limit. Nothing is saved. The grass, guardians and
+  titans put there by the story stay as they were.
 - Dark titans at night (`NightDust`, `scripts/titans/night_dust.gd`): from nightfall to dawn the dust falls on one
   of a wild area's three wanderers and it turns dark, and three in ten of those in the tall grass are dark: black
   and purple dust all over, red eyes, a deeper cry, two levels above the others, met in a fight at night

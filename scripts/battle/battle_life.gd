@@ -115,7 +115,7 @@ func _ready() -> void:
 
 ## Fights the wild titans of `wilds_of` (a place's WildLife) as Hearthfield's.
 func add_wild(wilds_of: WildLife) -> void:
-	wilds_of.met.connect(_on_met)
+	wilds_of.met.connect(_on_met.bind(wilds_of))
 	wilds.append(wilds_of)
 
 
@@ -456,16 +456,18 @@ func start_trainer(id: String, who: String, team: Array, prize: int) -> bool:
 	return true
 
 
-func _on_met(species: String, level: int, surprise: bool) -> void:
+func _on_met(species: String, level: int, surprise: bool, area: WildLife) -> void:
 	var f: Fighter = Fighter.make(GameTitans.of(self), species, level)
 	var their: Array[Fighter] = [f]
-	start_fight(their, false, "%sA wild %s!" % ["Surprise! " if surprise else "", f.title()])
+	start_fight(their, false, "%sA wild %s!" % ["Surprise! " if surprise else "", f.title()], GYM_ID, area.met_asleep)
 
 
-func start_fight(their: Array[Fighter], is_gym: bool, opening: String, gym_id: String = GYM_ID) -> void:
+func start_fight(their: Array[Fighter], is_gym: bool, opening: String, gym_id: String = GYM_ID, asleep: bool = false) -> void:
 	if fight != null:
 		return
-	_begin(Battle.start(party, their, is_gym, -1, gym_id), opening, gym_id if is_gym else "")
+	var battle: Battle = Battle.start(party, their, is_gym, -1, gym_id)
+	battle.nap_bonus = BattleRules.NAP_BONUS if asleep else 0.0
+	_begin(battle, opening, gym_id if is_gym else "")
 
 
 func _begin(battle: Battle, opening: String, against: String) -> void:
