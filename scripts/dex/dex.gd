@@ -105,6 +105,7 @@ func _ready() -> void:
 ## the starter it will be given).
 func _move_in() -> void:
 	party = Party.open(GameSave.of(self), GameTitans.of(self))
+	detail.journal = party.journal
 	var saved: Variant = GameSave.of(self).get_field("fighters")
 	if not saved is Array or (saved as Array).is_empty():
 		return

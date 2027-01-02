@@ -280,6 +280,33 @@ func fill_unknown(t: GameTitans.Titan, clue: DexClue, caught: Dictionary[String,
 	_add_map(known.slice(0, 1), "")
 
 
+## Below the line on Grows, or under the clue for one the player has met but not caught.
+func add_journal(lines: PackedStringArray) -> void:
+	if lines.is_empty():
+		return
+	# Give a long name in the line the spare width, so it reads as big as the note.
+	var row: Node = get_node_or_null("Evolution")
+	if row != null:
+		for child: Node in row.get_children():
+			if child is DexCard and child.caught:
+				var wide: float = MenuLook.font().get_string_size(child.species.name, HORIZONTAL_ALIGNMENT_LEFT, -1, SMALL).x + 2.0 * DexCard.EDGE + 2.0
+				if wide > child.custom_minimum_size.x:
+					child.take_room(Vector2(wide, child.custom_minimum_size.y))
+	add_child(_rule())
+	var journal := VBoxContainer.new()
+	journal.name = "Journal"
+	journal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	journal.add_theme_constant_override("separation", 2)
+	add_child(journal)
+	var title: Label = MenuLook.rounded(MenuLook.ink("Title", "My journal", TEXT, MenuLook.PAGE_COLOURS["Dex"].darkened(0.35)))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	journal.add_child(title)
+	for i: int in lines.size():
+		var words: Label = _words("Note", lines[i], 25 if i == 0 else SMALL, MenuLook.INK if i == 0 else MenuLook.INK_SOFT)
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		journal.add_child(words)
+
+
 # The pieces ----------------------------------------------------------------------------------------------------------
 
 func _words(node_name: String, text: String, pixels: int, colour: Color = MenuLook.INK) -> Label:

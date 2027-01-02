@@ -37,6 +37,8 @@ const SILHOUETTE: Color = Color(0.03, 0.05, 0.13)
 
 ## Which one of the player's own it is (null in the Titan-dex, which is about the kind).
 var fighter: Fighter = null
+## Only in the book. A page over another screen is about one fighter.
+var journal: DexJournal
 ## A row over the hologram for a button about `fighter`; it shows only while there is one.
 @onready var team_slot: HBoxContainer = $Panel/Stage/TeamSlot
 ## The titan showing now (empty while closed), and the tab it is at (one of TABS).
@@ -195,6 +197,8 @@ func show_titan(t: GameTitans.Titan) -> void:
 		_fill_caught(t)
 	else:
 		_fill_locked(t)
+	if journal != null:
+		_pages["grows" if _caught.has(t.id) else "unknown"].add_journal(journal.lines(t.id))
 	_light_up()
 	shown.emit(t.id)
 	_link()

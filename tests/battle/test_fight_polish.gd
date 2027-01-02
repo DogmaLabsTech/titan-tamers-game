@@ -576,8 +576,7 @@ func an_evolution_scene() -> void:
 		"then the end card, with the evolved titan's model on our pad")
 
 
-## Playing a fight (a catch, a level-up and an evolution) writes the save in the shape it had: the
-## same fields at the top and in every titan's entry, nothing new.
+## A catch, a level-up and an evolution add only the journal. Each titan's fields stay the same.
 func saves_keep_their_shape() -> void:
 	var titans: GameTitans = GameTitans.of(root)
 	var p: Party = fresh_party(["cinderpup", "bubbo"], 4)
@@ -603,10 +602,11 @@ func saves_keep_their_shape() -> void:
 	p.persist()
 	var after: Dictionary = read_save()
 	var keys_before: Array = before.keys()
+	keys_before.append("journal")
 	var keys_after: Array = after.keys()
 	keys_before.sort()
 	keys_after.sort()
-	check(keys_before == keys_after, "the save's fields are the same (%s, then %s)" % [keys_before, keys_after])
+	check(keys_before == keys_after, "only the journal was added (expected %s, got %s)" % [keys_before, keys_after])
 	var entry_keys: Array = ["hurt", "id", "level", "nickname", "uid", "xp"]
 	for list_name: String in ["fighters"]:
 		for entry: Variant in after.get(list_name, []):

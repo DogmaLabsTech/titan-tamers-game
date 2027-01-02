@@ -18,6 +18,8 @@ var extra: Dictionary = {}
 var species: GameTitans.Titan
 ## The species it was before it grew, since it was read (Party keeps them in the Titan-dex's list; not saved here).
 var grown_from: Array[String] = []
+## The level reached in each of those kinds, for the journal.
+var grew_at: Dictionary[String, int] = {}
 
 
 ## `species_id` may be a dark one's (GameTitans.Titan.look_id).
@@ -126,6 +128,7 @@ func gain_xp(titans: GameTitans, amount: int) -> Array[String]:
 		if next != null and level >= species.evolves_at_level:
 			var old: String = title()
 			grown_from.append(id)
+			grew_at[id] = level
 			species = titans.dark_of(next.id) if species.dark else next  # the dust stays on it as it grows
 			id = next.id
 			news.append("%s evolved into %s!" % [old, species.name])
