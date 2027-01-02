@@ -387,6 +387,13 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   tool script the story stays off unless the script sets `StoryLife.in_scripts`. Stills of every talk, tip and
   trainer: `tests/story/capture_talk.gd`; of chapters 2 to 5 and the ending: `tests/story/capture_chapters.gd`
   (usage at their tops).
+- The secret quests (`data/story/quests/`, format in its `README.md`) turn up when the tamer talks to people.
+  Five follow the Hush (*The Gray Egg*, *The Sleepy Bay*, *The Upside-Down Storehouse*, *Shh, Tiptoe!* and *The Last Egg*).
+  The others are *Peep, Peep*, *The Lamp Riddle*, *Who Ate the Pie?*, *The Runaway Kite*, *The Torn Star Map* and
+  *Skip, Skip, Plop!* To find the last one, talk to Winnie in Shellport after *The Lamp Riddle*. Take her book to Olga
+  and Lottie and back to Winnie for a Lucky Charm.
+  The new lines are only read. `QuestLog` keeps each player's progress in `quests` in the save. The pause menu's
+  Secret quests page lets the player put the next step on the goal line.
 - The hero's name: `HeroName` (`scripts/game/hero_name.gd`: the save's `hero_name` field, "Tamer" when left blank) and
   `HeroNameScreen` (`hero_name_screen.gd`: typed on a keyboard or picked letter by letter), asked of a new player
   only. An older save is never asked; Settings has a Name button. The story, the credits and Multiplayer use it.
