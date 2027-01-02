@@ -248,6 +248,7 @@ func open() -> void:
 	tamer.held_push = Vector2.ZERO
 	prompt.visible = false
 	panel = DaycarePanel.make(party)
+	panel.weather = (screen.get_node("World/DayCycle") as DayCycle).weather
 	panel.said.connect(_say)
 	panel.changed.connect(fill)
 	panel.grow = grow if shows else Callable()

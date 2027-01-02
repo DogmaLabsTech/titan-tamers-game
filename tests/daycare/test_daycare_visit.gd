@@ -194,12 +194,15 @@ func picking_up_by_touch() -> void:
 	var toast: Fighter = party().fighters[party().index_of("f1")]
 	check(toast.level == 20 and party().coins == 280, "Toast is level 20 for 120 coins (%d, %d)" % [toast.level, party().coins])
 	check(toast.id != "cinderpup" and toast.nickname == "Toast", "it evolved in training and keeps its name (%s)" % toast.id)
+	check(panel().view == DaycarePanel.View.POSTCARD, "a postcard comes before the result")
+	await tap(panel().buttons[0])
+	await steps(3)
 	check(panel().view == DaycarePanel.View.HOME and words().contains("Toast is an Emberclaw now!"), "the counter shows what it became (%s)" % words())
 	check(words().contains("New moves: "), "and its new moves")
 	check(day().figures.is_empty(), "its mat is free")
 	await tap(panel().buttons[0])
 	await steps(2)
-	await tap(panel().buttons[-1])
+	await tap(panel().buttons[0])
 	await steps(2)
 	check(panel() == null, "a tap closes the counter")
 
@@ -234,6 +237,7 @@ func too_few_coins_by_keyboard() -> void:
 	await steps(3)
 	var zaplet: Fighter = party().fighters[party().index_of("f3")]
 	check(zaplet.level == 9 and party().coins == 7, "or comes home with the two levels 27 coins pay (%d, %d)" % [zaplet.level, party().coins])
+	await press_key(KEY_ENTER)
 	await press_key(KEY_ESCAPE)
 	await press_key(KEY_ESCAPE)
 	await steps(2)
@@ -251,6 +255,7 @@ func a_full_team() -> void:
 	await steps(3)
 	panel()._on_guest("f2")
 	panel()._take_home()
+	await press_button(JOY_BUTTON_A)
 	await steps(4)
 	check(party().index_of("f2") == BattleRules.TEAM_SIZE and words().contains("Your team is full"), "with a full team it is at home (%s)" % words())
 	check(panel().buttons.size() == 2, "and can join the team from here")

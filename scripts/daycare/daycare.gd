@@ -222,7 +222,7 @@ static func bring(party: Party, uid: String) -> String:
 			party.fighters.remove_at(i)
 			party.fighters.push_front(front)
 			break
-	if party.persist() == OK:
+	if DaycareMail.keep(party, uid, true) == OK:
 		return ""
 	# By who they are: the write may have taken in another copy's changes before it failed.
 	party.daycare.guests.erase(party.daycare.guest(uid))
@@ -242,6 +242,7 @@ class PickUp:
 	var fighter: Fighter
 	var levels: int = 0
 	var paid: int = 0
+	var postcard: Dictionary = {}
 	## What it was when it came.
 	var from_id: String = ""
 	var from_level: int = 0
@@ -251,7 +252,7 @@ class PickUp:
 
 
 ## Takes titan `uid` home with the levels the player's coins pay for (Guest.levels_for), and writes the save.
-static func pick_up(party: Party, uid: String) -> PickUp:
+static func pick_up(party: Party, uid: String, weather: String = "") -> PickUp:
 	var out := PickUp.new()
 	var one: Guest = party.daycare.guest(uid)
 	if one == null:
@@ -262,11 +263,13 @@ static func pick_up(party: Party, uid: String) -> PickUp:
 	out.from_id = one.fighter.id
 	out.from_level = one.fighter.level
 	out.fighter = one.grown(party.titans, out.levels)
+	var card: Dictionary = DaycareMail.write(party, one, weather)
 	var at: int = party.daycare.guests.find(one)
 	party.daycare.guests.remove_at(at)
 	party.fighters.append(out.fighter)
 	party.coins -= out.paid
-	if party.persist() == OK:
+	if DaycareMail.keep(party, uid, false, card) == OK:
+		out.postcard = card
 		return out
 	var home: int = party.index_of(uid)
 	if home >= 0:

@@ -478,6 +478,12 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   (`scripts/game/team_swap.gd`): the team keeps its size, so it is never empty, and the save is written at once. The
   card after a catch with a full team asks the same. The save holds them all in `fighters`, the first six the team.
   "All titans" there turns to the book. Stills: `tests/dex/capture_land.gd`, a film: `tests/dex/film_land.gd`.
+- At the Titan Daycare in Shellport (`scripts/daycare/`), picking a titan up saves it and then shows a postcard
+  from Posy. A press goes on to the titan growing and the result. The card shows the titan as it came, what it
+  learned, who else was there and the weather at the door. The Album counts the tamer's steps during the stay.
+  An older stay has no starting count, so that line is left out. The Postcards button at the counter lets the player read
+  the last six and turn new ones off or on. The save keeps them, the switch and the starting counts together
+  in `daycare.postcards` (`DaycareMail`).
 - The Fusion Lab (`scripts/fusion/`): a little round house at the west end of Hearthfield's cross path (`LabDoor`),
   with a button by its door that opens the lab's screen (`FusionScreen`, router name `fusion`). A card for every mix
   along the bottom, the two titans it needs in the glass pods of the room (`FusionLab`; one the player lacks is a
