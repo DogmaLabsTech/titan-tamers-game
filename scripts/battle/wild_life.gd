@@ -87,9 +87,12 @@ var rare_levels: Vector2i = Vector2i.ZERO
 var grass: Array[Array] = []
 var bounds: Rect2 = Rect2()
 var rng := RandomNumberGenerator.new()
-## Each: {node, species, level, home, goal, wait, yaw, speed, rate}. speed and rate (the walk's play
-## speed) are worked out the first time it walks: -1 until then.
+## Each: {node, species, level, home, goal, wait, yaw, speed, rate, reach}. Only those picked by
+## _spawn have a mood. Speed and rate are worked out the first time it walks.
 var wanderers: Array[Dictionary] = []
+var _sleep: WildSleep
+## True through met when the tamer walked up to a sleeper.
+var met_asleep: bool = false
 var rustle: Node3D
 ## Seconds until the night's dust falls on a wanderer, while none of them is dark.
 var _dust_wait: float = NightDust.FIRST
@@ -168,7 +171,9 @@ func _spawn() -> void:
 	if free.is_empty():
 		return
 	var at: Vector2 = free[rng.randi() % free.size()]
-	place_wanderer(pick_species(), at)
+	var species: String = pick_species()
+	var w: Dictionary = place_wanderer(species, at)
+	w["mood"] = WildMood.new(titans.get_titan(species))
 
 
 ## A wanderer of `species` living at `home` (x, z), standing there now: its entry in wanderers.
@@ -250,6 +255,9 @@ func _turn_into(w: Dictionary, species: String) -> void:
 	w["node"] = figure
 	w["species"] = species
 	w["speed"] = -1.0
+	var mood: WildMood = w.get("mood")
+	if mood != null and mood.asleep:
+		WildSleep.rest(figure, true)
 	_stand(w, Vector2(old.position.x, old.position.z))
 	DustCloud.burst(self, figure.position, TALL)
 
@@ -380,6 +388,10 @@ func _start_meeting(w: Dictionary, surprise: bool) -> void:
 	tamer.held = true
 	tamer.held_push = Vector2.ZERO
 	var node: TitanFigure = w["node"]
+	var mood: WildMood = w.get("mood")
+	met_asleep = mood != null and mood.asleep
+	if met_asleep:
+		WildSleep.rest(node, false)
 	tamer.act(Tamer.STARTLE)
 	tamer.turn_to(node.global_position)
 	node.walk(false)
@@ -473,6 +485,7 @@ func _meet(delta: float) -> void:
 	_calm = CALM
 	tamer.held = false
 	met.emit(species, level, surprise)
+	met_asleep = false
 
 
 ## The held tamer, still braking, never comes nearer than MEET_GAP to `titan` (x, z): what of its
@@ -522,9 +535,24 @@ func refill() -> void:
 
 
 func _wander(delta: float) -> void:
+	var day: DayCycle = _day()
+	var naps: int = 0
 	for w: Dictionary in wanderers:
 		var node: TitanFigure = w["node"]
 		var here := Vector2(node.position.x, node.position.z)
+		var mood: WildMood = w.get("mood")
+		var pace: float = 1.0
+		if mood != null:
+			mood.step(self, w, here, day)
+			if mood.asleep:
+				if _sleep == null:
+					_sleep = WildSleep.make()
+					add_child(_sleep)
+				_sleep.put(naps, node)
+				naps += 1
+				continue
+			if mood.reacting and mood.kind == WildMood.Kind.SHY:
+				pace = WildMood.TROT
 		var goal: Vector2 = w["goal"]
 		if here.distance_to(goal) < 0.05:
 			if node.walking:
@@ -538,21 +566,24 @@ func _wander(delta: float) -> void:
 			_set_pace(w)
 			if float(w["speed"]) < 0.0:
 				continue
-		w["yaw"] = _turn(float(w["yaw"]), _yaw_to(here, goal), TURN_RATE * delta)
+		w["yaw"] = _turn(float(w["yaw"]), _yaw_to(here, goal), TURN_RATE * pace * delta)
 		var off: float = absf(angle_difference(float(w["yaw"]), _yaw_to(here, goal)))
-		if off >= TURN_ON_SPOT:
-			# Its way is behind it: it turns where it stands, on idle (a walk there would step on the spot).
+		if off >= TURN_ON_SPOT or (mood != null and mood.reacting and off > 0.01):
+			# Turn on idle. For the few steps towards or away from the tamer it turns all the way first.
 			if node.walking:
 				node.walk(false)
 			_stand(w, here)
 			continue
 		if not node.walking:
-			node.walk(true, float(w["rate"]))
+			node.walk(true, float(w["rate"]) * pace)
 		# Along its front, so a turn while it walks is a curve and its feet always carry it forward.
-		var step: float = float(w["speed"]) * delta
+		var step: float = float(w["speed"]) * pace * delta
 		var yaw: float = w["yaw"]
 		var next: Vector2 = goal if here.distance_to(goal) <= step else here + Vector2(sin(yaw), cos(yaw)) * step
 		_stand(w, next)
+	if _sleep != null:
+		_sleep.multimesh.visible_instance_count = naps
+		_sleep.visible = naps > 0
 
 
 ## How fast `w` walks and how fast its walk plays: its feet's pace, the walk sped up or slowed

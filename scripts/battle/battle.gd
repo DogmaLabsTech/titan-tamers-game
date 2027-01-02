@@ -41,6 +41,7 @@ var trainer_name: String = ""
 var trainer_prize: int = 0
 ## A Lucky Charm was used: the next throw gets this much more catch chance.
 var luck: float = 0.0
+var nap_bonus: float = 0.0
 var phase: Phase = Phase.CHOOSE
 ## "won", "caught", "badge", "lost" or "fled" once OVER.
 var outcome: String = ""
@@ -738,7 +739,7 @@ func throw_ball() -> bool:
 ## The chance the thrown ball holds if the catch game left the titan `calm` (0..1).
 func chance_for(calm: float) -> float:
 	var target: Fighter = foe()
-	return BattleRules.calm_chance(calm, target.species.rarity, target.health_share(), _dizzy_throw, luck)
+	return BattleRules.calm_chance(calm, target.species.rarity, target.health_share(), _dizzy_throw, luck + nap_bonus)
 
 
 ## The catch game (CatchGame) ended with the titan `calm` (0..1). True when the titan is caught.
@@ -750,9 +751,10 @@ func land_calm(calm: float) -> bool:
 	var chance: float = chance_for(calm)
 	if luck > 0.0:
 		# Only said when the charm made a difference: a catch already as sure as it gets needs no help.
-		if BattleRules.calm_chance(calm, target.species.rarity, target.health_share(), _dizzy_throw) < BattleRules.CATCH_MAX_CHANCE:
+		if BattleRules.calm_chance(calm, target.species.rarity, target.health_share(), _dizzy_throw, nap_bonus) < BattleRules.CATCH_MAX_CHANCE:
 			_say("The Lucky Charm helps!", "")
 		luck = 0.0
+	nap_bonus = 0.0
 	if rng.randf() < chance:
 		# It joins rested enough to be of use, not on its last breath.
 		target.hurt = mini(target.hurt, target.max_hp() - ceili(target.max_hp() * BattleRules.LOW_HEALTH))

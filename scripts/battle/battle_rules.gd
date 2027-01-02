@@ -229,6 +229,8 @@ const CALM_GRADE_HIGH: float = 0.95
 ## A ball's final chance always stays inside these: never impossible, never certain.
 const CATCH_MIN_CHANCE: float = 0.1
 const CATCH_MAX_CHANCE: float = 0.92
+## Walked up to a sleeping wanderer: the first ball gets five more chances in a hundred.
+const NAP_BONUS: float = 0.05
 
 
 ## The throw's grade for a calm (0..1).

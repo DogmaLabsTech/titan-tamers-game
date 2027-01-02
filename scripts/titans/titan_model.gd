@@ -196,12 +196,12 @@ func hold(animation: String, at: float) -> bool:
 	return true
 
 
-## It sleeps from now on: it waits slowly, with its eyes shut (a sleeping titan of a secret quest).
-func fall_asleep() -> void:
+## Asleep it waits slowly, with its eyes shut. A wild one wakes when the light changes or it meets the tamer.
+func fall_asleep(asleep: bool = true) -> void:
 	if _player == null:
 		return
-	_player.speed_scale = 0.35
-	_eyes = -1.0
+	_player.speed_scale = 0.35 if asleep else 1.0
+	_eyes = -1.0 if asleep else 0.0
 	for mesh: GeometryInstance3D in _meshes:
 		mesh.set_instance_shader_parameter(EYES_HELD, _eyes)
 

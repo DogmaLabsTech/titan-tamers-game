@@ -39,9 +39,16 @@ func clear() -> void:
 
 func fill_about(t: GameTitans.Titan) -> void:
 	clear()
-	# (A drawn one has a tag more: all of it a little closer together.)
-	add_theme_constant_override("separation", 8 if t.from_drawing else 12)
+	var spots: Array[DexWhere.Spot] = DexWhere.spots(self, t)
+	# Room for a wild one's mood and a drawn one's tag.
+	var wild: bool = not spots.is_empty()
+	if wild and GamePlaces.BEYOND.has(spots[0].place):
+		# A guardian has a spot in the book too.
+		wild = (PlaceMaps.of(spots[0].place)["pool"] as Array).has(t.id)
+	add_theme_constant_override("separation", (8 if t.from_drawing else 12) - (3 if wild else 0))
 	add_child(_words("Flavor", t.flavor, 30))
+	if wild:
+		add_child(MenuLook.ink("Mood", wild_mood(t), TEXT, MenuLook.INK_SOFT))
 	add_child(_rule())
 	add_child(_air())
 	var two := HBoxContainer.new()
@@ -61,7 +68,6 @@ func fill_about(t: GameTitans.Titan) -> void:
 	more.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	more.add_theme_constant_override("separation", 16)
 	add_child(more)
-	var spots: Array[DexWhere.Spot] = DexWhere.spots(self, t)
 	more.add_child(_row("Lives", _chip("nature", MenuLook.GOOD), "Lives near", GamePlaces.title(spots[0].place) if not spots.is_empty() else "Nobody knows"))
 	var line: Array[GameTitans.Titan] = DexBook.evolution_line(GameTitans.of(self), t.id)
 	more.add_child(_row("Steps", _chip("up", MenuLook.PAGE_COLOURS["Dex"]), "Grows", "Step %d of %d" % [line.find(t) + 1, line.size()] if line.size() > 1 else "Stays as it is"))
@@ -83,6 +89,17 @@ func fill_about(t: GameTitans.Titan) -> void:
 		add_child(_air())
 		add_child(drawn)
 	add_child(_air())
+
+
+static func wild_mood(t: GameTitans.Titan) -> String:
+	match WildMood.of(t):
+		WildMood.Kind.SHY:
+			return "Shy. Walk slowly to get close."
+		WildMood.Kind.CURIOUS:
+			return "Curious. Comes over for a look."
+		WildMood.Kind.SLEEPY:
+			return "Sleepy. Naps by day." if WildMood.NIGHT_KINDS.has(t.id) else "Sleepy. Naps at night."
+	return "Bold. Keeps exploring."
 
 
 # Power ---------------------------------------------------------------------------------------------------------------
