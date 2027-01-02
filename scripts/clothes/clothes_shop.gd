@@ -36,6 +36,8 @@ var shelf: String = ""
 var picked: Dictionary[String, String] = {}
 var tiles: Array[ClothesTile] = []
 var tabs: Dictionary[String, Button] = {}
+var outfits: OutfitPage
+var outfit_button: Button
 var swatches: Array[Button] = []
 var deal: Button
 var status: Label
@@ -78,6 +80,7 @@ func _ready() -> void:
 	_build_view()
 	_build_panel()
 	_build_top()
+	_build_outfits()
 	stage.wear(party.clothes.worn)
 	GameInput.of(self).kind_changed.connect(_on_kind)
 	purse.show_counts(party.coins, 0, true)
@@ -288,6 +291,67 @@ func _build_top() -> void:
 	add_child(_turn_hint)
 
 
+# ---- outfits ----
+
+func _build_outfits() -> void:
+	outfit_button = Button.new()
+	outfit_button.name = "Outfits"
+	outfit_button.text = "Outfits"
+	outfit_button.anchor_left = PANEL_FROM
+	outfit_button.anchor_right = PANEL_FROM
+	outfit_button.offset_top = HEAD_TOP
+	outfit_button.offset_bottom = HEAD_TOP + TAB
+	outfit_button.offset_right = 224.0
+	outfit_button.pressed.connect(_toggle_outfits)
+	add_child(outfit_button)
+	outfit_button.focus_neighbor_left = outfit_button.get_path_to($BackButton)
+	$BackButton.focus_neighbor_right = $BackButton.get_path_to(outfit_button)
+	outfits = OutfitPage.new()
+	outfits.name = "OutfitPage"
+	outfits.hide()
+	_panel.add_child(outfits)
+	outfits.build(party, outfit_button, $BackButton)
+	outfits.changed.connect(_show_outfit)
+
+
+func _toggle_outfits() -> void:
+	MenuLook.sound(self, "page")
+	_said = 0.0
+	if outfits.visible:
+		outfits.hide()
+		_panel.get_node("Column").show()
+		_link()
+		stage.look_at_shelf(shelf)
+		_show_pick()
+		var tile: ClothesTile = tile_of(picked[shelf])
+		_scroll.ensure_control_visible.call_deferred(tile)
+		if GameInput.of(self).wants_highlight():
+			ScreenKit.focus_soon(tile)
+		outfit_button.text = "Outfits"
+	else:
+		_panel.get_node("Column").hide()
+		outfits.open()
+		stage.look_at_shelf("")
+		_show_outfit()
+		outfit_button.text = "Clothes"
+
+
+func _show_outfit() -> void:
+	if stage.wearing != party.clothes.worn:
+		stage.wear(party.clothes.worn)
+	for slot: String in ClothesList.SLOTS:
+		picked[slot] = party.clothes.worn.get(slot, "")
+	if not picked.hat.is_empty():
+		_colour_of[ClothesList.base(picked.hat)] = picked.hat
+
+
+func _on_back_pressed() -> void:
+	if not outfits.visible:
+		super()
+	elif not outfits.cancel():
+		_toggle_outfits()
+
+
 # ---- the shelves ----
 
 ## Shows the shelf `slot`: its cards, the one he has on (or tried on) picked.
@@ -326,7 +390,7 @@ func turn_shelf(way: int) -> void:
 	open_shelf(ClothesList.SLOTS[posmod(ClothesList.SLOTS.find(shelf) + way, ClothesList.SLOTS.size())])
 
 
-## Where the highlight goes from each card: along the rows, up to Back, down to the button.
+## Where the highlight goes from each card: along the rows, up to Outfits, down to the button.
 func _link() -> void:
 	var back: Button = $BackButton
 	for i: int in tiles.size():
@@ -334,9 +398,9 @@ func _link() -> void:
 		var last_row: bool = i / COLUMNS == (tiles.size() - 1) / COLUMNS
 		tile.focus_neighbor_left = tile.get_path_to(tiles[i - 1] if i % COLUMNS > 0 else back)
 		tile.focus_neighbor_right = tile.get_path_to(tiles[i + 1] if i % COLUMNS < COLUMNS - 1 and i + 1 < tiles.size() else tile)
-		tile.focus_neighbor_top = tile.get_path_to(tiles[i - COLUMNS] if i >= COLUMNS else back)
+		tile.focus_neighbor_top = tile.get_path_to(tiles[i - COLUMNS] if i >= COLUMNS else outfit_button)
 		tile.focus_neighbor_bottom = tile.get_path_to(deal if last_row else tiles[mini(i + COLUMNS, tiles.size() - 1)])
-	back.focus_neighbor_right = back.get_path_to(tiles[0])
+	outfit_button.focus_neighbor_bottom = outfit_button.get_path_to(tiles[0])
 	back.focus_neighbor_bottom = back.get_path_to(tiles[0])
 
 
@@ -599,6 +663,11 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if GameRouter.of(self).is_busy() or event.is_echo():
 		return
+	if outfits.visible:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_on_back_pressed()
+		return
 	if event.is_action_pressed(PauseMenu.PAGE_BEFORE) or event.is_action_pressed(PauseMenu.PAGE_AFTER):
 		get_viewport().set_input_as_handled()
 		turn_shelf(-1 if event.is_action_pressed(PauseMenu.PAGE_BEFORE) else 1)
@@ -619,7 +688,7 @@ func _on_drag(event: InputEvent) -> void:
 func _on_kind(_kind: String) -> void:
 	_show_hints()
 	if GameInput.of(self).wants_highlight() and get_viewport().gui_get_focus_owner() == null:
-		ScreenKit.focus_soon(tile_of(picked[shelf]))
+		ScreenKit.focus_soon(outfits.cards[0] if outfits.visible else tile_of(picked[shelf]))
 
 
 func _show_hints() -> void:

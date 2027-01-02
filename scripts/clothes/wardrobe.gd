@@ -8,6 +8,7 @@ extends RefCounted
 ## later game) is kept and written back, not worn. Buying pays, adds and puts on in one write.
 
 const FIELD: String = "clothes"
+const OUTFITS: int = 3
 const NOT_SAVED: String = "This could not be saved, so nothing was paid."
 const TOO_FEW: String = "You need %d more coins."
 const HAVE_IT: String = "That is already yours."
@@ -25,6 +26,9 @@ var _extra: Dictionary = {}
 var _raw: Variant = null
 ## As the file was last read or written, to merge another copy's changes.
 var _base_worn: Dictionary[String, String] = {}
+## While writing, keep the whole outfit together even if another copy changed the file.
+var _keeping: Dictionary = {}
+var _dressing: bool = false
 
 
 static func read(save: GameSave) -> Wardrobe:
@@ -46,8 +50,7 @@ static func read(save: GameSave) -> Wardrobe:
 		if on is Dictionary:
 			for slot: Variant in on:
 				var id: Variant = on[slot]
-				if slot is String and id is String and ClothesList.SLOTS.has(slot) and ClothesList.is_real(id) \
-						and ClothesList.slot(id) == slot and out.owned.has(ClothesList.base(id)):
+				if out._can_wear(slot, id):
 					out.worn[slot] = id
 				else:
 					out._worn_unknown[slot] = id
@@ -60,6 +63,11 @@ static func read(save: GameSave) -> Wardrobe:
 
 func has(id: String) -> bool:
 	return owned.has(ClothesList.base(id))
+
+
+func _can_wear(slot: Variant, id: Variant) -> bool:
+	return slot is String and id is String and ClothesList.SLOTS.has(slot) and ClothesList.is_real(id) \
+			and ClothesList.slot(id) == slot and has(id)
 
 
 ## Is `id` (in this very colour) what he wears? "" with a slot: his own there.
@@ -103,7 +111,7 @@ static func buy(party: Party, id: String) -> String:
 ## Puts on something that is the player's ("": his own in that slot) and writes the save. False: not theirs, or not saved.
 static func wear(party: Party, slot: String, id: String) -> bool:
 	var me: Wardrobe = party.clothes
-	if not id.is_empty() and not (ClothesList.is_real(id) and ClothesList.slot(id) == slot and me.has(id)):
+	if not id.is_empty() and not me._can_wear(slot, id):
 		return false
 	if me.wears(slot, id):
 		return true
@@ -126,13 +134,76 @@ func _put_on(slot: String, id: String) -> void:
 		worn[slot] = id
 
 
+# ---- kept outfits ----
+
+## "outfits" holds one copy of worn per place ("1", "2", "3"). Leave what a later game wrote alone.
+func _outfits() -> Dictionary:
+	var all: Variant = _extra.get("outfits")
+	return all if all is Dictionary else {}
+
+
+func kept(number: int) -> bool:
+	return number >= 1 and number <= OUTFITS and _outfits().has(str(number))
+
+
+## null for an empty place or an outfit he cannot wear. An empty dictionary is his own clothes.
+func outfit(number: int) -> Variant:
+	var raw: Variant = _outfits().get(str(number))
+	if not kept(number) or not raw is Dictionary:
+		return null
+	var on: Dictionary[String, String] = {}
+	for slot: Variant in raw:
+		if not _can_wear(slot, raw[slot]):
+			return null
+		on[slot] = raw[slot]
+	return on
+
+
+## Only what he wears, never what he tried on.
+static func keep_outfit(party: Party, number: int) -> bool:
+	var me: Wardrobe = party.clothes
+	if number < 1 or number > OUTFITS:
+		return false
+	for slot: String in me.worn:
+		if not me._can_wear(slot, me.worn[slot]):
+			return false
+	me._keeping[str(number)] = me.worn.duplicate()
+	var saved_ok: bool = party.persist() == OK
+	me._keeping.clear()
+	if not saved_ok:
+		party.save.load_game()  # Even the first outfit, when there was no clothes field to put back.
+	return saved_ok
+
+
+static func wear_outfit(party: Party, number: int) -> bool:
+	var me: Wardrobe = party.clothes
+	var on: Variant = me.outfit(number)
+	if on == null:
+		return false
+	if me.worn == on:
+		return true
+	var before: Dictionary[String, String] = me.worn
+	me.worn = on
+	me._dressing = true
+	var saved_ok: bool = party.persist() == OK
+	me._dressing = false
+	if saved_ok:
+		HeroClothes.outfit = me.worn
+	else:
+		me.worn = before
+		party.put()
+	return saved_ok
+
+
 # ---- the save ----
 
 ## Sets the field (Party._put). A save that never had any clothes gains none.
 func put(save: GameSave) -> void:
-	if owned.is_empty() and worn.is_empty() and _owned_unknown.is_empty() and _worn_unknown.is_empty() and _extra.is_empty():
+	if owned.is_empty() and worn.is_empty() and _owned_unknown.is_empty() and _worn_unknown.is_empty() and _extra.is_empty() and _keeping.is_empty():
 		return  # Nothing of ours: whatever is there stays.
 	var data: Dictionary = _extra.duplicate()
+	if not _keeping.is_empty():
+		data["outfits"] = _outfits().merged(_keeping, true)
 	data["owned"] = (owned as Array) + _owned_unknown
 	var on: Dictionary = _worn_unknown.duplicate()
 	on.merge(worn, true)
@@ -143,6 +214,8 @@ func put(save: GameSave) -> void:
 ## The write worked (or the file was just read).
 func saved() -> void:
 	_base_worn = worn.duplicate()
+	if not _keeping.is_empty():
+		_extra["outfits"] = _outfits().merged(_keeping, true)
 
 
 ## Another copy of the game wrote the file first: what either bought is the player's; what he wears is this copy's where
@@ -152,7 +225,7 @@ func merge(theirs: Wardrobe) -> void:
 		if not owned.has(id):
 			owned.append(id)
 	for slot: String in ClothesList.SLOTS:
-		if worn.get(slot, "") == _base_worn.get(slot, ""):
+		if not _dressing and worn.get(slot, "") == _base_worn.get(slot, ""):
 			if theirs.worn.has(slot):
 				worn[slot] = theirs.worn[slot]
 			else:

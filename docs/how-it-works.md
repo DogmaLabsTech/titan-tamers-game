@@ -500,9 +500,12 @@ video and stills: `scripts/menu/menu_tour.gd` (how to run it is at its top).
   Bubbo) and Galeshark (Splashfin and Skarn) are by mAgNiFiCeNtTaCo.
 - The clothing shop (`scripts/clothes/`): a wagon at the east end of the same path (`ClothesDoor`), whose button opens
   the shop's screen (`ClothesShop`, router name `clothes`). The hero stands before a mirror that really shows him
-  (`ClothesStage`) and tries on whatever is picked from five shelves; buying pays, gives it and puts it on in one
-  write of the save, his own clothes are always free (`Wardrobe`; the wares and prices: `ClothesList`). The save's
-  field is `clothes`: `owned` and `worn`; a save without it has him in his own clothes, and a ware this version does
+  (`ClothesStage`) and tries on whatever is picked from six shelves. Buying pays, gives it and puts it on in one
+  write of the save. His own clothes are always free (`Wardrobe`, with the wares and prices in `ClothesList`).
+  Outfits (up from the first row) has three places to keep what he wears, colours and all. What he only tried on
+  stays on the shelf. Pick a kept outfit to put it all on at once, for free.
+  Each player's `clothes` holds `owned` and `worn`. The first outfit kept adds `outfits`, a copy of `worn` for each
+  place used (`"1"`, `"2"`, `"3"`). A save without clothes has him in his own, and a ware this version does
   not know is kept and not worn. What he wears is seen wherever he is drawn (`HeroClothes`: town, rooms, fights): a
   hat hangs on his head (`HatFit`), the colours are numbers for his own shader (`look_toon_hero.gdshader`) that says
   which part of him is which by two small masks (`blender/build_outfit_mask.py`: run it again whenever `tamer.glb` is
